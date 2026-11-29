@@ -126,7 +126,9 @@
     annTool: 'pan', // 'pan' | 'ellipse' | 'arrow' | 'pen' | 'stamp-x' | 'stamp-ok' | 'text'
     annColor: '#ef4444',
     annDirty: false,
-    activeDraw: null // { svgEl, targetKey, shape }
+    spacePressed: false,
+    stageResizeObs: null,
+    activeDraw: null // { svgEl, wrapEl, targetKey, shape, scaleFn, rotFn }
   };
 
   function getEntryForTarget(targetKey, createIfMissing = false) {
@@ -252,27 +254,31 @@
     root.querySelectorAll('.mv-ann-svg').forEach(refreshSvgOverlay);
   }
 
-  function clientPointToSvgCoords(svgEl, clientX, clientY) {
-    if (!svgEl) return { x: 500, y: 500 };
-    try {
-      if (svgEl.createSVGPoint && svgEl.getScreenCTM) {
-        const ctm = svgEl.getScreenCTM();
-        if (ctm) {
-          const pt = svgEl.createSVGPoint();
-          pt.x = clientX;
-          pt.y = clientY;
-          const loc = pt.matrixTransform(ctm.inverse());
-          return {
-            x: Math.max(0, Math.min(1000, loc.x)),
-            y: Math.max(0, Math.min(1000, loc.y))
-          };
-        }
-      }
-    } catch {}
-    const r = svgEl.getBoundingClientRect();
+  // Conversión trigonométrica exacta 1:1 (libre del bug de getScreenCTM en fotos verticales 9:16 / 3:4)
+  function clientPointToNormalizedCoords(wrapEl, clientX, clientY, zoomScale = 1, rotDeg = 0) {
+    if (!wrapEl) return { x: 500, y: 500 };
+    const rect = wrapEl.getBoundingClientRect();
+    const w = wrapEl.offsetWidth || rect.width || 1;
+    const h = wrapEl.offsetHeight || rect.height || 1;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const s = zoomScale || 1;
+    const rad = -(rotDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+
+    const lx = (dx * cos - dy * sin) / s;
+    const ly = (dx * sin + dy * cos) / s;
+
+    const nx = ((lx + w / 2) / w) * 1000;
+    const ny = ((ly + h / 2) / h) * 1000;
+
     return {
-      x: Math.max(0, Math.min(1000, ((clientX - r.left) / Math.max(1, r.width)) * 1000)),
-      y: Math.max(0, Math.min(1000, ((clientY - r.top) / Math.max(1, r.height)) * 1000))
+      x: Math.max(0, Math.min(1000, nx)),
+      y: Math.max(0, Math.min(1000, ny))
     };
   }
 
@@ -327,15 +333,19 @@
     });
   }
 
-  function bindSvgDrawingEvents(svgEl, paneContainer, getRotationFn) {
-    if (!svgEl || !studio.canAnnotate) return;
+  function bindSvgDrawingEvents(svgEl, wrapEl, paneContainer, getZoomFn, getRotationFn) {
+    if (!svgEl || !wrapEl || !studio.canAnnotate) return;
     const targetKey = svgEl.getAttribute('data-ann-key');
 
     const startPointer = (clientX, clientY) => {
-      if (!studio.canAnnotate || studio.annTool === 'pan') return false;
+      if (!studio.canAnnotate || studio.annTool === 'pan' || studio.spacePressed) return false;
       studio.showAnnotations = true;
-      const pt = clientPointToSvgCoords(svgEl, clientX, clientY);
+      const curZoom = getZoomFn ? getZoomFn() : 1;
       const curRot = getRotationFn ? getRotationFn() : 0;
+      const pt = clientPointToNormalizedCoords(wrapEl, clientX, clientY, curZoom, curRot);
+
+      const hint = document.getElementById('mvImgHint-main');
+      if (hint) hint.classList.add('hidden');
 
       if (studio.annTool === 'stamp-x' || studio.annTool === 'stamp-ok') {
         const entry = getEntryForTarget(targetKey, true);
@@ -366,66 +376,16 @@
       }
       if (!shape) return false;
 
-      studio.activeDraw = { svgEl, targetKey, shape, rot: curRot };
+      studio.activeDraw = { svgEl, wrapEl, targetKey, shape, rot: curRot, getZoomFn, getRotationFn };
       refreshSvgOverlay(svgEl);
       return true;
     };
 
-    const movePointer = (clientX, clientY) => {
-      if (!studio.activeDraw || studio.activeDraw.svgEl !== svgEl) return;
-      const pt = clientPointToSvgCoords(svgEl, clientX, clientY);
-      const sh = studio.activeDraw.shape;
-      if (sh.type === 'ellipse' || sh.type === 'arrow') {
-        sh.x2 = pt.x;
-        sh.y2 = pt.y;
-      } else if (sh.type === 'pen') {
-        const last = sh.pts[sh.pts.length - 1];
-        if (!last || Math.hypot(pt.x - last[0], pt.y - last[1]) >= 4) {
-          sh.pts.push([pt.x, pt.y]);
-        }
-      }
-      refreshSvgOverlay(svgEl);
-    };
-
-    const endPointer = () => {
-      if (!studio.activeDraw || studio.activeDraw.svgEl !== svgEl) return;
-      const { shape, rot } = studio.activeDraw;
-      studio.activeDraw = null;
-
-      let valid = true;
-      if (shape.type === 'ellipse' || shape.type === 'arrow') {
-        if (Math.hypot(shape.x2 - shape.x1, shape.y2 - shape.y1) < 8) valid = false;
-      } else if (shape.type === 'pen' && shape.pts.length < 2) {
-        valid = false;
-      }
-
-      if (valid) {
-        const entry = getEntryForTarget(targetKey, true);
-        entry.rotation = rot || 0;
-        entry.shapes.push(shape);
-        studio.annDirty = true;
-        updateThumbsBadges();
-      }
-      refreshSvgOverlay(svgEl);
-    };
-
     svgEl.addEventListener('mousedown', (e) => {
-      if (e.button !== 0 || studio.annTool === 'pan') return;
+      if (e.button !== 0 || studio.annTool === 'pan' || studio.spacePressed) return;
       e.stopPropagation();
       e.preventDefault();
       startPointer(e.clientX, e.clientY);
-    });
-
-    svgEl.addEventListener('mousemove', (e) => {
-      if (!studio.activeDraw) return;
-      e.stopPropagation();
-      movePointer(e.clientX, e.clientY);
-    });
-
-    svgEl.addEventListener('mouseup', (e) => {
-      if (!studio.activeDraw) return;
-      e.stopPropagation();
-      endPointer();
     });
 
     svgEl.addEventListener('touchstart', (e) => {
@@ -436,14 +396,43 @@
     }, { passive: false });
 
     svgEl.addEventListener('touchmove', (e) => {
-      if (!studio.activeDraw || e.touches.length !== 1) return;
+      if (!studio.activeDraw || studio.activeDraw.svgEl !== svgEl || e.touches.length !== 1) return;
       e.stopPropagation();
       e.preventDefault();
-      movePointer(e.touches[0].clientX, e.touches[0].clientY);
+      const curZoom = studio.activeDraw.getZoomFn ? studio.activeDraw.getZoomFn() : 1;
+      const curRot = studio.activeDraw.getRotationFn ? studio.activeDraw.getRotationFn() : 0;
+      const pt = clientPointToNormalizedCoords(wrapEl, e.touches[0].clientX, e.touches[0].clientY, curZoom, curRot);
+      const sh = studio.activeDraw.shape;
+      if (sh.type === 'ellipse' || sh.type === 'arrow') {
+        sh.x2 = pt.x;
+        sh.y2 = pt.y;
+      } else if (sh.type === 'pen') {
+        const last = sh.pts[sh.pts.length - 1];
+        if (!last || Math.hypot(pt.x - last[0], pt.y - last[1]) >= 3.5) {
+          sh.pts.push([pt.x, pt.y]);
+        }
+      }
+      refreshSvgOverlay(svgEl);
     }, { passive: false });
 
     svgEl.addEventListener('touchend', () => {
-      if (studio.activeDraw) endPointer();
+      if (!studio.activeDraw || studio.activeDraw.svgEl !== svgEl) return;
+      const { shape, rot } = studio.activeDraw;
+      studio.activeDraw = null;
+      let valid = true;
+      if (shape.type === 'ellipse' || shape.type === 'arrow') {
+        if (Math.hypot(shape.x2 - shape.x1, shape.y2 - shape.y1) < 6) valid = false;
+      } else if (shape.type === 'pen' && shape.pts.length < 2) {
+        valid = false;
+      }
+      if (valid) {
+        const entry = getEntryForTarget(targetKey, true);
+        entry.rotation = rot || 0;
+        entry.shapes.push(shape);
+        studio.annDirty = true;
+        updateThumbsBadges();
+      }
+      refreshSvgOverlay(svgEl);
     });
   }
 
@@ -605,6 +594,7 @@
   function closeMediaStudio() {
     studio.isOpen = false;
     studio.isFullscreen = false;
+    studio.spacePressed = false;
     studio.activeDraw = null;
     destroyPanePdf(studio.main);
     destroyPanePdf(studio.ref);
@@ -1015,8 +1005,8 @@
                  <img id="mvImgEl-${paneKey}" src="${escHtml(current.url)}" crossorigin="anonymous" alt="${escHtml(current.title)}" class="mv-img-el">
                  ${!isRef ? `<svg id="mvImgSvg-${paneKey}" data-ann-key="${escHtml(current.fileKey)}" class="mv-ann-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">${buildSvgMarkupForShapes(initialShapes)}</svg>` : ''}
                </div>
-               <div id="mvImgHint-${paneKey}" class="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/75 border border-white/10 text-[10px] text-slate-300 pointer-events-none whitespace-nowrap">
-                 ${isDrawingActive ? 'Arrastra sobre la hoja para encerrar o señalar el error • Rueda para zoom' : 'Rueda o doble clic para zoom • Arrastra para mover'}
+               <div id="mvImgHint-${paneKey}" class="absolute top-2.5 right-3 px-2.5 py-1 rounded-full bg-slate-950/65 border border-white/10 text-[10px] text-slate-300 pointer-events-none whitespace-nowrap">
+                 ${isDrawingActive ? 'Espacio + arrastrar para mover hoja • Rueda para zoom' : 'Rueda o doble clic para zoom • Arrastra para mover'}
                </div>
              </div>`}
       </div>
@@ -1165,11 +1155,29 @@
     }
 
     if (currentItem.type === 'image') {
+      const stage = document.getElementById(`mvImgStage-${paneKey}`);
+      const wrapEl = document.getElementById(`mvImgWrap-${paneKey}`);
+
+      const syncStageBounds = () => {
+        if (!stage) return;
+        const maxW = Math.max(180, stage.clientWidth - 28);
+        const maxH = Math.max(180, stage.clientHeight - 28);
+        stage.style.setProperty('--mv-stage-max-w', `${maxW}px`);
+        stage.style.setProperty('--mv-stage-max-h', `${maxH}px`);
+      };
+      syncStageBounds();
+      requestAnimationFrame(syncStageBounds);
+
+      if (stage && 'ResizeObserver' in window) {
+        const ro = new ResizeObserver(() => syncStageBounds());
+        ro.observe(stage);
+      }
+
       applyImageTransforms(paneKey);
 
       const svgEl = document.getElementById(`mvImgSvg-${paneKey}`);
-      if (paneKey === 'main' && svgEl) {
-        bindSvgDrawingEvents(svgEl, containerEl, () => pane.imgRotate);
+      if (paneKey === 'main' && svgEl && wrapEl) {
+        bindSvgDrawingEvents(svgEl, wrapEl, containerEl, () => pane.imgZoom, () => pane.imgRotate);
       }
 
       const zoomBy = (delta) => {
@@ -1232,8 +1240,11 @@
         };
       }
 
-      const stage = document.getElementById(`mvImgStage-${paneKey}`);
       if (stage) {
+        stage.addEventListener('contextmenu', (e) => {
+          if (paneKey === 'main' && studio.canAnnotate) e.preventDefault();
+        });
+
         stage.addEventListener('wheel', (e) => {
           e.preventDefault();
           const step = e.deltaY < 0 ? 0.22 : -0.22;
@@ -1253,8 +1264,10 @@
         });
 
         stage.addEventListener('mousedown', (e) => {
-          if (e.button !== 0) return;
-          if (paneKey === 'main' && studio.canAnnotate && studio.annTool !== 'pan') return;
+          const isAuxPan = e.button === 1 || e.button === 2 || studio.spacePressed;
+          if (e.button !== 0 && !isAuxPan) return;
+          if (paneKey === 'main' && studio.canAnnotate && studio.annTool !== 'pan' && !isAuxPan) return;
+          e.preventDefault();
           pane.isDragging = true;
           pane.dragStartX = e.clientX - pane.imgPanX;
           pane.dragStartY = e.clientY - pane.imgPanY;
@@ -1499,7 +1512,7 @@
         svgOverlay.innerHTML = buildSvgMarkupForShapes(pageShapes);
         info.slot.appendChild(svgOverlay);
         if (studio.canAnnotate && containerEl) {
-          bindSvgDrawingEvents(svgOverlay, containerEl, () => 0);
+          bindSvgDrawingEvents(svgOverlay, info.slot, containerEl, () => 1, () => 0);
         }
       }
 
@@ -1654,15 +1667,17 @@
 
   window.addEventListener('mousemove', (e) => {
     if (!studio.isOpen) return;
-    if (studio.activeDraw && studio.activeDraw.svgEl) {
-      const pt = clientPointToSvgCoords(studio.activeDraw.svgEl, e.clientX, e.clientY);
+    if (studio.activeDraw && studio.activeDraw.svgEl && studio.activeDraw.wrapEl) {
+      const curZoom = studio.activeDraw.getZoomFn ? studio.activeDraw.getZoomFn() : 1;
+      const curRot = studio.activeDraw.getRotationFn ? studio.activeDraw.getRotationFn() : 0;
+      const pt = clientPointToNormalizedCoords(studio.activeDraw.wrapEl, e.clientX, e.clientY, curZoom, curRot);
       const sh = studio.activeDraw.shape;
       if (sh.type === 'ellipse' || sh.type === 'arrow') {
         sh.x2 = pt.x;
         sh.y2 = pt.y;
       } else if (sh.type === 'pen') {
         const last = sh.pts[sh.pts.length - 1];
-        if (!last || Math.hypot(pt.x - last[0], pt.y - last[1]) >= 4) {
+        if (!last || Math.hypot(pt.x - last[0], pt.y - last[1]) >= 3.5) {
           sh.pts.push([pt.x, pt.y]);
         }
       }
@@ -1721,6 +1736,16 @@
     }
     if (inInput) return;
 
+    if (e.code === 'Space' && !studio.spacePressed) {
+      e.preventDefault();
+      studio.spacePressed = true;
+      const svgMain = document.getElementById('mvImgSvg-main');
+      if (svgMain) svgMain.style.pointerEvents = 'none';
+      const stgMain = document.getElementById('mvImgStage-main');
+      if (stgMain) stgMain.style.cursor = 'grab';
+      return;
+    }
+
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && studio.canAnnotate) {
       e.preventDefault();
       const cur = studio.main.items[studio.main.index];
@@ -1750,6 +1775,16 @@
       e.preventDefault();
       studio.main.imgRotate += 90;
       applyImageTransforms('main');
+    }
+  });
+
+  document.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && studio.spacePressed) {
+      studio.spacePressed = false;
+      const svgMain = document.getElementById('mvImgSvg-main');
+      if (svgMain) svgMain.style.pointerEvents = '';
+      const stgMain = document.getElementById('mvImgStage-main');
+      if (stgMain) stgMain.style.cursor = '';
     }
   });
 

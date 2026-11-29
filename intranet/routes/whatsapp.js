@@ -103,6 +103,61 @@ router.post('/intranet/api/admin/whatsapp/test', authMiddleware, adminOnly, asyn
   }
 });
 
+function buildGuardianAndUsersPhoneIndex(uRows) {
+  const grouped = new Map();
+  (uRows || []).forEach(u => {
+    const p = normalizePeruPhone(u.whatsapp);
+    if (!p) return;
+    if (!grouped.has(p)) {
+      grouped.set(p, { admins: [], teachers: [], students: [] });
+    }
+    const bucket = grouped.get(p);
+    const cleanName = String(u.full_name || '').trim();
+    if (!cleanName) return;
+    if (u.role === 'admin') {
+      if (!bucket.admins.includes(cleanName)) bucket.admins.push(cleanName);
+    } else if (u.role === 'teacher') {
+      if (!bucket.teachers.includes(cleanName)) bucket.teachers.push(cleanName);
+    } else {
+      if (!bucket.students.includes(cleanName)) bucket.students.push(cleanName);
+    }
+  });
+
+  const result = new Map();
+  grouped.forEach((b, phone) => {
+    if (b.students.length > 0 && b.admins.length === 0 && b.teachers.length === 0) {
+      const joinedNames = b.students.join(' / ');
+      const chatLabel = `${joinedNames} (Apoderado)`;
+      const contactTag = b.students.length > 1 ? `Apoderado (${b.students.length} alumnos)` : 'Apoderado / Alumno';
+      result.set(phone, {
+        chatDisplayName: chatLabel,
+        contactName: joinedNames,
+        contactTag,
+        category: 'tareas'
+      });
+    } else if (b.admins.length > 0) {
+      const base = b.admins.join(' / ');
+      const extraStu = b.students.length ? ` • Apoderado de ${b.students.join(' / ')}` : '';
+      result.set(phone, {
+        chatDisplayName: `${base} (Dirección / Admin${extraStu})`,
+        contactName: base,
+        contactTag: 'Dirección / Admin',
+        category: 'libre'
+      });
+    } else if (b.teachers.length > 0) {
+      const base = b.teachers.join(' / ');
+      const extraStu = b.students.length ? ` • Apoderado de ${b.students.join(' / ')}` : '';
+      result.set(phone, {
+        chatDisplayName: `${base} (Docente${extraStu})`,
+        contactName: base,
+        contactTag: 'Docente',
+        category: 'libre'
+      });
+    }
+  });
+  return result;
+}
+
 // --- CENTRO DE CHATS, SEGMENTACIÓN Y BORRADO ---
 router.get('/intranet/api/admin/whatsapp/chats', authMiddleware, adminOnly, (req, res) => {
   db.all(
@@ -121,14 +176,13 @@ router.get('/intranet/api/admin/whatsapp/chats', authMiddleware, adminOnly, (req
     [],
     (err, rows) => {
       if (err) return res.status(500).json({ error: 'Error al cargar chats' });
-      db.all(`SELECT full_name, whatsapp, role FROM users WHERE TRIM(COALESCE(whatsapp, '')) != ''`, [], (e2, uRows) => {
-        db.all(`SELECT name, phone FROM ti_clients WHERE TRIM(COALESCE(phone, '')) != ''`, [], (e3, cRows) => {
+      db.all(`SELECT full_name, whatsapp, role FROM users WHERE TRIM(COALESCE(whatsapp, '')) != '' ORDER BY full_name ASC`, [], (e2, uRows) => {
+        db.all(`SELECT name, phone FROM ti_clients WHERE TRIM(COALESCE(phone, '')) != '' ORDER BY name ASC`, [], (e3, cRows) => {
+          const userPhoneIdx = buildGuardianAndUsersPhoneIndex(uRows);
           const nameMap = {};
           const tiPhoneSet = new Set();
-          (uRows || []).forEach(u => {
-            const p = normalizePeruPhone(u.whatsapp);
-            const roleLabel = u.role === 'admin' ? 'Dirección / Admin' : (u.role === 'teacher' ? 'Docente' : 'Apoderado');
-            if (p) nameMap[p] = `${u.full_name} (${roleLabel})`;
+          userPhoneIdx.forEach((info, p) => {
+            nameMap[p] = info.chatDisplayName;
           });
           (cRows || []).forEach(c => {
             const p = normalizePeruPhone(c.phone);
@@ -196,18 +250,15 @@ router.get('/intranet/api/admin/whatsapp/contacts', authMiddleware, adminOnly, (
     db.all(`SELECT id, name, contact_name, phone FROM ti_clients WHERE TRIM(COALESCE(phone, '')) != '' ORDER BY name ASC`, [], (err2, cRows) => {
       const contacts = [];
       const seen = new Set();
-      (uRows || []).forEach(u => {
-        const p = normalizePeruPhone(u.whatsapp);
-        if (p && !seen.has(p)) {
-          seen.add(p);
-          const roleTag = u.role === 'admin' ? 'Dirección / Admin' : (u.role === 'teacher' ? 'Docente' : 'Apoderado / Alumno');
-          contacts.push({
-            phone: p,
-            name: u.full_name,
-            tag: roleTag,
-            category: u.role === 'student' ? 'tareas' : 'libre'
-          });
-        }
+      const userPhoneIdx = buildGuardianAndUsersPhoneIndex(uRows);
+      userPhoneIdx.forEach((info, p) => {
+        seen.add(p);
+        contacts.push({
+          phone: p,
+          name: info.contactName,
+          tag: info.contactTag,
+          category: info.category
+        });
       });
       (cRows || []).forEach(c => {
         const p = normalizePeruPhone(c.phone);

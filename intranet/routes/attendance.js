@@ -1,7 +1,7 @@
 const express = require("express");
 const { db, verifyGroupAccess } = require("../lib/db");
 const { authMiddleware, staffOnly } = require("../lib/auth");
-const { getWhatsAppStatus, enqueueWhatsAppMessage } = require("../lib/whatsapp");
+const { getWhatsAppStatus, enqueueWhatsAppMessage, normalizePeruPhone } = require("../lib/whatsapp");
 
 const router = express.Router();
 
@@ -35,12 +35,22 @@ function sendSolMusicAttendanceWhatsApp({ studentId, groupId, date, timeStr, mod
         return;
       }
 
-      const msg = mode === 'exit'
-        ? `🎵 *SOL MUSIC · Aviso de Salida*\n\nEstimado padre/madre de familia, le informamos que *${row.full_name}* ha *finalizado su clase y salido* de *${row.group_name}*.\n• Fecha: ${date}\n• Hora de salida: *${timeStr}*\n\n¡Gracias por su confianza! — *Sol Music*`
-        : `🎵 *SOL MUSIC · Aviso de Ingreso*\n\nEstimado padre/madre de familia, le informamos que *${row.full_name}* acaba de *ingresar a su clase* en *${row.group_name}*.\n• Fecha: ${date}\n• Hora de llegada: *${timeStr}*\n\n— *Sol Music*`;
+      const normP = normalizePeruPhone(row.whatsapp);
+      db.all(
+        `SELECT full_name, whatsapp FROM users WHERE role = 'student' AND TRIM(COALESCE(whatsapp, '')) != '' ORDER BY full_name ASC`,
+        [],
+        (eSib, allStu) => {
+          const sibs = (allStu || []).filter(x => normalizePeruPhone(x.whatsapp) === normP).map(x => x.full_name);
+          const sibTag = sibs.length > 1 ? ` (apoderado de *${sibs.join(' y ')}*)` : '';
 
-      const queued = enqueueWhatsAppMessage(row.whatsapp, msg, 'tareas');
-      if (cb) cb({ queued, to: row.whatsapp });
+          const msg = mode === 'exit'
+            ? `🎵 *SOL MUSIC · Aviso de Salida*\n\nEstimado padre/madre de familia${sibTag}, le informamos que *${row.full_name}* ha *finalizado su clase y salido* de *${row.group_name}*.\n• Fecha: ${date}\n• Hora de salida: *${timeStr}*\n\n¡Gracias por su confianza! — *Sol Music*`
+            : `🎵 *SOL MUSIC · Aviso de Ingreso*\n\nEstimado padre/madre de familia${sibTag}, le informamos que *${row.full_name}* acaba de *ingresar a su clase* en *${row.group_name}*.\n• Fecha: ${date}\n• Hora de llegada: *${timeStr}*\n\n— *Sol Music*`;
+
+          const queued = enqueueWhatsAppMessage(normP || row.whatsapp, msg, 'tareas');
+          if (cb) cb({ queued, to: normP || row.whatsapp });
+        }
+      );
     }
   );
 }

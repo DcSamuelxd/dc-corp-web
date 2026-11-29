@@ -1,6 +1,28 @@
 const { db } = require('./db');
 const { broadcastToUser } = require('./sse');
-const { getWhatsAppStatus, enqueueWhatsAppMessage } = require('./whatsapp');
+const { getWhatsAppStatus, enqueueWhatsAppMessage, normalizePeruPhone } = require('./whatsapp');
+
+function formatSpanishNamesList(names) {
+  const uniq = Array.from(new Set((names || []).map(n => String(n || '').trim()).filter(Boolean)));
+  if (!uniq.length) return '';
+  if (uniq.length === 1) return uniq[0];
+  if (uniq.length === 2) return `${uniq[0]} y ${uniq[1]}`;
+  return `${uniq.slice(0, -1).join(', ')} y ${uniq[uniq.length - 1]}`;
+}
+
+function getSiblingsByGuardianPhone(rawPhone, cb) {
+  const normTarget = normalizePeruPhone(rawPhone);
+  if (!normTarget) return cb([]);
+  db.all(
+    `SELECT id, full_name, whatsapp FROM users WHERE role = 'student' AND TRIM(COALESCE(whatsapp, '')) != '' ORDER BY full_name ASC`,
+    [],
+    (err, rows) => {
+      if (err || !rows) return cb([]);
+      const matches = rows.filter(r => normalizePeruPhone(r.whatsapp) === normTarget);
+      cb(matches);
+    }
+  );
+}
 
 function createNotification({ userId, type = 'info', title, message, linkHash = '', referenceId = null }, cb) {
   if (!userId || !title || !message) {
@@ -137,6 +159,60 @@ function gradeEquivalenceLabel(score) {
   return 'C — En inicio';
 }
 
+// Buffer corto (5s) para agrupar en un solo WhatsApp si se califica a dos hermanos seguidos
+const pendingGradeBatches = new Map();
+
+function flushGuardianGradeBatch(normPhone) {
+  const batch = pendingGradeBatches.get(normPhone);
+  if (!batch || !batch.items.length) return;
+  pendingGradeBatches.delete(normPhone);
+
+  if (getWhatsAppStatus().status !== 'connected') return;
+
+  const allSiblingNames = batch.allSiblingNames || [];
+  const greetingNames = allSiblingNames.length > 1
+    ? ` (apoderado de *${formatSpanishNamesList(allSiblingNames)}*)`
+    : '';
+
+  if (batch.items.length === 1) {
+    const it = batch.items[0];
+    const eqText = gradeEquivalenceLabel(it.gradeScore);
+    let waMsg =
+      `✅ *DC CORP · Evaluación de Tarea*\n\n` +
+      `Estimado padre/madre de familia${greetingNames}, le informamos que se ha revisado y calificado la entrega de *${it.studentName}*:\n\n` +
+      `📘 *Actividad:* ${it.title}${it.groupName ? ` (${it.groupName})` : ''}\n` +
+      `🏆 *Calificación:* *${it.gradeScore} / 20* (${eqText})`;
+
+    if (it.feedback) waMsg += `\n💬 *Observación del docente:* ${it.feedback}`;
+    if (it.hasVisualAnnotations) {
+      waMsg += `\n🖍 *Corrección visual:* El docente encerró y señaló observaciones directamente sobre la hoja entregada.`;
+    }
+    waMsg += `\n\nPuede revisar el detalle ingresando al portal del estudiante en la intranet DC CORP.`;
+    enqueueWhatsAppMessage(normPhone, waMsg, 'tareas');
+    return;
+  }
+
+  // Varios alumnos/entregas del mismo apoderado calificados juntos
+  const evaluatedNames = formatSpanishNamesList(batch.items.map(x => x.studentName));
+  let waMsg =
+    `✅ *DC CORP · Evaluaciones de Tareas*\n\n` +
+    `Estimado padre/madre de familia${greetingNames}, le informamos las calificaciones de *${evaluatedNames}*:\n`;
+
+  batch.items.forEach((it) => {
+    const eqText = gradeEquivalenceLabel(it.gradeScore);
+    waMsg +=
+      `\n👤 *${it.studentName}*\n` +
+      `• *Actividad:* ${it.title}${it.groupName ? ` (${it.groupName})` : ''}\n` +
+      `• *Nota:* *${it.gradeScore} / 20* (${eqText})`;
+    if (it.feedback) waMsg += `\n• *Observación:* ${it.feedback}`;
+    if (it.hasVisualAnnotations) waMsg += `\n• 🖍 Incluye correcciones marcadas sobre su hoja.`;
+    waMsg += `\n`;
+  });
+
+  waMsg += `\nPueden revisar las hojas corregidas ingresando a la intranet DC CORP.`;
+  enqueueWhatsAppMessage(normPhone, waMsg, 'tareas');
+}
+
 function notifyGrade({ submissionId, gradeScore, feedback = '', hasVisualAnnotations = false }, cb) {
   db.get(
     `SELECT s.student_id, s.material_id, m.title, g.name AS group_name,
@@ -163,29 +239,41 @@ function notifyGrade({ submissionId, gradeScore, feedback = '', hasVisualAnnotat
         referenceId: row.material_id
       });
 
-      let waQueued = false;
-      const phone = String(row.whatsapp || '').trim();
-      if (phone && getWhatsAppStatus().status === 'connected') {
-        const eqText = gradeEquivalenceLabel(gradeScore);
-        const cleanFb = String(feedback || '').trim();
-        let waMsg =
-          `✅ *DC CORP · Evaluación de Tarea*\n\n` +
-          `Estimado padre/madre de familia, le informamos que se ha revisado y calificado la entrega de *${row.student_name || 'su menor hijo(a)'}*:\n\n` +
-          `📘 *Actividad:* ${row.title}${row.group_name ? ` (${row.group_name})` : ''}\n` +
-          `🏆 *Calificación:* *${gradeScore} / 20* (${eqText})`;
-
-        if (cleanFb) {
-          waMsg += `\n💬 *Observación del docente:* ${cleanFb}`;
-        }
-        if (hasVisualAnnotations) {
-          waMsg += `\n🖍 *Corrección visual:* El docente encerró y señaló observaciones directamente sobre la imagen entregada.`;
-        }
-        waMsg += `\n\nPuede revisar el detalle completo ingresando al portal del estudiante en la intranet DC CORP.`;
-
-        waQueued = enqueueWhatsAppMessage(phone, waMsg, 'tareas');
+      const normPhone = normalizePeruPhone(row.whatsapp);
+      if (!normPhone || getWhatsAppStatus().status !== 'connected') {
+        if (cb) cb({ waQueued: false });
+        return;
       }
 
-      if (cb) cb({ waQueued });
+      getSiblingsByGuardianPhone(normPhone, (siblings) => {
+        const allSiblingNames = siblings.map(s => s.full_name);
+        let batch = pendingGradeBatches.get(normPhone);
+        if (!batch) {
+          batch = { items: [], allSiblingNames, timer: null };
+          pendingGradeBatches.set(normPhone, batch);
+        } else {
+          batch.allSiblingNames = allSiblingNames;
+          if (batch.timer) clearTimeout(batch.timer);
+        }
+
+        // Reemplazar si reedita la nota de la misma entrega dentro de la ventana
+        const existingIdx = batch.items.findIndex(x => x.submissionId === submissionId);
+        const itemPayload = {
+          submissionId,
+          studentName: row.student_name || 'Estudiante',
+          title: row.title,
+          groupName: row.group_name || '',
+          gradeScore,
+          feedback: String(feedback || '').trim(),
+          hasVisualAnnotations: Boolean(hasVisualAnnotations)
+        };
+        if (existingIdx >= 0) batch.items[existingIdx] = itemPayload;
+        else batch.items.push(itemPayload);
+
+        const waitMs = allSiblingNames.length > 1 ? 5000 : 800;
+        batch.timer = setTimeout(() => flushGuardianGradeBatch(normPhone), waitMs);
+        if (cb) cb({ waQueued: true });
+      });
     }
   );
 }
@@ -267,56 +355,119 @@ function runParentWhatsAppReminders(manualTrigger = false, cb) {
         return;
       }
 
-      let queued = 0;
-      let pendingQueries = mats.length;
-
-      mats.forEach(m => {
-        db.all(
-          `SELECT DISTINCT u.id, u.full_name, u.grade, u.whatsapp
-           FROM users u
-           LEFT JOIN student_groups sg ON sg.student_id = u.id
-           WHERE u.role = 'student'
-             AND TRIM(COALESCE(u.whatsapp, '')) != ''
-             AND (sg.group_id = ? OR u.group_id = ?)
-             AND NOT EXISTS (
-               SELECT 1 FROM submissions s WHERE s.material_id = ? AND s.student_id = u.id
-             )
-             AND NOT EXISTS (
-               SELECT 1 FROM notifications n
-               WHERE n.user_id = u.id
-                 AND n.type = 'wa_parent_reminder'
-                 AND n.reference_id = ?
-                 AND n.created_at >= datetime('now', '${cooldown}')
-             )`,
-          [m.group_id, m.group_id, m.material_id, m.material_id],
-          (err2, students) => {
-            if (!err2 && students && students.length) {
-              students.forEach(s => {
-                if (m.target_grade && m.target_grade !== 'Todos') {
-                  const stuGrade = (s.grade || '').trim();
-                  if (stuGrade && stuGrade !== m.target_grade) return;
-                }
-                const text =
-                  `📚 *DC CORP · Recordatorio de Tarea*\n\n` +
-                  `Estimado padre/madre de familia, le recordamos que *${s.full_name}* aún tiene pendiente subir su entrega de:\n` +
-                  `• *${m.title}* (${m.group_name})\n\n` +
-                  `Por favor, subir la foto o archivo ingresando a la intranet. ¡Muchas gracias!`;
-
-                if (enqueueWhatsAppMessage(s.whatsapp, text, 'tareas')) {
-                  queued++;
-                  db.run(
-                    `INSERT INTO notifications (user_id, type, title, message, link_hash, reference_id, is_read)
-                     VALUES (?, 'wa_parent_reminder', ?, ?, ?, ?, 1)`,
-                    [s.id, `WhatsApp enviado (${m.title})`, `Recordatorio enviado a ${s.whatsapp}`, `#materiales/tema/${m.material_id}`, m.material_id]
-                  );
-                }
-              });
+      db.all(
+        `SELECT id, full_name, whatsapp FROM users WHERE role = 'student' AND TRIM(COALESCE(whatsapp, '')) != '' ORDER BY full_name ASC`,
+        [],
+        (errAllStu, allStudentsWithWa) => {
+          const allSiblingsByPhone = new Map();
+          (allStudentsWithWa || []).forEach(st => {
+            const np = normalizePeruPhone(st.whatsapp);
+            if (!np) return;
+            if (!allSiblingsByPhone.has(np)) allSiblingsByPhone.set(np, []);
+            if (!allSiblingsByPhone.get(np).includes(st.full_name)) {
+              allSiblingsByPhone.get(np).push(st.full_name);
             }
-            pendingQueries--;
-            if (pendingQueries === 0 && cb) cb({ ok: true, queued });
-          }
-        );
-      });
+          });
+
+          // Agrupar todas las tareas pendientes por teléfono del apoderado
+          const pendingByPhone = new Map();
+          let pendingQueries = mats.length;
+
+          mats.forEach(m => {
+            db.all(
+              `SELECT DISTINCT u.id, u.full_name, u.grade, u.whatsapp
+               FROM users u
+               LEFT JOIN student_groups sg ON sg.student_id = u.id
+               WHERE u.role = 'student'
+                 AND TRIM(COALESCE(u.whatsapp, '')) != ''
+                 AND (sg.group_id = ? OR u.group_id = ?)
+                 AND NOT EXISTS (
+                   SELECT 1 FROM submissions s WHERE s.material_id = ? AND s.student_id = u.id
+                 )
+                 AND NOT EXISTS (
+                   SELECT 1 FROM notifications n
+                   WHERE n.user_id = u.id
+                     AND n.type = 'wa_parent_reminder'
+                     AND n.reference_id = ?
+                     AND n.created_at >= datetime('now', '${cooldown}')
+                 )`,
+              [m.group_id, m.group_id, m.material_id, m.material_id],
+              (err2, students) => {
+                if (!err2 && students && students.length) {
+                  students.forEach(s => {
+                    if (m.target_grade && m.target_grade !== 'Todos') {
+                      const stuGrade = (s.grade || '').trim();
+                      if (stuGrade && stuGrade !== m.target_grade) return;
+                    }
+                    const normP = normalizePeruPhone(s.whatsapp);
+                    if (!normP) return;
+                    if (!pendingByPhone.has(normP)) {
+                      pendingByPhone.set(normP, new Map());
+                    }
+                    const stuMap = pendingByPhone.get(normP);
+                    if (!stuMap.has(s.id)) {
+                      stuMap.set(s.id, { studentId: s.id, studentName: s.full_name, tasks: [] });
+                    }
+                    stuMap.get(s.id).tasks.push(m);
+                  });
+                }
+
+                pendingQueries--;
+                if (pendingQueries === 0) {
+                  let queued = 0;
+                  pendingByPhone.forEach((stuMap, normPhone) => {
+                    const stuEntries = Array.from(stuMap.values());
+                    if (!stuEntries.length) return;
+
+                    const registeredSiblings = allSiblingsByPhone.get(normPhone) || stuEntries.map(e => e.studentName);
+                    const hasMultipleSiblings = registeredSiblings.length > 1;
+                    const siblingsGreeting = hasMultipleSiblings
+                      ? ` (apoderado de *${formatSpanishNamesList(registeredSiblings)}*)`
+                      : '';
+
+                    let text = '';
+                    if (stuEntries.length === 1) {
+                      const entry = stuEntries[0];
+                      const taskLines = entry.tasks.map(t => `• *${t.title}* (${t.group_name})`).join('\n');
+                      text =
+                        `📚 *DC CORP · Recordatorio de Tarea*\n\n` +
+                        `Estimado padre/madre de familia${siblingsGreeting}, le recordamos que *${entry.studentName}* aún tiene pendiente subir su entrega de:\n` +
+                        `${taskLines}\n\n` +
+                        `Por favor, subir la foto o archivo ingresando a la intranet. ¡Muchas gracias!`;
+                    } else {
+                      const pendingNames = formatSpanishNamesList(stuEntries.map(e => e.studentName));
+                      const blocks = stuEntries.map(entry => {
+                        const taskLines = entry.tasks.map(t => `  • *${t.title}* (${t.group_name})`).join('\n');
+                        return `👤 *${entry.studentName}:*\n${taskLines}`;
+                      }).join('\n\n');
+                      text =
+                        `📚 *DC CORP · Recordatorio de Tareas*\n\n` +
+                        `Estimado padre/madre de familia${siblingsGreeting}, le recordamos las entregas pendientes de *${pendingNames}*:\n\n` +
+                        `${blocks}\n\n` +
+                        `Por favor, subir las fotos o archivos ingresando a la intranet. ¡Muchas gracias!`;
+                    }
+
+                    if (enqueueWhatsAppMessage(normPhone, text, 'tareas')) {
+                      queued++;
+                      stuEntries.forEach(entry => {
+                        entry.tasks.forEach(t => {
+                          db.run(
+                            `INSERT INTO notifications (user_id, type, title, message, link_hash, reference_id, is_read)
+                             VALUES (?, 'wa_parent_reminder', ?, ?, ?, ?, 1)`,
+                            [entry.studentId, `WhatsApp enviado (${t.title})`, `Recordatorio enviado a ${normPhone}`, `#materiales/tema/${t.material_id}`, t.material_id]
+                          );
+                        });
+                      });
+                    }
+                  });
+
+                  if (cb) cb({ ok: true, queued });
+                }
+              }
+            );
+          });
+        }
+      );
     }
   );
 }
