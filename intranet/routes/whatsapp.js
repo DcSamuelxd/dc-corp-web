@@ -46,12 +46,12 @@ router.get('/intranet/api/admin/hub-summary', authMiddleware, adminOnly, (req, r
   );
 });
 
-router.get('/intranet/api/whatsapp/linked', authMiddleware, staffOnly, (req, res) => {
+router.get('/intranet/api/whatsapp/linked', authMiddleware, adminOnly, (req, res) => {
   const st = getWhatsAppStatus();
   res.json({ connected: st.status === 'connected', phoneNumber: st.phoneNumber || '', status: st.status });
 });
 
-router.post('/intranet/api/whatsapp/send', authMiddleware, staffOnly, async (req, res) => {
+router.post('/intranet/api/whatsapp/send', authMiddleware, adminOnly, async (req, res) => {
   try {
     const st = getWhatsAppStatus();
     if (st.status !== 'connected') {

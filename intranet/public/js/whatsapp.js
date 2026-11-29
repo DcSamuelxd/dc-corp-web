@@ -1,8 +1,12 @@
 const waToken = localStorage.getItem('dc_token');
 const waRole = localStorage.getItem('dc_role');
 
-if (!waToken || waRole !== 'admin') {
+if (!waToken) {
   window.location.replace('/intranet');
+} else if (waRole === 'teacher') {
+  window.location.replace('/intranet/panel');
+} else if (waRole !== 'admin') {
+  window.location.replace('/intranet/estudiante');
 }
 
 const waCenter = {

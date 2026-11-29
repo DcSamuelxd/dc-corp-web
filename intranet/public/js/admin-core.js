@@ -27,19 +27,24 @@ if (dateEl) {
 const badge = document.getElementById('roleBadge');
 const mobileBadge = document.getElementById('mobileRoleBadge');
 if (isAdmin) {
+  document.body.classList.add('role-is-admin');
   badge.innerText = 'Administrador';
   if (mobileBadge) mobileBadge.innerText = 'Admin';
 } else {
+  document.body.classList.remove('role-is-admin');
   badge.innerText = 'Profesor • Sol Music';
   badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/25 text-[11px] font-semibold';
   if (mobileBadge) {
     mobileBadge.innerText = 'Profesor';
     mobileBadge.className = 'px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-semibold truncate';
   }
-  document.querySelectorAll('.admin-only-tab').forEach(el => {
+  document.querySelectorAll('.admin-only, .admin-only-tab').forEach(el => {
     el.classList.add('hidden', 'is-hidden-role');
     el.style.display = 'none';
+    el.remove();
   });
+  const waAdminModal = document.getElementById('whatsappModal');
+  if (waAdminModal) waAdminModal.remove();
   const mGrid = document.getElementById('mobileAdminNavGrid'); if (mGrid) mGrid.className = 'relative grid grid-cols-5 h-16 max-w-lg mx-auto p-1.5';
   const annCatWrap = document.getElementById('annCategoryWrapper'); if (annCatWrap) annCatWrap.classList.add('hidden');
   document.getElementById('groupCategoryWrapper').classList.add('hidden');
@@ -604,6 +609,7 @@ window.addEventListener('DOMContentLoaded', () => {
 let waPollTimer = null;
 
 function openWhatsAppModal() {
+  if (!isAdmin) return;
   const modal = document.getElementById('whatsappModal');
   if (!modal) return;
   modal.classList.remove('hidden');

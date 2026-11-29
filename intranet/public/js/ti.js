@@ -142,8 +142,16 @@ async function initTiPortal() {
     return;
   }
 
-  if (!tiToken || tiRole !== 'admin') {
-    window.location.href = '/intranet';
+  if (!tiToken) {
+    window.location.replace('/intranet');
+    return;
+  }
+  if (tiRole === 'teacher') {
+    window.location.replace('/intranet/panel');
+    return;
+  }
+  if (tiRole !== 'admin') {
+    window.location.replace('/intranet/estudiante');
     return;
   }
 

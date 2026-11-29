@@ -212,6 +212,11 @@ body.page-login {
   display: none !important;
 }
 
+body.page-admin:not(.role-is-admin) .admin-only,
+body.page-admin:not(.role-is-admin) .admin-only-tab {
+  display: none !important;
+}
+
 /* Segmented Control con pill deslizante animado */
 .segmented-control {
   position: relative;
