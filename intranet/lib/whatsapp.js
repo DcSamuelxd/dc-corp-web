@@ -51,6 +51,10 @@ const msgRetryCounterCache = {
 const signalKeyCacheStore = {
   get: (key) => signalMemoryStore.get(key),
   set: (key, val) => {
+    if (val === null || val === undefined) {
+      signalMemoryStore.delete(key);
+      return;
+    }
     signalMemoryStore.set(key, val);
     if (signalMemoryStore.size > 5000) {
       signalMemoryStore.delete(signalMemoryStore.keys().next().value);
@@ -115,8 +119,10 @@ async function migrateLegacyMultiFileIfNeeded() {
   try {
     const files = fs.readdirSync(waAuthDir).filter(f => f.endsWith('.json'));
     for (const f of files) {
-      const raw = fs.readFileSync(path.join(waAuthDir, f), 'utf8');
       const base = f.replace(/\.json$/, '');
+      // Omitir session-* y device-list-* antiguos para forzar llaves frescas sin sesiones dañadas
+      if (base.startsWith('session-') || base.startsWith('device-list-')) continue;
+      const raw = fs.readFileSync(path.join(waAuthDir, f), 'utf8');
       const keyName = base === 'creds' ? 'creds' : base;
       await sqlRun(`INSERT OR REPLACE INTO wa_auth_state (k, v) VALUES (?, ?)`, [keyName, raw]);
     }
@@ -729,10 +735,10 @@ async function resolveTargetJid(sock, rawTarget, hintJid = '') {
   let targetJid = `${normalized}@s.whatsapp.net`;
   try {
     const [exists] = await sock.onWhatsApp(normalized);
-    if (exists && exists.exists && exists.jid) {
+    if (exists && exists.exists && exists.jid && String(exists.jid).endsWith('@s.whatsapp.net')) {
       targetJid = exists.jid;
       verifiedJidCache.set(normalized, targetJid);
-    } else if (savedJid && savedJid.endsWith('@lid')) {
+    } else if (savedJid && savedJid.endsWith('@lid') && normalized.length > 12) {
       targetJid = savedJid;
     }
   } catch {}
@@ -756,7 +762,7 @@ async function resetPeerSignalSession(rawPeer) {
   ).catch(() => ({ changes: 0 }));
 
   for (const key of Array.from(signalMemoryStore.keys())) {
-    if ((key.startsWith('session-') || key.startsWith('device-list-')) &&
+    if ((key.startsWith('session.') || key.startsWith('device-list.') || key.startsWith('session-') || key.startsWith('device-list-')) &&
         (key.includes(normalized) || key.includes(short9) || (myPhone && key.includes(myPhone)))) {
       signalMemoryStore.delete(key);
     }
