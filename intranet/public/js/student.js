@@ -192,17 +192,7 @@ window.addEventListener('resize', () => {
   updateMobileStudentDockPill(activeStudentTab);
 });
 
-function openPdfModal(fileUrl, title) {
-  document.getElementById('pdfModalTitle').innerText = title || 'Documento PDF';
-  document.getElementById('pdfFrame').src = fileUrl;
-  document.getElementById('pdfDownloadLink').href = fileUrl;
-  document.getElementById('pdfViewerModal').classList.remove('hidden');
-}
-
-function closePdfModal() {
-  document.getElementById('pdfViewerModal').classList.add('hidden');
-  document.getElementById('pdfFrame').src = '';
-}
+// openPdfModal, closePdfModal, openImageModal, closeImageModal y openMediaStudio provienen de media-viewer.js
 
 function getYouTubeEmbedUrl(url) {
   if (!url) return null;
@@ -413,19 +403,46 @@ function cleanStudentFileName(str) {
 
 function renderStudentFile(f) {
   const fileUrl = `/intranet/api/files/${f.file_name}?token=${token}`;
+  const cleanOrig = cleanStudentFileName(f.original_name || 'Archivo');
+  const dlUrl = `${fileUrl}&download=1&name=${encodeURIComponent(cleanOrig)}`;
+  const safeTitle = `${f.label} — ${cleanOrig}`.replace(/'/g, "\\'");
+  const isImg = f.file_type === 'image' || /\.(jpg|jpeg|png|webp|gif)$/i.test(cleanOrig);
+
   if (f.file_type === 'pdf') {
     return `
       <div class="p-3.5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] flex flex-wrap items-center justify-between gap-2">
         <div class="min-w-0">
           <span class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-red-500/10 text-red-700 text-[10px] font-bold">${f.label}</span>
-          <p class="text-xs font-semibold text-[#1d1d1f] truncate mt-0.5">${cleanStudentFileName(f.original_name)}</p>
+          <p class="text-xs font-semibold text-[#1d1d1f] truncate mt-0.5">${cleanOrig}</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="openPdfModal('${fileUrl}', '${f.label} — ${cleanStudentFileName(f.original_name).replace(/'/g, '')}')"
+          <button type="button" onclick="openPdfModal('${fileUrl}', '${safeTitle}')"
             class="px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold transition">
-            <i class="fa-solid fa-eye mr-1"></i> Abrir PDF
+            <i class="fa-solid fa-book-open-reader mr-1"></i> Abrir PDF
           </button>
-          <a href="${fileUrl}" download="${cleanStudentFileName(f.original_name)}"
+          <a href="${dlUrl}" download="${cleanOrig}"
+            class="px-3 py-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-[11px] font-semibold transition">
+            <i class="fa-solid fa-download"></i>
+          </a>
+        </div>
+      </div>
+    `;
+  } else if (isImg) {
+    return `
+      <div class="p-3.5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${fileUrl}" alt="" class="w-11 h-11 rounded-xl object-cover border border-black/10 shrink-0">
+          <div class="min-w-0">
+            <span class="px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 text-[10px] font-bold">${f.label}</span>
+            <p class="text-xs font-semibold text-[#1d1d1f] truncate mt-0.5">${cleanOrig}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openImageModal('${fileUrl}', '${safeTitle}')"
+            class="px-3 py-1.5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-[11px] font-semibold transition">
+            <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Ver Imagen
+          </button>
+          <a href="${dlUrl}" download="${cleanOrig}"
             class="px-3 py-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-[11px] font-semibold transition">
             <i class="fa-solid fa-download"></i>
           </a>
@@ -440,8 +457,8 @@ function renderStudentFile(f) {
             <i class="fa-solid fa-headphones mr-1"></i>Pista: ${f.label}
           </span>
           <div class="flex items-center gap-2">
-            <span class="text-[11px] text-[#6e6e73] truncate max-w-[180px]">${cleanStudentFileName(f.original_name)}</span>
-            <a href="${fileUrl}" download="${cleanStudentFileName(f.original_name)}" class="text-[11px] text-[#0071e3] font-semibold hover:underline shrink-0">
+            <span class="text-[11px] text-[#6e6e73] truncate max-w-[180px]">${cleanOrig}</span>
+            <a href="${dlUrl}" download="${cleanOrig}" class="text-[11px] text-[#0071e3] font-semibold hover:underline shrink-0">
               <i class="fa-solid fa-download mr-0.5"></i> MP3
             </a>
           </div>
@@ -472,8 +489,8 @@ function renderStudentFile(f) {
   } else {
     return `
       <div class="p-3 rounded-xl bg-[#f5f5f7] border border-black/[0.06] flex items-center justify-between gap-2">
-        <span class="text-xs font-medium truncate"><strong class="text-[#0071e3]">[${f.label}]</strong> ${cleanStudentFileName(f.original_name)}</span>
-        <a href="${fileUrl}" download="${cleanStudentFileName(f.original_name)}" class="px-3 py-1 rounded-full bg-[#0071e3] text-white text-[11px] font-semibold shrink-0">
+        <span class="text-xs font-medium truncate"><strong class="text-[#0071e3]">[${f.label}]</strong> ${cleanOrig}</span>
+        <a href="${dlUrl}" download="${cleanOrig}" class="px-3 py-1 rounded-full bg-[#0071e3] text-white text-[11px] font-semibold shrink-0">
           Descargar
         </a>
       </div>
@@ -605,16 +622,48 @@ function renderStudentSolStage(m, activeLabel) {
 }
 
 
-function openImageModal(imgUrl, title) {
-  document.getElementById('imgModalTitle').innerText = title || 'Imagen de resolución';
-  document.getElementById('imgViewerTag').src = imgUrl;
-  document.getElementById('imgDownloadLink').href = imgUrl;
-  document.getElementById('imageViewerModal').classList.remove('hidden');
-}
+function openStudentSubmissionStudio(matId, startIdx = 0, preferSplit = false) {
+  const m = (dashboardData && dashboardData.materials || []).find(x => Number(x.id) === Number(matId));
+  if (!m || !m.submission) return;
+  const sub = m.submission;
+  const sFiles = (sub.files && sub.files.length)
+    ? sub.files
+    : (sub.file_name ? [{ id: sub.id, file_name: sub.file_name, original_name: sub.original_name, file_type: (sub.original_name || '').toLowerCase().endsWith('.pdf') ? 'pdf' : 'image' }] : []);
+  if (!sFiles.length) return;
 
-function closeImageModal() {
-  document.getElementById('imageViewerModal').classList.add('hidden');
-  document.getElementById('imgViewerTag').src = '';
+  const stuItems = sFiles.map((sf, idx) => {
+    const cleanOrig = cleanStudentFileName(sf.original_name || `Evidencia_${idx + 1}`);
+    const isPdf = sf.file_type === 'pdf' || /\.pdf$/i.test(cleanOrig);
+    return {
+      url: `/intranet/api/files/${sf.file_name}?token=${token}`,
+      title: cleanOrig,
+      downloadName: cleanOrig,
+      type: isPdf ? 'pdf' : 'image',
+      badge: `Tu entrega (${idx + 1}/${sFiles.length})`
+    };
+  });
+
+  const refItems = (m.files || [])
+    .filter(f => f.file_type === 'pdf' || f.file_type === 'image' || /\.(pdf|jpg|jpeg|png|webp|gif)$/i.test(f.original_name || ''))
+    .map(f => {
+      const cleanOrig = cleanStudentFileName(f.original_name || 'Material');
+      const isPdf = f.file_type === 'pdf' || /\.pdf$/i.test(cleanOrig);
+      return {
+        url: `/intranet/api/files/${f.file_name}?token=${token}`,
+        title: `${f.label ? `${f.label} — ` : ''}${cleanOrig}`,
+        downloadName: cleanOrig,
+        type: isPdf ? 'pdf' : 'image',
+        badge: 'Material del Profesor'
+      };
+    });
+
+  openMediaStudio({
+    headerTitle: `${m.title} — Mi tarea entregada`,
+    items: stuItems,
+    startIndex: startIdx,
+    referenceItems: refItems,
+    splitDefault: Boolean(preferSplit && refItems.length > 0)
+  });
 }
 
 function getStudentGradeInfo(rawScore) {
@@ -730,25 +779,66 @@ function renderStudentSubmissionBox(m) {
         : (sub.file_name ? [{ id: sub.id, file_name: sub.file_name, original_name: sub.original_name, file_type: (sub.original_name || '').toLowerCase().endsWith('.pdf') ? 'pdf' : 'image' }] : []))
     : [];
 
-  const currentFileHtml = sFiles.length
-    ? `<div class="space-y-1.5">
-         <p class="text-[11px] text-emerald-700 font-semibold">
-           <i class="fa-solid fa-circle-check mr-1"></i>Archivos entregados (${sFiles.length})
-         </p>
+  const teacherViewableFiles = (m.files || []).filter(f => f.file_type === 'pdf' || f.file_type === 'image' || /\.(pdf|jpg|jpeg|png|webp|gif)$/i.test(f.original_name || ''));
+  const teacherMaterialHtml = teacherViewableFiles.length
+    ? `<div class="p-3 rounded-2xl bg-sky-500/[0.06] border border-sky-500/20 space-y-2">
+         <p class="text-[11px] font-bold text-[#0071e3]"><i class="fa-solid fa-file-pdf mr-1"></i>Material entregado por el docente (${teacherViewableFiles.length})</p>
          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-           ${sFiles.map((sf, idx) => {
-             const fUrl = `/intranet/api/files/${sf.file_name}?token=${token}`;
-             const cName = cleanStudentFileName(sf.original_name || `Archivo ${idx + 1}`).replace(/'/g, '');
-             const isPdf = sf.file_type === 'pdf';
-             const fn = isPdf ? `openPdfModal('${fUrl}', '${cName}')` : `openImageModal('${fUrl}', '${cName}')`;
+           ${teacherViewableFiles.map(tf => {
+             const fUrl = `/intranet/api/files/${tf.file_name}?token=${token}`;
+             const cName = cleanStudentFileName(tf.original_name || 'Material.pdf');
+             const safeTitle = `${tf.label || 'Material'} — ${cName}`.replace(/'/g, "\\'");
+             const isPdf = tf.file_type === 'pdf' || /\.pdf$/i.test(cName);
+             const fn = isPdf ? `openPdfModal('${fUrl}', '${safeTitle}')` : `openImageModal('${fUrl}', '${safeTitle}')`;
              return `
                <button type="button" onclick="${fn}"
-                 class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white hover:bg-[#f5f5f7] border border-black/10 text-left text-xs transition">
+                 class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white hover:bg-[#f5f5f7] border border-sky-500/20 text-left text-xs transition">
                  <span class="flex items-center gap-2 min-w-0">
-                   <i class="fa-solid ${isPdf ? 'fa-file-pdf text-red-600' : 'fa-image text-indigo-600'} shrink-0"></i>
+                   <i class="fa-solid ${isPdf ? 'fa-file-pdf text-red-600' : 'fa-image text-sky-600'} shrink-0"></i>
                    <span class="truncate font-semibold text-[#1d1d1f]">${cName}</span>
                  </span>
-                 <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-[#6e6e73] shrink-0"></i>
+                 <span class="text-[10px] font-bold text-[#0071e3] shrink-0">Ver</span>
+               </button>
+             `;
+           }).join('')}
+         </div>
+       </div>`
+    : '';
+
+  const currentFileHtml = sFiles.length
+    ? `<div class="space-y-2">
+         <div class="flex flex-wrap items-center justify-between gap-2">
+           <p class="text-[11px] text-emerald-700 font-bold">
+             <i class="fa-solid fa-circle-check mr-1"></i>Tarea entregada — Tu evidencia enviada (${sFiles.length})
+           </p>
+           ${teacherViewableFiles.length ? `
+             <button type="button" onclick="openStudentSubmissionStudio(${m.id}, 0, true)"
+               class="px-2.5 py-1 rounded-full bg-[#0071e3]/10 hover:bg-[#0071e3]/20 text-[#0071e3] text-[10px] font-bold">
+               <i class="fa-solid fa-table-columns mr-1"></i>Comparar guía y mi tarea
+             </button>
+           ` : ''}
+         </div>
+         <div class="flex flex-wrap items-center gap-2">
+           ${sFiles.map((sf, idx) => {
+             const fUrl = `/intranet/api/files/${sf.file_name}?token=${token}`;
+             const cName = cleanStudentFileName(sf.original_name || `Archivo ${idx + 1}`);
+             const isPdf = sf.file_type === 'pdf' || /\.pdf$/i.test(cName);
+             if (isPdf) {
+               return `
+                 <button type="button" onclick="openStudentSubmissionStudio(${m.id}, ${idx}, false)"
+                   class="flex items-center gap-2 p-2 pr-3 rounded-xl bg-white hover:bg-[#f5f5f7] border border-black/10 text-left text-xs transition max-w-[220px]">
+                   <div class="w-10 h-10 rounded-lg bg-red-500/10 text-red-600 flex items-center justify-center shrink-0">
+                     <i class="fa-solid fa-file-pdf text-sm"></i>
+                   </div>
+                   <span class="truncate font-semibold text-[#1d1d1f]">${cName}</span>
+                 </button>
+               `;
+             }
+             return `
+               <button type="button" onclick="openStudentSubmissionStudio(${m.id}, ${idx}, false)"
+                 class="flex items-center gap-2 p-1.5 pr-3 rounded-xl bg-white hover:bg-[#f5f5f7] border border-black/10 text-left text-xs transition max-w-[220px]">
+                 <img src="${fUrl}" alt="" loading="lazy" class="sub-evidence-thumb !w-11 !h-11">
+                 <span class="truncate font-semibold text-[#1d1d1f]">${cName}</span>
                </button>
              `;
            }).join('')}
@@ -768,6 +858,7 @@ function renderStudentSubmissionBox(m) {
         ${statusBadge}
       </div>
 
+      ${teacherMaterialHtml}
       ${currentFileHtml}
 
       <div class="space-y-2.5 pt-1">
@@ -1465,6 +1556,8 @@ window.addEventListener('online', () => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  const studioModal = document.getElementById('dcMediaStudioModal');
+  if (studioModal && !studioModal.classList.contains('hidden') && typeof closeMediaStudio === 'function') return closeMediaStudio();
   const notifModal = document.getElementById('notificationsModal');
   if (notifModal && !notifModal.classList.contains('hidden')) return closeNotificationsModal();
   const pdfModal = document.getElementById('pdfViewerModal');

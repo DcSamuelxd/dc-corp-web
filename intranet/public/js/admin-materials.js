@@ -8,18 +8,151 @@ function cleanDisplayName(str) {
   }
 }
 
-function renderAttachmentAdmin(f) {
+function buildTeacherReferenceItems(mat) {
+  return ((mat && mat.files) || [])
+    .filter(f => f.file_type === 'pdf' || f.file_type === 'image' || /\.(pdf|jpg|jpeg|png|webp|gif)$/i.test(f.original_name || ''))
+    .map(f => {
+      const extPdf = f.file_type === 'pdf' || /\.pdf$/i.test(f.original_name || '');
+      const cleanOrig = cleanDisplayName(f.original_name || 'Material');
+      return {
+        fileName: f.file_name,
+        url: `/intranet/api/files/${f.file_name}?token=${token}`,
+        title: `${f.label ? `${f.label} — ` : ''}${cleanOrig}`,
+        downloadName: cleanOrig,
+        type: extPdf ? 'pdf' : 'image',
+        badge: 'Material entregado (Mi PDF)'
+      };
+    });
+}
+
+function getSubmissionNormalizedFiles(sb) {
+  if (sb && sb.files && sb.files.length) return sb.files;
+  if (sb && sb.file_name) {
+    return [{
+      id: sb.id,
+      file_name: sb.file_name,
+      original_name: sb.original_name,
+      file_type: (sb.original_name || '').toLowerCase().endsWith('.pdf') ? 'pdf' : 'image'
+    }];
+  }
+  return [];
+}
+
+function openTeacherMaterialViewer(matId, targetFileName = '') {
+  const mat = (materialsCache || []).find(m => Number(m.id) === Number(matId));
+  if (!mat) return;
+  const refItems = buildTeacherReferenceItems(mat);
+  if (!refItems.length) return;
+  const foundIdx = targetFileName ? refItems.findIndex(it => it.fileName === targetFileName) : 0;
+  openMediaStudio({
+    headerTitle: `Material entregado — ${mat.title}`,
+    items: refItems,
+    startIndex: foundIdx >= 0 ? foundIdx : 0,
+    splitDefault: false
+  });
+}
+
+function openSubmissionStudio(matId, subId, fileIdx = 0, preferSplit = false) {
+  const mat = (materialsCache || []).find(m => Number(m.id) === Number(matId));
+  if (!mat) return;
+  const subs = mat.submissions || [];
+  const subIndex = subs.findIndex(s => Number(s.id) === Number(subId));
+  const sb = subs[subIndex];
+  if (!sb) return;
+
+  const sFiles = getSubmissionNormalizedFiles(sb);
+  if (!sFiles.length) return;
+
+  const studentItems = sFiles.map((sf, idx) => {
+    const cleanOrig = cleanDisplayName(sf.original_name || `Evidencia_${idx + 1}`);
+    const isPdf = sf.file_type === 'pdf' || /\.pdf$/i.test(cleanOrig);
+    return {
+      url: `/intranet/api/files/${sf.file_name}?token=${token}`,
+      title: `${cleanOrig}`,
+      downloadName: cleanOrig,
+      type: isPdf ? 'pdf' : 'image',
+      badge: `Tarea entregada (${idx + 1}/${sFiles.length})`
+    };
+  });
+
+  const refItems = buildTeacherReferenceItems(mat);
+
+  openMediaStudio({
+    headerTitle: `${mat.title} — Entrega de ${sb.student_name || 'Estudiante'}`,
+    items: studentItems,
+    startIndex: fileIdx,
+    referenceItems: refItems,
+    splitDefault: Boolean(preferSplit && refItems.length > 0),
+    grading: {
+      submissionId: sb.id,
+      studentName: sb.student_name || 'Estudiante',
+      studentGrade: sb.student_grade || '',
+      score: sb.grade_score,
+      feedback: sb.feedback || '',
+      siblings: subs,
+      siblingIndex: subIndex,
+      onSiblingSelect: (targetSub) => {
+        openSubmissionStudio(mat.id, targetSub.id, 0, true);
+      },
+      onGradeSaved: (newScore, newFeedback) => {
+        sb.grade_score = newScore;
+        sb.feedback = newFeedback;
+        const cardInp = document.getElementById(`gradeScore-${sb.id}`);
+        const cardFb = document.getElementById(`gradeFeedback-${sb.id}`);
+        if (cardInp) {
+          cardInp.value = newScore;
+          updateGradePreviewBadge(sb.id);
+        }
+        if (cardFb) cardFb.value = newFeedback;
+        renderGlobalSubmissionsPanel();
+      }
+    }
+  });
+}
+
+function renderAttachmentAdmin(f, matId = null) {
   const fileUrl = `/intranet/api/files/${f.file_name}?token=${token}`;
+  const cleanOrig = cleanDisplayName(f.original_name || 'Archivo');
+  const dlUrl = `${fileUrl}&download=1&name=${encodeURIComponent(cleanOrig)}`;
+  const safeTitle = `${f.label} — ${cleanOrig}`.replace(/'/g, "\\'");
+  const safeFileName = String(f.file_name || '').replace(/'/g, "\\'");
+  const isImg = f.file_type === 'image' || /\.(jpg|jpeg|png|webp|gif)$/i.test(cleanOrig);
+  const validMatId = (typeof matId === 'number' && matId > 0) ? matId : null;
+
   if (f.file_type === 'pdf') {
+    const clickCall = validMatId ? `openTeacherMaterialViewer(${validMatId}, '${safeFileName}')` : `openPdfModal('${fileUrl}', '${safeTitle}')`;
     return `
       <div class="p-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.06] flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <span class="px-2 py-0.5 rounded-md bg-red-500/10 text-red-700 text-[10px] font-bold">${f.label}</span>
-          <p class="text-xs font-medium text-[#1d1d1f] truncate mt-0.5">${cleanDisplayName(f.original_name)}</p>
+          <span class="px-2 py-0.5 rounded-md bg-red-500/10 text-red-700 text-[10px] font-bold">${escapeHtml(f.label)}</span>
+          <p class="text-xs font-medium text-[#1d1d1f] truncate mt-0.5">${escapeHtml(cleanOrig)}</p>
         </div>
-        <button type="button" onclick="openPdfModal('${fileUrl}', '${f.label} — ${f.original_name.replace(/'/g, '')}')"
-          class="px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold shrink-0 transition">
-          <i class="fa-solid fa-eye mr-1"></i> Ver PDF
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="${clickCall}"
+            class="btn-interactive px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold transition">
+            <i class="fa-solid fa-book-open-reader mr-1"></i> Ver PDF
+          </button>
+          <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}"
+            class="px-2.5 py-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-[11px] font-semibold transition" title="Descargar">
+            <i class="fa-solid fa-download"></i>
+          </a>
+        </div>
+      </div>
+    `;
+  } else if (isImg) {
+    const clickCall = validMatId ? `openTeacherMaterialViewer(${validMatId}, '${safeFileName}')` : `openImageModal('${fileUrl}', '${safeTitle}')`;
+    return `
+      <div class="p-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.06] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${fileUrl}" alt="" class="w-10 h-10 rounded-lg object-cover border border-black/10 shrink-0">
+          <div class="min-w-0">
+            <span class="px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 text-[10px] font-bold">${escapeHtml(f.label)}</span>
+            <p class="text-xs font-medium text-[#1d1d1f] truncate mt-0.5">${escapeHtml(cleanOrig)}</p>
+          </div>
+        </div>
+        <button type="button" onclick="${clickCall}"
+          class="btn-interactive px-3 py-1.5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-[11px] font-semibold shrink-0 transition">
+          <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Ver Imagen
         </button>
       </div>
     `;
@@ -27,8 +160,8 @@ function renderAttachmentAdmin(f) {
     return `
       <div class="p-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.06] space-y-1.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 text-[10px] font-bold"><i class="fa-solid fa-headphones mr-1"></i>${f.label}</span>
-          <span class="text-[11px] text-[#6e6e73] truncate">${cleanDisplayName(f.original_name)}</span>
+          <span class="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 text-[10px] font-bold"><i class="fa-solid fa-headphones mr-1"></i>${escapeHtml(f.label)}</span>
+          <span class="text-[11px] text-[#6e6e73] truncate">${escapeHtml(cleanOrig)}</span>
         </div>
         <audio controls preload="none" src="${fileUrl}" class="w-full h-8"></audio>
       </div>
@@ -36,23 +169,11 @@ function renderAttachmentAdmin(f) {
   } else {
     return `
       <div class="p-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.06] flex items-center justify-between gap-2">
-        <span class="text-xs font-medium truncate"><strong class="text-[#0071e3]">[${f.label}]</strong> ${cleanDisplayName(f.original_name)}</span>
-        <a href="${fileUrl}" target="_blank" class="text-[#0071e3] text-xs font-semibold hover:underline shrink-0">Descargar</a>
+        <span class="text-xs font-medium truncate"><strong class="text-[#0071e3]">[${escapeHtml(f.label)}]</strong> ${escapeHtml(cleanOrig)}</span>
+        <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}" class="text-[#0071e3] text-xs font-semibold hover:underline shrink-0">Descargar</a>
       </div>
     `;
   }
-}
-
-function openImageModal(imgUrl, title) {
-  document.getElementById('imgModalTitle').innerText = title || 'Imagen de resolución';
-  document.getElementById('imgViewerTag').src = imgUrl;
-  document.getElementById('imgDownloadLink').href = imgUrl;
-  document.getElementById('imageViewerModal').classList.remove('hidden');
-}
-
-function closeImageModal() {
-  document.getElementById('imageViewerModal').classList.add('hidden');
-  document.getElementById('imgViewerTag').src = '';
 }
 
 function getGradeEquivalence(rawScore) {
@@ -128,6 +249,71 @@ function renderSubmissionsAdmin(mat) {
 
   if (!subs.length && !pendingStudents.length) return '';
 
+  const teacherFiles = mat.files || [];
+  const hasTeacherRef = buildTeacherReferenceItems(mat).length > 0;
+
+  const teacherMaterialBlockHtml = `
+    <div class="p-3.5 rounded-2xl bg-sky-500/[0.06] border border-sky-500/20 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-xl bg-[#0071e3] text-white flex items-center justify-center text-xs shadow-sm shrink-0">
+            <i class="fa-solid fa-file-pdf"></i>
+          </span>
+          <div>
+            <p class="text-xs font-bold text-[#1d1d1f]">Material entregado (Mi PDF / Guía enviada)</p>
+            <p class="text-[11px] text-[#6e6e73]">${mat.description ? escapeHtml(mat.description) : 'Documento o actividad enviada por ti a los estudiantes'}</p>
+          </div>
+        </div>
+        ${mat.external_url ? `
+          <a href="${escapeHtml(mat.external_url)}" target="_blank" rel="noopener"
+            class="px-2.5 py-1 rounded-full bg-red-600/10 text-red-700 hover:bg-red-600/20 text-[11px] font-semibold">
+            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Enlace de referencia
+          </a>
+        ` : ''}
+      </div>
+
+      ${teacherFiles.length ? `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${teacherFiles.map(tf => {
+            const fUrl = `/intranet/api/files/${tf.file_name}?token=${token}`;
+            const cleanOrig = cleanDisplayName(tf.original_name || 'Material.pdf');
+            const dlUrl = `${fUrl}&download=1&name=${encodeURIComponent(cleanOrig)}`;
+            const safeFn = String(tf.file_name || '').replace(/'/g, "\\'");
+            const isPdf = tf.file_type === 'pdf' || /\.pdf$/i.test(cleanOrig);
+            const isImg = tf.file_type === 'image' || /\.(jpg|jpeg|png|webp|gif)$/i.test(cleanOrig);
+
+            if (isPdf || isImg) {
+              return `
+                <div class="p-2.5 rounded-xl bg-white border border-sky-500/20 flex items-center justify-between gap-2 shadow-sm">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg ${isPdf ? 'bg-red-500/10 text-red-600' : 'bg-sky-500/10 text-sky-600'} flex items-center justify-center text-sm shrink-0">
+                      <i class="fa-solid ${isPdf ? 'fa-file-pdf' : 'fa-image'}"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <span class="block text-[10px] font-bold text-[#0071e3] truncate">${escapeHtml(tf.label || 'Material')}</span>
+                      <p class="text-xs font-semibold text-[#1d1d1f] truncate">${escapeHtml(cleanOrig)}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openTeacherMaterialViewer(${mat.id}, '${safeFn}')"
+                      class="btn-interactive px-3 py-1.5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-[11px] font-bold">
+                      <i class="fa-solid fa-eye mr-1"></i>Ver mi ${isPdf ? 'PDF' : 'imagen'}
+                    </button>
+                    <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}"
+                      class="px-2 py-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-[11px]" title="Descargar">
+                      <i class="fa-solid fa-download"></i>
+                    </a>
+                  </div>
+                </div>
+              `;
+            }
+            return renderAttachmentAdmin(tf, mat.id);
+          }).join('')}
+        </div>
+      ` : '<p class="text-[11px] text-[#6e6e73] italic">Esta actividad se publicó solo con indicaciones de texto (sin PDF adjunto).</p>'}
+    </div>
+  `;
+
   return `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
@@ -138,48 +324,92 @@ function renderSubmissionsAdmin(mat) {
         </div>
       </div>
 
+      ${teacherMaterialBlockHtml}
+
       ${subs.length ? `
-        <div class="space-y-2.5">
-          <p class="text-xs font-bold text-indigo-700"><i class="fa-solid fa-file-circle-check mr-1.5"></i>Resoluciones entregadas (${subs.length})</p>
+        <div class="space-y-3">
+          <p class="text-xs font-bold text-emerald-800"><i class="fa-solid fa-file-circle-check mr-1.5 text-emerald-600"></i>Tarea entregada — Evidencia enviada por el estudiante (${subs.length})</p>
           ${subs.map(sb => {
-            const sFiles = (sb.files && sb.files.length)
-              ? sb.files
-              : (sb.file_name ? [{ id: sb.id, file_name: sb.file_name, original_name: sb.original_name, file_type: (sb.original_name || '').toLowerCase().endsWith('.pdf') ? 'pdf' : 'image' }] : []);
+            const sFiles = getSubmissionNormalizedFiles(sb);
             const scoreVal = (sb.grade_score !== null && sb.grade_score !== undefined) ? sb.grade_score : '';
             const eq = getGradeEquivalence(scoreVal);
+            const subDateStr = sb.submitted_at
+              ? new Date(sb.submitted_at.replace(' ', 'T')).toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+              : '';
 
-            const filesButtonsHtml = sFiles.map((sf, idx) => {
+            const evidenceCardsHtml = sFiles.map((sf, idx) => {
               const fUrl = `/intranet/api/files/${sf.file_name}?token=${token}`;
-              const cleanN = cleanDisplayName(sf.original_name || `Archivo ${idx + 1}`).replace(/'/g, '');
-              if (sf.file_type === 'pdf') {
-                return `<button type="button" onclick="openPdfModal('${fUrl}', '${cleanN}')" class="btn-interactive px-2.5 py-1 rounded-full bg-red-600 text-white text-[10px] font-semibold inline-flex items-center gap-1"><i class="fa-solid fa-file-pdf"></i> PDF ${idx + 1}</button>`;
+              const cleanN = cleanDisplayName(sf.original_name || `Evidencia ${idx + 1}`);
+              const isPdf = sf.file_type === 'pdf' || /\.pdf$/i.test(cleanN);
+              if (isPdf) {
+                return `
+                  <button type="button" onclick="openSubmissionStudio(${mat.id}, ${sb.id}, ${idx}, false)"
+                    class="card-interactive flex items-center gap-2.5 p-2 pr-3 rounded-xl bg-white hover:bg-red-50/40 border border-black/10 text-left max-w-[230px]">
+                    <div class="w-11 h-11 rounded-lg bg-red-500/10 text-red-600 flex flex-col items-center justify-center shrink-0">
+                      <i class="fa-solid fa-file-pdf text-base"></i>
+                      <span class="text-[9px] font-bold">PDF</span>
+                    </div>
+                    <div class="min-w-0">
+                      <span class="block text-[10px] font-bold text-red-700">Evidencia ${idx + 1}</span>
+                      <p class="text-[11px] font-semibold text-[#1d1d1f] truncate">${escapeHtml(cleanN)}</p>
+                    </div>
+                  </button>
+                `;
               }
-              return `<button type="button" onclick="openImageModal('${fUrl}', '${cleanN}')" class="btn-interactive px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-semibold inline-flex items-center gap-1"><i class="fa-solid fa-image"></i> Ver Imagen ${idx + 1}</button>`;
+              return `
+                <button type="button" onclick="openSubmissionStudio(${mat.id}, ${sb.id}, ${idx}, false)"
+                  class="card-interactive flex items-center gap-2.5 p-1.5 pr-3 rounded-xl bg-white hover:bg-indigo-50/40 border border-black/10 text-left max-w-[230px]">
+                  <img src="${fUrl}" alt="${escapeHtml(cleanN)}" loading="lazy" class="sub-evidence-thumb">
+                  <div class="min-w-0">
+                    <span class="block text-[10px] font-bold text-indigo-700"><i class="fa-solid fa-magnifying-glass-plus mr-0.5"></i>Foto ${idx + 1}</span>
+                    <p class="text-[11px] font-semibold text-[#1d1d1f] truncate">${escapeHtml(cleanN)}</p>
+                  </div>
+                </button>
+              `;
             }).join('');
 
             return `
-              <div class="p-3 rounded-xl bg-indigo-500/[0.05] border border-indigo-500/15 space-y-2.5 text-xs">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="p-3.5 sm:p-4 rounded-2xl bg-white border border-indigo-500/20 shadow-sm space-y-3 text-xs">
+                <div class="flex flex-wrap items-start justify-between gap-2.5 pb-2.5 border-b border-black/[0.06]">
                   <div>
-                    <span class="font-bold text-[#1d1d1f]">${sb.student_name || 'Estudiante'}</span>
-                    ${sb.student_grade ? `<span class="ml-1.5 px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 text-[10px] font-semibold">${sb.student_grade}</span>` : ''}
-                    <p class="text-[11px] text-[#6e6e73] mt-0.5">${sFiles.length} archivo(s) adjunto(s)</p>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-sm font-bold text-[#1d1d1f]">${escapeHtml(sb.student_name || 'Estudiante')}</span>
+                      ${sb.student_grade ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 text-[10px] font-semibold">${escapeHtml(sb.student_grade)}</span>` : ''}
+                      ${scoreVal !== ''
+                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] font-bold">Calificada (${scoreVal}/20)</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 text-[10px] font-bold">Por calificar</span>`}
+                    </div>
+                    <p class="text-[11px] text-[#6e6e73] mt-0.5">
+                      <i class="fa-solid fa-paperclip mr-1"></i>Tarea entregada: <strong>${sFiles.length} archivo(s)</strong>
+                      ${subDateStr ? ` • <i class="fa-regular fa-clock ml-1 mr-0.5"></i>${subDateStr}` : ''}
+                    </p>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5">${filesButtonsHtml}</div>
+
+                  <button type="button" onclick="openSubmissionStudio(${mat.id}, ${sb.id}, 0, true)"
+                    class="btn-interactive px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#0071e3] text-white text-[11px] font-bold shadow-sm inline-flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid ${hasTeacherRef ? 'fa-table-columns' : 'fa-expand'}"></i>
+                    <span>${hasTeacherRef ? 'Comparar con mi PDF + Calificar' : 'Abrir Visor Pro + Calificar'}</span>
+                  </button>
                 </div>
-                <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 pt-1">
-                  <div class="flex items-center gap-1.5 bg-white border border-black/10 rounded-lg px-2.5 py-1">
+
+                <div class="space-y-1.5">
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-[#6e6e73]">Evidencia enviada por el estudiante (toca para ampliar, rotar o hacer zoom):</span>
+                  <div class="flex flex-wrap items-center gap-2">${evidenceCardsHtml}</div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 pt-2 border-t border-black/[0.05]">
+                  <div class="flex items-center gap-1.5 bg-[#f5f5f7] border border-black/10 rounded-lg px-2.5 py-1">
                     <span class="text-[11px] font-semibold text-[#6e6e73]">Nota (0-20):</span>
                     <input type="number" id="gradeScore-${sb.id}" min="0" max="20" step="0.5" value="${scoreVal}" placeholder="0 - 20"
                       oninput="updateGradePreviewBadge(${sb.id})"
-                      class="w-16 text-xs font-bold text-[#1d1d1f] focus:outline-none">
+                      class="w-16 bg-transparent text-xs font-bold text-[#1d1d1f] focus:outline-none">
                   </div>
                   <span id="gradeEquivBadge-${sb.id}" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 ${eq.badgeClass}">
                     ${eq.trophy ? '<i class="fa-solid fa-trophy"></i>' : ''}<span>${eq.letter} • ${eq.label}</span>
                   </span>
                   <input type="text" id="gradeFeedback-${sb.id}" value="${(sb.feedback || '').replace(/"/g, '&quot;')}"
                     placeholder="Observación o retroalimentación..."
-                    class="flex-1 min-w-[160px] bg-white border border-black/10 rounded-lg px-2.5 py-1.5 text-xs">
+                    class="flex-1 min-w-[160px] bg-[#f5f5f7] border border-black/10 rounded-lg px-2.5 py-1.5 text-xs">
                   <button type="button" onclick="saveSubmissionGrade(${sb.id})"
                     class="btn-interactive px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0">
                     Guardar Nota
@@ -189,7 +419,7 @@ function renderSubmissionsAdmin(mat) {
             `;
           }).join('')}
         </div>
-      ` : '<p class="text-xs text-[#6e6e73] py-2">Ningún estudiante ha enviado entregas todavía.</p>'}
+      ` : '<p class="text-xs text-[#6e6e73] py-2">Ningún estudiante ha enviado su evidencia todavía.</p>'}
 
       ${pendingStudents.length ? `
         <div class="pt-3 border-t border-black/[0.06] space-y-2">
@@ -462,7 +692,7 @@ function renderAdminSolStage(m, activeLabel) {
           <span class="text-[10px] text-[#6e6e73]">${matchingFiles.length} archivo(s)</span>
         </div>
         ${matchingFiles.length
-          ? matchingFiles.map(renderAttachmentAdmin).join('')
+          ? matchingFiles.map(f => renderAttachmentAdmin(f, m.id)).join('')
           : '<p class="text-xs text-[#6e6e73] py-2">Sin archivos asignados a esta etiqueta aún.</p>'
         }
       </div>
@@ -637,8 +867,12 @@ function renderGlobalSubmissionsPanel() {
   }
 
   container.innerHTML = filtered.map(({ mat, subs, pendingCount, ungradedCount }) => {
+    if (expandedGlobalSubMat[mat.id] === undefined && ungradedCount > 0) {
+      expandedGlobalSubMat[mat.id] = true;
+    }
     const isOpen = Boolean(expandedGlobalSubMat[mat.id]);
     const isSol = (mat.publish_format === 'music') || (!mat.publish_format && mat.category === 'Sol Music');
+    const teacherFilesCount = (mat.files || []).length;
     return `
       <div class="card-interactive rounded-2xl bg-white/95 border border-black/[0.07] overflow-hidden shadow-sm">
         <button type="button" onclick="toggleGlobalSubCard(${mat.id})"
@@ -647,6 +881,7 @@ function renderGlobalSubmissionsPanel() {
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="px-2.5 py-0.5 rounded-full ${isSol ? 'bg-amber-500/15 text-amber-800' : 'bg-indigo-500/10 text-indigo-700'} text-[10px] font-bold">${mat.group_name || 'Aula'}</span>
               ${mat.target_grade ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 text-[10px] font-bold">${mat.target_grade}</span>` : ''}
+              ${teacherFilesCount ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/10 text-[#0071e3] text-[10px] font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i>${teacherFilesCount} material(es) enviado(s)</span>` : ''}
             </div>
             <h4 class="text-sm sm:text-base font-bold text-[#1d1d1f] truncate mt-1">${mat.title}</h4>
           </div>
@@ -779,7 +1014,7 @@ function renderMaterialsFiltered() {
             <i class="fa-brands fa-youtube"></i> Ver video / enlace de referencia
           </a>
         </div>` : ''}
-      ${files.length ? `<div class="space-y-2 pt-1">${files.map(renderAttachmentAdmin).join('')}</div>` : '<p class="text-xs text-[#6e6e73] py-4 text-center">No hay archivos adjuntos en este tema.</p>'}
+      ${files.length ? `<div class="space-y-2 pt-1">${files.map(f => renderAttachmentAdmin(f, m.id)).join('')}</div>` : '<p class="text-xs text-[#6e6e73] py-4 text-center">No hay archivos adjuntos en este tema.</p>'}
     `;
 
   listContainer.innerHTML = `
@@ -862,7 +1097,7 @@ function addEditFileRow(defaultLabel = '1ra Guitarra') {
   const opts = INSTRUMENT_OPTIONS.map(o => `<option value="${o}" ${o === defaultLabel ? 'selected' : ''}>${o}</option>`).join('');
   row.innerHTML = `
     <select class="edit-new-label bg-[#f5f5f7] border border-black/10 rounded-lg px-2.5 py-1.5 text-xs font-semibold sm:w-44 shrink-0">${opts}</select>
-    <input type="file" multiple accept=".pdf,.mp3,.wav,.ogg,.m4a,.doc,.docx,.zip,.gpx" class="edit-new-input flex-1 text-xs">
+    <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.doc,.docx,.zip,.gpx" class="edit-new-input flex-1 text-xs">
     <button type="button" onclick="this.parentElement.remove()" class="text-red-500 px-2 py-1 text-xs"><i class="fa-solid fa-xmark"></i></button>
   `;
   container.appendChild(row);

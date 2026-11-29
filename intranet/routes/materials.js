@@ -175,7 +175,9 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
             const ext = path.extname(f.originalname || '').toLowerCase();
             const fType = ext === '.pdf'
               ? 'pdf'
-              : (['.mp3', '.wav', '.ogg', '.m4a', '.aac'].includes(ext) ? 'audio' : 'other');
+              : (['.mp3', '.wav', '.ogg', '.m4a', '.aac'].includes(ext)
+                  ? 'audio'
+                  : (['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? 'image' : 'other'));
             const lbl = (parsedLabels[idx] && parsedLabels[idx].trim()) ? parsedLabels[idx].trim() : 'General';
             stmt.run(materialId, lbl, f.filename, f.originalname, fType);
           });
@@ -246,7 +248,9 @@ router.put('/intranet/api/admin/materials/:id', authMiddleware, staffOnly, uploa
                 const ext = path.extname(f.originalname || '').toLowerCase();
                 const fType = ext === '.pdf'
                   ? 'pdf'
-                  : (['.mp3', '.wav', '.ogg', '.m4a', '.aac'].includes(ext) ? 'audio' : 'other');
+                  : (['.mp3', '.wav', '.ogg', '.m4a', '.aac'].includes(ext)
+                      ? 'audio'
+                      : (['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? 'image' : 'other'));
                 const lbl = (newLabels[idx] && newLabels[idx].trim()) ? newLabels[idx].trim() : 'General';
                 iStmt.run(materialId, lbl, f.filename, f.originalname, fType);
               });
@@ -699,6 +703,10 @@ router.get('/intranet/api/files/:filename', (req, res) => {
   const fullPath = path.join(uploadsDir, safeFile);
   if (!fs.existsSync(fullPath)) return res.status(404).send('Archivo no encontrado');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (req.query.download === '1') {
+    const rawName = String(req.query.name || safeFile).replace(/[\r\n"]/g, '').trim() || safeFile;
+    return res.download(fullPath, rawName);
+  }
   res.sendFile(fullPath);
 });
 

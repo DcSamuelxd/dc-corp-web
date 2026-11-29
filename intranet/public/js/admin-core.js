@@ -216,17 +216,7 @@ function switchTab(tab, pushHistory = true) {
   }
 }
 
-function openPdfModal(fileUrl, title) {
-  document.getElementById('pdfModalTitle').innerText = title || 'Documento PDF';
-  document.getElementById('pdfFrame').src = fileUrl;
-  document.getElementById('pdfDownloadLink').href = fileUrl;
-  document.getElementById('pdfViewerModal').classList.remove('hidden');
-}
-
-function closePdfModal() {
-  document.getElementById('pdfViewerModal').classList.add('hidden');
-  document.getElementById('pdfFrame').src = '';
-}
+// openPdfModal, closePdfModal, openImageModal, closeImageModal y openMediaStudio provienen de media-viewer.js
 
 const INSTRUMENT_OPTIONS = [
   'General (Canción completa)',
@@ -370,7 +360,7 @@ function addFileRow(defaultLabel = '1ra Guitarra') {
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
-    <input type="file" multiple accept=".pdf,.mp3,.wav,.ogg,.m4a,.doc,.docx,.zip,.gpx"
+    <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.doc,.docx,.zip,.gpx"
       class="file-input-item w-full min-w-0 text-xs text-[#6e6e73] file:mr-2 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-[11px] file:font-semibold file:bg-[#0071e3]/10 file:text-[#0071e3]">
   `;
   container.appendChild(row);
@@ -404,6 +394,7 @@ document.addEventListener("keydown", (e) => {
     }
     return false;
   };
+  if (typeof closeMediaStudio === "function" && closeIfOpen("dcMediaStudioModal", closeMediaStudio)) return;
   if (closeIfOpen("pdfViewerModal", closePdfModal)) return;
   if (closeIfOpen("imageViewerModal", closeImageModal)) return;
   if (closeIfOpen("cellModal", closeCellModal)) return;
