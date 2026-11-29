@@ -47,9 +47,11 @@ db.serialize(() => {
     original_name TEXT NOT NULL,
     grade_score REAL,
     feedback TEXT DEFAULT '',
+    annotations_json TEXT DEFAULT '{}',
     submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(material_id, student_id)
   )`);
+  db.run(`ALTER TABLE submissions ADD COLUMN annotations_json TEXT DEFAULT '{}'`, () => {});
 
   db.run(`CREATE TABLE IF NOT EXISTS submission_files (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

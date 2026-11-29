@@ -622,6 +622,22 @@ function renderStudentSolStage(m, activeLabel) {
 }
 
 
+function countStudentVisualMarks(annJson, targetFileKey = '') {
+  if (!annJson) return 0;
+  try {
+    const obj = typeof annJson === 'string' ? JSON.parse(annJson) : annJson;
+    let total = 0;
+    Object.entries(obj || {}).forEach(([k, e]) => {
+      if (targetFileKey && k !== targetFileKey && !k.startsWith(`${targetFileKey}::p`)) return;
+      if (Array.isArray(e)) total += e.length;
+      else if (e && Array.isArray(e.shapes)) total += e.shapes.length;
+    });
+    return total;
+  } catch {
+    return 0;
+  }
+}
+
 function openStudentSubmissionStudio(matId, startIdx = 0, preferSplit = false) {
   const m = (dashboardData && dashboardData.materials || []).find(x => Number(x.id) === Number(matId));
   if (!m || !m.submission) return;
@@ -635,6 +651,7 @@ function openStudentSubmissionStudio(matId, startIdx = 0, preferSplit = false) {
     const cleanOrig = cleanStudentFileName(sf.original_name || `Evidencia_${idx + 1}`);
     const isPdf = sf.file_type === 'pdf' || /\.pdf$/i.test(cleanOrig);
     return {
+      fileKey: sf.file_name,
       url: `/intranet/api/files/${sf.file_name}?token=${token}`,
       title: cleanOrig,
       downloadName: cleanOrig,
@@ -649,6 +666,7 @@ function openStudentSubmissionStudio(matId, startIdx = 0, preferSplit = false) {
       const cleanOrig = cleanStudentFileName(f.original_name || 'Material');
       const isPdf = f.file_type === 'pdf' || /\.pdf$/i.test(cleanOrig);
       return {
+        fileKey: f.file_name,
         url: `/intranet/api/files/${f.file_name}?token=${token}`,
         title: `${f.label ? `${f.label} — ` : ''}${cleanOrig}`,
         downloadName: cleanOrig,
@@ -662,7 +680,8 @@ function openStudentSubmissionStudio(matId, startIdx = 0, preferSplit = false) {
     items: stuItems,
     startIndex: startIdx,
     referenceItems: refItems,
-    splitDefault: Boolean(preferSplit && refItems.length > 0)
+    splitDefault: Boolean(preferSplit && refItems.length > 0),
+    annotationsMap: sub.annotations_json || '{}'
   });
 }
 
@@ -758,8 +777,28 @@ function renderStudentSubmissionBox(m) {
         ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] font-bold">Entregada</span>`
         : `<span class="px-2.5 py-0.5 rounded-full bg-black/[0.06] text-[#6e6e73] text-[10px] font-bold">Asignada</span>`);
 
+  const totalVisualMarks = sub ? countStudentVisualMarks(sub.annotations_json) : 0;
+
+  const visualFeedbackBanner = totalVisualMarks > 0
+    ? `<div class="p-3 rounded-2xl bg-rose-500/[0.08] border border-rose-500/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+         <div class="flex items-center gap-2">
+           <span class="w-7 h-7 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+             <i class="fa-solid fa-highlighter"></i>
+           </span>
+           <div>
+             <p class="font-bold text-rose-800">Tu profesor marcó ${totalVisualMarks} corrección(es) sobre tu hoja</p>
+             <p class="text-[11px] text-[#6e6e73]">Abre tu imagen para ver los errores encerrados y anotaciones.</p>
+           </div>
+         </div>
+         <button type="button" onclick="openStudentSubmissionStudio(${m.id}, 0, false)"
+           class="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition shrink-0">
+           <i class="fa-solid fa-magnifying-glass-plus mr-1"></i>Ver correcciones en mi hoja
+         </button>
+       </div>`
+    : '';
+
   const gradeHtml = gInfo
-    ? `<div class="p-3.5 rounded-2xl bg-white border border-indigo-500/20 text-xs space-y-1.5 shadow-sm">
+    ? `<div class="p-3.5 rounded-2xl bg-white border border-indigo-500/20 text-xs space-y-2 shadow-sm">
          <div class="flex flex-wrap items-center justify-between gap-2">
            <span class="font-bold text-[#1d1d1f]"><i class="fa-solid fa-award mr-1.5 text-indigo-600"></i>Calificación del docente</span>
            <div class="flex items-center gap-1.5">
@@ -770,8 +809,9 @@ function renderStudentSubmissionBox(m) {
            </div>
          </div>
          ${sub.feedback ? `<p class="text-[#424245] leading-relaxed bg-[#f5f5f7] p-2.5 rounded-xl mt-1">${sub.feedback}</p>` : ''}
+         ${visualFeedbackBanner}
        </div>`
-    : '';
+    : visualFeedbackBanner;
 
   const sFiles = sub
     ? ((sub.files && sub.files.length)
@@ -823,22 +863,29 @@ function renderStudentSubmissionBox(m) {
              const fUrl = `/intranet/api/files/${sf.file_name}?token=${token}`;
              const cName = cleanStudentFileName(sf.original_name || `Archivo ${idx + 1}`);
              const isPdf = sf.file_type === 'pdf' || /\.pdf$/i.test(cName);
+             const fMarks = sub ? countStudentVisualMarks(sub.annotations_json, sf.file_name) : 0;
              if (isPdf) {
                return `
                  <button type="button" onclick="openStudentSubmissionStudio(${m.id}, ${idx}, false)"
-                   class="flex items-center gap-2 p-2 pr-3 rounded-xl bg-white hover:bg-[#f5f5f7] border border-black/10 text-left text-xs transition max-w-[220px]">
+                   class="flex items-center gap-2 p-2 pr-3 rounded-xl bg-white hover:bg-[#f5f5f7] border ${fMarks ? 'border-rose-400' : 'border-black/10'} text-left text-xs transition max-w-[235px]">
                    <div class="w-10 h-10 rounded-lg bg-red-500/10 text-red-600 flex items-center justify-center shrink-0">
                      <i class="fa-solid fa-file-pdf text-sm"></i>
                    </div>
-                   <span class="truncate font-semibold text-[#1d1d1f]">${cName}</span>
+                   <div class="min-w-0">
+                     <span class="block truncate font-semibold text-[#1d1d1f]">${cName}</span>
+                     ${fMarks ? `<span class="text-[10px] font-bold text-rose-600"><i class="fa-solid fa-highlighter mr-0.5"></i>Con correcciones</span>` : ''}
+                   </div>
                  </button>
                `;
              }
              return `
                <button type="button" onclick="openStudentSubmissionStudio(${m.id}, ${idx}, false)"
-                 class="flex items-center gap-2 p-1.5 pr-3 rounded-xl bg-white hover:bg-[#f5f5f7] border border-black/10 text-left text-xs transition max-w-[220px]">
+                 class="flex items-center gap-2 p-1.5 pr-3 rounded-xl bg-white hover:bg-[#f5f5f7] border ${fMarks ? 'border-rose-400' : 'border-black/10'} text-left text-xs transition max-w-[235px]">
                  <img src="${fUrl}" alt="" loading="lazy" class="sub-evidence-thumb !w-11 !h-11">
-                 <span class="truncate font-semibold text-[#1d1d1f]">${cName}</span>
+                 <div class="min-w-0">
+                   <span class="block truncate font-semibold text-[#1d1d1f]">${cName}</span>
+                   ${fMarks ? `<span class="text-[10px] font-bold text-rose-600"><i class="fa-solid fa-highlighter mr-0.5"></i>Con correcciones</span>` : ''}
+                 </div>
                </button>
              `;
            }).join('')}

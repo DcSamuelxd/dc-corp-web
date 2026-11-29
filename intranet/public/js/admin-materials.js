@@ -52,6 +52,21 @@ function openTeacherMaterialViewer(matId, targetFileName = '') {
   });
 }
 
+function countAdminSubmissionMarks(annJson) {
+  if (!annJson) return 0;
+  try {
+    const obj = typeof annJson === 'string' ? JSON.parse(annJson) : annJson;
+    let total = 0;
+    Object.values(obj || {}).forEach(e => {
+      if (Array.isArray(e)) total += e.length;
+      else if (e && Array.isArray(e.shapes)) total += e.shapes.length;
+    });
+    return total;
+  } catch {
+    return 0;
+  }
+}
+
 function openSubmissionStudio(matId, subId, fileIdx = 0, preferSplit = false) {
   const mat = (materialsCache || []).find(m => Number(m.id) === Number(matId));
   if (!mat) return;
@@ -67,6 +82,7 @@ function openSubmissionStudio(matId, subId, fileIdx = 0, preferSplit = false) {
     const cleanOrig = cleanDisplayName(sf.original_name || `Evidencia_${idx + 1}`);
     const isPdf = sf.file_type === 'pdf' || /\.pdf$/i.test(cleanOrig);
     return {
+      fileKey: sf.file_name,
       url: `/intranet/api/files/${sf.file_name}?token=${token}`,
       title: `${cleanOrig}`,
       downloadName: cleanOrig,
@@ -83,20 +99,28 @@ function openSubmissionStudio(matId, subId, fileIdx = 0, preferSplit = false) {
     startIndex: fileIdx,
     referenceItems: refItems,
     splitDefault: Boolean(preferSplit && refItems.length > 0),
+    annotationsMap: sb.annotations_json || '{}',
     grading: {
       submissionId: sb.id,
       studentName: sb.student_name || 'Estudiante',
       studentGrade: sb.student_grade || '',
       score: sb.grade_score,
       feedback: sb.feedback || '',
+      annotationsJson: sb.annotations_json || '{}',
       siblings: subs,
       siblingIndex: subIndex,
       onSiblingSelect: (targetSub) => {
         openSubmissionStudio(mat.id, targetSub.id, 0, true);
       },
-      onGradeSaved: (newScore, newFeedback) => {
+      onAnnotationsSaved: (serializedAnn) => {
+        sb.annotations_json = serializedAnn;
+        renderGlobalSubmissionsPanel();
+        if (selectedClassroomCardId) renderMaterialsFiltered();
+      },
+      onGradeSaved: (newScore, newFeedback, serializedAnn) => {
         sb.grade_score = newScore;
         sb.feedback = newFeedback;
+        if (serializedAnn !== undefined) sb.annotations_json = serializedAnn;
         const cardInp = document.getElementById(`gradeScore-${sb.id}`);
         const cardFb = document.getElementById(`gradeFeedback-${sb.id}`);
         if (cardInp) {
@@ -105,6 +129,7 @@ function openSubmissionStudio(matId, subId, fileIdx = 0, preferSplit = false) {
         }
         if (cardFb) cardFb.value = newFeedback;
         renderGlobalSubmissionsPanel();
+        if (selectedClassroomCardId) renderMaterialsFiltered();
       }
     }
   });
@@ -378,6 +403,9 @@ function renderSubmissionsAdmin(mat) {
                       ${scoreVal !== ''
                         ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] font-bold">Calificada (${scoreVal}/20)</span>`
                         : `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 text-[10px] font-bold">Por calificar</span>`}
+                      ${countAdminSubmissionMarks(sb.annotations_json) > 0
+                        ? `<span class="px-2 py-0.5 rounded-full bg-rose-600/10 text-rose-700 border border-rose-500/25 text-[10px] font-bold"><i class="fa-solid fa-pen-clip mr-1"></i>${countAdminSubmissionMarks(sb.annotations_json)} marca(s) en hoja</span>`
+                        : ''}
                     </div>
                     <p class="text-[11px] text-[#6e6e73] mt-0.5">
                       <i class="fa-solid fa-paperclip mr-1"></i>Tarea entregada: <strong>${sFiles.length} archivo(s)</strong>
@@ -387,8 +415,8 @@ function renderSubmissionsAdmin(mat) {
 
                   <button type="button" onclick="openSubmissionStudio(${mat.id}, ${sb.id}, 0, true)"
                     class="btn-interactive px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#0071e3] text-white text-[11px] font-bold shadow-sm inline-flex items-center gap-1.5 shrink-0">
-                    <i class="fa-solid ${hasTeacherRef ? 'fa-table-columns' : 'fa-expand'}"></i>
-                    <span>${hasTeacherRef ? 'Comparar con mi PDF + Calificar' : 'Abrir Visor Pro + Calificar'}</span>
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>${hasTeacherRef ? 'Encerrar errores / Comparar PDF + Calificar' : 'Encerrar errores + Calificar'}</span>
                   </button>
                 </div>
 
@@ -460,7 +488,8 @@ async function saveSubmissionGrade(subId) {
   });
 
   if (res.ok) {
-    showToast('Calificación guardada', "success");
+    const data = await res.json().catch(() => ({}));
+    showToast(data.wa_queued ? 'Calificación guardada y enviada al WhatsApp del apoderado' : 'Calificación guardada', "success");
     loadMaterials();
   } else {
     const d = await res.json();

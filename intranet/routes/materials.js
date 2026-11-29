@@ -409,6 +409,7 @@ router.post('/intranet/api/student/materials/:id/submission', authMiddleware, up
                 files: filesPayload,
                 grade_score: null,
                 feedback: '',
+                annotations_json: '{}',
                 submitted_at: new Date().toISOString()
               }
             });
@@ -418,11 +419,12 @@ router.post('/intranet/api/student/materials/:id/submission', authMiddleware, up
     };
 
     db.run(
-      `INSERT INTO submissions (material_id, student_id, file_name, original_name, grade_score, feedback, submitted_at)
-       VALUES (?, ?, ?, ?, NULL, '', CURRENT_TIMESTAMP)
+      `INSERT INTO submissions (material_id, student_id, file_name, original_name, grade_score, feedback, annotations_json, submitted_at)
+       VALUES (?, ?, ?, ?, NULL, '', '{}', CURRENT_TIMESTAMP)
        ON CONFLICT(material_id, student_id) DO UPDATE SET
          file_name = excluded.file_name,
          original_name = excluded.original_name,
+         annotations_json = '{}',
          submitted_at = CURRENT_TIMESTAMP`,
       [matId, req.user.id, firstFile.filename, firstFile.originalname],
       function (err2) {
@@ -434,23 +436,80 @@ router.post('/intranet/api/student/materials/:id/submission', authMiddleware, up
   });
 });
 
+function sanitizeAnnotationsJson(rawInput) {
+  if (rawInput === undefined || rawInput === null) return null;
+  try {
+    const parsed = typeof rawInput === 'string' ? JSON.parse(rawInput) : rawInput;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return '{}';
+    const str = JSON.stringify(parsed);
+    return str.length <= 250000 ? str : '{}';
+  } catch {
+    return '{}';
+  }
+}
+
+function hasAnyVisualMarks(annJsonStr) {
+  try {
+    const obj = JSON.parse(annJsonStr || '{}');
+    return Object.values(obj).some(entry => {
+      if (Array.isArray(entry)) return entry.length > 0;
+      if (entry && Array.isArray(entry.shapes)) return entry.shapes.length > 0;
+      return false;
+    });
+  } catch {
+    return false;
+  }
+}
+
+router.post('/intranet/api/admin/submissions/:subId/annotations', authMiddleware, staffOnly, (req, res) => {
+  const subId = Number(req.params.subId);
+  const cleanJson = sanitizeAnnotationsJson(req.body.annotations_json) || '{}';
+  db.run(
+    `UPDATE submissions SET annotations_json = ? WHERE id = ?`,
+    [cleanJson, subId],
+    function (err) {
+      if (err) return res.status(500).json({ error: 'Error guardando correcciones visuales' });
+      res.json({ ok: true, annotations_json: cleanJson });
+    }
+  );
+});
+
 router.post('/intranet/api/admin/submissions/:subId/grade', authMiddleware, staffOnly, (req, res) => {
   const subId = Number(req.params.subId);
-  const { grade_score, feedback } = req.body;
+  const { grade_score, feedback, annotations_json } = req.body;
   const numScore = parseFloat(grade_score);
   if (isNaN(numScore) || numScore < 0 || numScore > 20) {
     return res.status(400).json({ error: 'La nota debe estar entre 0 y 20' });
   }
 
-  db.run(
-    `UPDATE submissions SET grade_score = ?, feedback = ? WHERE id = ?`,
-    [numScore, (feedback || '').trim(), subId],
-    function (err) {
-      if (err) return res.status(500).json({ error: 'Error guardando calificación' });
-      notifyGrade({ submissionId: subId, gradeScore: numScore });
-      res.json({ ok: true, grade_score: numScore, feedback: (feedback || '').trim() });
-    }
-  );
+  const cleanFeedback = (feedback || '').trim();
+  const incomingAnn = sanitizeAnnotationsJson(annotations_json);
+
+  db.get(`SELECT annotations_json FROM submissions WHERE id = ?`, [subId], (eGet, curRow) => {
+    if (eGet || !curRow) return res.status(404).json({ error: 'Entrega no encontrada' });
+    const finalAnn = incomingAnn !== null ? incomingAnn : (curRow.annotations_json || '{}');
+    const hasMarks = hasAnyVisualMarks(finalAnn);
+
+    db.run(
+      `UPDATE submissions SET grade_score = ?, feedback = ?, annotations_json = ? WHERE id = ?`,
+      [numScore, cleanFeedback, finalAnn, subId],
+      function (err) {
+        if (err) return res.status(500).json({ error: 'Error guardando calificación' });
+        notifyGrade(
+          { submissionId: subId, gradeScore: numScore, feedback: cleanFeedback, hasVisualAnnotations: hasMarks },
+          ({ waQueued }) => {
+            res.json({
+              ok: true,
+              grade_score: numScore,
+              feedback: cleanFeedback,
+              annotations_json: finalAnn,
+              wa_queued: Boolean(waQueued)
+            });
+          }
+        );
+      }
+    );
+  });
 });
 
 // ================= PORTAL DEL ESTUDIANTE (SOPORTE MÚLTIPLES SUBGRUPOS) =================

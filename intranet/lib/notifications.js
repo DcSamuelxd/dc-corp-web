@@ -129,22 +129,63 @@ function notifySubmission({ materialId, studentId, studentName }) {
   );
 }
 
-function notifyGrade({ submissionId, gradeScore }) {
+function gradeEquivalenceLabel(score) {
+  const n = parseFloat(score);
+  if (n >= 18) return 'AD — Logro destacado';
+  if (n >= 14) return 'A — Logro esperado';
+  if (n >= 11) return 'B — En proceso';
+  return 'C — En inicio';
+}
+
+function notifyGrade({ submissionId, gradeScore, feedback = '', hasVisualAnnotations = false }, cb) {
   db.get(
-    `SELECT s.student_id, s.material_id, m.title
-     FROM submissions s INNER JOIN materials m ON m.id = s.material_id
+    `SELECT s.student_id, s.material_id, m.title, g.name AS group_name,
+            u.full_name AS student_name, u.whatsapp
+     FROM submissions s
+     INNER JOIN materials m ON m.id = s.material_id
+     LEFT JOIN groups g ON g.id = m.group_id
+     LEFT JOIN users u ON u.id = s.student_id
      WHERE s.id = ?`,
     [submissionId],
     (err, row) => {
-      if (err || !row) return;
+      if (err || !row) {
+        if (cb) cb({ waQueued: false });
+        return;
+      }
+
+      const visualNote = hasVisualAnnotations ? ' Incluye correcciones marcadas sobre tu hoja.' : '';
       createNotification({
         userId: row.student_id,
         type: 'grade',
         title: `Tarea calificada: ${gradeScore}/20`,
-        message: `Tu entrega en "${row.title}" ya tiene calificación.`,
+        message: `Tu entrega en "${row.title}" fue evaluada.${visualNote}`,
         linkHash: `#materiales/tema/${row.material_id}`,
         referenceId: row.material_id
       });
+
+      let waQueued = false;
+      const phone = String(row.whatsapp || '').trim();
+      if (phone && getWhatsAppStatus().status === 'connected') {
+        const eqText = gradeEquivalenceLabel(gradeScore);
+        const cleanFb = String(feedback || '').trim();
+        let waMsg =
+          `✅ *DC CORP · Evaluación de Tarea*\n\n` +
+          `Estimado padre/madre de familia, le informamos que se ha revisado y calificado la entrega de *${row.student_name || 'su menor hijo(a)'}*:\n\n` +
+          `📘 *Actividad:* ${row.title}${row.group_name ? ` (${row.group_name})` : ''}\n` +
+          `🏆 *Calificación:* *${gradeScore} / 20* (${eqText})`;
+
+        if (cleanFb) {
+          waMsg += `\n💬 *Observación del docente:* ${cleanFb}`;
+        }
+        if (hasVisualAnnotations) {
+          waMsg += `\n🖍 *Corrección visual:* El docente encerró y señaló observaciones directamente sobre la imagen entregada.`;
+        }
+        waMsg += `\n\nPuede revisar el detalle completo ingresando al portal del estudiante en la intranet DC CORP.`;
+
+        waQueued = enqueueWhatsAppMessage(phone, waMsg, 'tareas');
+      }
+
+      if (cb) cb({ waQueued });
     }
   );
 }
