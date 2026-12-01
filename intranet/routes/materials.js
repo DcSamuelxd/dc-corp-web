@@ -6,6 +6,7 @@ const { JWT_SECRET, dataDir, uploadsDir, avatarsDir, upload, uploadAvatar } = re
 const { db, verifyGroupAccess, attachFilesToMaterials, attachFilesToSubmissions } = require("../lib/db");
 const { authMiddleware, adminOnly, staffOnly } = require("../lib/auth");
 const { broadcastChatEvent } = require("../lib/sse");
+const { getWhatsAppStatus } = require("../lib/whatsapp");
 const { notifyAnnouncement, notifyNewMaterial, notifySubmission, notifyGrade } = require("../lib/notifications");
 
 const router = express.Router();
@@ -102,7 +103,7 @@ router.post('/intranet/api/admin/materials/:id/reply', authMiddleware, staffOnly
 });
 
 router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.array('files', 30), (req, res) => {
-  const { group_id, group_ids, title, description, external_url, labels, publish_format, evaluation_enabled, target_grade } = req.body;
+  const { group_id, group_ids, title, description, external_url, labels, publish_format, evaluation_enabled, target_grade, notify_whatsapp } = req.body;
 
   let targetGroupIds = [];
   if (group_ids) {
@@ -145,6 +146,10 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
 
     const fmt = publish_format === 'classroom' ? 'classroom' : 'music';
     const evalFlag = (evaluation_enabled === '1' || evaluation_enabled === 1 || evaluation_enabled === true) ? 1 : 0;
+    const notifyWaFlag = notify_whatsapp !== undefined
+      ? (notify_whatsapp === '1' || notify_whatsapp === 1 || notify_whatsapp === true)
+      : Boolean(evalFlag);
+    const cleanDesc = (description || '').trim();
     const tGrade = (target_grade && target_grade !== 'Todos') ? String(target_grade).trim() : '';
     const uploadedFiles = req.files || [];
     const createdIds = [];
@@ -152,19 +157,31 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
 
     function insertNext() {
       if (insertIdx >= targetGroupIds.length) {
-        return res.json({ id: createdIds[0], ids: createdIds });
+        return res.json({
+          id: createdIds[0],
+          ids: createdIds,
+          wa_enabled: Boolean(notifyWaFlag && getWhatsAppStatus().status === 'connected')
+        });
       }
       const gid = targetGroupIds[insertIdx++];
       db.run(
         `INSERT INTO materials (group_id, title, description, external_url, publish_format, evaluation_enabled, target_grade) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [gid, title.trim(), description || '', (external_url || '').trim(), fmt, evalFlag, tGrade],
+        [gid, title.trim(), cleanDesc, (external_url || '').trim(), fmt, evalFlag, tGrade],
         function (err) {
           if (err) return res.status(500).json({ error: 'Error al guardar el material' });
           const materialId = this.lastID;
           createdIds.push(materialId);
 
           if (!uploadedFiles.length) {
-            notifyNewMaterial({ groupId: gid, materialId, title: title.trim(), targetGrade: tGrade, evaluationEnabled: evalFlag });
+            notifyNewMaterial({
+              groupId: gid,
+              materialId,
+              title: title.trim(),
+              description: cleanDesc,
+              targetGrade: tGrade,
+              evaluationEnabled: evalFlag,
+              notifyWhatsapp: notifyWaFlag
+            });
             return insertNext();
           }
 
@@ -182,7 +199,15 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
             stmt.run(materialId, lbl, f.filename, f.originalname, fType);
           });
           stmt.finalize(() => {
-            notifyNewMaterial({ groupId: gid, materialId, title: title.trim(), targetGrade: tGrade, evaluationEnabled: evalFlag });
+            notifyNewMaterial({
+              groupId: gid,
+              materialId,
+              title: title.trim(),
+              description: cleanDesc,
+              targetGrade: tGrade,
+              evaluationEnabled: evalFlag,
+              notifyWhatsapp: notifyWaFlag
+            });
             insertNext();
           });
         }
@@ -397,7 +422,13 @@ router.post('/intranet/api/student/materials/:id/submission', authMiddleware, up
             return { id: idx + 1, submission_id: subId, file_name: f.filename, original_name: f.originalname, file_type: fType };
           });
           stmt.finalize(() => {
-            notifySubmission({ materialId: matId, studentId: req.user.id, studentName: req.user.full_name });
+            notifySubmission({
+              materialId: matId,
+              studentId: req.user.id,
+              studentName: req.user.full_name,
+              filesCount: uploaded.length,
+              isUpdate: Boolean(existing)
+            });
             res.json({
               ok: true,
               submission: {

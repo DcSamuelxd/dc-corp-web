@@ -145,6 +145,15 @@ async function loadWeeklyGrid() {
   }
 
   const todayISO = formatISO(new Date());
+  const currentGrp = (typeof groupsCache !== 'undefined')
+    ? groupsCache.find(g => String(g.id) === String(groupId))
+    : null;
+  const showQuotaBlock = Boolean(currentGrp && currentGrp.category === 'Sol Music');
+
+  const legPres = document.getElementById('attLegendPresentLabel');
+  const legRec = document.getElementById('attLegendRecupLabel');
+  if (legPres) legPres.innerText = showQuotaBlock ? 'Presente (Bloque)' : 'Presente';
+  if (legRec) legRec.innerText = showQuotaBlock ? 'Recuperación (Bloque)' : 'Recuperación';
 
   let html = `
     <table class="hidden md:table w-full text-left border-collapse min-w-[780px]">
@@ -157,7 +166,7 @@ async function loadWeeklyGrid() {
               <span class="inline-flex items-center justify-center w-6 h-6 rounded-full mt-0.5 ${d.iso === todayISO ? 'bg-[#0071e3] text-white' : 'text-[#1d1d1f]'}">${d.dayNum}</span>
             </th>
           `).join('')}
-          <th class="py-3 px-3 text-right font-semibold w-28">Bloque Mes</th>
+          ${showQuotaBlock ? `<th class="py-3 px-3 text-right font-semibold w-28">Bloque Mes</th>` : ''}
           <th class="py-3 px-2.5 text-center font-semibold w-28">Reforzamientos</th>
         </tr>
       </thead>
@@ -198,12 +207,14 @@ async function loadWeeklyGrid() {
             ${stu.schedule ? `<p class="text-[11px] text-[#0071e3] font-medium mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${stu.schedule}</p>` : ''}
           </div>
           <div class="flex items-center gap-2.5 shrink-0">
+            ${showQuotaBlock ? `
             <div class="text-right">
               <span class="text-xs font-bold ${used >= quota ? 'text-red-600' : 'text-[#1d1d1f]'}">${used}/${quota}</span>
               <div class="w-16 h-1.5 bg-black/10 rounded-full overflow-hidden mt-1">
                 <div class="h-full ${barColor}" style="width: ${pct}%"></div>
               </div>
             </div>
+            ` : ''}
             <span class="px-2 py-1 rounded-lg bg-purple-500/10 text-purple-700 text-[10px] font-bold" title="Reforzamientos del mes">
               <i class="fa-solid fa-bolt mr-0.5"></i>${refCount} ref.
             </span>
@@ -223,7 +234,7 @@ async function loadWeeklyGrid() {
       let tooltip = 'Clic para marcar asistencia';
 
       if (mainRec) {
-        tooltip = `${mainRec.session_type === 'Recuperacion' ? 'Recuperación' : mainRec.status}${mainRec.recorded_by_name ? ` • Marcado por: ${mainRec.recorded_by_name}` : ''}`;
+        tooltip = `${mainRec.session_type === 'Recuperacion' ? 'Recuperación' : mainRec.status}${mainRec.note ? ` • ${mainRec.note}` : ''}${mainRec.recorded_by_name ? ` • Marcado por: ${mainRec.recorded_by_name}` : ''}`;
         if (mainRec.session_type === 'Recuperacion') {
           cellBadge = `<span class="w-8 h-8 rounded-full bg-sky-500 text-white shadow-sm inline-flex items-center justify-center font-bold" title="${tooltip}"><i class="fa-solid fa-rotate-right text-xs"></i></span>`;
           mBtnStyle = 'bg-sky-500 border-sky-500 text-white';
@@ -268,12 +279,14 @@ async function loadWeeklyGrid() {
     });
 
     html += `
+        ${showQuotaBlock ? `
         <td class="py-3.5 px-3 text-right">
           <span class="text-xs font-bold ${used >= quota ? 'text-red-600' : 'text-[#1d1d1f]'}">${used}/${quota}</span>
           <div class="w-20 h-1.5 bg-black/10 rounded-full overflow-hidden ml-auto mt-1">
             <div class="h-full ${barColor}" style="width: ${pct}%"></div>
           </div>
         </td>
+        ` : ''}
         <td class="py-3.5 px-2.5 text-center">
           <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full ${refCount > 0 ? 'bg-purple-500/15 text-purple-800 border border-purple-500/20' : 'bg-black/[0.04] text-[#6e6e73]'} text-[11px] font-bold">
             <i class="fa-solid fa-bolt text-[10px]"></i> ${refCount} / mes
@@ -289,27 +302,24 @@ async function loadWeeklyGrid() {
   container.innerHTML = mobileCardsHtml + html;
 }
 
+function replaceOrPrependHours(curValue, hoursText) {
+  const cur = String(curValue || '').trim();
+  if (!cur) return hoursText;
+  const stripped = cur.replace(/^\d+(?:[.,]\d+)?\s*(?:horas?|hrs?|h)(?:\s*[—\-–:|]\s*)?/i, '').trim();
+  return stripped ? `${hoursText} — ${stripped}` : hoursText;
+}
+
 function appendHoursNote(hoursText) {
   const inp = document.getElementById('modalNoteInput');
   if (!inp) return;
-  const cur = inp.value.trim();
-  if (!cur) {
-    inp.value = hoursText;
-  } else if (!cur.toLowerCase().includes(hoursText.toLowerCase())) {
-    inp.value = `${hoursText} — ${cur}`;
-  }
+  inp.value = replaceOrPrependHours(inp.value, hoursText);
   inp.focus();
 }
 
 function appendRefHoursNote(hoursText) {
   const inp = document.getElementById('modalRefNoteInput');
   if (!inp) return;
-  const cur = inp.value.trim();
-  if (!cur) {
-    inp.value = hoursText;
-  } else if (!cur.toLowerCase().includes(hoursText.toLowerCase())) {
-    inp.value = `${hoursText} — ${cur}`;
-  }
+  inp.value = replaceOrPrependHours(inp.value, hoursText);
   inp.focus();
 }
 
@@ -328,10 +338,13 @@ function openCellModal(studentId, dateISO, dateLabel) {
 
   document.getElementById('modalDateBadge').innerText = dateLabel;
   document.getElementById('modalStudentName').innerText = stu.full_name;
-  document.getElementById('modalNoteInput').value = mainRec ? (mainRec.note || '') : '';
+  const noteInputEl = document.getElementById('modalNoteInput');
+  if (noteInputEl) noteInputEl.value = mainRec ? (mainRec.note || '') : '';
   const refNoteEl = document.getElementById('modalRefNoteInput');
   if (refNoteEl) refNoteEl.value = refRec ? (refRec.note || '') : '';
   document.getElementById('modalArrivalInput').value = refRec ? (refRec.arrival_time || '') : '';
+  const notifyWaCb = document.getElementById('cellNotifyWaCheck');
+  if (notifyWaCb) notifyWaCb.checked = true;
 
   const markerEl = document.getElementById('modalMarkerInfo');
   const markerName = (mainRec && mainRec.recorded_by_name) || (refRec && refRec.recorded_by_name);
@@ -347,8 +360,32 @@ function openCellModal(studentId, dateISO, dateLabel) {
   const currentGroup = (typeof groupsCache !== 'undefined')
     ? groupsCache.find(g => String(g.id) === String(activeCellContext.group_id))
     : null;
+  const isSol = Boolean(currentGroup && currentGroup.category === 'Sol Music');
+
+  const mainTitleEl = document.getElementById('cellMainSectionTitle');
+  if (mainTitleEl) {
+    mainTitleEl.innerText = isSol ? '1. Clase del Bloque Mensual (8/mes)' : '1. Registro de Asistencia';
+  }
+  const mainHoursRow = document.getElementById('cellMainHoursRow');
+  if (mainHoursRow) mainHoursRow.classList.toggle('hidden', isSol);
+  const refHoursRow = document.getElementById('cellRefHoursRow');
+  if (refHoursRow) refHoursRow.classList.toggle('hidden', isSol);
+  const refSubEl = document.getElementById('cellRefSubtitle');
+  if (refSubEl) refSubEl.classList.toggle('hidden', !isSol);
+
+  if (noteInputEl) {
+    noteInputEl.placeholder = isSol
+      ? 'Observación opcional de la clase...'
+      : 'Horas / tema de hoy (ej: 2 horas — Álgebra)';
+  }
+  if (refNoteEl) {
+    refNoteEl.placeholder = isSol
+      ? 'Tema u observación de reforzamiento...'
+      : 'Horas / tema de reforzamiento (ej: 1.5 horas — Ecuaciones)';
+  }
+
   if (solBox) {
-    if (currentGroup && currentGroup.category === 'Sol Music') {
+    if (isSol) {
       solBox.classList.remove('hidden');
       const arr = (mainRec && mainRec.arrival_time) || (refRec && refRec.arrival_time) || '';
       const dep = (mainRec && mainRec.departure_time) || (refRec && refRec.departure_time) || '';
@@ -372,6 +409,8 @@ function closeCellModal() {
 async function saveCellAction(sessionType, status) {
   if (!activeCellContext) return;
   const note = document.getElementById('modalNoteInput').value.trim();
+  const notifyWaEl = document.getElementById('cellNotifyWaCheck');
+  const notify_whatsapp = notifyWaEl ? Boolean(notifyWaEl.checked) : true;
 
   if (status !== 'Clear' && (sessionType === 'Regular' || sessionType === 'Recuperacion')) {
     const otherType = sessionType === 'Regular' ? 'Recuperacion' : 'Regular';
@@ -389,14 +428,19 @@ async function saveCellAction(sessionType, status) {
       ...activeCellContext,
       session_type: sessionType,
       status,
-      note
+      note,
+      notify_whatsapp
     })
   });
 
   if (res.ok) {
     const data = await res.json().catch(() => ({}));
-    if (data.wa && data.wa.queued) {
-      showToast(`Asistencia guardada y aviso de llegada (${data.arrival_time || ''}) enviado por WhatsApp`, 'success');
+    if (status !== 'Clear') {
+      if (data.wa && data.wa.queued) {
+        showToast('Asistencia guardada y aviso enviado por WhatsApp al apoderado', 'success');
+      } else {
+        showToast('Asistencia guardada', 'success');
+      }
     }
     closeCellModal();
     loadWeeklyGrid();
@@ -414,7 +458,8 @@ async function saveCellArrivalNotice() {
       session_type: 'Regular',
       status: 'Presente',
       note,
-      notify_arrival: true
+      notify_arrival: true,
+      notify_whatsapp: true
     })
   });
   const data = await res.json().catch(() => ({}));
@@ -476,6 +521,8 @@ async function saveReforzamientoAction() {
   const arrival_time = document.getElementById('modalArrivalInput').value;
   const refNoteEl = document.getElementById('modalRefNoteInput');
   const note = refNoteEl ? refNoteEl.value.trim() : '';
+  const notifyWaEl = document.getElementById('cellNotifyWaCheck');
+  const notify_whatsapp = notifyWaEl ? Boolean(notifyWaEl.checked) : true;
 
   const res = await fetch('/intranet/api/admin/attendance/cell', {
     method: 'POST',
@@ -485,14 +532,17 @@ async function saveReforzamientoAction() {
       session_type: 'Reforzamiento',
       status: 'Reforzamiento',
       arrival_time,
-      note
+      note,
+      notify_whatsapp
     })
   });
 
   if (res.ok) {
     const data = await res.json().catch(() => ({}));
     if (data.wa && data.wa.queued) {
-      showToast(`Asistencia guardada y aviso de llegada (${data.arrival_time || ''}) enviado por WhatsApp`, 'success');
+      showToast('Reforzamiento guardado y aviso enviado por WhatsApp al apoderado', 'success');
+    } else {
+      showToast('Reforzamiento guardado', 'success');
     }
     closeCellModal();
     loadWeeklyGrid();
@@ -602,15 +652,18 @@ async function loadDailyExportPreview() {
           };
           const badgeStyle = badgeInlineColors[styleKey] || 'background-color:#f3f4f6;color:#1f2937;border-color:#e5e7eb;';
 
+          const isItemSol = item.category === 'Sol Music';
+          const detailParts = [
+            isItemSol ? `Bloque mes: <strong>${item.used_this_month || 0}/${item.monthly_quota || 8}</strong>` : null,
+            item.recorded_by_name ? `Marcado por: <strong>${item.recorded_by_name}</strong>` : null,
+            item.note ? `"${item.note}"` : null
+          ].filter(Boolean).join(' • ');
+
           return `
             <div style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 12px; ${borderTop}">
               <div style="min-width: 0;">
                 <p style="font-weight: 600; color: #1d1d1f; line-height: 1.3; margin: 0;">${item.student_name}</p>
-                <p style="font-size: 10px; color: #6e6e73; margin-top: 2px; line-height: 1.3;">
-                  Bloque mes: <strong>${item.used_this_month || 0}/${item.monthly_quota || 8}</strong>
-                  ${item.recorded_by_name ? ` • Marcado por: <strong>${item.recorded_by_name}</strong>` : ''}
-                  ${item.note ? ` • "${item.note}"` : ''}
-                </p>
+                ${detailParts ? `<p style="font-size: 10px; color: #6e6e73; margin-top: 2px; line-height: 1.3;">${detailParts}</p>` : ''}
               </div>
               <span style="display: inline-block; border-width: 1px; border-style: solid; border-radius: 8px; padding: 4px 11px; font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; flex-shrink: 0; ${badgeStyle}">
                 ${statusText}
@@ -652,8 +705,12 @@ async function sendDailyReportWhatsApp() {
       const st = i.session_type === 'Reforzamiento'
         ? `Reforzamiento${i.arrival_time ? ` (${i.arrival_time})` : ''}`
         : (i.session_type === 'Recuperacion' ? 'Recuperación' : i.status);
-      const marker = i.recorded_by_name ? ` | Prof: ${i.recorded_by_name}` : '';
-      lines.push(`• ${i.student_name}: *${st}* (Bloque ${i.used_this_month || 0}/${i.monthly_quota || 8}${marker})`);
+      const extras = [
+        i.category === 'Sol Music' ? `Bloque ${i.used_this_month || 0}/${i.monthly_quota || 8}` : null,
+        i.note ? `${i.note}` : null,
+        i.recorded_by_name ? `Prof: ${i.recorded_by_name}` : null
+      ].filter(Boolean).join(' | ');
+      lines.push(`• ${i.student_name}: *${st}*${extras ? ` (${extras})` : ''}`);
     });
     lines.push('');
   });
@@ -805,7 +862,7 @@ async function renderDailyReportCanvas(dateStr) {
       const textMaxW = INNER_W - 32 - badgeW - 14;
 
       const metaParts = [
-        `Bloque mes: ${item.used_this_month || 0}/${item.monthly_quota || 8}`,
+        item.category === 'Sol Music' ? `Bloque mes: ${item.used_this_month || 0}/${item.monthly_quota || 8}` : null,
         item.recorded_by_name ? `Marcado por: ${item.recorded_by_name}` : null,
         item.note ? `"${item.note}"` : null
       ].filter(Boolean).join(' • ');

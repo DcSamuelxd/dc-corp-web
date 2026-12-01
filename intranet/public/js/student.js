@@ -1489,7 +1489,9 @@ async function loadStudentPortal(targetGroupId = null) {
   const validReg = regularAtts.filter(a => ['Presente', 'Tardanza', 'Justificado'].includes(a.status)).length;
   const pct = totalReg > 0 ? Math.round((validReg / totalReg) * 100) : 100;
 
-  document.getElementById('statBlock').innerText = `${usedMonth}/${quota}`;
+  document.getElementById('statBlock').innerText = cat === 'Sol Music' ? `${usedMonth}/${quota}` : `${usedMonth}`;
+  const statLblEl = document.getElementById('statBlockLabel');
+  if (statLblEl) statLblEl.innerText = cat === 'Sol Music' ? 'Bloque mes' : 'Clases mes';
   document.getElementById('statRef').innerText = refCount;
   document.getElementById('statPct').innerText = `${pct}%`;
 

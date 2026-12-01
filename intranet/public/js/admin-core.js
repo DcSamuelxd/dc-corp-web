@@ -315,6 +315,11 @@ function onMatFormatChange() {
   if (evalBox) {
     evalBox.classList.toggle('hidden', fmt !== 'classroom');
   }
+  const notifyWaCb = document.getElementById('matNotifyWa');
+  const evalCb = document.getElementById('matEvalEnabled');
+  if (notifyWaCb) {
+    notifyWaCb.checked = fmt === 'classroom' ? Boolean(!evalCb || evalCb.checked) : false;
+  }
 
   const titleInp = document.getElementById('matTitle');
   const descInp = document.getElementById('matDesc');

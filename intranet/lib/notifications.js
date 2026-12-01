@@ -99,11 +99,83 @@ function notifyAnnouncement({ title, message, targetCategory, senderName, sender
   });
 }
 
-function notifyNewMaterial({ groupId, materialId, title, targetGrade, evaluationEnabled }) {
+// Buffer corto (1.5s) para agrupar en un solo WhatsApp si se publica una tarea a hermanos o varios subgrupos a la vez
+const pendingNewMaterialBatches = new Map();
+
+function flushGuardianNewMaterialBatch(normPhone) {
+  const batch = pendingNewMaterialBatches.get(normPhone);
+  if (!batch || !batch.items.length) return;
+  pendingNewMaterialBatches.delete(normPhone);
+
+  if (getWhatsAppStatus().status !== 'connected') return;
+
+  getSiblingsByGuardianPhone(normPhone, (siblings) => {
+    const allSiblingNames = siblings.map(s => s.full_name);
+    const greetingNames = allSiblingNames.length > 1
+      ? ` (apoderado de *${formatSpanishNamesList(allSiblingNames)}*)`
+      : '';
+
+    const allSolMusic = batch.items.every(it => it.category === 'Sol Music');
+    const anyTask = batch.items.some(it => it.isTask);
+    const headerTitle = allSolMusic
+      ? (anyTask ? '🎵 *SOL MUSIC · Nueva Actividad Publicada*' : '🎵 *SOL MUSIC · Nuevo Material de Estudio*')
+      : (anyTask ? '📚 *DC CORP · Nueva Tarea Publicada*' : '📚 *DC CORP · Nuevo Material Publicado*');
+
+    if (batch.items.length === 1) {
+      const it = batch.items[0];
+      const cleanDesc = String(it.description || '').trim().slice(0, 240);
+      let waMsg =
+        `${headerTitle}\n\n` +
+        `Estimado padre/madre de familia${greetingNames}, le informamos que se ha publicado ${it.isTask ? 'una nueva tarea' : 'nuevo material'} para *${it.studentName}*:\n\n` +
+        `📘 *${it.isTask ? 'Tarea' : 'Tema'}:* ${it.title}${it.groupName ? ` (${it.groupName})` : ''}`;
+      if (cleanDesc) {
+        waMsg += `\n📝 *Indicaciones:* ${cleanDesc}`;
+      }
+      waMsg += it.isTask
+        ? `\n\nPor favor, recordar subir la foto o archivo de su entrega ingresando a la intranet.`
+        : `\n\nYa se encuentra disponible para revisión y práctica en la intranet.`;
+      enqueueWhatsAppMessage(normPhone, waMsg, 'tareas');
+      return;
+    }
+
+    const byStudent = new Map();
+    batch.items.forEach(it => {
+      if (!byStudent.has(it.studentId)) {
+        byStudent.set(it.studentId, { studentName: it.studentName, list: [] });
+      }
+      byStudent.get(it.studentId).list.push(it);
+    });
+    const stuGroups = Array.from(byStudent.values());
+    const targetNames = formatSpanishNamesList(stuGroups.map(g => g.studentName));
+
+    let waMsg =
+      `${headerTitle}\n\n` +
+      `Estimado padre/madre de familia${greetingNames}, le informamos que se han publicado nuevas actividades para *${targetNames}*:\n`;
+
+    stuGroups.forEach(sg => {
+      waMsg += `\n👤 *${sg.studentName}*`;
+      sg.list.forEach(it => {
+        const cleanDesc = String(it.description || '').trim().slice(0, 180);
+        waMsg += `\n• *${it.title}*${it.groupName ? ` (${it.groupName})` : ''}`;
+        if (cleanDesc) waMsg += `\n  _${cleanDesc}_`;
+      });
+      waMsg += `\n`;
+    });
+
+    waMsg += anyTask
+      ? `\nPor favor, recordar subir las fotos o archivos de sus entregas ingresando a la intranet.`
+      : `\nYa se encuentran disponibles en la intranet.`;
+    enqueueWhatsAppMessage(normPhone, waMsg, 'tareas');
+  });
+}
+
+function notifyNewMaterial({ groupId, materialId, title, description = '', targetGrade, evaluationEnabled, notifyWhatsapp }) {
+  const shouldSendWa = notifyWhatsapp !== undefined ? Boolean(notifyWhatsapp) : Boolean(evaluationEnabled);
+
   db.get(`SELECT name, category FROM groups WHERE id = ?`, [groupId], (err, grp) => {
     if (err || !grp) return;
     db.all(
-      `SELECT DISTINCT u.id, u.grade FROM users u
+      `SELECT DISTINCT u.id, u.full_name, u.grade, u.whatsapp FROM users u
        LEFT JOIN student_groups sg ON sg.student_id = u.id
        WHERE u.role = 'student' AND (sg.group_id = ? OR u.group_id = ?)`,
       [groupId, groupId],
@@ -121,19 +193,52 @@ function notifyNewMaterial({ groupId, materialId, title, targetGrade, evaluation
             linkHash: `#materiales/tema/${materialId}`,
             referenceId: materialId
           });
+
+          if (shouldSendWa && getWhatsAppStatus().status === 'connected') {
+            const normPhone = normalizePeruPhone(s.whatsapp);
+            if (!normPhone) return;
+
+            let batch = pendingNewMaterialBatches.get(normPhone);
+            if (!batch) {
+              batch = { items: [], timer: null };
+              pendingNewMaterialBatches.set(normPhone, batch);
+            } else if (batch.timer) {
+              clearTimeout(batch.timer);
+            }
+
+            const dedupKey = `${s.id}:${materialId}`;
+            if (!batch.items.some(x => x.dedupKey === dedupKey)) {
+              batch.items.push({
+                dedupKey,
+                studentId: s.id,
+                studentName: s.full_name || 'Estudiante',
+                materialId,
+                title,
+                description,
+                groupName: grp.name || '',
+                category: grp.category || 'Particulares',
+                isTask: Boolean(evaluationEnabled)
+              });
+            }
+
+            batch.timer = setTimeout(() => flushGuardianNewMaterialBatch(normPhone), 1500);
+          }
         });
       }
     );
   });
 }
 
-function notifySubmission({ materialId, studentId, studentName }) {
+function notifySubmission({ materialId, studentId, studentName, filesCount = 1, isUpdate = false }, cb) {
   db.get(
     `SELECT m.id, m.title, m.group_id, g.name AS group_name, g.category
      FROM materials m LEFT JOIN groups g ON g.id = m.group_id WHERE m.id = ?`,
     [materialId],
     (err, mat) => {
-      if (err || !mat) return;
+      if (err || !mat) {
+        if (cb) cb({ waQueued: false });
+        return;
+      }
       const roleFilter = mat.category === 'Sol Music' ? `role IN ('admin', 'teacher')` : `role = 'admin'`;
       db.all(`SELECT id FROM users WHERE ${roleFilter}`, [], (err2, staffRows) => {
         (staffRows || []).forEach(staff => {
@@ -141,10 +246,46 @@ function notifySubmission({ materialId, studentId, studentName }) {
             userId: staff.id,
             type: 'submission',
             title: `Entrega recibida: ${studentName}`,
-            message: `Subió su tarea en "${mat.title}" (${mat.group_name || 'Aula'})`,
+            message: `${isUpdate ? 'Actualizó' : 'Subió'} su tarea en "${mat.title}" (${mat.group_name || 'Aula'})`,
             linkHash: `#materiales/aula/${mat.group_id}`,
             referenceId: mat.id
           });
+        });
+      });
+
+      db.get(`SELECT full_name, whatsapp FROM users WHERE id = ?`, [studentId], (errStu, stuRow) => {
+        if (errStu || !stuRow) {
+          if (cb) cb({ waQueued: false });
+          return;
+        }
+        const normPhone = normalizePeruPhone(stuRow.whatsapp);
+        if (!normPhone || getWhatsAppStatus().status !== 'connected') {
+          if (cb) cb({ waQueued: false });
+          return;
+        }
+
+        getSiblingsByGuardianPhone(normPhone, (siblings) => {
+          const allSiblingNames = siblings.map(s => s.full_name);
+          const greetingNames = allSiblingNames.length > 1
+            ? ` (apoderado de *${formatSpanishNamesList(allSiblingNames)}*)`
+            : '';
+          const finalStudentName = stuRow.full_name || studentName || 'Estudiante';
+          const isSol = mat.category === 'Sol Music';
+          const header = isSol
+            ? '🎵 *SOL MUSIC · Entrega de Actividad Recibida*'
+            : '📤 *DC CORP · Entrega de Tarea Recibida*';
+          const actionVerb = isUpdate ? 'acaba de actualizar su entrega' : 'acaba de subir su entrega';
+          const totalFiles = Math.max(1, Number(filesCount) || 1);
+
+          const waMsg =
+            `${header}\n\n` +
+            `Estimado padre/madre de familia${greetingNames}, le informamos que *${finalStudentName}* ${actionVerb} en la intranet:\n\n` +
+            `📘 *Actividad:* ${mat.title}${mat.group_name ? ` (${mat.group_name})` : ''}\n` +
+            `📎 *Evidencia enviada:* ${totalFiles} archivo(s)\n\n` +
+            `Le notificaremos por este medio en cuanto el docente revise y califique su tarea.`;
+
+          const queued = enqueueWhatsAppMessage(normPhone, waMsg, 'tareas');
+          if (cb) cb({ waQueued: Boolean(queued) });
         });
       });
     }
@@ -487,6 +628,8 @@ function startReminderScheduler() {
 }
 
 module.exports = {
+  formatSpanishNamesList,
+  getSiblingsByGuardianPhone,
   createNotification,
   notifyAnnouncement,
   notifyNewMaterial,

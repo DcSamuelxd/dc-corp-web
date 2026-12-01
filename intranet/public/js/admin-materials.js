@@ -1258,8 +1258,10 @@ document.getElementById('materialForm').addEventListener('submit', async (e) => 
   formData.append('description', document.getElementById('matDesc').value);
   const pubFmt = document.getElementById('matFormatSelect')?.value || 'music';
   const evalChecked = pubFmt === 'classroom' && document.getElementById('matEvalEnabled')?.checked;
+  const notifyWaChecked = Boolean(document.getElementById('matNotifyWa')?.checked);
   formData.append('publish_format', pubFmt);
   formData.append('evaluation_enabled', evalChecked ? '1' : '0');
+  formData.append('notify_whatsapp', notifyWaChecked ? '1' : '0');
   formData.append('target_grade', document.getElementById('matTargetGrade')?.value || 'Todos');
   formData.append('external_url', document.getElementById('matUrl').value);
 
@@ -1284,6 +1286,12 @@ document.getElementById('materialForm').addEventListener('submit', async (e) => 
   btn.disabled = false;
   btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Publicar Material en el Aula</span>';
   if (res.ok) {
+    const pubData = await res.json().catch(() => ({}));
+    if (pubData.wa_enabled) {
+      showToast('Tarea publicada y notificación enviada por WhatsApp a los apoderados', 'success');
+    } else {
+      showToast('Material publicado correctamente', 'success');
+    }
     document.getElementById('materialForm').reset();
     document.getElementById('fileRowsContainer').innerHTML = '';
     addFileRow('General (Canción completa)');

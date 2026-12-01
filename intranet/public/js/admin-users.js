@@ -213,9 +213,23 @@ function syncStudentFieldBySelectedGroups(selectedIds, isEdit = false) {
   if (!isEdit) {
     document.getElementById('stuInstrumentBox').classList.toggle('hidden', isMathOnly);
     document.getElementById('stuGradeBox').classList.toggle('hidden', !isMathOnly);
+    const qBox = document.getElementById('stuQuotaBox');
+    const sBox = document.getElementById('stuScheduleBox');
+    if (qBox) qBox.classList.toggle('hidden', isMathOnly);
+    if (sBox) {
+      sBox.classList.toggle('sm:col-span-3', isMathOnly);
+      sBox.classList.toggle('sm:col-span-2', !isMathOnly);
+    }
   } else {
     document.getElementById('editStuInstrumentBox').classList.toggle('hidden', isMathOnly);
     document.getElementById('editStuGradeBox').classList.toggle('hidden', !isMathOnly);
+    const eqBox = document.getElementById('editStuQuotaBox');
+    const esBox = document.getElementById('editStuScheduleBox');
+    if (eqBox) eqBox.classList.toggle('hidden', isMathOnly);
+    if (esBox) {
+      esBox.classList.toggle('sm:col-span-3', isMathOnly);
+      esBox.classList.toggle('sm:col-span-2', !isMathOnly);
+    }
   }
 }
 
@@ -594,7 +608,8 @@ function openStudentDetailModal(studentId) {
 
   document.getElementById('sdAreaBadge').outerHTML = `<span id="sdAreaBadge">${getStudentAreaBadgeHtml(stu, true)}</span>`;
   document.getElementById('sdName').innerText = stu.full_name;
-  document.getElementById('sdCode').innerText = `Usuario: ${stu.code} • Bloque: ${stu.monthly_quota || 8} clases/mes${stu.whatsapp ? ` • WA Apoderado: ${stu.whatsapp}` : ''}`;
+  const blockPart = isMusicStudent(stu) ? ` • Bloque: ${stu.monthly_quota || 8} clases/mes` : '';
+  document.getElementById('sdCode').innerText = `Usuario: ${stu.code}${blockPart}${stu.whatsapp ? ` • WA Apoderado: ${stu.whatsapp}` : ''}`;
 
   const schRow = document.getElementById('sdScheduleRow');
   if (stu.schedule) {

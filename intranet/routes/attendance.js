@@ -2,6 +2,7 @@ const express = require("express");
 const { db, verifyGroupAccess } = require("../lib/db");
 const { authMiddleware, staffOnly } = require("../lib/auth");
 const { getWhatsAppStatus, enqueueWhatsAppMessage, normalizePeruPhone } = require("../lib/whatsapp");
+const { formatSpanishNamesList } = require("../lib/notifications");
 
 const router = express.Router();
 
@@ -18,15 +19,54 @@ function formatNowLima() {
   }
 }
 
-function sendSolMusicAttendanceWhatsApp({ studentId, groupId, date, timeStr, mode }, cb) {
+function formatDateDMY(isoDate) {
+  const parts = String(isoDate || '').split('-');
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return String(isoDate || '');
+}
+
+function parseParticularesNote(rawNote) {
+  const clean = String(rawNote || '').trim();
+  if (!clean) return { hoursToday: '', topicNote: '' };
+
+  const leadMatch = clean.match(/^(\d+(?:[.,]\d+)?\s*(?:horas?|hrs?|h)(?:\s*\d+\s*min(?:utos?)?)?)(?:\s*(?:[—\-–:|]|•)\s*(.*))?$/i);
+  if (leadMatch) {
+    return {
+      hoursToday: leadMatch[1].trim(),
+      topicNote: String(leadMatch[2] || '').trim()
+    };
+  }
+
+  const anyMatch = clean.match(/\b(\d+(?:[.,]\d+)?\s*(?:horas?|hrs?|h))\b/i);
+  if (anyMatch) {
+    const hoursToday = anyMatch[1].trim();
+    const rest = clean
+      .replace(anyMatch[0], '')
+      .replace(/^[\s—\-–:|•]+|[\s—\-–:|•]+$/g, '')
+      .trim();
+    return { hoursToday, topicNote: rest };
+  }
+
+  return { hoursToday: '', topicNote: clean };
+}
+
+function buildAttendanceStatusLabel(status, sessionType) {
+  if (sessionType === 'Reforzamiento' || status === 'Reforzamiento') return 'Reforzamiento';
+  if (sessionType === 'Recuperacion') {
+    return status && status !== 'Presente' ? `${status} (Recuperación)` : 'Presente (Recuperación)';
+  }
+  return status || 'Presente';
+}
+
+function sendAttendanceGuardianWhatsApp({ studentId, groupId, date, status = 'Presente', sessionType = 'Regular', note = '', timeStr = '', mode = 'attendance' }, cb) {
   db.get(
     `SELECT u.full_name, u.whatsapp, g.name AS group_name, g.category
      FROM users u, groups g
      WHERE u.id = ? AND g.id = ?`,
     [studentId, groupId],
     (err, row) => {
-      if (err || !row || row.category !== 'Sol Music' || !String(row.whatsapp || '').trim()) {
-        if (cb) cb({ queued: false, reason: !row?.whatsapp ? 'Sin número de apoderado' : 'No aplica' });
+      if (err || !row || !String(row.whatsapp || '').trim()) {
+        if (cb) cb({ queued: false, reason: !row?.whatsapp ? 'Sin número de apoderado' : 'Datos no encontrados' });
         return;
       }
       const wa = getWhatsAppStatus();
@@ -36,19 +76,76 @@ function sendSolMusicAttendanceWhatsApp({ studentId, groupId, date, timeStr, mod
       }
 
       const normP = normalizePeruPhone(row.whatsapp);
+      if (!normP) {
+        if (cb) cb({ queued: false, reason: 'Número de WhatsApp inválido' });
+        return;
+      }
+
       db.all(
         `SELECT full_name, whatsapp FROM users WHERE role = 'student' AND TRIM(COALESCE(whatsapp, '')) != '' ORDER BY full_name ASC`,
         [],
         (eSib, allStu) => {
           const sibs = (allStu || []).filter(x => normalizePeruPhone(x.whatsapp) === normP).map(x => x.full_name);
-          const sibTag = sibs.length > 1 ? ` (apoderado de *${sibs.join(' y ')}*)` : '';
+          const sibTag = sibs.length > 1 ? ` (apoderado de *${formatSpanishNamesList(sibs)}*)` : '';
+          const prettyDate = formatDateDMY(date);
+          const statusLabel = buildAttendanceStatusLabel(status, sessionType);
+          const isSolMusic = row.category === 'Sol Music';
+          let msg = '';
 
-          const msg = mode === 'exit'
-            ? `🎵 *SOL MUSIC · Aviso de Salida*\n\nEstimado padre/madre de familia${sibTag}, le informamos que *${row.full_name}* ha *finalizado su clase y salido* de *${row.group_name}*.\n• Fecha: ${date}\n• Hora de salida: *${timeStr}*\n\n¡Gracias por su confianza! — *Sol Music*`
-            : `🎵 *SOL MUSIC · Aviso de Ingreso*\n\nEstimado padre/madre de familia${sibTag}, le informamos que *${row.full_name}* acaba de *ingresar a su clase* en *${row.group_name}*.\n• Fecha: ${date}\n• Hora de llegada: *${timeStr}*\n\n— *Sol Music*`;
+          if (isSolMusic) {
+            const cleanNote = String(note || '').trim();
+            if (mode === 'exit') {
+              msg =
+                `🎵 *SOL MUSIC · Aviso de Salida*\n\n` +
+                `Estimado padre/madre de familia${sibTag}, le informamos que *${row.full_name}* ha *finalizado su clase y salido* de *${row.group_name}*.\n` +
+                `• *Fecha:* ${prettyDate}\n` +
+                `• *Hora de salida:* *${timeStr}*\n\n` +
+                `¡Gracias por su confianza! — *Sol Music*`;
+            } else if (status === 'Falta') {
+              msg =
+                `🎵 *SOL MUSIC · Aviso de Inasistencia*\n\n` +
+                `Estimado padre/madre de familia${sibTag}, le informamos que *${row.full_name}* registró *Falta* en su clase de *${row.group_name}*.\n` +
+                `• *Fecha:* ${prettyDate}` +
+                `${cleanNote ? `\n• *Observación:* ${cleanNote}` : ''}\n\n` +
+                `— *Sol Music*`;
+            } else {
+              msg =
+                `🎵 *SOL MUSIC · Registro de Asistencia*\n\n` +
+                `Estimado padre/madre de familia${sibTag}, le informamos que *${row.full_name}* registró asistencia (*${statusLabel}*) en *${row.group_name}*.\n` +
+                `• *Fecha:* ${prettyDate}` +
+                `${timeStr ? `\n• *Hora de llegada:* *${timeStr}*` : ''}` +
+                `${cleanNote ? `\n• *Observación:* ${cleanNote}` : ''}\n\n` +
+                `— *Sol Music*`;
+            }
+          } else {
+            // Modalidad Particulares: solo asistencia y tiempo/hora llevado hoy (sin histórico ni contador de 8 clases)
+            const { hoursToday, topicNote } = parseParticularesNote(note);
+            if (mode === 'exit') {
+              msg =
+                `📋 *DC CORP · Aviso de Salida*\n\n` +
+                `Estimado padre/madre de familia${sibTag}, le informamos que *${row.full_name}* ha finalizado su clase en *${row.group_name}*.\n` +
+                `• *Fecha:* ${prettyDate}\n` +
+                `• *Hora de salida:* *${timeStr}*` +
+                `${hoursToday ? `\n• *Tiempo de clase llevado hoy:* *${hoursToday}*${topicNote ? ` (${topicNote})` : ''}` : (topicNote ? `\n• *Detalle:* ${topicNote}` : '')}`;
+            } else if (status === 'Falta') {
+              msg =
+                `📋 *DC CORP · Aviso de Inasistencia*\n\n` +
+                `Estimado padre/madre de familia${sibTag}, le informamos que *${row.full_name}* registró *Falta* el día de hoy en *${row.group_name}*.\n` +
+                `• *Fecha:* ${prettyDate}` +
+                `${topicNote ? `\n• *Observación:* ${topicNote}` : ''}`;
+            } else {
+              msg =
+                `📋 *DC CORP · Registro de Asistencia*\n\n` +
+                `Estimado padre/madre de familia${sibTag}, le informamos la asistencia de *${row.full_name}*:\n\n` +
+                `• *Aula:* ${row.group_name}\n` +
+                `• *Fecha:* ${prettyDate}${timeStr ? ` (${timeStr})` : ''}\n` +
+                `• *Asistencia:* *${statusLabel}*` +
+                `${hoursToday ? `\n• *Tiempo de clase llevado hoy:* *${hoursToday}*${topicNote ? ` (${topicNote})` : ''}` : (topicNote ? `\n• *Tema / Observación:* ${topicNote}` : '')}`;
+            }
+          }
 
-          const queued = enqueueWhatsAppMessage(normP || row.whatsapp, msg, 'tareas');
-          if (cb) cb({ queued, to: normP || row.whatsapp });
+          const queued = enqueueWhatsAppMessage(normP, msg, 'tareas');
+          if (cb) cb({ queued, to: normP });
         }
       );
     }
@@ -100,7 +197,7 @@ router.get('/intranet/api/admin/weekly-attendance', authMiddleware, staffOnly, (
 });
 
 router.post('/intranet/api/admin/attendance/cell', authMiddleware, staffOnly, (req, res) => {
-  const { student_id, group_id, date, status, session_type, arrival_time, note, notify_arrival } = req.body;
+  const { student_id, group_id, date, status, session_type, arrival_time, note, notify_arrival, notify_whatsapp } = req.body;
   if (!student_id || !group_id || !date) {
     return res.status(400).json({ error: 'Datos incompletos' });
   }
@@ -122,8 +219,9 @@ router.post('/intranet/api/admin/attendance/cell', authMiddleware, staffOnly, (r
     }
 
     const isEntranceStatus = ['Presente', 'Tardanza', 'Reforzamiento'].includes(status);
-    const shouldNotifyArrival = notify_arrival !== false && isEntranceStatus;
-    const finalArrival = (shouldNotifyArrival && !arrival_time) ? formatNowLima() : (arrival_time || '');
+    const shouldNotifyWa = notify_whatsapp !== false && notify_arrival !== false;
+    const finalArrival = (isEntranceStatus && !arrival_time) ? formatNowLima() : (arrival_time || '');
+    const cleanNote = String(note || '').trim();
 
     db.run(
       `INSERT INTO attendance (student_id, group_id, date, status, note, session_type, arrival_time, recorded_by_id, recorded_by_name)
@@ -140,7 +238,7 @@ router.post('/intranet/api/admin/attendance/cell', authMiddleware, staffOnly, (r
         group_id,
         date,
         status,
-        note || '',
+        cleanNote,
         sType,
         finalArrival,
         req.user.id,
@@ -148,14 +246,23 @@ router.post('/intranet/api/admin/attendance/cell', authMiddleware, staffOnly, (r
       ],
       function (err) {
         if (err) return res.status(500).json({ error: 'Error guardando asistencia' });
-        if (shouldNotifyArrival) {
-          sendSolMusicAttendanceWhatsApp(
-            { studentId: student_id, groupId: group_id, date, timeStr: finalArrival, mode: 'arrival' },
+        if (shouldNotifyWa) {
+          sendAttendanceGuardianWhatsApp(
+            {
+              studentId: student_id,
+              groupId: group_id,
+              date,
+              status,
+              sessionType: sType,
+              note: cleanNote,
+              timeStr: isEntranceStatus ? finalArrival : '',
+              mode: 'attendance'
+            },
             (waRes) => res.json({ ok: true, recorded_by_name: req.user.full_name, arrival_time: finalArrival, wa: waRes })
           );
           return;
         }
-        res.json({ ok: true, recorded_by_name: req.user.full_name });
+        res.json({ ok: true, recorded_by_name: req.user.full_name, arrival_time: finalArrival });
       }
     );
   });
@@ -182,9 +289,23 @@ router.post('/intranet/api/admin/attendance/notify-exit', authMiddleware, staffO
       [student_id, group_id, date, sType, exitTime, req.user.id, req.user.full_name],
       (err) => {
         if (err) return res.status(500).json({ error: 'Error registrando salida' });
-        sendSolMusicAttendanceWhatsApp(
-          { studentId: student_id, groupId: group_id, date, timeStr: exitTime, mode: 'exit' },
-          (waRes) => res.json({ ok: true, departure_time: exitTime, wa: waRes })
+        db.get(
+          `SELECT note FROM attendance WHERE student_id = ? AND date = ? AND session_type = ?`,
+          [student_id, date, sType],
+          (eNote, recRow) => {
+            sendAttendanceGuardianWhatsApp(
+              {
+                studentId: student_id,
+                groupId: group_id,
+                date,
+                sessionType: sType,
+                note: (recRow && recRow.note) || '',
+                timeStr: exitTime,
+                mode: 'exit'
+              },
+              (waRes) => res.json({ ok: true, departure_time: exitTime, wa: waRes })
+            );
+          }
         );
       }
     );
