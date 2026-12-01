@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const https = require('https');
 const { dataDir, waStickersDir } = require('./config');
 const { db } = require('./db');
 const { broadcastToRole } = require('./sse');
@@ -465,9 +466,54 @@ async function downloadAndSaveIncomingSticker(baileys, sock, msg, silentLogger) 
   }
 }
 
+function fetchLiveWaWebRevisionDirect() {
+  return new Promise((resolve) => {
+    const req = https.get(
+      'https://web.whatsapp.com/sw.js',
+      {
+        timeout: 8000,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          'Accept': '*/*',
+          'Accept-Language': 'es-PE,es;q=0.9,en;q=0.8',
+          'Sec-Fetch-Dest': 'serviceworker',
+          'Sec-Fetch-Mode': 'same-origin'
+        }
+      },
+      (res) => {
+        if (!res || res.statusCode < 200 || res.statusCode >= 300) {
+          res?.resume?.();
+          return resolve(null);
+        }
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => {
+          body += chunk;
+          if (body.length > 300000) res.destroy();
+        });
+        res.on('end', () => {
+          const match = body.match(/client_revision\\?":\s*(\d{7,12})/);
+          if (match && match[1]) {
+            const rev = Number(match[1]);
+            if (Number.isFinite(rev) && rev > 1000000) {
+              return resolve([2, 3000, rev]);
+            }
+          }
+          resolve(null);
+        });
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.on('error', () => resolve(null));
+  });
+}
+
 async function resolveBaileysVersion(fetchLatestBaileysVersion, fetchLatestWaWebVersion) {
-  const TWELVE_HOURS = 12 * 60 * 60 * 1000;
-  if (cachedBaileysVersion && (Date.now() - cachedBaileysVersionAt) < TWELVE_HOURS) {
+  const SIX_HOURS = 6 * 60 * 60 * 1000;
+  if (cachedBaileysVersion && (Date.now() - cachedBaileysVersionAt) < SIX_HOURS) {
     return cachedBaileysVersion;
   }
 
@@ -481,20 +527,44 @@ async function resolveBaileysVersion(fetchLatestBaileysVersion, fetchLatestWaWeb
           timer = setTimeout(() => reject(new Error('timeout')), 10000);
         })
       ]);
-      if (vInfo && Array.isArray(vInfo.version)) return vInfo.version;
+      if (vInfo && Array.isArray(vInfo.version)) {
+        return { version: vInfo.version, isLatest: Boolean(vInfo.isLatest) };
+      }
     } catch {} finally {
       if (timer) clearTimeout(timer);
     }
     return null;
   };
 
-  const fetched = (await tryFetch(fetchLatestBaileysVersion)) || (await tryFetch(fetchLatestWaWebVersion));
-  if (fetched) {
-    cachedBaileysVersion = fetched;
+  let fallbackVersion = null;
+
+  // 1. Intentar versión en vivo desde WhatsApp Web vía Baileys
+  const waWeb = await tryFetch(fetchLatestWaWebVersion);
+  if (waWeb && waWeb.isLatest) {
+    cachedBaileysVersion = waWeb.version;
     cachedBaileysVersionAt = Date.now();
     return cachedBaileysVersion;
   }
-  return cachedBaileysVersion || undefined;
+  if (waWeb) fallbackVersion = waWeb.version;
+
+  // 2. Consultar directamente sw.js de web.whatsapp.com para obtener client_revision real
+  const directLive = await fetchLiveWaWebRevisionDirect();
+  if (directLive) {
+    cachedBaileysVersion = directLive;
+    cachedBaileysVersionAt = Date.now();
+    return cachedBaileysVersion;
+  }
+
+  // 3. Respaldo: JSON oficial de Baileys
+  const bVer = await tryFetch(fetchLatestBaileysVersion);
+  if (bVer && bVer.isLatest) {
+    cachedBaileysVersion = bVer.version;
+    cachedBaileysVersionAt = Date.now();
+    return cachedBaileysVersion;
+  }
+  if (bVer && !fallbackVersion) fallbackVersion = bVer.version;
+
+  return cachedBaileysVersion || fallbackVersion || undefined;
 }
 
 function isUnderlyingSocketDead(sock) {
