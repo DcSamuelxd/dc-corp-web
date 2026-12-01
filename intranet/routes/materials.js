@@ -6,7 +6,7 @@ const { JWT_SECRET, dataDir, uploadsDir, avatarsDir, upload, uploadAvatar } = re
 const { db, verifyGroupAccess, attachFilesToMaterials, attachFilesToSubmissions } = require("../lib/db");
 const { authMiddleware, adminOnly, staffOnly } = require("../lib/auth");
 const { broadcastChatEvent } = require("../lib/sse");
-const { getWhatsAppStatus } = require("../lib/whatsapp");
+const { isWhatsAppReadyForQueue } = require("../lib/whatsapp");
 const { notifyAnnouncement, notifyNewMaterial, notifySubmission, notifyGrade } = require("../lib/notifications");
 
 const router = express.Router();
@@ -160,7 +160,7 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
         return res.json({
           id: createdIds[0],
           ids: createdIds,
-          wa_enabled: Boolean(notifyWaFlag && getWhatsAppStatus().status === 'connected')
+          wa_enabled: Boolean(notifyWaFlag && isWhatsAppReadyForQueue())
         });
       }
       const gid = targetGroupIds[insertIdx++];

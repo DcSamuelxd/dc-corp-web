@@ -1,6 +1,6 @@
 const { db } = require('./db');
 const { broadcastToUser } = require('./sse');
-const { getWhatsAppStatus, enqueueWhatsAppMessage, normalizePeruPhone } = require('./whatsapp');
+const { isWhatsAppReadyForQueue, enqueueWhatsAppMessage, normalizePeruPhone } = require('./whatsapp');
 
 function formatSpanishNamesList(names) {
   const uniq = Array.from(new Set((names || []).map(n => String(n || '').trim()).filter(Boolean)));
@@ -107,7 +107,7 @@ function flushGuardianNewMaterialBatch(normPhone) {
   if (!batch || !batch.items.length) return;
   pendingNewMaterialBatches.delete(normPhone);
 
-  if (getWhatsAppStatus().status !== 'connected') return;
+  if (!isWhatsAppReadyForQueue()) return;
 
   getSiblingsByGuardianPhone(normPhone, (siblings) => {
     const allSiblingNames = siblings.map(s => s.full_name);
@@ -194,7 +194,7 @@ function notifyNewMaterial({ groupId, materialId, title, description = '', targe
             referenceId: materialId
           });
 
-          if (shouldSendWa && getWhatsAppStatus().status === 'connected') {
+          if (shouldSendWa && isWhatsAppReadyForQueue()) {
             const normPhone = normalizePeruPhone(s.whatsapp);
             if (!normPhone) return;
 
@@ -259,7 +259,7 @@ function notifySubmission({ materialId, studentId, studentName, filesCount = 1, 
           return;
         }
         const normPhone = normalizePeruPhone(stuRow.whatsapp);
-        if (!normPhone || getWhatsAppStatus().status !== 'connected') {
+        if (!normPhone || !isWhatsAppReadyForQueue()) {
           if (cb) cb({ waQueued: false });
           return;
         }
@@ -308,7 +308,7 @@ function flushGuardianGradeBatch(normPhone) {
   if (!batch || !batch.items.length) return;
   pendingGradeBatches.delete(normPhone);
 
-  if (getWhatsAppStatus().status !== 'connected') return;
+  if (!isWhatsAppReadyForQueue()) return;
 
   const allSiblingNames = batch.allSiblingNames || [];
   const greetingNames = allSiblingNames.length > 1
@@ -381,7 +381,7 @@ function notifyGrade({ submissionId, gradeScore, feedback = '', hasVisualAnnotat
       });
 
       const normPhone = normalizePeruPhone(row.whatsapp);
-      if (!normPhone || getWhatsAppStatus().status !== 'connected') {
+      if (!normPhone || !isWhatsAppReadyForQueue()) {
         if (cb) cb({ waQueued: false });
         return;
       }
@@ -472,8 +472,7 @@ function runPendingTaskReminders() {
 }
 
 function runParentWhatsAppReminders(manualTrigger = false, cb) {
-  const wa = getWhatsAppStatus();
-  if (wa.status !== 'connected') {
+  if (!isWhatsAppReadyForQueue()) {
     if (cb) cb({ ok: false, reason: 'WhatsApp no conectado', queued: 0 });
     return;
   }

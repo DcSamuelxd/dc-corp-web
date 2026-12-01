@@ -17,7 +17,14 @@ const waState = {
 };
 
 let isConnectingLock = false;
+let connectingStartedAt = 0;
 let reconnectTimer = null;
+let reconnectAttempts = 0;
+let watchdogTimer = null;
+let manualDisconnect = false;
+let hasLinkedSession = false;
+let cachedBaileysVersion = null;
+let cachedBaileysVersionAt = 0;
 const messageQueue = [];
 let processingQueue = false;
 let sendLockChain = Promise.resolve();
@@ -145,19 +152,29 @@ async function useSqliteAuthState(baileys) {
 
   const enqueueWriteBatch = (ops) => {
     const task = authWriteChain.then(async () => {
-      await sqlRun('BEGIN IMMEDIATE TRANSACTION');
-      try {
-        for (const op of ops) {
-          if (op.val === null || op.val === undefined) {
-            await sqlRun(`DELETE FROM wa_auth_state WHERE k = ?`, [op.key]);
-          } else {
-            const serialized = JSON.stringify(op.val, BufferJSON.replacer);
-            await sqlRun(`INSERT OR REPLACE INTO wa_auth_state (k, v) VALUES (?, ?)`, [op.key, serialized]);
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          await sqlRun('BEGIN IMMEDIATE TRANSACTION');
+          try {
+            for (const op of ops) {
+              if (op.val === null || op.val === undefined) {
+                await sqlRun(`DELETE FROM wa_auth_state WHERE k = ?`, [op.key]);
+              } else {
+                const serialized = JSON.stringify(op.val, BufferJSON.replacer);
+                await sqlRun(`INSERT OR REPLACE INTO wa_auth_state (k, v) VALUES (?, ?)`, [op.key, serialized]);
+              }
+            }
+            await sqlRun('COMMIT');
+            return;
+          } catch (innerErr) {
+            await sqlRun('ROLLBACK').catch(() => {});
+            throw innerErr;
+          }
+        } catch (err) {
+          if (attempt < 3) {
+            await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
           }
         }
-        await sqlRun('COMMIT');
-      } catch (e) {
-        await sqlRun('ROLLBACK').catch(() => {});
       }
     });
     authWriteChain = task.catch(() => {});
@@ -221,6 +238,7 @@ async function hasSavedAuthCreds() {
 }
 
 async function wipeAllAuthState() {
+  hasLinkedSession = false;
   signalMemoryStore.clear();
   retryCounterStore.clear();
   verifiedJidCache.clear();
@@ -309,6 +327,7 @@ function normalizePeruPhone(rawPhone) {
 function getWhatsAppStatus() {
   return {
     status: waState.status,
+    reconnecting: Boolean(hasLinkedSession && !manualDisconnect && (waState.status === 'connecting' || reconnectTimer)),
     qrDataUrl: waState.qrDataUrl,
     phoneNumber: waState.phoneNumber,
     lastError: waState.lastError,
@@ -445,6 +464,101 @@ async function downloadAndSaveIncomingSticker(baileys, sock, msg, silentLogger) 
   }
 }
 
+async function resolveBaileysVersion(fetchLatestBaileysVersion) {
+  const TWELVE_HOURS = 12 * 60 * 60 * 1000;
+  if (cachedBaileysVersion && (Date.now() - cachedBaileysVersionAt) < TWELVE_HOURS) {
+    return cachedBaileysVersion;
+  }
+  if (typeof fetchLatestBaileysVersion !== 'function') return cachedBaileysVersion || undefined;
+
+  let timer = null;
+  try {
+    const vInfo = await Promise.race([
+      fetchLatestBaileysVersion(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), 6000);
+      })
+    ]);
+    if (vInfo && Array.isArray(vInfo.version)) {
+      cachedBaileysVersion = vInfo.version;
+      cachedBaileysVersionAt = Date.now();
+      return cachedBaileysVersion;
+    }
+  } catch {} finally {
+    if (timer) clearTimeout(timer);
+  }
+  return cachedBaileysVersion || undefined;
+}
+
+function isUnderlyingSocketDead(sock) {
+  if (!sock || !sock.ws) return true;
+  if (typeof sock.ws.isClosed === 'boolean' && sock.ws.isClosed) return true;
+  const rawWs = sock.ws.socket || sock.ws;
+  if (rawWs && typeof rawWs.readyState === 'number' && rawWs.readyState >= 2) return true;
+  return false;
+}
+
+function scheduleAutoReconnect(customDelayMs) {
+  if (manualDisconnect) return;
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  const backoffSteps = [2500, 5000, 10000, 20000, 30000];
+  const waitMs = typeof customDelayMs === 'number'
+    ? customDelayMs
+    : backoffSteps[Math.min(reconnectAttempts, backoffSteps.length - 1)];
+  if (typeof customDelayMs !== 'number') {
+    reconnectAttempts++;
+  }
+
+  reconnectTimer = setTimeout(async () => {
+    reconnectTimer = null;
+    if (manualDisconnect) return;
+    if (await hasSavedAuthCreds()) {
+      hasLinkedSession = true;
+      connectWhatsApp().catch(() => {});
+    }
+  }, waitMs);
+}
+
+function startWhatsAppWatchdog() {
+  if (watchdogTimer) return;
+  watchdogTimer = setInterval(async () => {
+    try {
+      if (manualDisconnect) return;
+
+      if (waState.status === 'connecting' && connectingStartedAt > 0 && (Date.now() - connectingStartedAt) > 75000) {
+        isConnectingLock = false;
+        connectingStartedAt = 0;
+        destroyCurrentSocket();
+        waState.status = 'disconnected';
+        waState.lastError = 'Tiempo de conexión agotado. Reintentando automáticamente...';
+        scheduleAutoReconnect(2000);
+        return;
+      }
+
+      if (waState.status === 'connected' && !isConnectingLock && isUnderlyingSocketDead(waState.sock)) {
+        destroyCurrentSocket();
+        waState.status = 'disconnected';
+        waState.lastError = 'Reconectando canal inactivo de WhatsApp...';
+        scheduleAutoReconnect(1500);
+        return;
+      }
+
+      if (waState.status === 'disconnected' && !isConnectingLock && !reconnectTimer) {
+        if (await hasSavedAuthCreds()) {
+          hasLinkedSession = true;
+          connectWhatsApp().catch(() => {});
+        }
+      }
+    } catch {}
+  }, 45000);
+  if (watchdogTimer && typeof watchdogTimer.unref === 'function') {
+    watchdogTimer.unref();
+  }
+}
+
 async function connectWhatsApp() {
   const libs = loadBaileys();
   if (!libs) {
@@ -453,11 +567,15 @@ async function connectWhatsApp() {
     return getWhatsAppStatus();
   }
 
+  manualDisconnect = false;
+  startWhatsAppWatchdog();
+
   if (isConnectingLock || waState.status === 'connected' || waState.status === 'connecting') {
     return getWhatsAppStatus();
   }
 
   isConnectingLock = true;
+  connectingStartedAt = Date.now();
   destroyCurrentSocket();
   signalMemoryStore.clear();
 
@@ -476,12 +594,11 @@ async function connectWhatsApp() {
   waState.qrDataUrl = '';
 
   try {
+    if (await hasSavedAuthCreds()) {
+      hasLinkedSession = true;
+    }
     const { state, saveCreds } = await useSqliteAuthState(baileys);
-    let version;
-    try {
-      const vInfo = await fetchLatestBaileysVersion();
-      version = vInfo.version;
-    } catch {}
+    const version = await resolveBaileysVersion(fetchLatestBaileysVersion);
 
     const silentLogger = {
       level: 'silent',
@@ -535,7 +652,10 @@ async function connectWhatsApp() {
     });
 
     waState.sock = sock;
-    sock.ev.on('creds.update', saveCreds);
+    sock.ev.on('creds.update', async () => {
+      hasLinkedSession = true;
+      await saveCreds();
+    });
 
     const handleContactList = (contacts) => {
       if (!Array.isArray(contacts)) return;
@@ -627,8 +747,10 @@ async function connectWhatsApp() {
     });
 
     sock.ev.on('connection.update', async (update) => {
+      if (waState.sock && sock !== waState.sock) return;
       const { connection, lastDisconnect, qr } = update;
       if (qr) {
+        connectingStartedAt = 0;
         waState.status = 'qr';
         try {
           waState.qrDataUrl = await QRCode.toDataURL(qr, { width: 260, margin: 1 });
@@ -637,6 +759,9 @@ async function connectWhatsApp() {
         }
       }
       if (connection === 'open') {
+        hasLinkedSession = true;
+        reconnectAttempts = 0;
+        connectingStartedAt = 0;
         waState.status = 'connected';
         waState.qrDataUrl = '';
         waState.lastError = '';
@@ -644,34 +769,49 @@ async function connectWhatsApp() {
         waState.phoneNumber = rawId.split(':')[0] || rawId.split('@')[0] || '';
         processQueue();
       } else if (connection === 'close') {
+        connectingStartedAt = 0;
         const statusCode = lastDisconnect?.error?.output?.statusCode;
-        const loggedOut = statusCode === DisconnectReason.loggedOut;
-        const badSession = statusCode === DisconnectReason.badSession;
+        const loggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401;
 
         destroyCurrentSocket();
         waState.qrDataUrl = '';
 
-        if (loggedOut || badSession) {
+        if (loggedOut || manualDisconnect) {
           waState.status = 'disconnected';
           waState.phoneNumber = '';
-          waState.lastError = 'Sesión cerrada o expirada. Vuelve a escanear el QR.';
-          await wipeAllAuthState();
+          waState.lastError = manualDisconnect ? '' : 'Sesión cerrada desde el teléfono. Vuelve a escanear el QR.';
+          if (loggedOut) {
+            await wipeAllAuthState();
+          }
+        } else if (await hasSavedAuthCreds()) {
+          hasLinkedSession = true;
+          waState.status = 'disconnected';
+          if (statusCode === DisconnectReason.connectionReplaced || statusCode === 440) {
+            waState.lastError = 'Conexión reemplazada por otra instancia. Reintentando en 20s...';
+            scheduleAutoReconnect(20000);
+          } else if (statusCode === DisconnectReason.restartRequired || statusCode === 515) {
+            reconnectAttempts = 0;
+            waState.lastError = 'Reiniciando canal de WhatsApp...';
+            scheduleAutoReconnect(1200);
+          } else {
+            waState.lastError = 'Reconectando sesión de WhatsApp automáticamente...';
+            scheduleAutoReconnect();
+          }
         } else {
           waState.status = 'disconnected';
-          waState.lastError = 'Reconectando sesión de WhatsApp...';
-          reconnectTimer = setTimeout(async () => {
-            reconnectTimer = null;
-            if (await hasSavedAuthCreds()) {
-              connectWhatsApp().catch(() => {});
-            }
-          }, 3000);
+          waState.lastError = 'El código QR expiró. Presiona Conectar para generar uno nuevo.';
         }
       }
     });
   } catch (err) {
+    connectingStartedAt = 0;
     destroyCurrentSocket();
     waState.status = 'disconnected';
     waState.lastError = err.message || 'Error al iniciar WhatsApp';
+    if (!manualDisconnect && await hasSavedAuthCreds()) {
+      hasLinkedSession = true;
+      scheduleAutoReconnect();
+    }
   } finally {
     isConnectingLock = false;
   }
@@ -680,6 +820,9 @@ async function connectWhatsApp() {
 }
 
 async function disconnectWhatsApp() {
+  manualDisconnect = true;
+  reconnectAttempts = 0;
+  connectingStartedAt = 0;
   try {
     if (waState.sock) {
       await waState.sock.logout().catch(() => {});
@@ -834,35 +977,58 @@ async function sendWhatsAppSticker(phone, stickerFileName, options = {}) {
   });
 }
 
+function isWhatsAppReadyForQueue() {
+  return waState.status === 'connected' || Boolean(hasLinkedSession && !manualDisconnect);
+}
+
 function enqueueWhatsAppMessage(phone, text, category = '') {
   const normalized = normalizePeruPhone(phone);
-  if (!normalized || waState.status !== 'connected') return false;
-  messageQueue.push({ phone: normalized, text, category });
-  processQueue();
+  if (!normalized || !isWhatsAppReadyForQueue()) return false;
+  if (messageQueue.length >= 250) {
+    messageQueue.shift();
+  }
+  messageQueue.push({ phone: normalized, text, category, retries: 0 });
+  if (waState.status === 'connected') {
+    processQueue();
+  } else if (!isConnectingLock && !reconnectTimer && !manualDisconnect) {
+    connectWhatsApp().catch(() => {});
+  }
   return true;
 }
 
 async function processQueue() {
   if (processingQueue || waState.status !== 'connected' || !waState.sock) return;
   processingQueue = true;
-  while (messageQueue.length > 0 && waState.status === 'connected' && waState.sock) {
-    const item = messageQueue.shift();
-    try {
-      await sendWhatsAppNow(item.phone, item.text, { category: item.category || '' });
-    } catch {}
-    await new Promise(resolve => setTimeout(resolve, 3500));
+  try {
+    while (messageQueue.length > 0 && waState.status === 'connected' && waState.sock) {
+      const item = messageQueue.shift();
+      try {
+        await sendWhatsAppNow(item.phone, item.text, { category: item.category || '' });
+      } catch {
+        if (waState.status !== 'connected' && (item.retries || 0) < 2) {
+          item.retries = (item.retries || 0) + 1;
+          messageQueue.unshift(item);
+          break;
+        }
+      }
+      await new Promise(resolve => setTimeout(resolve, 3500));
+    }
+  } finally {
+    processingQueue = false;
   }
-  processingQueue = false;
 }
 
 async function initWhatsAppIfLinked() {
+  startWhatsAppWatchdog();
   if (await hasSavedAuthCreds()) {
+    hasLinkedSession = true;
     connectWhatsApp().catch(() => {});
   }
 }
 
 module.exports = {
   getWhatsAppStatus,
+  isWhatsAppReadyForQueue,
   connectWhatsApp,
   disconnectWhatsApp,
   sendWhatsAppNow,

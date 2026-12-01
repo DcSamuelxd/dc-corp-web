@@ -1,7 +1,7 @@
 const express = require("express");
 const { db, verifyGroupAccess } = require("../lib/db");
 const { authMiddleware, staffOnly } = require("../lib/auth");
-const { getWhatsAppStatus, enqueueWhatsAppMessage, normalizePeruPhone } = require("../lib/whatsapp");
+const { isWhatsAppReadyForQueue, enqueueWhatsAppMessage, normalizePeruPhone } = require("../lib/whatsapp");
 const { formatSpanishNamesList } = require("../lib/notifications");
 
 const router = express.Router();
@@ -69,8 +69,7 @@ function sendAttendanceGuardianWhatsApp({ studentId, groupId, date, status = 'Pr
         if (cb) cb({ queued: false, reason: !row?.whatsapp ? 'Sin número de apoderado' : 'Datos no encontrados' });
         return;
       }
-      const wa = getWhatsAppStatus();
-      if (wa.status !== 'connected') {
+      if (!isWhatsAppReadyForQueue()) {
         if (cb) cb({ queued: false, reason: 'WhatsApp no conectado' });
         return;
       }
