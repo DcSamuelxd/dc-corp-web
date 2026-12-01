@@ -231,6 +231,7 @@ async function useSqliteAuthState(baileys) {
 
 async function hasSavedAuthCreds() {
   try {
+    await authWriteChain.catch(() => {});
     const row = await sqlGet(`SELECT k FROM wa_auth_state WHERE k = 'creds'`);
     if (row) return true;
   } catch {}
@@ -464,28 +465,34 @@ async function downloadAndSaveIncomingSticker(baileys, sock, msg, silentLogger) 
   }
 }
 
-async function resolveBaileysVersion(fetchLatestBaileysVersion) {
+async function resolveBaileysVersion(fetchLatestBaileysVersion, fetchLatestWaWebVersion) {
   const TWELVE_HOURS = 12 * 60 * 60 * 1000;
   if (cachedBaileysVersion && (Date.now() - cachedBaileysVersionAt) < TWELVE_HOURS) {
     return cachedBaileysVersion;
   }
-  if (typeof fetchLatestBaileysVersion !== 'function') return cachedBaileysVersion || undefined;
 
-  let timer = null;
-  try {
-    const vInfo = await Promise.race([
-      fetchLatestBaileysVersion(),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('timeout')), 6000);
-      })
-    ]);
-    if (vInfo && Array.isArray(vInfo.version)) {
-      cachedBaileysVersion = vInfo.version;
-      cachedBaileysVersionAt = Date.now();
-      return cachedBaileysVersion;
+  const tryFetch = async (fn) => {
+    if (typeof fn !== 'function') return null;
+    let timer = null;
+    try {
+      const vInfo = await Promise.race([
+        fn(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('timeout')), 10000);
+        })
+      ]);
+      if (vInfo && Array.isArray(vInfo.version)) return vInfo.version;
+    } catch {} finally {
+      if (timer) clearTimeout(timer);
     }
-  } catch {} finally {
-    if (timer) clearTimeout(timer);
+    return null;
+  };
+
+  const fetched = (await tryFetch(fetchLatestBaileysVersion)) || (await tryFetch(fetchLatestWaWebVersion));
+  if (fetched) {
+    cachedBaileysVersion = fetched;
+    cachedBaileysVersionAt = Date.now();
+    return cachedBaileysVersion;
   }
   return cachedBaileysVersion || undefined;
 }
@@ -584,6 +591,7 @@ async function connectWhatsApp() {
   const {
     DisconnectReason,
     fetchLatestBaileysVersion,
+    fetchLatestWaWebVersion,
     makeCacheableSignalKeyStore,
     Browsers,
     proto
@@ -592,13 +600,14 @@ async function connectWhatsApp() {
   waState.status = 'connecting';
   waState.lastError = '';
   waState.qrDataUrl = '';
+  let sawQrThisAttempt = false;
 
   try {
     if (await hasSavedAuthCreds()) {
       hasLinkedSession = true;
     }
     const { state, saveCreds } = await useSqliteAuthState(baileys);
-    const version = await resolveBaileysVersion(fetchLatestBaileysVersion);
+    const version = await resolveBaileysVersion(fetchLatestBaileysVersion, fetchLatestWaWebVersion);
 
     const silentLogger = {
       level: 'silent',
@@ -750,8 +759,10 @@ async function connectWhatsApp() {
       if (waState.sock && sock !== waState.sock) return;
       const { connection, lastDisconnect, qr } = update;
       if (qr) {
+        sawQrThisAttempt = true;
         connectingStartedAt = 0;
         waState.status = 'qr';
+        waState.lastError = '';
         try {
           waState.qrDataUrl = await QRCode.toDataURL(qr, { width: 260, margin: 1 });
         } catch {
@@ -771,10 +782,19 @@ async function connectWhatsApp() {
       } else if (connection === 'close') {
         connectingStartedAt = 0;
         const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const errDetail = lastDisconnect?.error?.message || '';
         const loggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401;
+        const isRestartRequired = statusCode === DisconnectReason.restartRequired || statusCode === 515;
+
+        if (statusCode === 405) {
+          cachedBaileysVersion = null;
+          cachedBaileysVersionAt = 0;
+        }
 
         destroyCurrentSocket();
         waState.qrDataUrl = '';
+
+        const hasCredsNow = isRestartRequired || hasLinkedSession || (await hasSavedAuthCreds());
 
         if (loggedOut || manualDisconnect) {
           waState.status = 'disconnected';
@@ -783,23 +803,26 @@ async function connectWhatsApp() {
           if (loggedOut) {
             await wipeAllAuthState();
           }
-        } else if (await hasSavedAuthCreds()) {
+        } else if (hasCredsNow) {
           hasLinkedSession = true;
           waState.status = 'disconnected';
           if (statusCode === DisconnectReason.connectionReplaced || statusCode === 440) {
             waState.lastError = 'Conexión reemplazada por otra instancia. Reintentando en 20s...';
             scheduleAutoReconnect(20000);
-          } else if (statusCode === DisconnectReason.restartRequired || statusCode === 515) {
+          } else if (isRestartRequired) {
             reconnectAttempts = 0;
-            waState.lastError = 'Reiniciando canal de WhatsApp...';
+            waState.lastError = 'Finalizando vinculación de WhatsApp...';
             scheduleAutoReconnect(1200);
           } else {
             waState.lastError = 'Reconectando sesión de WhatsApp automáticamente...';
             scheduleAutoReconnect();
           }
-        } else {
+        } else if (sawQrThisAttempt) {
           waState.status = 'disconnected';
           waState.lastError = 'El código QR expiró. Presiona Conectar para generar uno nuevo.';
+        } else {
+          waState.status = 'disconnected';
+          waState.lastError = `No se pudo generar el QR (código ${statusCode || 'red'}${errDetail ? `: ${errDetail}` : ''}). Presiona Conectar nuevamente.`;
         }
       }
     });
