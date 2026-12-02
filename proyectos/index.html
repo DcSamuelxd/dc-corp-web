@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ver mi Web — Portal de Maquetas | DC CORP</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/assets/landing.css?v=20261127-01">
+</head>
+<body class="aurora-hero-bg min-h-screen text-white selection:bg-[#0071e3] selection:text-white flex flex-col">
+
+  <!-- ==================== VISTA DE INGRESO POR CÓDIGO ==================== -->
+  <main id="gateView" class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md space-y-6">
+      <div class="flex items-center justify-between">
+        <a href="/" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-slate-200 transition">
+          <i class="fa-solid fa-arrow-left text-[11px]"></i>
+          <span>Volver a DC CORP</span>
+        </a>
+        <span class="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/30 text-[11px] font-bold text-sky-200">
+          Portal de Clientes Web
+        </span>
+      </div>
+
+      <div class="glass-dark-card p-6 sm:p-8 space-y-6 shadow-2xl">
+        <div class="text-center space-y-2">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
+            <i class="fa-solid fa-laptop-code text-2xl text-white"></i>
+          </div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-white">Ver mi Web</h1>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Ingresa tu <strong class="text-white">código de cliente</strong> para revisar en vivo la maqueta borrador de tu página web antes de migrarla a tu dominio propio.
+          </p>
+        </div>
+
+        <form id="codeAccessForm" class="space-y-4">
+          <div>
+            <label for="clientCodeInput" class="block text-xs font-bold text-slate-200 mb-1.5">Código de cliente</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sky-300">
+                <i class="fa-solid fa-key text-xs"></i>
+              </span>
+              <input type="text" id="clientCodeInput" required autocomplete="off"
+                placeholder="Ej: DEMO-2026"
+                class="w-full bg-white/10 border border-white/20 focus:border-sky-400 rounded-2xl pl-10 pr-4 py-3 text-sm font-mono uppercase tracking-wider text-white placeholder:text-slate-400 placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition">
+            </div>
+          </div>
+
+          <p id="codeErrorMsg" class="hidden text-xs font-semibold text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3.5 py-2.5"></p>
+
+          <button type="submit" id="btnOpenPreview"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-sky-500/25 inline-flex items-center justify-center gap-2 transition">
+            <span>Abrir Maqueta</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </button>
+        </form>
+
+        <div class="pt-4 border-t border-white/10 text-center space-y-2">
+          <p class="text-[11px] text-slate-400">
+            ¿Aún no tienes tu código o quieres solicitar cambios?
+          </p>
+          <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20quisiera%20consultar%20por%20el%20c%C3%B3digo%20de%20mi%20maqueta%20web."
+            target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 hover:text-emerald-200 transition">
+            <i class="fa-brands fa-whatsapp text-sm"></i>
+            <span>Escribir por WhatsApp</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== VISOR INTERACTIVO DE MAQUETA ==================== -->
+  <section id="previewWorkspace" class="hidden fixed inset-0 z-30 flex flex-col bg-[#071826]">
+    <header class="px-3 sm:px-5 py-2.5 bg-slate-950/90 backdrop-blur-xl border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button type="button" id="btnBackToGate"
+          class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition shrink-0">
+          <i class="fa-solid fa-arrow-left text-[11px]"></i>
+          <span class="hidden sm:inline">Otro código</span>
+        </button>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="pvClientName" class="text-xs sm:text-sm font-bold text-white truncate">Cliente</span>
+            <span id="pvVersionBadge" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[10px] font-bold">v1.0</span>
+            <span id="pvStatusBadge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">En revisión</span>
+          </div>
+          <p id="pvProjectTitle" class="text-[11px] text-slate-400 truncate">Maqueta borrador</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="hidden md:inline-flex p-1 rounded-full bg-white/10 border border-white/10">
+          <button type="button" id="btnDeviceDesktop"
+            class="px-3 py-1 rounded-full bg-sky-500 text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
+            <i class="fa-solid fa-desktop"></i> PC
+          </button>
+          <button type="button" id="btnDeviceMobile"
+            class="px-3 py-1 rounded-full text-slate-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
+            <i class="fa-solid fa-mobile-screen"></i> Celular
+          </button>
+        </div>
+
+        <a id="btnOpenFullscreen" href="#" target="_blank" rel="noopener noreferrer"
+          class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
+          <span class="hidden sm:inline">Pantalla completa</span>
+        </a>
+
+        <a id="btnWaChanges" href="#" target="_blank" rel="noopener noreferrer"
+          class="px-3 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-pen-to-square"></i>
+          <span>Pedir cambios</span>
+        </a>
+
+        <a id="btnWaApprove" href="#" target="_blank" rel="noopener noreferrer"
+          class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-sm transition">
+          <i class="fa-brands fa-whatsapp"></i>
+          <span>Aprobar y migrar</span>
+        </a>
+      </div>
+    </header>
+
+    <div id="pvNotesBar" class="hidden px-4 py-1.5 bg-sky-950/80 border-b border-sky-400/20 text-[11px] text-sky-100 flex items-center justify-between gap-3">
+      <span id="pvNotesText" class="truncate"></span>
+      <span id="pvUpdatedText" class="text-sky-300/80 shrink-0"></span>
+    </div>
+
+    <!-- Contenedor del Iframe o Vista de Migrado -->
+    <div id="pvFrameContainer" class="flex-1 bg-slate-900 flex items-center justify-center overflow-auto p-0">
+      <iframe id="pvIframe" src="about:blank" title="Vista previa de maqueta web"
+        class="w-full h-full border-0 bg-white transition-all duration-300"></iframe>
+    </div>
+
+    <div id="pvMigratedBox" class="hidden flex-1 flex items-center justify-center p-6">
+      <div class="glass-dark-card max-w-lg w-full p-7 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center text-2xl">
+          <i class="fa-solid fa-globe"></i>
+        </div>
+        <h2 class="text-xl font-extrabold text-white">¡Esta página ya está publicada!</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          La maqueta fue aprobada y migrada exitosamente a su dominio propio oficial.
+        </p>
+        <a id="pvProdLink" href="#" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm shadow-lg transition hover:brightness-110">
+          <span>Visitar sitio web oficial</span>
+          <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script src="/proyectos/portal.js?v=20261202-01"></script>
+</body>
+</html>

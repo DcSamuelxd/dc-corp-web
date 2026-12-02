@@ -1,0 +1,16 @@
+{
+  "whatsappNumber": "51992507489",
+  "projects": [
+    {
+      "code": "DEMO-2026",
+      "clientName": "Cafetería Aroma Andino (Ejemplo)",
+      "projectTitle": "Landing Page Corporativa + Carta Digital",
+      "version": "Borrador v1.0",
+      "status": "En revisión",
+      "updatedAt": "2026-12-02",
+      "previewPath": "./demo-2026/",
+      "productionUrl": "",
+      "notes": "Maqueta de ejemplo lista para revisar en PC y celular. Al aprobarse, se migra a tu dominio propio."
+    }
+  ]
+}
