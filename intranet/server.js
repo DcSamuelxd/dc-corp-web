@@ -11,7 +11,7 @@ const notificationsRoutes = require('./routes/notifications');
 const messagesRoutes = require('./routes/messages');
 const tiRoutes = require('./routes/ti');
 const whatsappRoutes = require('./routes/whatsapp');
-const projectsRoutes = require('./routes/projects');
+const { router: projectsRoutes } = require('./routes/projects');
 const { startReminderScheduler } = require('./lib/notifications');
 const { initWhatsAppIfLinked } = require('./lib/whatsapp');
 
@@ -31,6 +31,7 @@ app.get('/intranet/student.html', (req, res) => res.redirect(301, '/intranet/est
 app.get('/intranet/login.html', (req, res) => res.redirect(301, '/intranet'));
 
 app.use('/intranet', express.static(path.join(__dirname, 'public')));
+app.use('/proyectos', express.static(path.join(__dirname, '..', 'proyectos')));
 
 app.use(authRoutes);
 app.use(usersRoutes);
@@ -67,6 +68,10 @@ app.get('/intranet/hub', (req, res) => {
 
 app.get('/intranet/whatsapp', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'whatsapp.html'));
+});
+
+app.get('/intranet/maquetas', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'maquetas.html'));
 });
 
 app.listen(PORT, '127.0.0.1', () => {

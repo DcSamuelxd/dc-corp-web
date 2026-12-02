@@ -34,7 +34,7 @@
           </div>
           <h1 class="text-2xl font-extrabold tracking-tight text-white">Ver mi Web</h1>
           <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Ingresa tu <strong class="text-white">código de cliente</strong> para revisar en vivo la maqueta borrador de tu página web antes de migrarla a tu dominio propio.
+            Ingresa tu <strong class="text-white">código de cliente</strong> para probar en vivo la maqueta borrador de tu página web antes de migrarla a tu dominio propio.
           </p>
         </div>
 
@@ -60,11 +60,25 @@
           </button>
         </form>
 
-        <div class="pt-4 border-t border-white/10 text-center space-y-2">
-          <p class="text-[11px] text-slate-400">
-            ¿Aún no tienes tu código o quieres solicitar cambios?
-          </p>
-          <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20quisiera%20consultar%20por%20el%20c%C3%B3digo%20de%20mi%20maqueta%20web."
+        <!-- Pasos del proceso -->
+        <div class="grid grid-cols-3 gap-2 pt-2 text-center text-[10px] text-slate-300">
+          <div class="p-2.5 rounded-xl bg-white/[0.05] border border-white/10">
+            <i class="fa-solid fa-pen-ruler text-sky-300 block text-sm mb-1"></i>
+            <span class="font-bold">1. Maqueta</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-white/[0.05] border border-white/10">
+            <i class="fa-solid fa-circle-check text-emerald-300 block text-sm mb-1"></i>
+            <span class="font-bold">2. Aprobación</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-white/[0.05] border border-white/10">
+            <i class="fa-solid fa-globe text-indigo-300 block text-sm mb-1"></i>
+            <span class="font-bold">3. Tu Dominio</span>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-white/10 text-center space-y-1.5">
+          <p class="text-[11px] text-slate-400">¿Necesitas ayuda con tu acceso o deseas cotizar tu web?</p>
+          <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20quisiera%20consultar%20por%20el%20dise%C3%B1o%20de%20mi%20p%C3%A1gina%20web."
             target="_blank" rel="noopener noreferrer"
             class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 hover:text-emerald-200 transition">
             <i class="fa-brands fa-whatsapp text-sm"></i>
@@ -77,16 +91,16 @@
 
   <!-- ==================== VISOR INTERACTIVO DE MAQUETA ==================== -->
   <section id="previewWorkspace" class="hidden fixed inset-0 z-30 flex flex-col bg-[#071826]">
-    <header class="px-3 sm:px-5 py-2.5 bg-slate-950/90 backdrop-blur-xl border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+    <header class="px-3 sm:px-5 py-2.5 bg-slate-950/95 backdrop-blur-xl border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <button type="button" id="btnBackToGate"
           class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition shrink-0">
           <i class="fa-solid fa-arrow-left text-[11px]"></i>
-          <span class="hidden sm:inline">Otro código</span>
+          <span class="hidden sm:inline">Salir</span>
         </button>
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span id="pvClientName" class="text-xs sm:text-sm font-bold text-white truncate">Cliente</span>
+            <span id="pvClientName" class="text-xs sm:text-sm font-extrabold text-white truncate">Cliente</span>
             <span id="pvVersionBadge" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[10px] font-bold">v1.0</span>
             <span id="pvStatusBadge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">En revisión</span>
           </div>
@@ -94,11 +108,18 @@
         </div>
       </div>
 
+      <!-- Stepper visual de etapas (Escritorio) -->
+      <div id="pvStepper" class="hidden xl:flex items-center gap-2 text-[11px] font-bold"></div>
+
       <div class="flex flex-wrap items-center gap-2">
         <div class="hidden md:inline-flex p-1 rounded-full bg-white/10 border border-white/10">
           <button type="button" id="btnDeviceDesktop"
             class="px-3 py-1 rounded-full bg-sky-500 text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
             <i class="fa-solid fa-desktop"></i> PC
+          </button>
+          <button type="button" id="btnDeviceTablet"
+            class="px-3 py-1 rounded-full text-slate-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
+            <i class="fa-solid fa-tablet-screen-button"></i> Tablet
           </button>
           <button type="button" id="btnDeviceMobile"
             class="px-3 py-1 rounded-full text-slate-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
@@ -107,31 +128,30 @@
         </div>
 
         <a id="btnOpenFullscreen" href="#" target="_blank" rel="noopener noreferrer"
-          class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition">
+          class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition" title="Ver sin barra superior">
           <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
           <span class="hidden sm:inline">Pantalla completa</span>
         </a>
 
-        <a id="btnWaChanges" href="#" target="_blank" rel="noopener noreferrer"
+        <button type="button" id="btnOpenChangesModal"
           class="px-3 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition">
           <i class="fa-solid fa-pen-to-square"></i>
           <span>Pedir cambios</span>
-        </a>
+        </button>
 
-        <a id="btnWaApprove" href="#" target="_blank" rel="noopener noreferrer"
-          class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-sm transition">
-          <i class="fa-brands fa-whatsapp"></i>
-          <span>Aprobar y migrar</span>
-        </a>
+        <button type="button" id="btnOpenApproveModal"
+          class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+          <i class="fa-solid fa-circle-check"></i>
+          <span>¡Me gusta! Aprobar</span>
+        </button>
       </div>
     </header>
 
-    <div id="pvNotesBar" class="hidden px-4 py-1.5 bg-sky-950/80 border-b border-sky-400/20 text-[11px] text-sky-100 flex items-center justify-between gap-3">
+    <div id="pvNotesBar" class="hidden px-4 py-1.5 bg-sky-950/90 border-b border-sky-400/20 text-[11px] text-sky-100 flex items-center justify-between gap-3">
       <span id="pvNotesText" class="truncate"></span>
       <span id="pvUpdatedText" class="text-sky-300/80 shrink-0"></span>
     </div>
 
-    <!-- Contenedor del Iframe o Vista de Migrado -->
     <div id="pvFrameContainer" class="flex-1 bg-slate-900 flex items-center justify-center overflow-auto p-0">
       <iframe id="pvIframe" src="about:blank" title="Vista previa de maqueta web"
         class="w-full h-full border-0 bg-white transition-all duration-300"></iframe>
@@ -142,19 +162,55 @@
         <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center text-2xl">
           <i class="fa-solid fa-globe"></i>
         </div>
-        <h2 class="text-xl font-extrabold text-white">¡Esta página ya está publicada!</h2>
+        <h2 class="text-xl font-extrabold text-white">¡Tu página ya está en su dominio oficial!</h2>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          La maqueta fue aprobada y migrada exitosamente a su dominio propio oficial.
+          Esta maqueta fue aprobada y migrada exitosamente a producción.
         </p>
         <a id="pvProdLink" href="#" target="_blank" rel="noopener noreferrer"
           class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm shadow-lg transition hover:brightness-110">
-          <span>Visitar sitio web oficial</span>
+          <span>Visitar mi sitio web oficial</span>
           <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
         </a>
       </div>
     </div>
   </section>
 
-  <script src="/proyectos/portal.js?v=20261202-01"></script>
+  <!-- ==================== MODAL ENVIAR CAMBIOS O APROBAR ==================== -->
+  <div id="feedbackModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-dark-card max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="fbModalBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">Confirmación</span>
+          <h3 id="fbModalTitle" class="text-lg font-extrabold text-white mt-1">Aprobar Maqueta</h3>
+        </div>
+        <button type="button" id="btnCloseFbModal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p id="fbModalDesc" class="text-xs text-slate-300 leading-relaxed"></p>
+
+      <form id="fbModalForm" class="space-y-3">
+        <input type="hidden" id="fbActionType" value="approve">
+        <div>
+          <label id="fbCommentLabel" class="block text-xs font-bold text-slate-200 mb-1">Comentario (opcional)</label>
+          <textarea id="fbCommentInput" rows="3" placeholder="Escribe aquí tus indicaciones..."
+            class="w-full bg-white/10 border border-white/20 rounded-xl p-3 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-400 resize-none"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelFbModal" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200">
+            Cancelar
+          </button>
+          <button type="submit" id="btnSubmitFb"
+            class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition">
+            <span>Enviar respuesta</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/proyectos/portal.js?v=20261202-02"></script>
 </body>
 </html>

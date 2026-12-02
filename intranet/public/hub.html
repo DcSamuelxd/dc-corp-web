@@ -120,8 +120,8 @@
           </div>
         </a>
 
-        <!-- 4. Maquetas Web y Códigos -->
-        <button type="button" onclick="openWebProjectsModal()" class="text-left ti-liquid-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-5 group">
+        <!-- 4. Estudio de Maquetas Web y Códigos -->
+        <a href="/intranet/maquetas" class="ti-liquid-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-5 group">
           <div class="space-y-3.5">
             <div class="flex items-start justify-between gap-2">
               <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 text-white flex items-center justify-center text-2xl shadow-lg shadow-purple-500/25">
@@ -130,117 +130,27 @@
               <span id="hubWebProjectsStats" class="px-2.5 py-1 rounded-full bg-purple-100/90 text-purple-800 text-[10px] font-bold">Cargando...</span>
             </div>
             <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-800 text-[10px] font-bold uppercase tracking-wider">Desarrollo Web &amp; Demos</span>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-800 text-[10px] font-bold uppercase tracking-wider">Web Studio &amp; Clientes</span>
               <h3 class="text-xl font-extrabold text-slate-900 mt-1.5">Maquetas Web</h3>
               <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                Gestiona códigos de cliente, abre tus maquetas en vivo, copia enlaces y controla el pase a dominio propio.
+                Crea códigos y maquetas con plantillas, edita código/archivos en vivo, revisa feedback y exporta ZIP para dominio propio.
               </p>
             </div>
           </div>
           <div class="flex items-center justify-between pt-3 border-t border-white/60 text-xs font-bold text-purple-700 group-hover:translate-x-1 transition w-full">
-            <span>Ver Códigos y Maquetas</span>
+            <span>Abrir Estudio de Maquetas</span>
             <i class="fa-solid fa-arrow-right"></i>
           </div>
-        </button>
+        </a>
       </div>
     </main>
 
     <footer class="relative z-10 text-center text-[11px] text-slate-500 font-medium">
-      DC CORP • Plataforma Unificada (Educativa • TI &amp; Redes • WhatsApp • Web)
+      DC CORP • Plataforma Unificada (Educativa • TI &amp; Redes • WhatsApp • Web Studio)
     </footer>
   </div>
 
-  <!-- ==================== MODAL GESTIÓN DE MAQUETAS WEB ==================== -->
-  <div id="webProjectsModal" class="hidden fixed inset-0 z-50 bg-[#071826]/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target===this) closeWebProjectsModal()">
-    <div class="modal-panel-anim aurora-shell rounded-[28px] overflow-hidden max-w-4xl w-full my-auto relative">
-      <div class="aurora-sidebar px-6 py-5 text-white border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-purple-500/25 shrink-0">
-            <i class="fa-solid fa-laptop-code"></i>
-          </div>
-          <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-400/20 text-purple-200 border border-purple-300/25 text-[10px] font-semibold">Portal /proyectos/</span>
-            <h3 class="text-lg font-bold tracking-tight text-white mt-0.5">Maquetas Web y Códigos de Cliente</h3>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <a href="/proyectos/" target="_blank" rel="noopener noreferrer"
-            class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Abrir Portal
-          </a>
-          <button type="button" onclick="closeWebProjectsModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-      </div>
-
-      <div class="aurora-canvas p-5 sm:p-6 space-y-5 max-h-[78vh] overflow-y-auto aurora-scroll">
-        <!-- Formulario Crear / Editar Maqueta -->
-        <form id="webProjectForm" class="p-4 rounded-2xl bg-white/95 border border-black/[0.07] shadow-sm space-y-3">
-          <input type="hidden" id="wpEditOriginalCode" value="">
-          <div class="flex items-center justify-between gap-2">
-            <span id="wpFormTitle" class="text-xs font-bold text-[#1d1d1f]"><i class="fa-solid fa-plus-circle mr-1.5 text-purple-600"></i>Registrar nueva maqueta</span>
-            <button type="button" id="wpCancelEditBtn" onclick="resetWebProjectForm()" class="hidden text-[11px] font-semibold text-[#6e6e73] hover:text-[#1d1d1f]">Cancelar edición</button>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <div>
-              <label class="block text-[10px] font-semibold text-[#6e6e73] mb-1">Código Cliente *</label>
-              <input type="text" id="wpCode" required placeholder="Ej: CAFE-SOL26" class="w-full bg-[#f5f5f7] border border-black/10 rounded-xl px-3 py-2 text-xs font-mono uppercase">
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[10px] font-semibold text-[#6e6e73] mb-1">Nombre del Cliente / Negocio *</label>
-              <input type="text" id="wpClientName" required placeholder="Ej: Cafetería Sol" class="w-full bg-[#f5f5f7] border border-black/10 rounded-xl px-3 py-2 text-xs">
-            </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-[#6e6e73] mb-1">Estado</label>
-              <select id="wpStatus" class="w-full bg-[#f5f5f7] border border-black/10 rounded-xl px-3 py-2 text-xs font-semibold">
-                <option value="En revisión">En revisión</option>
-                <option value="Aprobado">Aprobado</option>
-                <option value="Migrado">Migrado a dominio</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div>
-              <label class="block text-[10px] font-semibold text-[#6e6e73] mb-1">Título del Proyecto</label>
-              <input type="text" id="wpProjectTitle" placeholder="Landing Page + Carta Digital" class="w-full bg-[#f5f5f7] border border-black/10 rounded-xl px-3 py-2 text-xs">
-            </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-[#6e6e73] mb-1">Carpeta Maqueta (en /proyectos/)</label>
-              <input type="text" id="wpPreviewPath" placeholder="./cafe-sol/" class="w-full bg-[#f5f5f7] border border-black/10 rounded-xl px-3 py-2 text-xs font-mono">
-            </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-[#6e6e73] mb-1">Versión</label>
-              <input type="text" id="wpVersion" placeholder="Borrador v1.0" class="w-full bg-[#f5f5f7] border border-black/10 rounded-xl px-3 py-2 text-xs">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
-            <div>
-              <label class="block text-[10px] font-semibold text-[#6e6e73] mb-1">Dominio final (si ya migró)</label>
-              <input type="url" id="wpProdUrl" placeholder="https://midominio.com" class="w-full bg-[#f5f5f7] border border-black/10 rounded-xl px-3 py-2 text-xs">
-            </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-[#6e6e73] mb-1">Nota para el cliente</label>
-              <input type="text" id="wpNotes" placeholder="Cambios aplicados en menú..." class="w-full bg-[#f5f5f7] border border-black/10 rounded-xl px-3 py-2 text-xs">
-            </div>
-            <button type="submit" id="wpSubmitBtn" class="py-2 px-4 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:opacity-95 text-white text-xs font-bold shadow-sm transition">
-              Guardar Maqueta
-            </button>
-          </div>
-        </form>
-
-        <!-- Lista de Maquetas -->
-        <div id="webProjectsList" class="space-y-3">
-          <p class="text-xs text-[#6e6e73] text-center py-6">Cargando maquetas...</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="/intranet/js/hub.js?v=20261127-07"></script>
-  <script src="/intranet/js/wa-floating.js?v=20261127-07"></script>
+  <script src="/intranet/js/hub.js?v=20261202-02"></script>
+  <script src="/intranet/js/wa-floating.js?v=20261202-02"></script>
 </body>
 </html>

@@ -16,6 +16,7 @@ const {
   normalizePeruPhone
 } = require('../lib/whatsapp');
 const { runParentWhatsAppReminders } = require('../lib/notifications');
+const { readProjectsCatalog } = require('./projects');
 
 const router = express.Router();
 
@@ -37,10 +38,18 @@ router.get('/intranet/api/admin/hub-summary', authMiddleware, adminOnly, (req, r
        (SELECT COUNT(DISTINCT peer_phone) FROM wa_messages) AS wa_chats_count`,
     [],
     (err, row) => {
+      const cat = readProjectsCatalog();
+      const projs = cat.projects || [];
+      const reviewCount = projs.filter(p => {
+        const s = String(p.status || '').toLowerCase();
+        return s.includes('revis') || s.includes('cambio');
+      }).length;
       res.json({
         ...(row || {}),
         wa_status: st.status,
-        wa_phone: st.phoneNumber || ''
+        wa_phone: st.phoneNumber || '',
+        web_projects_count: projs.length,
+        web_review_count: reviewCount
       });
     }
   );

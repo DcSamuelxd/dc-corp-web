@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DC CORP | Web Studio &amp; Maquetas de Clientes</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="manifest" href="/intranet/manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261202-02">
+  <link rel="stylesheet" href="/intranet/css/ti-liquid.css?v=20261202-02">
+  <link rel="stylesheet" href="/intranet/css/wa-floating.css?v=20261202-02">
+</head>
+<body class="text-slate-900 min-h-screen antialiased">
+  <div class="ti-liquid-canvas min-h-screen flex flex-col lg:flex-row">
+    <div class="ti-liquid-orb ti-liquid-orb-a"></div>
+    <div class="ti-liquid-orb ti-liquid-orb-b"></div>
+
+    <!-- HEADER MÓVIL -->
+    <header class="lg:hidden sticky top-0 z-30 ti-liquid-header text-white px-4 py-3 flex items-center justify-between pr-16">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="/favicon.svg" alt="DC CORP" class="w-9 h-9 rounded-xl shadow-md ring-1 ring-white/20 shrink-0">
+        <div class="min-w-0">
+          <div class="text-sm font-bold tracking-tight truncate">DC CORP · Web Studio</div>
+          <div class="text-[11px] text-purple-300 truncate">Maquetas y Códigos de Cliente</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="/intranet/hub" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">Hub</a>
+      </div>
+    </header>
+
+    <!-- SIDEBAR ESCRITORIO -->
+    <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 ti-liquid-sidebar text-white p-5 z-20">
+      <div class="flex items-center gap-3.5 pb-5 border-b border-white/10">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center text-white text-xl shadow-lg shadow-purple-500/30 shrink-0">
+          <i class="fa-solid fa-laptop-code"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-base tracking-tight truncate">DC CORP · Web Studio</h1>
+          <p class="text-[11px] text-purple-300 truncate">Maquetas, Códigos &amp; Dominios</p>
+        </div>
+      </div>
+
+      <nav class="mt-6 space-y-1.5 flex-1">
+        <button type="button" onclick="switchStudioTab('projects')" id="navBtn-projects"
+          class="studio-nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition bg-purple-500/25 text-white border border-purple-400/35">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-layer-group w-4 text-center text-purple-300"></i><span>Proyectos &amp; Códigos</span></span>
+          <span id="sideCountProjects" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">0</span>
+        </button>
+
+        <button type="button" onclick="openCreateTabFresh()" id="navBtn-builder"
+          class="studio-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition text-slate-300 hover:bg-white/10">
+          <i class="fa-solid fa-wand-magic-sparkles w-4 text-center text-fuchsia-300"></i>
+          <span id="navBuilderLabel">Nueva Maqueta</span>
+        </button>
+
+        <button type="button" onclick="switchStudioTab('editor')" id="navBtn-editor"
+          class="studio-nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition text-slate-300 hover:bg-white/10">
+          <i class="fa-solid fa-code w-4 text-center text-sky-300"></i>
+          <span>Editor &amp; Archivos</span>
+        </button>
+
+        <button type="button" onclick="switchStudioTab('feedback')" id="navBtn-feedback"
+          class="studio-nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition text-slate-300 hover:bg-white/10">
+          <span class="flex items-center gap-2.5"><i class="fa-regular fa-comments w-4 text-center text-emerald-300"></i><span>Feedback Clientes</span></span>
+          <span id="sideCountFeedback" class="hidden px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold">0</span>
+        </button>
+      </nav>
+
+      <div class="pt-4 border-t border-white/10 space-y-2">
+        <a href="/proyectos/" target="_blank" rel="noopener noreferrer"
+          class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/30 text-xs font-bold text-fuchsia-100 transition">
+          <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+          <span>Portal Público (/proyectos)</span>
+        </a>
+        <a href="/intranet/hub"
+          class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-xs font-bold text-sky-100 transition">
+          <span>←</span><span>Volver al Hub Central</span>
+        </a>
+        <button type="button" onclick="logoutStudio()"
+          class="w-full px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-semibold transition">
+          Cerrar Sesión
+        </button>
+      </div>
+    </aside>
+
+    <!-- DOCK INFERIOR MÓVIL -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-xl border-t border-white/10 grid grid-cols-4 px-2 py-1.5 text-[10px] font-bold text-slate-300">
+      <button type="button" onclick="switchStudioTab('projects')" id="mNavBtn-projects" class="py-1.5 rounded-xl text-purple-300 flex flex-col items-center gap-0.5">
+        <i class="fa-solid fa-layer-group text-sm"></i><span>Proyectos</span>
+      </button>
+      <button type="button" onclick="openCreateTabFresh()" id="mNavBtn-builder" class="py-1.5 rounded-xl flex flex-col items-center gap-0.5">
+        <i class="fa-solid fa-plus-circle text-sm"></i><span>Crear</span>
+      </button>
+      <button type="button" onclick="switchStudioTab('editor')" id="mNavBtn-editor" class="py-1.5 rounded-xl flex flex-col items-center gap-0.5">
+        <i class="fa-solid fa-code text-sm"></i><span>Editor</span>
+      </button>
+      <button type="button" onclick="switchStudioTab('feedback')" id="mNavBtn-feedback" class="py-1.5 rounded-xl flex flex-col items-center gap-0.5">
+        <i class="fa-regular fa-comments text-sm"></i><span>Feedback</span>
+      </button>
+    </nav>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 lg:pl-72 pb-24 lg:pb-10 relative z-10">
+      <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Toast flotante -->
+        <div id="studioToast" class="hidden fixed bottom-20 lg:bottom-6 right-6 z-50 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-2xl border border-white/15"></div>
+
+        <!-- ==================== TAB 1: PROYECTOS Y CÓDIGOS ==================== -->
+        <section id="tab-projects" class="space-y-6 ti-glass-enter">
+          <div class="ti-liquid-card rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 pr-12 sm:pr-16">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-800 text-[10px] font-extrabold uppercase tracking-wider">Gestión de Clientes Web</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Maquetas Borrador &amp; Códigos de Acceso</h2>
+              <p class="text-xs text-slate-600 mt-0.5">Comparte el código único con tu cliente para que revise su web en PC/móvil antes de migrarla a su dominio propio.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <a href="/proyectos/" target="_blank" rel="noopener noreferrer"
+                class="px-4 py-2.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition">
+                <i class="fa-solid fa-globe text-purple-600"></i> Ver Portal Cliente
+              </a>
+              <button type="button" onclick="openCreateTabFresh()"
+                class="px-5 py-2.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:brightness-110 text-white text-xs font-extrabold shadow-lg shadow-purple-500/25 inline-flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-plus"></i> Nueva Maqueta
+              </button>
+            </div>
+          </div>
+
+          <!-- KPIs -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="ti-liquid-card rounded-2xl p-4">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">Total Maquetas</span>
+              <div id="kpiTotalProjects" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+              <span class="text-[11px] text-purple-700 font-semibold">En tu portafolio activo</span>
+            </div>
+            <div class="ti-liquid-card rounded-2xl p-4">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">En Revisión / Cambios</span>
+              <div id="kpiInReview" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+              <span class="text-[11px] text-amber-700 font-semibold">Pendientes de visto bueno</span>
+            </div>
+            <div class="ti-liquid-card rounded-2xl p-4">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">Aprobadas / Migradas</span>
+              <div id="kpiApproved" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+              <span class="text-[11px] text-emerald-700 font-semibold">Listas o en dominio propio</span>
+            </div>
+            <div class="ti-liquid-card rounded-2xl p-4">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">Valor Cotizado</span>
+              <div id="kpiRevenue" class="text-2xl font-extrabold text-sky-700 mt-1">S/ 0</div>
+              <span id="kpiAdvanceSub" class="text-[11px] text-slate-600 font-semibold">Adelantos: S/ 0</span>
+            </div>
+          </div>
+
+          <!-- Filtros y Buscador -->
+          <div class="ti-liquid-card rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5" id="statusFilterGroup">
+              <button type="button" onclick="setProjectStatusFilter('Todos')" data-st="Todos" class="st-filter-pill px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold transition">Todos</button>
+              <button type="button" onclick="setProjectStatusFilter('En revisión')" data-st="En revisión" class="st-filter-pill px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-slate-700 text-xs font-semibold transition">En revisión</button>
+              <button type="button" onclick="setProjectStatusFilter('Cambios solicitados')" data-st="Cambios solicitados" class="st-filter-pill px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-slate-700 text-xs font-semibold transition">Con cambios</button>
+              <button type="button" onclick="setProjectStatusFilter('Aprobado')" data-st="Aprobado" class="st-filter-pill px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-slate-700 text-xs font-semibold transition">Aprobados</button>
+              <button type="button" onclick="setProjectStatusFilter('Migrado')" data-st="Migrado" class="st-filter-pill px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-slate-700 text-xs font-semibold transition">Migrados</button>
+            </div>
+            <div class="relative sm:w-72">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="search" id="projectSearchInput" oninput="renderProjectsGrid()"
+                placeholder="Buscar por código o cliente..."
+                class="w-full bg-white/90 border border-slate-200 rounded-full pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-purple-500">
+            </div>
+          </div>
+
+          <!-- Grid de Proyectos -->
+          <div id="projectsCardsGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-5"></div>
+        </section>
+
+        <!-- ==================== TAB 2: CREAR / EDITAR MAQUETA ==================== -->
+        <section id="tab-builder" class="hidden space-y-6 ti-glass-enter">
+          <div class="ti-liquid-card rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
+              <div>
+                <span id="builderModeBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-800 text-[10px] font-extrabold uppercase tracking-wider">Nuevo Proyecto Web</span>
+                <h2 id="builderHeading" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Crear Código y Maqueta de Cliente</h2>
+              </div>
+              <button type="button" onclick="switchStudioTab('projects')" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                ← Volver a la lista
+              </button>
+            </div>
+
+            <form id="studioProjectForm" class="space-y-5">
+              <input type="hidden" id="spOriginalCode" value="">
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                <div class="sm:col-span-5">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del Cliente o Negocio *</label>
+                  <input type="text" id="spClientName" required oninput="onClientNameAutoSlug()"
+                    placeholder="Ej: Clínica Dental Sonrisa"
+                    class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-purple-500">
+                </div>
+
+                <div class="sm:col-span-4">
+                  <label class="block text-xs font-bold text-purple-800 mb-1">Código de Cliente *</label>
+                  <div class="flex gap-1.5">
+                    <input type="text" id="spCode" required placeholder="Ej: SONRISA-26"
+                      class="w-full bg-white border border-purple-200 rounded-xl px-3 py-2.5 text-xs font-mono font-bold uppercase focus:outline-none focus:border-purple-500">
+                    <button type="button" onclick="generateSmartClientCode()" title="Generar código automático"
+                      class="shrink-0 px-3 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs font-bold transition">
+                      <i class="fa-solid fa-dice"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="sm:col-span-3">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp Cliente</label>
+                  <input type="text" id="spClientPhone" placeholder="Ej: 999888777"
+                    class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-purple-500">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Título / Tipo de Web</label>
+                  <input type="text" id="spProjectTitle" placeholder="Ej: Web Corporativa + Citas en línea"
+                    class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-purple-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Carpeta en <code class="text-purple-700">/proyectos/</code> *</label>
+                  <input type="text" id="spFolderSlug" required placeholder="clinica-sonrisa"
+                    class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-purple-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Rubro</label>
+                  <select id="spCategory" class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold">
+                    <option value="Corporativo">Corporativo / Servicios</option>
+                    <option value="Restaurante">Restaurante / Cafetería</option>
+                    <option value="Salud">Salud / Consultorio</option>
+                    <option value="Tienda">Tienda / Catálogo</option>
+                    <option value="Educación">Educación / Academia</option>
+                    <option value="Otro">Otro</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Selector de Plantilla Inicial (solo al crear) -->
+              <div id="spTemplateSection" class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200/70 space-y-2.5">
+                <label class="block text-xs font-extrabold text-purple-950">
+                  <i class="fa-solid fa-wand-magic-sparkles mr-1 text-purple-600"></i>Plantilla base para inicializar la carpeta
+                </label>
+                <p class="text-[11px] text-slate-600">Se creará automáticamente el archivo <code class="font-mono">index.html</code> con los datos de tu cliente para que luego lo edites o reemplaces a tu gusto.</p>
+                <select id="spStarterTemplate" class="w-full bg-white border border-purple-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800">
+                  <option value="corporativo">🏢 Landing Corporativa / Servicios (Oscura Elegante + WhatsApp)</option>
+                  <option value="restaurante">🍽️ Restaurante / Cafetería (Cálida + Especialidades)</option>
+                  <option value="salud">🩺 Clínica / Consultorio / Salud (Turquesa Limpia + Citas)</option>
+                  <option value="tienda">🛍️ Tienda / Catálogo de Productos (Moderna + Pedidos WA)</option>
+                  <option value="blank">📄 HTML + Tailwind en blanco</option>
+                  <option value="none">📁 Solo crear carpeta vacía (subiré mis archivos luego)</option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Estado actual</label>
+                  <select id="spStatus" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold">
+                    <option value="En revisión">En revisión</option>
+                    <option value="Cambios solicitados">Cambios solicitados</option>
+                    <option value="Aprobado">Aprobado</option>
+                    <option value="Migrado">Migrado a dominio</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Versión</label>
+                  <input type="text" id="spVersion" value="Borrador v1.0"
+                    class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Presupuesto (S/)</label>
+                  <input type="number" step="0.01" min="0" id="spPriceQuote" placeholder="0.00"
+                    class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Adelanto recibido (S/)</label>
+                  <input type="number" step="0.01" min="0" id="spAdvancePaid" placeholder="0.00"
+                    class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-emerald-800 mb-1">Dominio propio final (cuando migres la web)</label>
+                  <input type="url" id="spProductionUrl" placeholder="https://www.dominiodelcliente.com"
+                    class="w-full bg-white border border-emerald-200 rounded-xl px-3.5 py-2.5 text-xs">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nota visible para el cliente en la barra superior</label>
+                  <input type="text" id="spNotes" placeholder="Ej: Revisa la sección de precios y colores en celular."
+                    class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs">
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-200/80">
+                <button type="button" onclick="switchStudioTab('projects')" class="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                  Cancelar
+                </button>
+                <button type="submit" id="spSubmitBtn"
+                  class="px-7 py-3 rounded-full bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:brightness-110 text-white text-xs font-extrabold shadow-lg shadow-purple-500/25 inline-flex items-center gap-2 transition">
+                  <i class="fa-solid fa-check"></i>
+                  <span>Crear Maqueta y Abrir Editor</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: EDITOR DE CÓDIGO & ARCHIVOS EN VIVO ==================== -->
+        <section id="tab-editor" class="hidden space-y-4 ti-glass-enter">
+          <div class="ti-liquid-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <label class="block text-[10px] font-extrabold uppercase tracking-wider text-purple-800">Maqueta activa</label>
+                <select id="editorProjectSelect" onchange="onEditorProjectChange()"
+                  class="mt-0.5 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 min-w-[230px]">
+                </select>
+              </div>
+              <div id="editorActiveBadges" class="flex flex-wrap items-center gap-1.5 pt-3 sm:pt-4"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="promptNewProjectFile()"
+                class="px-3.5 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-file-circle-plus text-purple-600"></i> Nuevo archivo
+              </button>
+              <label class="px-3.5 py-2 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition">
+                <i class="fa-solid fa-upload"></i>
+                <span>Subir archivos / imgs</span>
+                <input type="file" id="editorUploadInput" multiple onchange="uploadAssetsToActiveProject(this)" class="hidden">
+              </label>
+              <button type="button" onclick="downloadActiveProjectZip()"
+                class="px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition" title="Descargar carpeta en ZIP lista para subir al hosting/dominio propio">
+                <i class="fa-solid fa-file-zipper"></i> Exportar ZIP Dominio
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Lista de archivos -->
+            <div class="lg:col-span-3 ti-liquid-card rounded-2xl p-3.5 space-y-2.5 max-h-[72vh] overflow-y-auto">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800"><i class="fa-regular fa-folder-open mr-1 text-purple-600"></i>Archivos</span>
+                <span id="editorFolderLabel" class="text-[10px] font-mono text-slate-500"></span>
+              </div>
+              <div id="editorFilesList" class="space-y-1"></div>
+            </div>
+
+            <!-- Editor + Vista Previa -->
+            <div class="lg:col-span-9 space-y-3">
+              <div class="ti-liquid-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="editorCurrentFileName" class="px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-300 font-mono text-xs font-bold truncate">index.html</span>
+                  <span id="editorDirtyBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Sin guardar</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="inline-flex p-0.5 rounded-full bg-slate-200/80 text-[11px] font-bold">
+                    <button type="button" onclick="setEditorViewMode('split')" id="edMode-split" class="px-2.5 py-1 rounded-full bg-white text-slate-900 shadow-sm">Dividido</button>
+                    <button type="button" onclick="setEditorViewMode('code')" id="edMode-code" class="px-2.5 py-1 rounded-full text-slate-600">Código</button>
+                    <button type="button" onclick="setEditorViewMode('preview')" id="edMode-preview" class="px-2.5 py-1 rounded-full text-slate-600">Vista Previa</button>
+                  </div>
+                  <button type="button" onclick="saveCurrentEditorFile()" id="btnSaveCode"
+                    class="px-4 py-1.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:brightness-110 text-white text-xs font-extrabold shadow-sm inline-flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar (Ctrl+S)
+                  </button>
+                </div>
+              </div>
+
+              <div id="editorSplitGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                <div id="editorCodePane" class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-xl">
+                  <textarea id="codeTextarea" spellcheck="false"
+                    placeholder="Selecciona un archivo HTML/CSS/JS para editar su código..."
+                    class="w-full h-[60vh] p-4 bg-slate-950 text-emerald-100 font-mono text-xs leading-relaxed focus:outline-none resize-none"></textarea>
+                </div>
+                <div id="editorPreviewPane" class="rounded-2xl overflow-hidden border border-slate-300 bg-white shadow-xl flex flex-col h-[60vh]">
+                  <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-[11px]">
+                    <span id="editorPreviewUrlLabel" class="font-mono text-slate-500 truncate">/proyectos/</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button type="button" onclick="reloadEditorIframe()" class="text-slate-600 hover:text-slate-900 font-semibold">
+                        <i class="fa-solid fa-rotate-right"></i> Recargar
+                      </button>
+                      <a id="editorOpenExternalLink" href="/proyectos/" target="_blank" class="text-purple-700 hover:underline font-bold">
+                        Nueva pestaña ↗
+                      </a>
+                    </div>
+                  </div>
+                  <iframe id="editorLiveIframe" src="about:blank" class="w-full flex-1 border-0 bg-white"></iframe>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: FEEDBACK DE CLIENTES ==================== -->
+        <section id="tab-feedback" class="hidden space-y-5 ti-glass-enter">
+          <div class="ti-liquid-card rounded-3xl p-5 sm:p-6">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">Respuestas desde /proyectos/</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Aprobaciones y Solicitudes de Cambios</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Cada vez que un cliente aprueba su maqueta o deja observaciones desde el portal, queda registrado aquí.</p>
+          </div>
+          <div id="feedbackTimelineList" class="space-y-3"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL VISTA PREVIA MULTI-DISPOSITIVO -->
+  <div id="devicePreviewModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col">
+    <div class="px-4 py-2.5 bg-slate-900 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-white">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="dpModalCode" class="px-2.5 py-0.5 rounded-lg bg-purple-600 text-[11px] font-mono font-bold">CODE</span>
+        <span id="dpModalTitle" class="text-xs sm:text-sm font-bold truncate">Vista previa</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="inline-flex p-1 rounded-full bg-white/10 text-[11px] font-bold">
+          <button type="button" onclick="setModalDeviceSize('100%')" class="px-3 py-1 rounded-full hover:bg-white/15"><i class="fa-solid fa-desktop mr-1"></i>PC</button>
+          <button type="button" onclick="setModalDeviceSize('768px')" class="px-3 py-1 rounded-full hover:bg-white/15"><i class="fa-solid fa-tablet-screen-button mr-1"></i>Tablet</button>
+          <button type="button" onclick="setModalDeviceSize('390px')" class="px-3 py-1 rounded-full hover:bg-white/15"><i class="fa-solid fa-mobile-screen mr-1"></i>Móvil</button>
+        </div>
+        <button type="button" onclick="closeDevicePreviewModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+    <div class="flex-1 flex items-center justify-center overflow-auto p-3">
+      <iframe id="dpModalIframe" src="about:blank" class="w-full h-full bg-white rounded-xl shadow-2xl border-0 transition-all duration-300"></iframe>
+    </div>
+  </div>
+
+  <script src="/intranet/js/maquetas.js?v=20261202-02"></script>
+  <script src="/intranet/js/wa-floating.js?v=20261202-02"></script>
+</body>
+</html>
