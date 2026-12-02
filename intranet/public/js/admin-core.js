@@ -234,12 +234,14 @@ const INSTRUMENT_OPTIONS = [
   'Cuerdas / Violín / Cello',
   'Vientos / Saxofón',
   'Flauta',
+  'Video / Transcripción',
   'Guía de Práctica'
 ];
 
 const CLASSROOM_LABEL_OPTIONS = [
   'Actividad / Tarea (PDF)',
   'Hoja de Reforzamiento',
+  'Video Explicativo',
   'Guía Teórica / Separata',
   'Ficha de Práctica'
 ];
@@ -287,6 +289,38 @@ function renderMaterialGroupChecklist(preselectIds = null) {
   onMatGroupSelectChange();
 }
 
+function populateTargetStudentSelect(selectId, groupIds, selectedStudentId = '') {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const currentVal = selectedStudentId !== '' ? String(selectedStudentId) : String(sel.value || '');
+  const gSet = new Set((groupIds || []).map(Number).filter(n => n > 0));
+  const pool = (typeof studentsCache !== 'undefined' && Array.isArray(studentsCache))
+    ? studentsCache.filter(s => {
+        if (!gSet.size) return true;
+        return (s.group_ids || []).some(gid => gSet.has(Number(gid))) || gSet.has(Number(s.group_id));
+      })
+    : [];
+
+  const unique = [];
+  const seen = new Set();
+  pool.forEach(s => {
+    if (!seen.has(Number(s.id))) {
+      seen.add(Number(s.id));
+      unique.push(s);
+    }
+  });
+  unique.sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'es'));
+
+  sel.innerHTML = `<option value="">Todo el subgrupo</option>` +
+    unique.map(s => `<option value="${s.id}">Solo: ${s.full_name}</option>`).join('');
+
+  if (currentVal && unique.some(s => String(s.id) === currentVal)) {
+    sel.value = currentVal;
+  } else {
+    sel.value = '';
+  }
+}
+
 function onMatGroupSelectChange() {
   const checkedBoxes = Array.from(document.querySelectorAll('input[name="matGroupCheck"]:checked'));
   const countEl = document.getElementById('matGroupSelectedCount');
@@ -297,6 +331,9 @@ function onMatGroupSelectChange() {
     const active = cb && cb.checked;
     lbl.className = `mat-group-pill card-interactive flex items-center gap-2.5 px-3 py-2 rounded-xl border cursor-pointer transition ${active ? 'border-[#0071e3] bg-[#0071e3]/[0.07]' : 'border-black/10 bg-white/80 hover:bg-white'}`;
   });
+
+  const selectedIds = checkedBoxes.map(cb => Number(cb.value));
+  populateTargetStudentSelect('matTargetStudent', selectedIds);
 
   const selectedGroups = checkedBoxes
     .map(cb => groupsCache.find(g => String(g.id) === String(cb.value)))
@@ -370,7 +407,7 @@ function addFileRow(defaultLabel = '1ra Guitarra') {
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
-    <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.doc,.docx,.zip,.gpx"
+    <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.mp4,.mov,.webm,.m4v,.doc,.docx,.zip,.gpx"
       class="file-input-item w-full min-w-0 text-xs text-[#6e6e73] file:mr-2 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-[11px] file:font-semibold file:bg-[#0071e3]/10 file:text-[#0071e3]">
   `;
   container.appendChild(row);

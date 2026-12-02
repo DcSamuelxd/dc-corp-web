@@ -169,8 +169,9 @@ function flushGuardianNewMaterialBatch(normPhone) {
   });
 }
 
-function notifyNewMaterial({ groupId, materialId, title, description = '', targetGrade, evaluationEnabled, notifyWhatsapp }) {
+function notifyNewMaterial({ groupId, materialId, title, description = '', targetGrade, targetStudentId = null, evaluationEnabled, notifyWhatsapp }) {
   const shouldSendWa = notifyWhatsapp !== undefined ? Boolean(notifyWhatsapp) : Boolean(evaluationEnabled);
+  const specificStuId = Number(targetStudentId) > 0 ? Number(targetStudentId) : null;
 
   db.get(`SELECT name, category FROM groups WHERE id = ?`, [groupId], (err, grp) => {
     if (err || !grp) return;
@@ -181,7 +182,8 @@ function notifyNewMaterial({ groupId, materialId, title, description = '', targe
       [groupId, groupId],
       (err2, students) => {
         (students || []).forEach(s => {
-          if (grp.category === 'Particulares' && targetGrade && targetGrade !== 'Todos') {
+          if (specificStuId && Number(s.id) !== specificStuId) return;
+          if (!specificStuId && grp.category === 'Particulares' && targetGrade && targetGrade !== 'Todos') {
             const stuGrade = (s.grade || '').trim();
             if (stuGrade && stuGrade !== targetGrade) return;
           }
@@ -421,7 +423,7 @@ function notifyGrade({ submissionId, gradeScore, feedback = '', hasVisualAnnotat
 
 function runPendingTaskReminders() {
   db.all(
-    `SELECT m.id AS material_id, m.title, m.group_id, m.target_grade, g.name AS group_name, g.category
+    `SELECT m.id AS material_id, m.title, m.group_id, m.target_grade, m.target_student_id, g.name AS group_name, g.category
      FROM materials m
      INNER JOIN groups g ON g.id = m.group_id
      WHERE m.evaluation_enabled = 1
@@ -451,7 +453,8 @@ function runPendingTaskReminders() {
           (err2, pendingStudents) => {
             if (err2 || !pendingStudents) return;
             pendingStudents.forEach(s => {
-              if (m.category === 'Particulares' && m.target_grade && m.target_grade !== 'Todos') {
+              if (m.target_student_id && Number(s.id) !== Number(m.target_student_id)) return;
+              if (!m.target_student_id && m.category === 'Particulares' && m.target_grade && m.target_grade !== 'Todos') {
                 const stuGrade = (s.grade || '').trim();
                 if (stuGrade && stuGrade !== m.target_grade) return;
               }
@@ -481,7 +484,7 @@ function runParentWhatsAppReminders(manualTrigger = false, cb) {
   const cooldown = manualTrigger ? '-2 hours' : '-24 hours';
 
   db.all(
-    `SELECT m.id AS material_id, m.title, m.group_id, m.target_grade, g.name AS group_name
+    `SELECT m.id AS material_id, m.title, m.group_id, m.target_grade, m.target_student_id, g.name AS group_name
      FROM materials m
      INNER JOIN groups g ON g.id = m.group_id
      WHERE m.evaluation_enabled = 1
@@ -535,7 +538,8 @@ function runParentWhatsAppReminders(manualTrigger = false, cb) {
               (err2, students) => {
                 if (!err2 && students && students.length) {
                   students.forEach(s => {
-                    if (m.target_grade && m.target_grade !== 'Todos') {
+                    if (m.target_student_id && Number(s.id) !== Number(m.target_student_id)) return;
+                    if (!m.target_student_id && m.target_grade && m.target_grade !== 'Todos') {
                       const stuGrade = (s.grade || '').trim();
                       if (stuGrade && stuGrade !== m.target_grade) return;
                     }

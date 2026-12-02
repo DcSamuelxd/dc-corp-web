@@ -47,12 +47,13 @@ const storage = multer.diskStorage({
 });
 const upload = multer({
   storage,
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: 200 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowed = [
       '.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif',
       '.mp3', '.wav', '.ogg', '.m4a', '.aac',
-      '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.csv', '.zip', '.rar'
+      '.mp4', '.mov', '.webm', '.m4v',
+      '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.csv', '.zip', '.rar', '.gpx'
     ];
     const ext = path.extname(file.originalname || '').toLowerCase();
     cb(null, allowed.includes(ext));

@@ -191,6 +191,19 @@ function renderAttachmentAdmin(f, matId = null) {
         <audio controls preload="none" src="${fileUrl}" class="w-full h-8"></audio>
       </div>
     `;
+  } else if (f.file_type === 'video' || /\.(mp4|mov|webm|m4v)$/i.test(cleanOrig)) {
+    return `
+      <div class="p-3 rounded-xl bg-[#f5f5f7] border border-black/[0.06] space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-700 text-[10px] font-bold"><i class="fa-solid fa-film mr-1"></i>${escapeHtml(f.label)}</span>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11px] text-[#6e6e73] truncate">${escapeHtml(cleanOrig)}</span>
+            <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}" class="text-[#0071e3] text-[11px] font-semibold hover:underline shrink-0"><i class="fa-solid fa-download mr-0.5"></i>Descargar</a>
+          </div>
+        </div>
+        <video controls playsinline preload="metadata" src="${fileUrl}" class="w-full max-h-72 rounded-xl bg-black"></video>
+      </div>
+    `;
   } else {
     return `
       <div class="p-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.06] flex items-center justify-between gap-2">
@@ -263,6 +276,9 @@ function renderSubmissionsAdmin(mat) {
   const expectedStudents = (studentsCache || []).filter(s => {
     const inGroup = (s.group_ids || []).includes(Number(mat.group_id)) || Number(s.group_id) === Number(mat.group_id);
     if (!inGroup) return false;
+    if (mat.target_student_id) {
+      return Number(s.id) === Number(mat.target_student_id);
+    }
     if (mat.category === 'Particulares' && mat.target_grade && mat.target_grade !== 'Todos') {
       const sg = (s.grade || '').trim();
       if (sg && sg !== mat.target_grade) return false;
@@ -861,6 +877,9 @@ function renderGlobalSubmissionsPanel() {
       const expected = (studentsCache || []).filter(s => {
         const inGroup = (s.group_ids || []).includes(Number(m.group_id)) || Number(s.group_id) === Number(m.group_id);
         if (!inGroup) return false;
+        if (m.target_student_id) {
+          return Number(s.id) === Number(m.target_student_id);
+        }
         if (m.category === 'Particulares' && m.target_grade && m.target_grade !== 'Todos') {
           const sg = (s.grade || '').trim();
           if (sg && sg !== m.target_grade) return false;
@@ -981,6 +1000,7 @@ function renderMaterialsFiltered() {
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="text-[10px] font-bold uppercase tracking-wider ${isSol ? 'text-amber-700' : 'text-indigo-600'}">Tema ${filteredMats.length - idx}</span>
+                      ${m.target_student_name ? `<span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-800 text-[10px] font-bold"><i class="fa-solid fa-user-lock mr-1"></i>Solo: ${escapeHtml(m.target_student_name)}</span>` : ''}
                       ${m.target_grade ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 text-[10px] font-bold">${m.target_grade}</span>` : ''}
                     </div>
                     <h4 class="text-sm sm:text-base font-bold text-[#1d1d1f] break-words leading-snug mt-0.5">${m.title}</h4>
@@ -1057,6 +1077,7 @@ function renderMaterialsFiltered() {
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="px-2.5 py-0.5 rounded-full ${isSol ? 'bg-amber-500/15 text-amber-800' : 'bg-indigo-500/10 text-indigo-700'} text-[10px] font-semibold">[${m.category || 'Particulares'}] ${m.group_name || 'General'}</span>
+              ${m.target_student_name ? `<span class="px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-800 text-[10px] font-bold"><i class="fa-solid fa-user-lock mr-1"></i>Solo: ${escapeHtml(m.target_student_name)}</span>` : ''}
               ${m.target_grade ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 text-[10px] font-bold"><i class="fa-solid fa-graduation-cap mr-1"></i>${m.target_grade}</span>` : ''}
             </div>
             <h4 class="text-base sm:text-lg font-bold text-[#1d1d1f] truncate mt-0.5">${m.title}</h4>
@@ -1119,14 +1140,62 @@ function renderMaterialsFiltered() {
 
 let editDeletedFileIds = [];
 
+function uploadFormDataWithProgress(url, method, formData, { wrapId, barId, labelId }) {
+  return new Promise((resolve) => {
+    const wrap = document.getElementById(wrapId);
+    const bar = document.getElementById(barId);
+    const lbl = document.getElementById(labelId);
+    if (wrap) wrap.classList.remove('hidden');
+    if (bar) bar.style.width = '0%';
+    if (lbl) lbl.innerText = 'Subiendo archivos... 0%';
+
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+        if (bar) bar.style.width = `${pct}%`;
+        if (lbl) {
+          lbl.innerText = pct >= 99
+            ? 'Procesando en el servidor...'
+            : `Subiendo archivos... ${pct}%`;
+        }
+      }
+    };
+
+    const finish = (ok, status, data) => {
+      if (bar && ok) bar.style.width = '100%';
+      if (wrap) wrap.classList.add('hidden');
+      resolve({ ok, status, data });
+    };
+
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
+      if (xhr.status === 413) {
+        data = { error: 'El video supera el límite de tamaño del servidor (Nginx client_max_body_size).' };
+      }
+      finish(xhr.status >= 200 && xhr.status < 300, xhr.status, data);
+    };
+
+    xhr.onerror = () => {
+      finish(false, 0, { error: 'Error de conexión al subir el archivo. Verifica tu internet.' });
+    };
+
+    xhr.send(formData);
+  });
+}
+
 function addEditFileRow(defaultLabel = '1ra Guitarra') {
   const container = document.getElementById('editNewFileRows');
   const row = document.createElement('div');
   row.className = 'edit-new-file-row bg-white p-2 rounded-xl border border-black/10 flex flex-col sm:flex-row sm:items-center gap-2';
-  const opts = INSTRUMENT_OPTIONS.map(o => `<option value="${o}" ${o === defaultLabel ? 'selected' : ''}>${o}</option>`).join('');
+  const opts = [...INSTRUMENT_OPTIONS, ...CLASSROOM_LABEL_OPTIONS].map(o => `<option value="${o}" ${o === defaultLabel ? 'selected' : ''}>${o}</option>`).join('');
   row.innerHTML = `
     <select class="edit-new-label bg-[#f5f5f7] border border-black/10 rounded-lg px-2.5 py-1.5 text-xs font-semibold sm:w-44 shrink-0">${opts}</select>
-    <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.doc,.docx,.zip,.gpx" class="edit-new-input flex-1 text-xs">
+    <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.mp4,.mov,.webm,.m4v,.doc,.docx,.zip,.gpx" class="edit-new-input flex-1 text-xs">
     <button type="button" onclick="this.parentElement.remove()" class="text-red-500 px-2 py-1 text-xs"><i class="fa-solid fa-xmark"></i></button>
   `;
   container.appendChild(row);
@@ -1143,6 +1212,9 @@ function openEditMaterialModal(matId) {
   document.getElementById('editMatDesc').value = mat.description || '';
   const editGradeSel = document.getElementById('editMatTargetGrade');
   if (editGradeSel) editGradeSel.value = mat.target_grade || 'Todos';
+  if (typeof populateTargetStudentSelect === 'function') {
+    populateTargetStudentSelect('editMatTargetStudent', [mat.group_id], mat.target_student_id || '');
+  }
   const editEvalCb = document.getElementById('editMatEvalEnabled');
   if (editEvalCb) editEvalCb.checked = Number(mat.evaluation_enabled) === 1;
   document.getElementById('editNewFileRows').innerHTML = '';
@@ -1153,7 +1225,8 @@ function openEditMaterialModal(matId) {
     listEl.innerHTML = '<p class="text-xs text-[#6e6e73]">No hay archivos adjuntos en esta publicación.</p>';
   } else {
     listEl.innerHTML = files.map(f => {
-      const opts = INSTRUMENT_OPTIONS.map(o => `<option value="${o}" ${o === f.label ? 'selected' : ''}>${o}</option>`).join('');
+      const allLabels = Array.from(new Set([...INSTRUMENT_OPTIONS, ...CLASSROOM_LABEL_OPTIONS, f.label].filter(Boolean)));
+      const opts = allLabels.map(o => `<option value="${o}" ${o === f.label ? 'selected' : ''}>${o}</option>`).join('');
       return `
         <div id="existingFileRow-${f.id}" class="flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded-xl border border-black/10 text-xs">
           <select data-file-id="${f.id}" class="edit-existing-label bg-[#f5f5f7] border border-black/10 rounded-lg px-2 py-1 text-xs font-semibold">${opts}</select>
@@ -1192,6 +1265,7 @@ document.getElementById('editMaterialForm').addEventListener('submit', async (e)
   formData.append('external_url', document.getElementById('editMatUrl').value);
   formData.append('description', document.getElementById('editMatDesc').value);
   formData.append('target_grade', document.getElementById('editMatTargetGrade')?.value || 'Todos');
+  formData.append('target_student_id', document.getElementById('editMatTargetStudent')?.value || '');
   const editEvalCb = document.getElementById('editMatEvalEnabled');
   formData.append('evaluation_enabled', editEvalCb && editEvalCb.checked ? '1' : '0');
   if (origMat) {
@@ -1209,10 +1283,12 @@ document.getElementById('editMaterialForm').addEventListener('submit', async (e)
   formData.append('updated_files_meta', JSON.stringify(updatedMeta));
 
   const newLabels = [];
+  let hasNewFiles = false;
   document.querySelectorAll('.edit-new-file-row').forEach(row => {
     const inp = row.querySelector('.edit-new-input');
     const sel = row.querySelector('.edit-new-label');
     if (inp && inp.files && inp.files.length > 0) {
+      hasNewFiles = true;
       Array.from(inp.files).forEach(file => {
         formData.append('files', file);
         newLabels.push(sel.value);
@@ -1221,20 +1297,26 @@ document.getElementById('editMaterialForm').addEventListener('submit', async (e)
   });
   formData.append('labels', JSON.stringify(newLabels));
 
-  const res = await fetch(`/intranet/api/admin/materials/${matId}`, {
-    method: 'PUT',
-    headers: { 'Authorization': `Bearer ${token}` },
-    body: formData
-  });
+  const res = hasNewFiles
+    ? await uploadFormDataWithProgress(`/intranet/api/admin/materials/${matId}`, 'PUT', formData, {
+        wrapId: 'editMatUploadProgressWrap',
+        barId: 'editMatUploadProgressBar',
+        labelId: 'editMatUploadProgressLabel'
+      })
+    : await fetch(`/intranet/api/admin/materials/${matId}`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` },
+        body: formData
+      }).then(async r => ({ ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }));
 
   btn.disabled = false;
   btn.innerText = 'Guardar Cambios';
   if (res.ok) {
+    showToast('Cambios guardados correctamente', 'success');
     closeEditMaterialModal();
     loadMaterials();
   } else {
-    const d = await res.json();
-    showToast(d.error || 'Error guardando los cambios', "error");
+    showToast((res.data && res.data.error) || 'Error guardando los cambios', "error");
   }
 });
 
@@ -1263,13 +1345,16 @@ document.getElementById('materialForm').addEventListener('submit', async (e) => 
   formData.append('evaluation_enabled', evalChecked ? '1' : '0');
   formData.append('notify_whatsapp', notifyWaChecked ? '1' : '0');
   formData.append('target_grade', document.getElementById('matTargetGrade')?.value || 'Todos');
+  formData.append('target_student_id', document.getElementById('matTargetStudent')?.value || '');
   formData.append('external_url', document.getElementById('matUrl').value);
 
   const labels = [];
+  let hasUploadFiles = false;
   document.querySelectorAll('.file-upload-row').forEach(row => {
     const fileInput = row.querySelector('.file-input-item');
     const labelSelect = row.querySelector('.file-label-select');
     if (fileInput && fileInput.files && fileInput.files.length > 0) {
+      hasUploadFiles = true;
       Array.from(fileInput.files).forEach(file => {
         formData.append('files', file);
         labels.push(labelSelect.value);
@@ -1278,17 +1363,24 @@ document.getElementById('materialForm').addEventListener('submit', async (e) => 
   });
   formData.append('labels', JSON.stringify(labels));
 
-  const res = await fetch('/intranet/api/admin/materials', {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${token}` },
-    body: formData
-  });
+  const res = hasUploadFiles
+    ? await uploadFormDataWithProgress('/intranet/api/admin/materials', 'POST', formData, {
+        wrapId: 'matUploadProgressWrap',
+        barId: 'matUploadProgressBar',
+        labelId: 'matUploadProgressLabel'
+      })
+    : await fetch('/intranet/api/admin/materials', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+        body: formData
+      }).then(async r => ({ ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }));
+
   btn.disabled = false;
   btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Publicar Material en el Aula</span>';
   if (res.ok) {
-    const pubData = await res.json().catch(() => ({}));
+    const pubData = res.data || {};
     if (pubData.wa_enabled) {
-      showToast('Tarea publicada y notificación enviada por WhatsApp a los apoderados', 'success');
+      showToast('Material publicado y notificación enviada por WhatsApp al apoderado', 'success');
     } else {
       showToast('Material publicado correctamente', 'success');
     }
@@ -1300,8 +1392,7 @@ document.getElementById('materialForm').addEventListener('submit', async (e) => 
     closePublishMaterialModal();
     loadMaterials();
   } else {
-    const errData = await res.json().catch(() => ({}));
-    showToast(errData.error || 'Error al publicar el material', "error");
+    showToast((res.data && res.data.error) || 'Error al publicar el material', "error");
   }
 });
 

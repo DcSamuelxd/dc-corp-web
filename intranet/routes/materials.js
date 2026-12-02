@@ -11,13 +11,26 @@ const { notifyAnnouncement, notifyNewMaterial, notifySubmission, notifyGrade } =
 
 const router = express.Router();
 
+function detectMaterialFileType(originalName) {
+  const ext = path.extname(originalName || '').toLowerCase();
+  if (ext === '.pdf') return 'pdf';
+  if (['.mp3', '.wav', '.ogg', '.m4a', '.aac'].includes(ext)) return 'audio';
+  if (['.mp4', '.mov', '.webm', '.m4v'].includes(ext)) return 'video';
+  if (['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext)) return 'image';
+  return 'other';
+}
+
 router.get('/intranet/api/admin/materials', authMiddleware, staffOnly, (req, res) => {
   const sql = req.user.role === 'admin'
-    ? `SELECT m.*, g.name AS group_name, g.category, g.schedule AS group_schedule
-       FROM materials m LEFT JOIN groups g ON m.group_id = g.id
+    ? `SELECT m.*, g.name AS group_name, g.category, g.schedule AS group_schedule, tu.full_name AS target_student_name
+       FROM materials m
+       LEFT JOIN groups g ON m.group_id = g.id
+       LEFT JOIN users tu ON tu.id = m.target_student_id
        ORDER BY m.created_at DESC`
-    : `SELECT m.*, g.name AS group_name, g.category, g.schedule AS group_schedule
-       FROM materials m INNER JOIN groups g ON m.group_id = g.id
+    : `SELECT m.*, g.name AS group_name, g.category, g.schedule AS group_schedule, tu.full_name AS target_student_name
+       FROM materials m
+       INNER JOIN groups g ON m.group_id = g.id
+       LEFT JOIN users tu ON tu.id = m.target_student_id
        WHERE g.category = 'Sol Music' ORDER BY m.created_at DESC`;
 
   db.all(sql, [], (err, rows) => {
@@ -103,7 +116,7 @@ router.post('/intranet/api/admin/materials/:id/reply', authMiddleware, staffOnly
 });
 
 router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.array('files', 30), (req, res) => {
-  const { group_id, group_ids, title, description, external_url, labels, publish_format, evaluation_enabled, target_grade, notify_whatsapp } = req.body;
+  const { group_id, group_ids, title, description, external_url, labels, publish_format, evaluation_enabled, target_grade, target_student_id, notify_whatsapp } = req.body;
 
   let targetGroupIds = [];
   if (group_ids) {
@@ -151,6 +164,7 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
       : Boolean(evalFlag);
     const cleanDesc = (description || '').trim();
     const tGrade = (target_grade && target_grade !== 'Todos') ? String(target_grade).trim() : '';
+    const tStudentId = Number(target_student_id) > 0 ? Number(target_student_id) : null;
     const uploadedFiles = req.files || [];
     const createdIds = [];
     let insertIdx = 0;
@@ -165,8 +179,8 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
       }
       const gid = targetGroupIds[insertIdx++];
       db.run(
-        `INSERT INTO materials (group_id, title, description, external_url, publish_format, evaluation_enabled, target_grade) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [gid, title.trim(), cleanDesc, (external_url || '').trim(), fmt, evalFlag, tGrade],
+        `INSERT INTO materials (group_id, title, description, external_url, publish_format, evaluation_enabled, target_grade, target_student_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [gid, title.trim(), cleanDesc, (external_url || '').trim(), fmt, evalFlag, tGrade, tStudentId],
         function (err) {
           if (err) return res.status(500).json({ error: 'Error al guardar el material' });
           const materialId = this.lastID;
@@ -179,6 +193,7 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
               title: title.trim(),
               description: cleanDesc,
               targetGrade: tGrade,
+              targetStudentId: tStudentId,
               evaluationEnabled: evalFlag,
               notifyWhatsapp: notifyWaFlag
             });
@@ -189,12 +204,7 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
             `INSERT INTO material_files (material_id, label, file_name, original_name, file_type) VALUES (?, ?, ?, ?, ?)`
           );
           uploadedFiles.forEach((f, idx) => {
-            const ext = path.extname(f.originalname || '').toLowerCase();
-            const fType = ext === '.pdf'
-              ? 'pdf'
-              : (['.mp3', '.wav', '.ogg', '.m4a', '.aac'].includes(ext)
-                  ? 'audio'
-                  : (['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? 'image' : 'other'));
+            const fType = detectMaterialFileType(f.originalname);
             const lbl = (parsedLabels[idx] && parsedLabels[idx].trim()) ? parsedLabels[idx].trim() : 'General';
             stmt.run(materialId, lbl, f.filename, f.originalname, fType);
           });
@@ -205,6 +215,7 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
               title: title.trim(),
               description: cleanDesc,
               targetGrade: tGrade,
+              targetStudentId: tStudentId,
               evaluationEnabled: evalFlag,
               notifyWhatsapp: notifyWaFlag
             });
@@ -222,7 +233,7 @@ router.post('/intranet/api/admin/materials', authMiddleware, staffOnly, upload.a
 
 router.put('/intranet/api/admin/materials/:id', authMiddleware, staffOnly, upload.array('files', 30), (req, res) => {
   const materialId = req.params.id;
-  const { title, description, external_url, deleted_file_ids, updated_files_meta, labels, publish_format, evaluation_enabled, target_grade } = req.body;
+  const { title, description, external_url, deleted_file_ids, updated_files_meta, labels, publish_format, evaluation_enabled, target_grade, target_student_id } = req.body;
 
   if (!title || !title.trim()) {
     return res.status(400).json({ error: 'El título es obligatorio' });
@@ -237,10 +248,11 @@ router.put('/intranet/api/admin/materials/:id', authMiddleware, staffOnly, uploa
       const fmt = publish_format === 'classroom' ? 'classroom' : 'music';
       const evalFlag = (evaluation_enabled === '1' || evaluation_enabled === 1 || evaluation_enabled === true) ? 1 : 0;
       const tGrade = (target_grade && target_grade !== 'Todos') ? String(target_grade).trim() : '';
+      const tStudentId = Number(target_student_id) > 0 ? Number(target_student_id) : null;
 
       db.run(
-        `UPDATE materials SET title = ?, description = ?, external_url = ?, publish_format = ?, evaluation_enabled = ?, target_grade = ? WHERE id = ?`,
-        [title.trim(), (description || '').trim(), (external_url || '').trim(), fmt, evalFlag, tGrade, materialId],
+        `UPDATE materials SET title = ?, description = ?, external_url = ?, publish_format = ?, evaluation_enabled = ?, target_grade = ?, target_student_id = ? WHERE id = ?`,
+        [title.trim(), (description || '').trim(), (external_url || '').trim(), fmt, evalFlag, tGrade, tStudentId, materialId],
         (errUp) => {
           if (errUp) return res.status(500).json({ error: 'Error actualizando el material' });
 
@@ -270,12 +282,7 @@ router.put('/intranet/api/admin/materials/:id', authMiddleware, staffOnly, uploa
                 `INSERT INTO material_files (material_id, label, file_name, original_name, file_type) VALUES (?, ?, ?, ?, ?)`
               );
               uploadedFiles.forEach((f, idx) => {
-                const ext = path.extname(f.originalname || '').toLowerCase();
-                const fType = ext === '.pdf'
-                  ? 'pdf'
-                  : (['.mp3', '.wav', '.ogg', '.m4a', '.aac'].includes(ext)
-                      ? 'audio'
-                      : (['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? 'image' : 'other'));
+                const fType = detectMaterialFileType(f.originalname);
                 const lbl = (newLabels[idx] && newLabels[idx].trim()) ? newLabels[idx].trim() : 'General';
                 iStmt.run(materialId, lbl, f.filename, f.originalname, fType);
               });
@@ -600,13 +607,16 @@ router.get('/intranet/api/student/dashboard', authMiddleware, (req, res) => {
             [student.id, activeGroupId],
             (err2, attendances) => {
               db.all(
-                `SELECT id, title, description, file_name, original_name, external_url, publish_format, evaluation_enabled, target_grade, created_at
+                `SELECT id, title, description, file_name, original_name, external_url, publish_format, evaluation_enabled, target_grade, target_student_id, created_at
                  FROM materials WHERE group_id = ? ORDER BY created_at DESC`,
                 [activeGroupId],
                 (err3, materials) => {
                   const stuCat = activeStudentView.category || 'Particulares';
                   const stuGrade = (student.grade || '').trim();
                   const visibleMaterials = (materials || []).filter(m => {
+                    if (m.target_student_id && Number(m.target_student_id) !== Number(student.id)) {
+                      return false;
+                    }
                     if (stuCat !== 'Particulares' || !stuGrade) return true;
                     const tg = (m.target_grade || '').trim();
                     return !tg || tg === 'Todos' || tg === stuGrade;
@@ -796,6 +806,17 @@ router.get('/intranet/api/files/:filename', (req, res) => {
   if (req.query.download === '1') {
     const rawName = String(req.query.name || safeFile).replace(/[\r\n"]/g, '').trim() || safeFile;
     return res.download(fullPath, rawName);
+  }
+  const ext = path.extname(safeFile).toLowerCase();
+  const videoMimeMap = {
+    '.mp4': 'video/mp4',
+    '.m4v': 'video/mp4',
+    '.mov': 'video/quicktime',
+    '.webm': 'video/webm'
+  };
+  if (videoMimeMap[ext]) {
+    res.setHeader('Content-Type', videoMimeMap[ext]);
+    res.setHeader('Accept-Ranges', 'bytes');
   }
   res.sendFile(fullPath);
 });

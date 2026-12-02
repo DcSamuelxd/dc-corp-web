@@ -144,12 +144,14 @@ db.serialize(() => {
     publish_format TEXT NOT NULL DEFAULT 'music',
     evaluation_enabled INTEGER NOT NULL DEFAULT 1,
     target_grade TEXT DEFAULT '',
+    target_student_id INTEGER DEFAULT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
 
   db.run(`ALTER TABLE materials ADD COLUMN publish_format TEXT NOT NULL DEFAULT 'music'`, () => {});
   db.run(`ALTER TABLE materials ADD COLUMN evaluation_enabled INTEGER NOT NULL DEFAULT 1`, () => {});
   db.run(`ALTER TABLE materials ADD COLUMN target_grade TEXT DEFAULT ''`, () => {});
+  db.run(`ALTER TABLE materials ADD COLUMN target_student_id INTEGER DEFAULT NULL`, () => {});
 
   db.run(`CREATE TABLE IF NOT EXISTS material_files (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

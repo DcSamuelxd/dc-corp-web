@@ -305,10 +305,14 @@ function formatSecs(sec) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function getPracticeMediaEl(fileId) {
+  return document.getElementById(`audio-${fileId}`) || document.getElementById(`video-${fileId}`);
+}
+
 function setTrackSpeed(fileId, rate, btnEl) {
-  const audio = document.getElementById(`audio-${fileId}`);
-  if (!audio) return;
-  audio.playbackRate = rate;
+  const media = getPracticeMediaEl(fileId);
+  if (!media) return;
+  media.playbackRate = rate;
   const group = btnEl.parentElement;
   group.querySelectorAll('.speed-btn').forEach(b => {
     b.className = 'speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[10px] font-bold border border-black/10 transition';
@@ -317,21 +321,21 @@ function setTrackSpeed(fileId, rate, btnEl) {
 }
 
 function setLoopPoint(fileId, point) {
-  const audio = document.getElementById(`audio-${fileId}`);
-  if (!audio) return;
+  const media = getPracticeMediaEl(fileId);
+  if (!media) return;
   if (!abLoops[fileId]) abLoops[fileId] = { a: null, b: null, active: false };
   const st = abLoops[fileId];
 
   if (point === 'A') {
-    st.a = audio.currentTime;
+    st.a = media.currentTime;
     if (st.b !== null && st.b <= st.a) st.b = null;
   } else if (point === 'B') {
     if (st.a === null) st.a = 0;
-    st.b = audio.currentTime;
+    st.b = media.currentTime;
     if (st.b > st.a + 0.2) {
       st.active = true;
-      audio.currentTime = st.a;
-      audio.play();
+      media.currentTime = st.a;
+      media.play();
     }
   }
   updateLoopBadge(fileId);
@@ -361,16 +365,16 @@ function updateLoopBadge(fileId) {
 function handleAudioTimeUpdate(fileId) {
   const st = abLoops[fileId];
   if (!st || !st.active || st.a === null || st.b === null) return;
-  const audio = document.getElementById(`audio-${fileId}`);
-  if (audio && audio.currentTime >= st.b) {
-    audio.currentTime = st.a;
+  const media = getPracticeMediaEl(fileId);
+  if (media && media.currentTime >= st.b) {
+    media.currentTime = st.a;
   }
 }
 
 function skipTrackSeconds(fileId, delta) {
-  const audio = document.getElementById(`audio-${fileId}`);
-  if (!audio) return;
-  audio.currentTime = Math.max(0, Math.min(audio.duration || 9999, audio.currentTime + delta));
+  const media = getPracticeMediaEl(fileId);
+  if (!media) return;
+  media.currentTime = Math.max(0, Math.min(media.duration || 9999, media.currentTime + delta));
 }
 
 function updateAvatarDisplays(avatarFile) {
@@ -472,6 +476,44 @@ function renderStudentFile(f) {
             <span class="text-[10px] font-semibold text-[#6e6e73] mr-1">Velocidad:</span>
             <button type="button" onclick="setTrackSpeed(${f.id}, 0.65, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[10px] font-bold border border-black/10">0.65x</button>
             <button type="button" onclick="setTrackSpeed(${f.id}, 0.8, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[10px] font-bold border border-black/10">0.8x</button>
+            <button type="button" onclick="setTrackSpeed(${f.id}, 1.0, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-[#0071e3] text-white text-[10px] font-bold border border-[#0071e3]">1.0x</button>
+            <button type="button" onclick="skipTrackSeconds(${f.id}, -5)" class="ml-1.5 px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white hover:bg-black/5 text-[#1d1d1f] text-[10px] font-semibold border border-black/10" title="Retroceder 5 segundos">-5s</button>
+            <button type="button" onclick="skipTrackSeconds(${f.id}, 5)" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white hover:bg-black/5 text-[#1d1d1f] text-[10px] font-semibold border border-black/10" title="Adelantar 5 segundos">+5s</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span id="loopLabel-${f.id}" class="text-[10px] text-[#6e6e73]">Bucle: desactivado</span>
+            <button type="button" onclick="setLoopPoint(${f.id}, 'A')" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-purple-600/10 hover:bg-purple-600/20 text-purple-800 text-[10px] font-bold">Marcar A</button>
+            <button type="button" onclick="setLoopPoint(${f.id}, 'B')" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-bold">Marcar B</button>
+            <button type="button" onclick="clearLoopPoints(${f.id})" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-black/5 hover:bg-black/10 text-[#6e6e73] text-[10px] font-semibold">Quitar</button>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (f.file_type === 'video' || /\.(mp4|mov|webm|m4v)$/i.test(cleanOrig)) {
+    return `
+      <div class="p-3.5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] space-y-2.5 sm:col-span-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="px-2.5 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-rose-500/10 text-rose-700 text-[11px] font-bold">
+            <i class="fa-solid fa-film mr-1"></i>Video: ${f.label}
+          </span>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-[#6e6e73] truncate max-w-[180px]">${cleanOrig}</span>
+            <a href="${dlUrl}" download="${cleanOrig}" class="text-[11px] text-[#0071e3] font-semibold hover:underline shrink-0">
+              <i class="fa-solid fa-download mr-0.5"></i> Descargar
+            </a>
+          </div>
+        </div>
+
+        <video id="video-${f.id}" controls playsinline preload="metadata" src="${fileUrl}"
+          ontimeupdate="handleAudioTimeUpdate(${f.id})"
+          class="w-full max-h-[420px] rounded-xl bg-black shadow-sm"></video>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-black/[0.06]">
+          <div class="flex items-center gap-1">
+            <span class="text-[10px] font-semibold text-[#6e6e73] mr-1">Velocidad:</span>
+            <button type="button" onclick="setTrackSpeed(${f.id}, 0.5, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[10px] font-bold border border-black/10">0.5x</button>
+            <button type="button" onclick="setTrackSpeed(${f.id}, 0.75, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[10px] font-bold border border-black/10">0.75x</button>
             <button type="button" onclick="setTrackSpeed(${f.id}, 1.0, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-[#0071e3] text-white text-[10px] font-bold border border-[#0071e3]">1.0x</button>
             <button type="button" onclick="skipTrackSeconds(${f.id}, -5)" class="ml-1.5 px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white hover:bg-black/5 text-[#1d1d1f] text-[10px] font-semibold border border-black/10" title="Retroceder 5 segundos">-5s</button>
             <button type="button" onclick="skipTrackSeconds(${f.id}, 5)" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white hover:bg-black/5 text-[#1d1d1f] text-[10px] font-semibold border border-black/10" title="Adelantar 5 segundos">+5s</button>
