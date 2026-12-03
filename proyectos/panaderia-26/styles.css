@@ -1,0 +1,105 @@
+:root {
+  --cream-bg: #fcf8f2;
+  --cream-soft: #f5ede0;
+  --cocoa-dark: #241711;
+  --cocoa-mid: #5b4438;
+  --wheat-gold: #c67d30;
+  --wheat-deep: #a35e18;
+  --terracotta: #b84a27;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--cream-bg);
+  color: var(--cocoa-dark);
+  overflow-x: hidden;
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.bakery-glass-nav {
+  background: rgba(252, 248, 242, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(91, 68, 56, 0.1);
+}
+
+.hero-warm-gradient {
+  background: radial-gradient(circle at 80% 20%, rgba(198, 125, 48, 0.16), transparent 48%),
+              radial-gradient(circle at 15% 80%, rgba(184, 74, 39, 0.10), transparent 45%),
+              linear-gradient(180deg, #fdfaf5 0%, #f5ede0 100%);
+}
+
+.bakery-card {
+  background: #ffffff;
+  border: 1px solid rgba(91, 68, 56, 0.09);
+  box-shadow: 0 10px 30px -12px rgba(36, 23, 17, 0.08);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+}
+
+.bakery-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 38px -14px rgba(36, 23, 17, 0.15);
+}
+
+.product-img-wrap {
+  background: linear-gradient(135deg, #efe3d0 0%, #e2ccb0 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.product-img-wrap img {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bakery-card:hover .product-img-wrap img {
+  transform: scale(1.06);
+}
+
+.choice-pill {
+  border: 1.5px solid rgba(91, 68, 56, 0.16);
+  background: #ffffff;
+  color: var(--cocoa-dark);
+  transition: all 0.18s ease;
+}
+
+.choice-pill:hover {
+  border-color: var(--wheat-gold);
+}
+
+.choice-pill.active {
+  background: var(--cocoa-dark);
+  border-color: var(--cocoa-dark);
+  color: #fff9f0;
+  box-shadow: 0 6px 16px -4px rgba(36, 23, 17, 0.28);
+}
+
+.cart-drawer-backdrop {
+  background: rgba(24, 15, 10, 0.55);
+  backdrop-filter: blur(5px);
+}
+
+.pulse-dot {
+  animation: warmPulse 2s infinite;
+}
+
+@keyframes warmPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.65; }
+}
+
+.faq-answer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.28s ease;
+}
+
+.faq-item.open .faq-answer {
+  max-height: 240px;
+}
+
+.faq-item.open .faq-chevron {
+  transform: rotate(180deg);
+}

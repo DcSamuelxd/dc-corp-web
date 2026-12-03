@@ -33,7 +33,17 @@
   const fbCommentInput = document.getElementById('fbCommentInput');
 
   function normalizeCode(raw) {
-    return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '');
+    return String(raw || '')
+      .trim()
+      .toUpperCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/[^A-Z0-9-_]/g, '');
+  }
+
+  function compactCode(raw) {
+    return normalizeCode(raw).replace(/[-_]/g, '');
   }
 
   function showError(msg) {
@@ -168,7 +178,9 @@
         catalog = await res.json();
       }
     } catch {}
-    return (catalog.projects || []).find(p => normalizeCode(p.code) === code) || null;
+    return (catalog.projects || []).find(
+      p => normalizeCode(p.code) === code || compactCode(p.code) === compactCode(code)
+    ) || null;
   }
 
   function openFeedbackModal(mode) {

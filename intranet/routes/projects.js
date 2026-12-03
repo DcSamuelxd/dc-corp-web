@@ -29,8 +29,15 @@ function sanitizeCode(raw) {
   return String(raw || '')
     .trim()
     .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '-')
     .replace(/[^A-Z0-9-_]/g, '')
     .slice(0, 28);
+}
+
+function compactCode(raw) {
+  return sanitizeCode(raw).replace(/[-_]/g, '');
 }
 
 function slugFromPreviewPath(previewPath, fallbackCode) {
@@ -337,7 +344,9 @@ const uploadProjectAssets = multer({
 router.get('/intranet/api/public/web-projects/:code', (req, res) => {
   const code = sanitizeCode(req.params.code);
   const catalog = readProjectsCatalog();
-  const proj = catalog.projects.find(p => sanitizeCode(p.code) === code);
+  const proj = catalog.projects.find(
+    p => sanitizeCode(p.code) === code || compactCode(p.code) === compactCode(code)
+  );
   if (!proj) return res.status(404).json({ error: 'Código de cliente no encontrado' });
   res.json({
     whatsappNumber: catalog.whatsappNumber || '51992507489',
@@ -360,7 +369,9 @@ router.post('/intranet/api/public/web-projects/:code/feedback', (req, res) => {
   const code = sanitizeCode(req.params.code);
   const { action, comment } = req.body || {};
   const catalog = readProjectsCatalog();
-  const idx = catalog.projects.findIndex(p => sanitizeCode(p.code) === code);
+  const idx = catalog.projects.findIndex(
+    p => sanitizeCode(p.code) === code || compactCode(p.code) === compactCode(code)
+  );
   if (idx < 0) return res.status(404).json({ error: 'Proyecto no encontrado' });
 
   const proj = catalog.projects[idx];
@@ -450,13 +461,33 @@ router.post('/intranet/api/admin/web-projects', authMiddleware, adminOnly, (req,
 
   const indexFile = path.join(targetDir, 'index.html');
   if (!fs.existsSync(indexFile) && starterTemplate !== 'none') {
-    const html = buildStarterTemplateHtml({
-      template: starterTemplate || 'corporativo',
-      clientName: String(clientName).trim(),
-      projectTitle: String(projectTitle || 'Sitio Web Oficial').trim(),
-      clientPhone: String(clientPhone || catalog.whatsappNumber || '51992507489').trim()
-    });
-    fs.writeFileSync(indexFile, html, 'utf8');
+    const panaderiaSeedDir = path.join(PROYECTOS_ROOT, 'panaderia-26');
+    if (starterTemplate === 'panaderia' && fs.existsSync(panaderiaSeedDir) && targetDir !== panaderiaSeedDir) {
+      for (const fname of ['index.html', 'styles.css', 'app.js']) {
+        const srcFile = path.join(panaderiaSeedDir, fname);
+        if (!fs.existsSync(srcFile)) continue;
+        let content = fs.readFileSync(srcFile, 'utf8');
+        if (fname === 'app.js') {
+          const cleanName = String(clientName).trim().replace(/'/g, "\\'");
+          const cleanWa = String(clientPhone || catalog.whatsappNumber || '51992507489').replace(/\D/g, '') || '51992507489';
+          content = content
+            .replace(/nombreNegocio:\s*'[^']*'/, `nombreNegocio: '${cleanName}'`)
+            .replace(/whatsapp:\s*'[^']*'/, `whatsapp: '${cleanWa}'`);
+        } else if (fname === 'index.html') {
+          const safeHtmlName = String(clientName).trim().replace(/</g, '&lt;');
+          content = content.replace(/La Miga Dorada/g, safeHtmlName);
+        }
+        fs.writeFileSync(path.join(targetDir, fname), content, 'utf8');
+      }
+    } else {
+      const html = buildStarterTemplateHtml({
+        template: starterTemplate || 'corporativo',
+        clientName: String(clientName).trim(),
+        projectTitle: String(projectTitle || 'Sitio Web Oficial').trim(),
+        clientPhone: String(clientPhone || catalog.whatsappNumber || '51992507489').trim()
+      });
+      fs.writeFileSync(indexFile, html, 'utf8');
+    }
   }
 
   const entry = {

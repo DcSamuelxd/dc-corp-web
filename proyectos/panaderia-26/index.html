@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>La Miga Dorada — Panadería &amp; Pastelería Artesanal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="pb-20 md:pb-0">
+
+  <!-- ==================== BARRA SUPERIOR EN VIVO (HORNEADO + CUPÓN) ==================== -->
+  <div class="bg-[#241711] text-amber-50 px-4 py-2 text-[11px] sm:text-xs">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+        <span id="liveOvenBannerText" class="font-semibold">🔥 Recién salido del horno: Pan de masa madre y croissants de mantequilla</span>
+      </div>
+      <div class="hidden sm:flex items-center gap-3 text-amber-200/90 font-semibold">
+        <span><i class="fa-solid fa-tag mr-1 text-amber-400"></i>10% dscto. primer pedido web con código: <strong id="topPromoCode" class="text-white underline cursor-pointer" onclick="applyCouponQuick()">HORNO10</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NAVBAR STICKY ==================== -->
+  <header class="sticky top-0 z-30 bakery-glass-nav">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <a href="#inicio" class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#c67d30] to-[#8c4a12] text-white flex items-center justify-center shadow-md shrink-0">
+          <i class="fa-solid fa-wheat-awn text-lg"></i>
+        </div>
+        <div class="leading-tight truncate">
+          <span id="brandNameNav" class="font-editorial font-bold text-lg sm:text-xl tracking-tight text-[#241711] block truncate">La Miga Dorada</span>
+          <span id="brandSubNav" class="text-[10px] font-bold uppercase tracking-widest text-[#a35e18] block">Panadería &amp; Pastelería Fina</span>
+        </div>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-6 text-xs font-bold text-[#5b4438]">
+        <a href="#horneadas" class="hover:text-[#a35e18] transition">Horneadas Hoy</a>
+        <a href="#catalogo" class="hover:text-[#a35e18] transition">Carta &amp; Vitrina</a>
+        <a href="#armador-tortas" class="hover:text-[#a35e18] transition">Armar mi Torta</a>
+        <a href="#eventos" class="hover:text-[#a35e18] transition">Eventos</a>
+        <a href="#galeria" class="hover:text-[#a35e18] transition">Galería</a>
+        <a href="#ubicacion" class="hover:text-[#a35e18] transition">Visítanos</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <a href="#armador-tortas" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#f5ede0] hover:bg-[#ebdcc6] text-[#241711] text-xs font-extrabold transition">
+          <i class="fa-solid fa-cake-candles text-[#b84a27]"></i>
+          <span>Cotizar Torta</span>
+        </a>
+        <button type="button" onclick="toggleCartDrawer(true)"
+          class="relative px-4 py-2.5 rounded-full bg-[#241711] hover:bg-[#3a261d] text-amber-50 text-xs font-extrabold inline-flex items-center gap-2 shadow-md transition">
+          <i class="fa-solid fa-basket-shopping text-amber-300"></i>
+          <span class="hidden sm:inline">Mi Pedido</span>
+          <span id="navCartTotal" class="text-amber-200 font-bold">S/ 0.00</span>
+          <span id="navCartBadge" class="w-5 h-5 rounded-full bg-[#c67d30] text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO ARTESANAL ==================== -->
+  <section id="inicio" class="hero-warm-gradient py-12 sm:py-20 border-b border-[#5b4438]/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-900/[0.07] border border-amber-900/15 text-xs font-bold text-[#8c4a12]">
+          <i class="fa-solid fa-fire-burner"></i>
+          <span id="heroBadgeText">Masa madre de 36 horas • Horneado artesanal cada día</span>
+        </div>
+
+        <h1 class="font-editorial font-bold text-4xl sm:text-6xl leading-[1.06] tracking-tight text-[#241711]">
+          El aroma del pan recién horneado y <span class="italic text-[#b84a27]">alta pastelería</span> en tu mesa.
+        </h1>
+
+        <p id="heroDescription" class="text-sm sm:text-base text-[#5b4438] leading-relaxed max-w-xl">
+          Elaboramos panes de corteza crujiente, croissants de pura mantequilla y tortas personalizadas para tus momentos inolvidables. Pide en línea y recibe en casa o recoge sin colas.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a href="#catalogo"
+            class="px-7 py-3.5 rounded-full bg-[#c67d30] hover:bg-[#a35e18] text-white text-sm font-extrabold shadow-lg shadow-amber-900/20 inline-flex items-center gap-2 transition">
+            <i class="fa-solid fa-bread-slice"></i>
+            <span>Pedir de la Vitrina</span>
+          </a>
+          <a href="#armador-tortas"
+            class="px-7 py-3.5 rounded-full bg-white hover:bg-[#f5ede0] border border-[#5b4438]/20 text-[#241711] text-sm font-extrabold inline-flex items-center gap-2 transition">
+            <i class="fa-solid fa-wand-magic-sparkles text-[#b84a27]"></i>
+            <span>Diseñar Torta a Pedido</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 pt-4 max-w-lg">
+          <div class="p-3.5 rounded-2xl bg-white/80 border border-[#5b4438]/10">
+            <span class="block font-editorial font-bold text-xl sm:text-2xl text-[#241711]">100%</span>
+            <span class="text-[11px] font-semibold text-[#5b4438]">Mantequilla &amp; fruta real</span>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white/80 border border-[#5b4438]/10">
+            <span class="block font-editorial font-bold text-xl sm:text-2xl text-[#a35e18]">3 tandas</span>
+            <span class="text-[11px] font-semibold text-[#5b4438]">De pan caliente al día</span>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white/80 border border-[#5b4438]/10">
+            <span class="block font-editorial font-bold text-xl sm:text-2xl text-[#241711]">4.9 ★</span>
+            <span class="text-[11px] font-semibold text-[#5b4438]">+600 clientes felices</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 relative">
+        <div class="rounded-[32px] overflow-hidden shadow-2xl border-4 border-white relative aspect-[4/5] bg-[#e6d5be]">
+          <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80"
+            alt="Panes artesanales y pastelería" class="w-full h-full object-cover">
+          <div class="absolute inset-x-4 bottom-4 p-4 rounded-2xl bg-[#241711]/90 backdrop-blur-md text-white flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 block">Favorito de la Casa</span>
+              <span class="text-sm font-extrabold block">Box Desayuno Artesanal</span>
+              <span class="text-xs text-amber-100/80">Croissants, jugo natural, café y postre</span>
+            </div>
+            <button type="button" onclick="addProductToCart('box-desayuno')"
+              class="shrink-0 px-4 py-2.5 rounded-full bg-[#c67d30] hover:bg-[#a35e18] text-white text-xs font-extrabold transition">
+              + S/ 48
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== RELOJ DE HORNEADAS DEL DÍA ==================== -->
+  <section id="horneadas" class="py-12 bg-[#f5ede0]/70 border-b border-[#5b4438]/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-[#b84a27]">Horario de Nuestro Horno</span>
+          <h2 class="font-editorial font-bold text-2xl sm:text-3xl text-[#241711] mt-1">¿A qué hora sale el pan caliente hoy?</h2>
+        </div>
+        <span id="currentLimaClock" class="text-xs font-bold text-[#5b4438] bg-white px-3.5 py-1.5 rounded-full border border-[#5b4438]/15 self-start sm:self-auto"></span>
+      </div>
+
+      <div id="ovenScheduleGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    </div>
+  </section>
+
+  <!-- ==================== CATÁLOGO / VITRINA DIGITAL ==================== -->
+  <section id="catalogo" class="py-16 sm:py-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-[#a35e18]">Nuestra Vitrina del Día</span>
+          <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-[#241711] mt-1">Haz tu pedido en línea</h2>
+          <p class="text-xs sm:text-sm text-[#5b4438] mt-1">Agrega tus favoritos a la canasta y envíanos tu pedido directo a WhatsApp para delivery o recojo.</p>
+        </div>
+
+        <div id="catalogCategoryTabs" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div id="catalogProductsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </div>
+  </section>
+
+  <!-- ==================== ARMADOR INTERACTIVO DE TORTAS PERSONALIZADAS ==================== -->
+  <section id="armador-tortas" class="py-16 sm:py-20 bg-[#241711] text-amber-50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-7 space-y-6">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+            Pastelería a Medida
+          </span>
+          <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-white mt-2">Arma y cotiza tu torta personalizada</h2>
+          <p class="text-xs sm:text-sm text-amber-100/75 mt-1.5">
+            Elige el tamaño, keke, relleno y cobertura. Calculamos el presupuesto al instante y puedes reservarla con el 50% por Yape o Plin.
+          </p>
+        </div>
+
+        <div class="space-y-5 bg-white/[0.06] border border-white/10 rounded-3xl p-5 sm:p-6">
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">1. Tamaño / Cantidad de porciones</label>
+            <div id="cakeSizesOptions" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">2. Sabor del Keke artesanal</label>
+            <div id="cakeSpongeOptions" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">3. Relleno doble</label>
+            <div id="cakeFillingOptions" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">4. Cobertura y decoración</label>
+            <div id="cakeFrostingOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-xs font-bold text-amber-200 mb-1">Dedicatoria en la torta (opcional)</label>
+              <input type="text" id="cakeMessageInput" oninput="updateCakeBuilderSummary()" placeholder="Ej: ¡Feliz Cumpleaños Mamá!"
+                class="w-full bg-white/10 border border-white/20 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-amber-100/40 focus:outline-none focus:border-amber-400">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-amber-200 mb-1">Fecha para la que la necesitas</label>
+              <input type="date" id="cakeDateInput" onchange="updateCakeBuilderSummary()"
+                class="w-full bg-white/10 border border-white/20 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400">
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2.5 text-xs text-amber-100/90 cursor-pointer pt-1">
+            <input type="checkbox" id="cakeRefPhotoCheck" onchange="updateCakeBuilderSummary()" class="rounded text-amber-500 w-4 h-4">
+            <span>Tengo una foto de modelo referencial (la enviaré en el chat de WhatsApp)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Resumen en Vivo de la Torta -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24 bg-[#fcf8f2] text-[#241711] rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between border-b border-[#5b4438]/15 pb-4">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#a35e18]">Resumen de tu Diseño</span>
+            <h3 class="font-editorial font-bold text-2xl text-[#241711]">Torta a Pedido</h3>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-[#f5ede0] text-[#b84a27] flex items-center justify-center text-xl">
+            <i class="fa-solid fa-cake-candles"></i>
+          </div>
+        </div>
+
+        <ul id="cakeSummaryList" class="space-y-2.5 text-xs text-[#5b4438]"></ul>
+
+        <div class="p-4 rounded-2xl bg-[#f5ede0] space-y-1.5">
+          <div class="flex items-center justify-between text-sm font-extrabold text-[#241711]">
+            <span>Precio estimado total:</span>
+            <span id="cakeEstimatedPrice" class="text-xl text-[#b84a27]">S/ 85.00</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-bold text-[#5b4438]">
+            <span>Reserva hoy con 50% (Yape/Plin):</span>
+            <span id="cakeDepositPrice" class="text-[#241711]">S/ 42.50</span>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <button type="button" onclick="addCustomCakeToCart()"
+            class="w-full py-3.5 rounded-full bg-[#241711] hover:bg-[#3a261d] text-white text-xs font-extrabold shadow-lg inline-flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-basket-shopping text-amber-300"></i>
+            <span>Agregar esta Torta a mi Pedido</span>
+          </button>
+          <button type="button" onclick="sendCustomCakeDirectWhatsApp()"
+            class="w-full py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 transition">
+            <i class="fa-brands fa-whatsapp text-sm"></i>
+            <span>Consultar sólo esta Torta por WhatsApp</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CALCULADORA INTELIGENTE DE EVENTOS & BOCADITOS ==================== -->
+  <section id="eventos" class="py-16 sm:py-20 bg-[#f5ede0]/60 border-b border-[#5b4438]/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-6 space-y-4">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-[#b84a27]">Catering, Cumpleaños &amp; Coffee Break</span>
+        <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-[#241711]">¿No sabes cuánto pedir para tu reunión?</h2>
+        <p class="text-xs sm:text-sm text-[#5b4438] leading-relaxed">
+          Usa nuestra calculadora rápida: indícanos cuántos invitados tendrás y te armamos la combinación exacta de bocaditos salados, dulces y torta para que nadie se quede sin probar.
+        </p>
+
+        <div class="bakery-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-extrabold text-[#241711] mb-1.5">Número de invitados: <strong id="eventGuestsLabel" class="text-[#b84a27] text-sm">25 personas</strong></label>
+              <input type="range" id="eventGuestsRange" min="10" max="100" step="5" value="25" oninput="calculateEventPack()"
+                class="w-full accent-[#c67d30] cursor-pointer">
+              <div class="flex justify-between text-[10px] text-[#5b4438] font-semibold mt-0.5">
+                <span>10 inv.</span><span>50 inv.</span><span>100 inv.</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-[#241711] mb-1.5">Tipo de evento</label>
+              <select id="eventTypeSelect" onchange="calculateEventPack()"
+                class="w-full bg-[#fcf8f2] border border-[#5b4438]/20 rounded-xl px-3 py-2 text-xs font-bold text-[#241711]">
+                <option value="cumple">🎉 Cumpleaños / Celebración (Torta + Bocaditos)</option>
+                <option value="corporativo">☕ Coffee Break Empresarial (Salados + Dulces)</option>
+                <option value="coctel">🥂 Reunión / Compartir (Solo Bocaditos Surtidos)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6">
+        <div class="bakery-card rounded-3xl p-6 sm:p-7 border-2 border-[#c67d30]/30 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-full bg-amber-500/15 text-[#8c4a12] text-xs font-extrabold">Pack Sugerido a Medida</span>
+            <span id="eventPackTotal" class="font-editorial font-bold text-2xl text-[#b84a27]">S/ 195.00</span>
+          </div>
+          <div id="eventPackBreakdown" class="space-y-2 text-xs text-[#241711]"></div>
+          <button type="button" onclick="addEventPackToCart()"
+            class="w-full py-3.5 rounded-full bg-[#c67d30] hover:bg-[#a35e18] text-white text-xs font-extrabold shadow-md inline-flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-plus-circle"></i>
+            <span>Agregar este Pack de Evento a mi Pedido</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== GALERÍA DE CREACIONES + TESTIMONIOS ==================== -->
+  <section id="galeria" class="py-16 sm:py-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-12">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-[#a35e18]">Arte en Azúcar y Harina</span>
+        <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-[#241711]">Nuestras Creaciones Recientes</h2>
+        <p class="text-xs sm:text-sm text-[#5b4438]">Toca cualquier fotografía para ver el acabado de nuestras tortas temáticas y panes artesanales.</p>
+      </div>
+
+      <div id="galleryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+
+      <!-- Reseñas -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4">
+        <div class="bakery-card rounded-3xl p-6 space-y-3">
+          <div class="text-amber-500 text-xs">★★★★★</div>
+          <p class="text-xs sm:text-sm text-[#5b4438] italic leading-relaxed">"Pedí la torta personalizada de frutos rojos para el cumple de mi hija desde la web y llegó puntualísima. El keke súper húmedo y nada empalagoso."</p>
+          <div class="text-xs font-extrabold text-[#241711]">— Valeria Mendoza · Miraflores</div>
+        </div>
+        <div class="bakery-card rounded-3xl p-6 space-y-3">
+          <div class="text-amber-500 text-xs">★★★★★</div>
+          <p class="text-xs sm:text-sm text-[#5b4438] italic leading-relaxed">"Los croissants de las 9:00 a.m. son de otro planeta, pura mantequilla y mil capas crocantes. Siempre separo mi tanda por WhatsApp."</p>
+          <div class="text-xs font-extrabold text-[#241711]">— Rodrigo Salazar · Surco</div>
+        </div>
+        <div class="bakery-card rounded-3xl p-6 space-y-3">
+          <div class="text-amber-500 text-xs">★★★★★</div>
+          <p class="text-xs sm:text-sm text-[#5b4438] italic leading-relaxed">"Contratamos el pack de Coffee Break para 40 personas en la oficina. Las empanaditas calientes y los mini tartaletas volaron en 10 minutos."</p>
+          <div class="text-xs font-extrabold text-[#241711]">— Lucía Paredes · San Isidro</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PREGUNTAS FRECUENTES (FAQ) ==================== -->
+  <section class="py-14 bg-[#f5ede0]/60 border-t border-[#5b4438]/10">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
+      <div class="text-center">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-[#a35e18]">Dudas Frecuentes</span>
+        <h2 class="font-editorial font-bold text-2xl sm:text-3xl text-[#241711] mt-1">Información de Pedidos y Entregas</h2>
+      </div>
+
+      <div class="space-y-3" id="faqContainer">
+        <div class="faq-item bakery-card rounded-2xl px-5 py-4 cursor-pointer" onclick="this.classList.toggle('open')">
+          <div class="flex items-center justify-between gap-3 font-extrabold text-xs sm:text-sm text-[#241711]">
+            <span>¿Con cuánta anticipación debo pedir una torta personalizada?</span>
+            <i class="fa-solid fa-chevron-down faq-chevron text-xs text-[#a35e18] transition-transform"></i>
+          </div>
+          <div class="faq-answer text-xs text-[#5b4438] leading-relaxed">
+            <p class="pt-3">Para tortas personalizadas recomendamos hacer tu reserva con 48 a 72 horas de anticipación abonando el 50% por Yape, Plin o transferencia. Si necesitas una torta para hoy mismo, tenemos tortas enteras del día listas en nuestra vitrina.</p>
+          </div>
+        </div>
+
+        <div class="faq-item bakery-card rounded-2xl px-5 py-4 cursor-pointer" onclick="this.classList.toggle('open')">
+          <div class="flex items-center justify-between gap-3 font-extrabold text-xs sm:text-sm text-[#241711]">
+            <span>¿Qué métodos de pago aceptan?</span>
+            <i class="fa-solid fa-chevron-down faq-chevron text-xs text-[#a35e18] transition-transform"></i>
+          </div>
+          <div class="faq-answer text-xs text-[#5b4438] leading-relaxed">
+            <p class="pt-3">Aceptamos Yape, Plin, transferencias bancarias (BCP, Interbank, BBVA), todas las tarjetas de crédito/débito en tienda y pago en efectivo.</p>
+          </div>
+        </div>
+
+        <div class="faq-item bakery-card rounded-2xl px-5 py-4 cursor-pointer" onclick="this.classList.toggle('open')">
+          <div class="flex items-center justify-between gap-3 font-extrabold text-xs sm:text-sm text-[#241711]">
+            <span>¿Cuentan con servicio de delivery seguro para tortas?</span>
+            <i class="fa-solid fa-chevron-down faq-chevron text-xs text-[#a35e18] transition-transform"></i>
+          </div>
+          <div class="faq-answer text-xs text-[#5b4438] leading-relaxed">
+            <p class="pt-3">¡Sí! Los panes y postres individuales viajan en motorizado térmico, y las tortas de varios pisos o delicadas se envían en movilidad privada refrigerada para que lleguen intactas.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== UBICACIÓN Y PIE DE PÁGINA ==================== -->
+  <footer id="ubicacion" class="bg-[#241711] text-amber-50 pt-14 pb-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-3 gap-8 pb-10 border-b border-white/10">
+      <div class="space-y-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#c67d30] text-white flex items-center justify-center">
+            <i class="fa-solid fa-wheat-awn"></i>
+          </div>
+          <span id="brandNameFooter" class="font-editorial font-bold text-xl">La Miga Dorada</span>
+        </div>
+        <p class="text-xs text-amber-100/70 leading-relaxed">
+          Panadería de masa madre, pastelería artesanal y catering para eventos. Horneando momentos felices cada mañana.
+        </p>
+        <div class="flex flex-wrap gap-2 pt-1 text-[10px] font-extrabold">
+          <span class="px-2.5 py-1 rounded-lg bg-purple-600/30 border border-purple-400/30 text-purple-200">Yape</span>
+          <span class="px-2.5 py-1 rounded-lg bg-sky-600/30 border border-sky-400/30 text-sky-200">Plin</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-amber-100">Visa / Mastercard</span>
+        </div>
+      </div>
+
+      <div class="space-y-2 text-xs text-amber-100/80">
+        <h4 class="font-extrabold text-sm text-white mb-2">Visítanos y Horarios</h4>
+        <p><i class="fa-solid fa-location-dot mr-2 text-amber-400"></i><span id="footerAddress">Av. Primavera 1240, Santiago de Surco, Lima</span></p>
+        <p><i class="fa-regular fa-clock mr-2 text-amber-400"></i>Lunes a Sábado: 6:30 a.m. – 9:00 p.m.</p>
+        <p><i class="fa-regular fa-clock mr-2 text-amber-400"></i>Domingos y Feriados: 7:00 a.m. – 8:00 p.m.</p>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <h4 class="font-extrabold text-sm text-white">Pedidos Directos</h4>
+        <p class="text-amber-100/75">¿Deseas atención inmediata por WhatsApp?</p>
+        <a id="footerWaBtn" href="#" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold transition">
+          <i class="fa-brands fa-whatsapp text-base"></i>
+          <span>Escribir al WhatsApp</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-amber-100/50">
+      <span>© 2026 <span id="brandCopyName">La Miga Dorada</span>. Todos los derechos reservados.</span>
+      <span>Diseño y Desarrollo Web por <strong class="text-amber-200">DC CORP</strong></span>
+    </div>
+  </footer>
+
+  <!-- ==================== BARRA INFERIOR FIJA EN CELULAR ==================== -->
+  <div class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#241711]/95 backdrop-blur-md border-t border-white/10 px-4 py-2.5 flex items-center justify-between gap-3 text-white">
+    <a href="#armador-tortas" class="px-3.5 py-2 rounded-full bg-white/10 text-xs font-bold inline-flex items-center gap-1.5">
+      <i class="fa-solid fa-cake-candles text-amber-300"></i> Armar Torta
+    </a>
+    <button type="button" onclick="toggleCartDrawer(true)"
+      class="flex-1 py-2.5 px-4 rounded-full bg-[#c67d30] text-white text-xs font-extrabold flex items-center justify-between">
+      <span><i class="fa-solid fa-basket-shopping mr-1.5"></i>Ver Pedido (<span id="mobCartCount">0</span>)</span>
+      <span id="mobCartTotal">S/ 0.00</span>
+    </button>
+  </div>
+
+  <!-- ==================== DRAWER LATERAL DEL CARRITO ==================== -->
+  <div id="cartDrawerWrap" class="hidden fixed inset-0 z-50 flex justify-end">
+    <div class="cart-drawer-backdrop fixed inset-0" onclick="toggleCartDrawer(false)"></div>
+    <aside class="relative z-10 w-full max-w-md bg-[#fcf8f2] h-full shadow-2xl flex flex-col justify-between">
+      <div class="px-5 py-4 bg-[#241711] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-basket-shopping text-amber-300"></i>
+          <h3 class="font-extrabold text-sm">Tu Canasta de Pedido</h3>
+        </div>
+        <button type="button" onclick="toggleCartDrawer(false)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        <div id="cartItemsContainer" class="space-y-2.5"></div>
+
+        <!-- Cupón de descuento -->
+        <div class="p-3.5 rounded-2xl bg-white border border-[#5b4438]/15 space-y-2">
+          <label class="block text-[11px] font-extrabold text-[#241711]"><i class="fa-solid fa-ticket mr-1 text-[#c67d30]"></i>Cupón promocional (prueba: <code class="text-[#b84a27]">HORNO10</code>)</label>
+          <div class="flex gap-2">
+            <input type="text" id="cartCouponInput" placeholder="Ingresa código"
+              class="flex-1 bg-[#fcf8f2] border border-[#5b4438]/20 rounded-xl px-3 py-1.5 text-xs font-mono uppercase focus:outline-none">
+            <button type="button" onclick="applyCartCoupon()" class="px-3.5 py-1.5 rounded-xl bg-[#241711] text-white text-xs font-bold">
+              Aplicar
+            </button>
+          </div>
+          <p id="cartCouponFeedback" class="hidden text-[11px] font-bold"></p>
+        </div>
+
+        <!-- Datos de Entrega -->
+        <div class="p-4 rounded-2xl bg-white border border-[#5b4438]/15 space-y-3">
+          <span class="block text-xs font-extrabold text-[#241711]">Datos para tu entrega</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="delivBtn-pickup" onclick="setDeliveryMode('pickup')" class="choice-pill active py-2 rounded-xl text-xs font-bold">
+              🏪 Recojo en tienda
+            </button>
+            <button type="button" id="delivBtn-delivery" onclick="setDeliveryMode('delivery')" class="choice-pill py-2 rounded-xl text-xs font-bold">
+              🛵 Delivery
+            </button>
+          </div>
+
+          <input type="text" id="orderCustomerName" placeholder="Tu nombre *"
+            class="w-full bg-[#fcf8f2] border border-[#5b4438]/20 rounded-xl px-3 py-2 text-xs">
+
+          <div id="orderAddressWrap" class="hidden">
+            <input type="text" id="orderAddressInput" placeholder="Dirección y distrito de entrega *"
+              class="w-full bg-[#fcf8f2] border border-[#5b4438]/20 rounded-xl px-3 py-2 text-xs">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="orderTimeSlot" placeholder="Hora aprox. (ej: 5:30 pm)"
+              class="w-full bg-[#fcf8f2] border border-[#5b4438]/20 rounded-xl px-3 py-2 text-xs">
+            <select id="orderPayMethod" class="w-full bg-[#fcf8f2] border border-[#5b4438]/20 rounded-xl px-2.5 py-2 text-xs font-semibold">
+              <option value="Yape">Pago con Yape</option>
+              <option value="Plin">Pago con Plin</option>
+              <option value="Tarjeta">Tarjeta POS</option>
+              <option value="Efectivo">Efectivo</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 bg-white border-t border-[#5b4438]/15 space-y-3">
+        <div id="cartTotalsSummary" class="space-y-1 text-xs"></div>
+        <button type="button" onclick="submitCartOrderWhatsApp()"
+          class="w-full py-3.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-lg inline-flex items-center justify-center gap-2 transition">
+          <i class="fa-brands fa-whatsapp text-base"></i>
+          <span>Enviar Pedido por WhatsApp</span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- LIGHTBOX DE GALERÍA -->
+  <div id="galleryLightbox" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeGalleryLightbox()">
+    <div class="max-w-2xl w-full space-y-3" onclick="event.stopPropagation()">
+      <img id="lightboxImg" src="" alt="" class="w-full max-h-[78vh] object-contain rounded-2xl shadow-2xl">
+      <div class="flex items-center justify-between text-white px-1">
+        <span id="lightboxCaption" class="text-sm font-bold"></span>
+        <button type="button" onclick="closeGalleryLightbox()" class="px-3.5 py-1.5 rounded-full bg-white/15 text-xs font-bold">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="bakeryToast" class="hidden fixed top-20 right-4 z-50 px-4 py-2.5 rounded-2xl bg-[#241711] text-amber-50 text-xs font-bold shadow-xl"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
