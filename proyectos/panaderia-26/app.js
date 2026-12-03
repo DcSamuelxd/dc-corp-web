@@ -44,6 +44,8 @@ const OVEN_BATCHES = [
 // ============================================================================
 // CATÁLOGO DE PRODUCTOS EN VITRINA
 // ============================================================================
+const FALLBACK_BAKERY_IMG = 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=80';
+
 const CATALOG = [
   {
     id: 'pan-masa-madre',
@@ -52,7 +54,7 @@ const CATALOG = [
     desc: 'Fermentación lenta de 36 horas, corteza dorada crujiente y miga alveolada.',
     price: 18.00,
     badge: 'Estrella',
-    img: 'https://images.unsplash.com/photo-1585478259715-876acc5be8eb?auto=format&fit=crop&w=700&q=80'
+    img: 'https://images.unsplash.com/photo-1586444248902-2f64eddc13df?auto=format&fit=crop&w=700&q=80'
   },
   {
     id: 'croissant-mantequilla',
@@ -295,7 +297,9 @@ function renderCatalogGrid() {
       <article class="bakery-card rounded-3xl overflow-hidden flex flex-col justify-between">
         <div>
           <div class="product-img-wrap h-52">
-            <img src="${p.img}" alt="${p.name}" loading="lazy" class="w-full h-full object-cover">
+            <img src="${p.img}" alt="${p.name}" loading="lazy"
+              onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src=FALLBACK_BAKERY_IMG;}"
+              class="w-full h-full object-cover">
             <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#241711]/85 backdrop-blur-md text-amber-200 text-[10px] font-extrabold">
               ${p.badge}
             </span>
@@ -505,7 +509,9 @@ function renderGallery() {
   grid.innerHTML = GALLERY_ITEMS.map((g, i) => `
     <button type="button" onclick="openGalleryLightbox(${i})"
       class="group relative rounded-3xl overflow-hidden aspect-square bg-[#e6d5be] shadow-md">
-      <img src="${g.img}" alt="${g.caption}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+      <img src="${g.img}" alt="${g.caption}" loading="lazy"
+        onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src=FALLBACK_BAKERY_IMG;}"
+        class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
       <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/75 to-transparent text-left">
         <span class="text-[11px] font-bold text-white leading-tight block">${g.caption}</span>
       </div>

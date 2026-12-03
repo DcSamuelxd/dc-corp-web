@@ -40,6 +40,18 @@ function compactCode(raw) {
   return sanitizeCode(raw).replace(/[-_]/g, '');
 }
 
+function matchesProjectCode(projectCode, inputCode) {
+  const cleanProj = sanitizeCode(projectCode);
+  const cleanIn = sanitizeCode(inputCode);
+  if (!cleanIn) return false;
+  if (cleanProj === cleanIn) return true;
+  const compProj = compactCode(cleanProj);
+  const compIn = compactCode(cleanIn);
+  if (compProj === compIn) return true;
+  if (compIn.length >= 5 && compProj.startsWith(compIn)) return true;
+  return false;
+}
+
 function slugFromPreviewPath(previewPath, fallbackCode) {
   const raw = String(previewPath || '').replace(/^\.?\//, '').replace(/\/+$/, '').split('/')[0];
   return sanitizeSlug(raw) || sanitizeSlug(fallbackCode);
@@ -344,9 +356,7 @@ const uploadProjectAssets = multer({
 router.get('/intranet/api/public/web-projects/:code', (req, res) => {
   const code = sanitizeCode(req.params.code);
   const catalog = readProjectsCatalog();
-  const proj = catalog.projects.find(
-    p => sanitizeCode(p.code) === code || compactCode(p.code) === compactCode(code)
-  );
+  const proj = catalog.projects.find(p => matchesProjectCode(p.code, code));
   if (!proj) return res.status(404).json({ error: 'Código de cliente no encontrado' });
   res.json({
     whatsappNumber: catalog.whatsappNumber || '51992507489',
@@ -462,7 +472,27 @@ router.post('/intranet/api/admin/web-projects', authMiddleware, adminOnly, (req,
   const indexFile = path.join(targetDir, 'index.html');
   if (!fs.existsSync(indexFile) && starterTemplate !== 'none') {
     const panaderiaSeedDir = path.join(PROYECTOS_ROOT, 'panaderia-26');
-    if (starterTemplate === 'panaderia' && fs.existsSync(panaderiaSeedDir) && targetDir !== panaderiaSeedDir) {
+    const academiaSeedDir = path.join(PROYECTOS_ROOT, 'mitagi-26');
+
+    if (starterTemplate === 'academia' && fs.existsSync(academiaSeedDir) && targetDir !== academiaSeedDir) {
+      for (const fname of ['index.html', 'styles.css', 'app.js']) {
+        const srcFile = path.join(academiaSeedDir, fname);
+        if (!fs.existsSync(srcFile)) continue;
+        let content = fs.readFileSync(srcFile, 'utf8');
+        if (fname === 'app.js') {
+          const cleanName = String(clientName).trim().replace(/'/g, "\\'");
+          const cleanWa = String(clientPhone || catalog.whatsappNumber || '51992507489').replace(/\D/g, '') || '51992507489';
+          content = content
+            .replace(/nombreAcademia:\s*'[^']*'/, `nombreAcademia: '${cleanName}'`)
+            .replace(/whatsappDocente:\s*'[^']*'/, `whatsappDocente: '${cleanWa}'`)
+            .replace(/STORAGE_KEY\s*=\s*'[^']*'/, `STORAGE_KEY = '${slug}_state_v1'`);
+        } else if (fname === 'index.html') {
+          const safeHtmlName = String(clientName).trim().replace(/</g, '&lt;');
+          content = content.replace(/MITAGI/g, safeHtmlName);
+        }
+        fs.writeFileSync(path.join(targetDir, fname), content, 'utf8');
+      }
+    } else if (starterTemplate === 'panaderia' && fs.existsSync(panaderiaSeedDir) && targetDir !== panaderiaSeedDir) {
       for (const fname of ['index.html', 'styles.css', 'app.js']) {
         const srcFile = path.join(panaderiaSeedDir, fname);
         if (!fs.existsSync(srcFile)) continue;

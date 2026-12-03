@@ -1,0 +1,174 @@
+/* ==========================================================================
+   MITAGI — Academia de Matemáticas Universitarias (Acceso 100% Gratuito)
+   Hoja de estilos independiente lista para migrar a dominio propio
+   ========================================================================== */
+
+:root {
+  --mitagi-navy: #071124;
+  --mitagi-navy-mid: #0d1d3a;
+  --mitagi-blue: #1d4ed8;
+  --mitagi-cyan: #06b6d4;
+  --mitagi-emerald: #10b981;
+  --mitagi-amber: #f59e0b;
+  --mitagi-bg: #f4f7fb;
+  --mitagi-ink: #0f172a;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--mitagi-bg);
+  color: var(--mitagi-ink);
+}
+
+.font-math-display {
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+}
+
+/* Fondo Hero con cuadrícula matemática sutil */
+.mitagi-hero-bg {
+  background-color: var(--mitagi-navy);
+  background-image:
+    radial-gradient(circle at 18% 20%, rgba(29, 78, 216, 0.36), transparent 44%),
+    radial-gradient(circle at 84% 18%, rgba(6, 182, 212, 0.24), transparent 40%),
+    radial-gradient(circle at 60% 85%, rgba(16, 185, 129, 0.16), transparent 42%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+
+.mitagi-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 12px 32px -12px rgba(7, 17, 36, 0.08);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.mitagi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 38px -12px rgba(29, 78, 216, 0.14);
+  border-color: rgba(29, 78, 216, 0.22);
+}
+
+/* Botones de cambio de modo superior */
+.mode-switch-btn {
+  transition: all 0.2s ease;
+}
+
+.mode-switch-btn.active {
+  background: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 18px -4px rgba(6, 182, 212, 0.55);
+}
+
+/* Ítems de la lista de 16 semanas */
+.week-item-btn {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  transition: all 0.18s ease;
+}
+
+.week-item-btn:hover {
+  border-color: rgba(37, 99, 235, 0.35);
+  background: #f8fbff;
+}
+
+.week-item-btn.active {
+  background: linear-gradient(135deg, #0b1933 0%, #173469 100%);
+  color: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.35);
+}
+
+.week-item-btn.active .week-sub-muted {
+  color: #bae6fd;
+}
+
+/* Botones de asistencia P / T / J / F */
+.att-pill {
+  width: 34px;
+  height: 32px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  transition: all 0.15s ease;
+}
+
+.att-pill:hover {
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.att-pill.active-P {
+  background: #10b981;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.att-pill.active-T {
+  background: #f59e0b;
+  border-color: #d97706;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+
+.att-pill.active-J {
+  background: #0ea5e9;
+  border-color: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+}
+
+.att-pill.active-F {
+  background: #ef4444;
+  border-color: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+}
+
+/* Scrollbar limpia */
+.mitagi-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.mitagi-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mitagi-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.3);
+  border-radius: 999px;
+}
+
+/* Contenedor responsivo 16:9 para YouTube */
+.yt-aspect-box {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  background: #050b16;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.yt-aspect-box iframe,
+.yt-aspect-box .yt-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Caja de fórmula matemática */
+.formula-highlight-box {
+  background: linear-gradient(135deg, #0b1933 0%, #11254a 100%);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #f8fafc;
+}

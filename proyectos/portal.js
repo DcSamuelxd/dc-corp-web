@@ -178,9 +178,12 @@
         catalog = await res.json();
       }
     } catch {}
-    return (catalog.projects || []).find(
-      p => normalizeCode(p.code) === code || compactCode(p.code) === compactCode(code)
-    ) || null;
+    return (catalog.projects || []).find(p => {
+      const np = normalizeCode(p.code);
+      const cp = compactCode(p.code);
+      const ci = compactCode(code);
+      return np === code || cp === ci || (ci.length >= 5 && cp.startsWith(ci));
+    }) || null;
   }
 
   function openFeedbackModal(mode) {

@@ -2,6 +2,22 @@
   "whatsappNumber": "51992507489",
   "projects": [
     {
+      "code": "MITAGI-26",
+      "clientName": "MITAGI — Academia de Matemáticas Universitarias",
+      "clientPhone": "",
+      "category": "Educación",
+      "projectTitle": "Aula Virtual Gratuita (16 Semanas) + Intranet Docente + Asistencia Excel",
+      "version": "Borrador v1.0",
+      "status": "En revisión",
+      "updatedAt": "2026-12-02",
+      "previewPath": "./mitagi-26/",
+      "productionUrl": "",
+      "priceQuote": 1200,
+      "advancePaid": 0,
+      "notes": "Incluye los 4 cursos gratuitos (Matemática Básica, Fundamentos de Cálculo, Cálculo I y Cálculo II) con 16 semanas cada uno. Entra a 'Intranet Docente' (clave demo: MITAGI2026) para crear/quitar cursos, subir links YouTube/PDFs y exportar asistencia en Excel.",
+      "feedbackHistory": []
+    },
+    {
       "code": "PANADERIA-26",
       "clientName": "La Miga Dorada — Panadería & Pastelería",
       "clientPhone": "",
