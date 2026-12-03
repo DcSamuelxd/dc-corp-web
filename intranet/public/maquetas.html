@@ -416,29 +416,42 @@
   </div>
 
   <!-- MODAL VISTA PREVIA MULTI-DISPOSITIVO -->
-  <div id="devicePreviewModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col">
-    <div class="px-4 py-2.5 bg-slate-900 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-white">
+  <div id="devicePreviewModal" class="hidden fixed inset-0 z-[120] bg-slate-950/92 backdrop-blur-md flex flex-col">
+    <div class="px-3 sm:px-5 py-2.5 bg-slate-900 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-white shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
-        <span id="dpModalCode" class="px-2.5 py-0.5 rounded-lg bg-purple-600 text-[11px] font-mono font-bold">CODE</span>
+        <button type="button" onclick="closeDevicePreviewModal()"
+          class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition">
+          <i class="fa-solid fa-arrow-left text-[11px]"></i>
+          <span>Volver al Estudio</span>
+        </button>
+        <span id="dpModalCode" class="px-2.5 py-0.5 rounded-lg bg-purple-600 text-[11px] font-mono font-bold shrink-0">CODE</span>
         <span id="dpModalTitle" class="text-xs sm:text-sm font-bold truncate">Vista previa</span>
       </div>
       <div class="flex items-center gap-2">
         <div class="inline-flex p-1 rounded-full bg-white/10 text-[11px] font-bold">
-          <button type="button" onclick="setModalDeviceSize('100%')" class="px-3 py-1 rounded-full hover:bg-white/15"><i class="fa-solid fa-desktop mr-1"></i>PC</button>
-          <button type="button" onclick="setModalDeviceSize('768px')" class="px-3 py-1 rounded-full hover:bg-white/15"><i class="fa-solid fa-tablet-screen-button mr-1"></i>Tablet</button>
-          <button type="button" onclick="setModalDeviceSize('390px')" class="px-3 py-1 rounded-full hover:bg-white/15"><i class="fa-solid fa-mobile-screen mr-1"></i>Móvil</button>
+          <button type="button" id="dpBtnDesktop" onclick="setModalDeviceSize('100%')" class="px-3 py-1 rounded-full bg-purple-600 text-white transition"><i class="fa-solid fa-desktop mr-1"></i>PC</button>
+          <button type="button" id="dpBtnTablet" onclick="setModalDeviceSize('768px')" class="px-3 py-1 rounded-full hover:bg-white/15 text-slate-200 transition"><i class="fa-solid fa-tablet-screen-button mr-1"></i>Tablet</button>
+          <button type="button" id="dpBtnMobile" onclick="setModalDeviceSize('390px')" class="px-3 py-1 rounded-full hover:bg-white/15 text-slate-200 transition"><i class="fa-solid fa-mobile-screen mr-1"></i>Móvil</button>
         </div>
-        <button type="button" onclick="closeDevicePreviewModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
-          <i class="fa-solid fa-xmark"></i>
+        <a id="dpOpenExternalBtn" href="/proyectos/" target="_blank" rel="noopener noreferrer"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold transition"
+          title="Abrir vista de cliente en nueva pestaña">
+          <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
+          <span>Nueva pestaña</span>
+        </a>
+        <button type="button" onclick="closeDevicePreviewModal()"
+          class="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md transition">
+          <i class="fa-solid fa-xmark text-sm"></i>
+          <span>Salir</span>
         </button>
       </div>
     </div>
-    <div class="flex-1 flex items-center justify-center overflow-auto p-3">
+    <div id="dpModalBackdrop" class="flex-1 flex items-center justify-center overflow-auto p-3">
       <iframe id="dpModalIframe" src="about:blank" class="w-full h-full bg-white rounded-xl shadow-2xl border-0 transition-all duration-300"></iframe>
     </div>
   </div>
 
-  <script src="/intranet/js/maquetas.js?v=20261202-02"></script>
-  <script src="/intranet/js/wa-floating.js?v=20261202-02"></script>
+  <script src="/intranet/js/maquetas.js?v=20261202-03"></script>
+  <script src="/intranet/js/wa-floating.js?v=20261202-03"></script>
 </body>
 </html>

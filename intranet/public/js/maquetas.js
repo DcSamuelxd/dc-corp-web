@@ -683,21 +683,50 @@ function openDevicePreviewModal(code) {
   if (!p) return;
   document.getElementById('dpModalCode').textContent = p.code;
   document.getElementById('dpModalTitle').textContent = `${p.clientName} — ${p.version || ''}`;
+  const extBtn = document.getElementById('dpOpenExternalBtn');
+  if (extBtn) extBtn.href = `/proyectos/?code=${encodeURIComponent(p.code)}`;
+  setModalDeviceSize('100%');
   const iframe = document.getElementById('dpModalIframe');
-  iframe.style.width = '100%';
   iframe.src = `/proyectos/${p.slug}/?t=${Date.now()}`;
+  document.getElementById('waFloatingRoot')?.classList.add('hidden');
   document.getElementById('devicePreviewModal').classList.remove('hidden');
 }
 
 function setModalDeviceSize(widthCss) {
   const iframe = document.getElementById('dpModalIframe');
   if (iframe) iframe.style.width = widthCss;
+
+  const activeCls = 'px-3 py-1 rounded-full bg-purple-600 text-white transition';
+  const idleCls = 'px-3 py-1 rounded-full hover:bg-white/15 text-slate-200 transition';
+  const btnDesktop = document.getElementById('dpBtnDesktop');
+  const btnTablet = document.getElementById('dpBtnTablet');
+  const btnMobile = document.getElementById('dpBtnMobile');
+  if (btnDesktop) btnDesktop.className = widthCss === '100%' ? activeCls : idleCls;
+  if (btnTablet) btnTablet.className = widthCss === '768px' ? activeCls : idleCls;
+  if (btnMobile) btnMobile.className = widthCss === '390px' ? activeCls : idleCls;
 }
 
 function closeDevicePreviewModal() {
-  document.getElementById('dpModalIframe').src = 'about:blank';
-  document.getElementById('devicePreviewModal').classList.add('hidden');
+  const iframe = document.getElementById('dpModalIframe');
+  if (iframe) iframe.src = 'about:blank';
+  document.getElementById('devicePreviewModal')?.classList.add('hidden');
+  document.getElementById('waFloatingRoot')?.classList.remove('hidden');
 }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('devicePreviewModal');
+    if (modal && !modal.classList.contains('hidden')) {
+      closeDevicePreviewModal();
+    }
+  }
+});
+
+document.getElementById('dpModalBackdrop')?.addEventListener('click', (e) => {
+  if (e.target.id === 'dpModalBackdrop') {
+    closeDevicePreviewModal();
+  }
+});
 
 // ==================== TIMELINE DE FEEDBACK DE CLIENTES ====================
 function renderFeedbackTimeline() {
