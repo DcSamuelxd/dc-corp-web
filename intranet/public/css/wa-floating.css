@@ -119,6 +119,32 @@
   gap: 8px;
 }
 
+/* En móvil: reubica el botón flotante encima del dock inferior para no tapar headers */
+@media (max-width: 767px) {
+  .wa-fab-root {
+    top: auto;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    right: 14px;
+  }
+
+  .wa-fab-trigger {
+    width: 46px;
+    height: 46px;
+    font-size: 20px;
+  }
+
+  .wa-fab-window {
+    top: auto;
+    bottom: 56px;
+    right: 0;
+    width: min(370px, calc(100vw - 24px));
+    height: min(500px, calc(100dvh - 156px - env(safe-area-inset-bottom)));
+    max-height: calc(100dvh - 156px - env(safe-area-inset-bottom));
+    transform-origin: bottom right;
+    transform: scale(0.4) translateY(14px);
+  }
+}
+
 @media print {
   .wa-fab-root {
     display: none !important;
