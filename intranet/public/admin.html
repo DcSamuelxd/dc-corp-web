@@ -15,7 +15,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-05">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-06">
   <link rel="stylesheet" href="/intranet/css/wa-floating.css?v=20261205-04">
 </head>
 <body class="page-admin min-h-screen">
@@ -64,13 +64,28 @@
     </div>
 
     <!-- Rejilla de Viñetas a Pantalla Completa -->
-    <div class="dc-flip-stage flex-1 overflow-y-auto px-5 sm:px-8 py-6 sm:py-10">
-      <div class="max-w-5xl mx-auto space-y-8">
+    <div class="dc-flip-stage flex-1 overflow-y-auto px-5 sm:px-8 py-6 sm:py-8">
+      <div class="max-w-5xl mx-auto space-y-6">
+
+        <!-- Buscador instantáneo dentro de las viñetas -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+          <input type="search" id="adminVignetteSearch" oninput="filterAdminVignettes(this.value)"
+            placeholder="Buscar sección, aula o alumno..."
+            class="dc-flip-search w-full pl-11 pr-20 py-3 rounded-xl text-sm" autocomplete="off">
+          <span class="hidden md:inline-flex items-center gap-1 absolute right-3.5 top-1/2 -translate-y-1/2 font-mono-tech text-[11px] text-slate-400 px-2 py-0.5 rounded bg-white/10">ESC</span>
+        </div>
+
+        <!-- Accesos directos dinámicos (Aulas / Alumnos al escribir) -->
+        <div id="adminVignetteQuickResults" class="hidden space-y-2">
+          <span class="block font-mono-tech text-[11px] font-semibold text-amber-300">ACCESO DIRECTO EN VIVO</span>
+          <div id="adminVignetteQuickGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
 
         <div class="space-y-3">
           <span class="block font-mono-tech text-[11px] font-semibold text-[#38bdf8]">NAVEGACIÓN ACADÉMICA &amp; GESTIÓN</span>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            <button type="button" id="dtab-asistencia" onclick="mobileDrawerGo('asistencia')" class="dtab-btn dc-flip-tile is-active">
+          <div id="adminVignetteGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <button type="button" id="dtab-asistencia" onclick="mobileDrawerGo('asistencia')" class="dtab-btn dc-flip-tile is-active" data-vignette-label="asistencia semanal sesiones reportes png">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">01 — ACADÉMICO</span>
                 <i class="fa-solid fa-calendar-week text-sm text-white/75"></i>
@@ -78,38 +93,41 @@
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Asistencia Semanal</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Control de sesiones, llegadas y reportes PNG.</p>
+                <span id="vigCountAsistencia" class="font-mono-tech text-[11px] text-sky-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="dtab-materiales" onclick="mobileDrawerGo('materiales')" class="dtab-btn dc-flip-tile">
+            <button type="button" id="dtab-materiales" onclick="mobileDrawerGo('materiales')" class="dtab-btn dc-flip-tile" data-vignette-label="aulas materiales guias pdf pistas sol music consultas">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">02 — ACADÉMICO</span>
                 <div class="flex items-center gap-2">
-                  <span id="drawerUnreadChatDot" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">Nuevo</span>
+                  <span id="drawerUnreadChatDot" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-bold">Nuevo</span>
                   <i class="fa-solid fa-chalkboard text-sm text-white/75"></i>
                 </div>
               </div>
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Aulas y Materiales</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Guías PDF, pistas Sol Music y consultas.</p>
+                <span id="vigCountMateriales" class="font-mono-tech text-[11px] text-sky-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="dtab-entregas" onclick="mobileDrawerGo('entregas')" class="dtab-btn dc-flip-tile">
+            <button type="button" id="dtab-entregas" onclick="mobileDrawerGo('entregas')" class="dtab-btn dc-flip-tile" data-vignette-label="entregas revision evidencias anotaciones notas">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">03 — ACADÉMICO</span>
                 <div class="flex items-center gap-2">
-                  <span id="drawerEntregasBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[10px] font-bold">0</span>
+                  <span id="drawerEntregasBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[11px] font-bold">0</span>
                   <i class="fa-solid fa-clipboard-check text-sm text-white/75"></i>
                 </div>
               </div>
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Entregas</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Revisión de evidencias, anotaciones y notas 0–20.</p>
+                <span id="vigCountEntregas" class="font-mono-tech text-[11px] text-sky-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="dtab-alumnos" onclick="mobileDrawerGo('alumnos')" class="dtab-btn dc-flip-tile">
+            <button type="button" id="dtab-alumnos" onclick="mobileDrawerGo('alumnos')" class="dtab-btn dc-flip-tile" data-vignette-label="subgrupos alumnado alumnos matricula horarios directorio grupos">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">04 — GESTIÓN</span>
                 <i class="fa-solid fa-users text-sm text-white/75"></i>
@@ -117,10 +135,11 @@
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Subgrupos y Alumnado</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Matrícula, horarios y directorio de grupos.</p>
+                <span id="vigCountAlumnos" class="font-mono-tech text-[11px] text-sky-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="dtab-avisos" onclick="mobileDrawerGo('avisos')" class="dtab-btn dc-flip-tile">
+            <button type="button" id="dtab-avisos" onclick="mobileDrawerGo('avisos')" class="dtab-btn dc-flip-tile" data-vignette-label="avisos comunicados eventos portada alumnos">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">05 — GESTIÓN</span>
                 <i class="fa-solid fa-bullhorn text-sm text-white/75"></i>
@@ -128,10 +147,11 @@
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Avisos</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Comunicados y eventos en portada de alumnos.</p>
+                <span id="vigCountAvisos" class="font-mono-tech text-[11px] text-sky-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="dtab-profesores" onclick="mobileDrawerGo('profesores')" class="admin-only-tab dtab-btn dc-flip-tile">
+            <button type="button" id="dtab-profesores" onclick="mobileDrawerGo('profesores')" class="admin-only-tab dtab-btn dc-flip-tile" data-vignette-label="plana docente profesores cuentas especialidades perfiles">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">06 — GESTIÓN</span>
                 <i class="fa-solid fa-chalkboard-user text-sm text-white/75"></i>
@@ -139,20 +159,22 @@
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Plana Docente</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Cuentas, especialidades y perfiles de profesores.</p>
+                <span id="vigCountProfesores" class="font-mono-tech text-[11px] text-sky-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="dtab-mensajes" onclick="mobileDrawerGo('mensajes')" class="dtab-btn dc-flip-tile">
+            <button type="button" id="dtab-mensajes" onclick="mobileDrawerGo('mensajes')" class="dtab-btn dc-flip-tile" data-vignette-label="mensajes chat directo estudiantes auditoria">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">07 — GESTIÓN</span>
                 <div class="flex items-center gap-2">
-                  <span id="drawerStaffDmBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">0</span>
+                  <span id="drawerStaffDmBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-bold">0</span>
                   <i class="fa-regular fa-comments text-sm text-white/75"></i>
                 </div>
               </div>
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Mensajes</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Chat directo con estudiantes y auditoría.</p>
+                <span id="vigCountMensajes" class="font-mono-tech text-[11px] text-sky-300 mt-1.5 block"></span>
               </div>
             </button>
           </div>
@@ -325,10 +347,17 @@
 
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" onclick="openMobileAdminDrawer(this)"
-              class="btn-interactive px-3.5 py-2 rounded-full bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold inline-flex items-center gap-2"
-              title="Desplegar menú de viñetas">
-              <i class="fa-solid fa-table-cells-large text-[#0062d6]"></i>
+              class="btn-interactive px-3.5 py-2 rounded-full bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-semibold inline-flex items-center gap-2 shadow-sm"
+              title="Desplegar menú de viñetas (⌘K / Ctrl+K)">
+              <i class="fa-solid fa-table-cells-large"></i>
               <span>Viñetas</span>
+              <span class="hidden lg:inline font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-white/15">⌘K</span>
+            </button>
+            <button type="button" id="toggleAdminSidebarBtn" onclick="toggleAdminSidebarFocus()"
+              class="btn-interactive px-3.5 py-2 rounded-full bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold inline-flex items-center gap-2"
+              title="Ocultar o mostrar barra lateral (Modo Enfoque)">
+              <i class="fa-solid fa-expand text-[#0062d6]"></i>
+              <span>Ancho completo</span>
             </button>
             <button type="button" onclick="openNotificationsModal()"
               class="btn-interactive relative px-3.5 py-2 rounded-full bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold inline-flex items-center gap-2"
@@ -1784,12 +1813,12 @@
   </div>
 
   <!-- ==================== SCRIPTS ==================== -->
-  <script src="/intranet/js/media-viewer.js?v=20261205-04"></script>
-  <script src="/intranet/js/admin-core.js?v=20261205-05"></script>
-  <script src="/intranet/js/admin-attendance.js?v=20261205-04"></script>
-  <script src="/intranet/js/admin-users.js?v=20261205-04"></script>
-  <script src="/intranet/js/admin-materials.js?v=20261205-04"></script>
-  <script src="/intranet/js/wa-floating.js?v=20261205-04"></script>
+  <script src="/intranet/js/media-viewer.js?v=20261205-06"></script>
+  <script src="/intranet/js/admin-core.js?v=20261205-06"></script>
+  <script src="/intranet/js/admin-attendance.js?v=20261205-06"></script>
+  <script src="/intranet/js/admin-users.js?v=20261205-06"></script>
+  <script src="/intranet/js/admin-materials.js?v=20261205-06"></script>
+  <script src="/intranet/js/wa-floating.js?v=20261205-06"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bottom-dock">

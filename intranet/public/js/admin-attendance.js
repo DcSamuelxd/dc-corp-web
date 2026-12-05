@@ -111,7 +111,11 @@ function selectAttendanceGroupCard(groupId, pushHistory = true) {
     document.getElementById('attSelectedGroupTitle').innerText = grp.name;
     document.getElementById('attSelectedGroupMeta').innerText = `${grp.category} • ${grp.student_count || 0} alumno(s)${grp.schedule ? ` • ${grp.schedule}` : ''}`;
     if (cardsView) cardsView.classList.add('hidden');
-    if (workspace) workspace.classList.remove('hidden');
+    if (workspace) {
+      workspace.classList.remove('hidden', 'card-reveal-enter');
+      void workspace.offsetWidth;
+      workspace.classList.add('card-reveal-enter');
+    }
     loadWeeklyGrid();
   } else {
     if (cardsView) cardsView.classList.remove('hidden');

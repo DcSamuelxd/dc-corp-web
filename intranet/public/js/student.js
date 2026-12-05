@@ -998,6 +998,12 @@ function selectStudentMaterial(matId, pushHistory = true) {
   if (dashboardData) {
     renderMaterialsSection(dashboardData.materials || []);
   }
+  const revealEl = document.getElementById('studentMaterials');
+  if (revealEl) {
+    revealEl.classList.remove('card-reveal-enter');
+    void revealEl.offsetWidth;
+    revealEl.classList.add('card-reveal-enter');
+  }
   syncStudentUrl(pushHistory);
 }
 
@@ -2061,6 +2067,84 @@ function applyStudentPortalClip(portal, el) {
   portal.style.setProperty('--clip-radius', '14px');
 }
 
+function vEscStudent(str) {
+  return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+
+function refreshStudentVignetteCounts() {
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  const d = (typeof dashboardData !== 'undefined' && dashboardData) ? dashboardData : {};
+  const mats = Array.isArray(d.materials) ? d.materials : [];
+  const mates = Array.isArray(d.classmates) ? d.classmates : [];
+  const pct = document.getElementById('statPct')?.textContent?.trim() || '';
+  const block = document.getElementById('statBlock')?.textContent?.trim() || '0';
+  setTxt('svigCountMateriales', `${mats.length} tema(s) disponibles`);
+  setTxt('svigCountAsistencia', pct ? `${pct} asistencia \u2022 ${block} clases` : `${block} clases`);
+  setTxt('svigCountCompaneros', `${mates.length} integrante(s)`);
+  setTxt('svigCountMensajes', 'Chat en vivo');
+  const code = document.getElementById('studentCode')?.textContent?.trim();
+  setTxt('svigCountPerfil', code || 'Mi cuenta');
+}
+
+function filterStudentVignettes(rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  document.querySelectorAll('#studentVignetteGrid .dc-flip-tile').forEach(tile => {
+    if (!q) { tile.style.display = ''; return; }
+    const hay = `${tile.getAttribute('data-vignette-label') || ''} ${tile.textContent || ''}`.toLowerCase();
+    tile.style.display = hay.includes(q) ? '' : 'none';
+  });
+  const wrap = document.getElementById('studentVignetteQuickResults');
+  const grid = document.getElementById('studentVignetteQuickGrid');
+  if (!wrap || !grid) return;
+  const mats = (typeof dashboardData !== 'undefined' && dashboardData && Array.isArray(dashboardData.materials)) ? dashboardData.materials : [];
+  const found = q.length >= 2
+    ? mats.filter(m => `${m.title || ''} ${m.description || ''}`.toLowerCase().includes(q)).slice(0, 6)
+    : [];
+  if (!found.length) {
+    wrap.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+  grid.innerHTML = found.map(m => `
+    <button type="button" onclick="jumpStudentVignetteMaterial(${Number(m.id)})"
+      class="text-left px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <span class="block font-mono-tech text-[11px] text-amber-300">TEMA</span>
+        <span class="block text-sm font-semibold truncate">${vEscStudent(m.title)}</span>
+      </div>
+      <i class="fa-solid fa-arrow-right text-xs text-amber-300 shrink-0"></i>
+    </button>
+  `).join('');
+  wrap.classList.remove('hidden');
+}
+
+function jumpStudentVignetteMaterial(matId) {
+  closeStudentVignetteMenu();
+  if (typeof switchStudentTab === 'function') switchStudentTab('materiales');
+  setTimeout(() => selectStudentMaterial(matId), 80);
+}
+
+function syncStudentSidebarFocusBtn() {
+  const btn = document.getElementById('toggleStudentSidebarBtn');
+  if (!btn) return;
+  const collapsed = document.body.classList.contains('sidebar-collapsed');
+  btn.innerHTML = collapsed
+    ? '<i class="fa-solid fa-compress text-[#0b242b]"></i><span>Mostrar menú</span>'
+    : '<i class="fa-solid fa-expand text-[#0b242b]"></i><span>Ancho completo</span>';
+}
+
+function toggleStudentSidebarFocus() {
+  document.body.classList.toggle('sidebar-collapsed');
+  const collapsed = document.body.classList.contains('sidebar-collapsed');
+  try { localStorage.setItem('dc_sidebar_collapsed', collapsed ? '1' : '0'); } catch {}
+  syncStudentSidebarFocusBtn();
+}
+
+try {
+  if (localStorage.getItem('dc_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed');
+} catch {}
+syncStudentSidebarFocusBtn();
+
 function openStudentVignetteMenu(triggerEl) {
   const portal = document.getElementById('studentVignettePortal');
   if (!portal) return;
@@ -2069,6 +2153,10 @@ function openStudentVignetteMenu(triggerEl) {
     studentVignetteTimer = null;
   }
   lastStudentVignetteTrigger = triggerEl || lastStudentVignetteTrigger;
+  refreshStudentVignetteCounts();
+  const searchEl = document.getElementById('studentVignetteSearch');
+  if (searchEl) searchEl.value = '';
+  filterStudentVignettes('');
   applyStudentPortalClip(portal, lastStudentVignetteTrigger);
   portal.classList.remove('is-hidden', 'is-open');
   document.body.style.overflow = 'hidden';
@@ -2076,6 +2164,9 @@ function openStudentVignetteMenu(triggerEl) {
   requestAnimationFrame(() => {
     portal.classList.add('is-open');
   });
+  if (window.innerWidth >= 768 && searchEl) {
+    setTimeout(() => searchEl.focus(), 180);
+  }
 }
 
 function closeStudentVignetteMenu() {
@@ -2097,6 +2188,16 @@ function studentVignetteGo(tabName) {
 }
 
 document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const p = document.getElementById('studentVignettePortal');
+    if (p && !p.classList.contains('is-hidden')) {
+      closeStudentVignetteMenu();
+    } else {
+      openStudentVignetteMenu(document.querySelector('main button[onclick*="openStudentVignetteMenu"]'));
+    }
+    return;
+  }
   if (e.key !== 'Escape') return;
   const portal = document.getElementById('studentVignettePortal');
   if (portal && !portal.classList.contains('is-hidden')) {

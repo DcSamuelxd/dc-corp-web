@@ -752,6 +752,12 @@ const adminMaterialInnerTab = {};
 function selectAdminMaterial(matId) {
   selectedAdminMaterialId = matId ? Number(matId) : null;
   renderMaterialsFiltered();
+  const listEl = document.getElementById('materialsList');
+  if (listEl) {
+    listEl.classList.remove('card-reveal-enter');
+    void listEl.offsetWidth;
+    listEl.classList.add('card-reveal-enter');
+  }
 }
 
 function setAdminMaterialInnerTab(matId, tabKey) {
@@ -794,7 +800,11 @@ function selectClassroomCard(groupId, pushHistory = true) {
       ? `${grp.category} • ${grp.student_count || 0} alumno(s)${grp.schedule ? ` • ${grp.schedule}` : ''}`
       : '';
     if (cardsGrid) cardsGrid.classList.add('hidden');
-    if (listEl) listEl.classList.remove('hidden');
+    if (listEl) {
+      listEl.classList.remove('hidden', 'card-reveal-enter');
+      void listEl.offsetWidth;
+      listEl.classList.add('card-reveal-enter');
+    }
     if (backBtn) backBtn.classList.remove('hidden');
     renderMaterialsFiltered();
   } else {

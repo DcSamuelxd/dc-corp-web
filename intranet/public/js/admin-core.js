@@ -663,6 +663,135 @@ function applyAdminPortalClip(portal, el) {
   portal.style.setProperty('--clip-radius', '14px');
 }
 
+function vEscAdmin(str) {
+  return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+
+function refreshAdminVignetteCounts() {
+  const groups = typeof groupsCache !== 'undefined' && Array.isArray(groupsCache) ? groupsCache : [];
+  const mats = typeof materialsCache !== 'undefined' && Array.isArray(materialsCache) ? materialsCache : [];
+  const students = typeof studentsCache !== 'undefined' && Array.isArray(studentsCache) ? studentsCache : [];
+  const teachers = typeof teachersCache !== 'undefined' && Array.isArray(teachersCache) ? teachersCache : [];
+
+  const setTxt = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+
+  setTxt('vigCountAsistencia', groups.length ? `${groups.length} aula(s) disponibles` : 'Control semanal activo');
+  setTxt('vigCountMateriales', `${mats.length} tema(s) • ${groups.length} aula(s)`);
+
+  const entBadge = document.getElementById('drawerEntregasBadge');
+  const entPend = entBadge && !entBadge.classList.contains('hidden') ? entBadge.textContent.trim() : '0';
+  setTxt('vigCountEntregas', Number(entPend) > 0 ? `${entPend} entrega(s) por revisar` : 'Al día en revisiones');
+
+  setTxt('vigCountAlumnos', `${students.length} alumno(s) • ${groups.length} subgrupo(s)`);
+  setTxt('vigCountAvisos', 'Portada estudiantil y eventos');
+  setTxt('vigCountProfesores', teachers.length ? `${teachers.length} docente(s) registrados` : 'Directorio docente');
+
+  const dmBadge = document.getElementById('drawerStaffDmBadge');
+  const dmPend = dmBadge && !dmBadge.classList.contains('hidden') ? dmBadge.textContent.trim() : '0';
+  setTxt('vigCountMensajes', Number(dmPend) > 0 ? `${dmPend} mensaje(s) sin leer` : 'Bandeja al día');
+}
+
+function filterAdminVignettes(rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  const tiles = document.querySelectorAll('#adminVignetteGrid .dtab-btn');
+  tiles.forEach(tile => {
+    if (!q) {
+      tile.style.display = '';
+      return;
+    }
+    const hay = `${tile.getAttribute('data-vignette-label') || ''} ${tile.textContent || ''}`.toLowerCase();
+    tile.style.display = hay.includes(q) ? '' : 'none';
+  });
+
+  const quickWrap = document.getElementById('adminVignetteQuickResults');
+  const quickGrid = document.getElementById('adminVignetteQuickGrid');
+  if (!quickWrap || !quickGrid) return;
+
+  if (q.length < 2) {
+    quickWrap.classList.add('hidden');
+    quickGrid.innerHTML = '';
+    return;
+  }
+
+  const groups = typeof groupsCache !== 'undefined' && Array.isArray(groupsCache) ? groupsCache : [];
+  const students = typeof studentsCache !== 'undefined' && Array.isArray(studentsCache) ? studentsCache : [];
+  const matchedGroups = groups.filter(g => `${g.name || ''} ${g.category || ''}`.toLowerCase().includes(q)).slice(0, 4);
+  const matchedStudents = students.filter(s => `${s.full_name || ''} ${s.username || ''} ${s.group_name || ''}`.toLowerCase().includes(q)).slice(0, 4);
+
+  const items = [];
+  matchedGroups.forEach(g => {
+    items.push(`
+      <button type="button" onclick="jumpAdminVignetteGroup(${Number(g.id)})"
+        class="text-left px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="block font-mono-tech text-[11px] text-sky-300">AULA</span>
+          <span class="block text-sm font-semibold truncate">${vEscAdmin(g.name)}</span>
+        </div>
+        <i class="fa-solid fa-arrow-right text-xs text-sky-300 shrink-0"></i>
+      </button>
+    `);
+  });
+  matchedStudents.forEach(s => {
+    items.push(`
+      <button type="button" onclick="jumpAdminVignetteStudent('${vEscAdmin(s.full_name || s.username || '')}')"
+        class="text-left px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="block font-mono-tech text-[11px] text-amber-300">ALUMNO</span>
+          <span class="block text-sm font-semibold truncate">${vEscAdmin(s.full_name || s.username)}</span>
+        </div>
+        <i class="fa-solid fa-arrow-right text-xs text-amber-300 shrink-0"></i>
+      </button>
+    `);
+  });
+
+  if (!items.length) {
+    quickWrap.classList.add('hidden');
+    quickGrid.innerHTML = '';
+    return;
+  }
+  quickGrid.innerHTML = items.join('');
+  quickWrap.classList.remove('hidden');
+}
+
+function jumpAdminVignetteGroup(groupId) {
+  closeMobileAdminDrawer();
+  if (typeof switchTab === 'function') switchTab('materiales');
+  if (typeof selectClassroomCard === 'function') {
+    setTimeout(() => selectClassroomCard(groupId), 80);
+  }
+}
+
+function jumpAdminVignetteStudent(nameQuery) {
+  closeMobileAdminDrawer();
+  if (typeof switchTab === 'function') switchTab('alumnos');
+  setTimeout(() => {
+    const inp = document.getElementById('studentSearchInput') || document.getElementById('alumnosSearchInput');
+    if (inp) {
+      inp.value = nameQuery;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }, 100);
+}
+
+function syncAdminSidebarFocusBtn() {
+  const btn = document.getElementById('toggleAdminSidebarBtn');
+  if (!btn) return;
+  const collapsed = document.body.classList.contains('sidebar-collapsed');
+  btn.innerHTML = collapsed
+    ? '<i class="fa-solid fa-compress text-[#0062d6]"></i><span>Mostrar menú</span>'
+    : '<i class="fa-solid fa-expand text-[#0062d6]"></i><span>Ancho completo</span>';
+}
+
+function toggleAdminSidebarFocus() {
+  document.body.classList.toggle('sidebar-collapsed');
+  const collapsed = document.body.classList.contains('sidebar-collapsed');
+  try { localStorage.setItem('dc_sidebar_collapsed', collapsed ? '1' : '0'); } catch {}
+  syncAdminSidebarFocusBtn();
+}
+
 function openMobileAdminDrawer(triggerEl) {
   const drawer = document.getElementById('mobileAdminDrawer');
   if (!drawer) return;
@@ -672,6 +801,10 @@ function openMobileAdminDrawer(triggerEl) {
   }
   lastAdminVignetteTrigger = triggerEl || lastAdminVignetteTrigger;
   drawer.setAttribute('data-theme', isAdmin ? 'admin' : 'teacher');
+  refreshAdminVignetteCounts();
+  const searchEl = document.getElementById('adminVignetteSearch');
+  if (searchEl) searchEl.value = '';
+  filterAdminVignettes('');
   applyAdminPortalClip(drawer, lastAdminVignetteTrigger);
   drawer.classList.remove('is-hidden', 'is-open');
   document.body.style.overflow = 'hidden';
@@ -679,6 +812,9 @@ function openMobileAdminDrawer(triggerEl) {
   requestAnimationFrame(() => {
     drawer.classList.add('is-open');
   });
+  if (window.innerWidth >= 768 && searchEl) {
+    setTimeout(() => searchEl.focus(), 180);
+  }
 }
 
 function closeMobileAdminDrawer() {
@@ -700,6 +836,16 @@ function mobileDrawerGo(tabName) {
 }
 
 document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const drawer = document.getElementById('mobileAdminDrawer');
+    if (drawer && !drawer.classList.contains('is-hidden')) {
+      closeMobileAdminDrawer();
+    } else {
+      openMobileAdminDrawer(document.querySelector('header button[onclick*="openMobileAdminDrawer"]'));
+    }
+    return;
+  }
   if (e.key !== 'Escape') return;
   const drawer = document.getElementById('mobileAdminDrawer');
   if (drawer && !drawer.classList.contains('is-hidden')) {
@@ -732,6 +878,12 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('DOMContentLoaded', () => {
+  try {
+    if (localStorage.getItem('dc_sidebar_collapsed') === '1') {
+      document.body.classList.add('sidebar-collapsed');
+    }
+  } catch {}
+  syncAdminSidebarFocusBtn();
   loadNotifications();
   runBrandIntroAnimation();
 });

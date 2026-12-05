@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-05">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-06">
 </head>
 <body class="page-student min-h-screen">
 
@@ -63,11 +63,20 @@
     </div>
 
     <div class="dc-flip-stage flex-1 overflow-y-auto px-5 sm:px-8 py-6 sm:py-10">
-      <div class="max-w-4xl mx-auto space-y-7">
+      <div class="max-w-4xl mx-auto space-y-6">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+          <input type="search" id="studentVignetteSearch" oninput="filterStudentVignettes(this.value)" placeholder="Buscar sección, tema o canción..." class="dc-flip-search w-full pl-11 pr-20 py-3 rounded-xl text-sm" autocomplete="off">
+          <span class="hidden md:inline-flex absolute right-3.5 top-1/2 -translate-y-1/2 font-mono-tech text-[11px] text-slate-400 px-2 py-0.5 rounded bg-white/10">ESC</span>
+        </div>
+        <div id="studentVignetteQuickResults" class="hidden space-y-2">
+          <span class="block font-mono-tech text-[11px] font-semibold text-amber-300">TEMAS Y CANCIONES EN VIVO</span>
+          <div id="studentVignetteQuickGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
         <div class="space-y-3">
           <span class="block font-mono-tech text-[11px] font-semibold text-[#2dd4bf]">ESPACIOS DEL ESTUDIANTE</span>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            <button type="button" id="svtab-materiales" onclick="studentVignetteGo('materiales')" class="dc-flip-tile is-active">
+          <div id="studentVignetteGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <button type="button" id="svtab-materiales" onclick="studentVignetteGo('materiales')" class="dc-flip-tile is-active" data-vignette-label="material estudio guias pdf pistas mp3 entregas consultas">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#2dd4bf]">01 — ESTUDIO</span>
                 <i class="fa-solid fa-book-open text-sm text-white/75"></i>
@@ -75,10 +84,11 @@
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Material de Estudio</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Guías PDF, pistas MP3, entregas y consultas.</p>
+                <span id="svigCountMateriales" class="font-mono-tech text-[11px] text-teal-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="svtab-asistencia" onclick="studentVignetteGo('asistencia')" class="dc-flip-tile">
+            <button type="button" id="svtab-asistencia" onclick="studentVignetteGo('asistencia')" class="dc-flip-tile" data-vignette-label="asistencia historial sesiones recuperaciones reforzamiento">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#2dd4bf]">02 — HISTORIAL</span>
                 <i class="fa-solid fa-calendar-check text-sm text-white/75"></i>
@@ -86,10 +96,11 @@
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Asistencia</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Sesiones regulares, recuperaciones y reforzamiento.</p>
+                <span id="svigCountAsistencia" class="font-mono-tech text-[11px] text-teal-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="svtab-companeros" onclick="studentVignetteGo('companeros')" class="dc-flip-tile">
+            <button type="button" id="svtab-companeros" onclick="studentVignetteGo('companeros')" class="dc-flip-tile" data-vignette-label="companeros grupo plana docente comunidad">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#2dd4bf]">03 — COMUNIDAD</span>
                 <i class="fa-solid fa-user-group text-sm text-white/75"></i>
@@ -97,10 +108,11 @@
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Compañeros</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Integrantes de tu grupo y plana docente.</p>
+                <span id="svigCountCompaneros" class="font-mono-tech text-[11px] text-teal-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="svtab-mensajes" onclick="studentVignetteGo('mensajes')" class="dc-flip-tile">
+            <button type="button" id="svtab-mensajes" onclick="studentVignetteGo('mensajes')" class="dc-flip-tile" data-vignette-label="mensajes chat conversaciones docentes">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#2dd4bf]">04 — CHAT</span>
                 <i class="fa-regular fa-comments text-sm text-white/75"></i>
@@ -108,10 +120,11 @@
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Mensajes</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Conversaciones en vivo con compañeros y docentes.</p>
+                <span id="svigCountMensajes" class="font-mono-tech text-[11px] text-teal-300 mt-1.5 block"></span>
               </div>
             </button>
 
-            <button type="button" id="svtab-perfil" onclick="studentVignetteGo('perfil')" class="dc-flip-tile">
+            <button type="button" id="svtab-perfil" onclick="studentVignetteGo('perfil')" class="dc-flip-tile" data-vignette-label="perfil seguridad foto descripcion contrasena cuenta">
               <div class="flex items-center justify-between w-full">
                 <span class="font-mono-tech text-[11px] font-semibold text-[#2dd4bf]">05 — CUENTA</span>
                 <i class="fa-solid fa-id-card text-sm text-white/75"></i>
@@ -119,6 +132,7 @@
               <div>
                 <h3 class="font-display text-lg font-bold text-white">Mi Perfil y Seguridad</h3>
                 <p class="text-xs text-slate-300 mt-0.5">Foto de perfil, descripción y contraseña.</p>
+                <span id="svigCountPerfil" class="font-mono-tech text-[11px] text-teal-300 mt-1.5 block"></span>
               </div>
             </button>
           </div>
@@ -246,6 +260,16 @@
 
         <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
         <main class="flex-1 p-4 sm:p-6 md:p-7 space-y-6 md:overflow-y-auto aurora-scroll">
+
+          <div class="hidden md:flex items-center justify-end gap-2">
+            <button type="button" onclick="openStudentVignetteMenu(this)" title="Menú de viñetas (⌘K / Ctrl+K)" class="btn-interactive bg-[#0b242b] hover:bg-[#113944] text-white text-xs font-semibold px-3.5 py-2 rounded-full inline-flex items-center gap-2 shadow-sm">
+              <i class="fa-solid fa-table-cells-large"></i><span>Viñetas</span>
+              <span class="hidden lg:inline font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-white/15">⌘K</span>
+            </button>
+            <button type="button" id="toggleStudentSidebarBtn" onclick="toggleStudentSidebarFocus()" class="btn-interactive bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold px-3.5 py-2 rounded-full inline-flex items-center gap-2">
+              <i class="fa-solid fa-expand text-[#0b242b]"></i><span>Ancho completo</span>
+            </button>
+          </div>
 
           <!-- Cabecera Dashboard del Estudiante + Tira KPI Suiza -->
           <div class="glass-bento p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5 max-w-full overflow-hidden">
@@ -655,8 +679,8 @@
   </div>
 
   <!-- ==================== SCRIPTS ==================== -->
-  <script src="/intranet/js/media-viewer.js?v=20261205-04"></script>
-  <script src="/intranet/js/student.js?v=20261205-05"></script>
+  <script src="/intranet/js/media-viewer.js?v=20261205-06"></script>
+  <script src="/intranet/js/student.js?v=20261205-06"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bottom-dock">

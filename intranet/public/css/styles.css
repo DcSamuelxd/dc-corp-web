@@ -1350,9 +1350,58 @@ body.theme-dark .dc-stat-cell + .dc-stat-cell {
   .dc-flip-portal,
   .dc-flip-head,
   .dc-flip-stage,
-  .dc-flip-tile {
+  .dc-flip-tile,
+  .card-reveal-enter {
     transition: none !important;
     animation: none !important;
     transform: none !important;
   }
+}
+
+/* Modo Ancho Completo en MacBook (ocultar barra lateral) */
+@media (min-width: 768px) {
+  body.sidebar-collapsed .aurora-sidebar {
+    display: none !important;
+  }
+}
+
+/* Transición de expansión FLIP desde tarjeta (Aulas y Temas) */
+@keyframes dcCardReveal {
+  from {
+    opacity: 0;
+    clip-path: inset(12px 12px 12px 12px round 12px);
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0px 0px 0px 0px round 12px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.card-reveal-enter {
+  animation: dcCardReveal 240ms var(--ease-out) both;
+}
+
+/* Buscador dentro del Portal FLIP de Viñetas */
+.dc-flip-search {
+  width: 100%;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  color: #ffffff;
+  padding: 11px 16px 11px 40px;
+  font-size: 13px;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.dc-flip-search::placeholder {
+  color: #cbd5e1;
+  opacity: 1;
+}
+
+.dc-flip-search:focus {
+  outline: none;
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: #38bdf8;
 }
