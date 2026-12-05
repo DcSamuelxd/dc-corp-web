@@ -2,14 +2,14 @@
 <html lang="es" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>La Miga Dorada — Panadería &amp; Pastelería Artesanal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20261205-01">
 </head>
 <body class="pb-20 md:pb-0">
 
@@ -17,7 +17,7 @@
   <div class="bg-[#241711] text-amber-50 px-4 py-2 text-[11px] sm:text-xs">
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
         <span id="liveOvenBannerText" class="font-semibold">🔥 Recién salido del horno: Pan de masa madre y croissants de mantequilla</span>
       </div>
       <div class="hidden sm:flex items-center gap-3 text-amber-200/90 font-semibold">
@@ -135,10 +135,9 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <span class="text-xs font-extrabold uppercase tracking-widest text-[#b84a27]">Horario de Nuestro Horno</span>
-          <h2 class="font-editorial font-bold text-2xl sm:text-3xl text-[#241711] mt-1">¿A qué hora sale el pan caliente hoy?</h2>
+          <h2 class="font-editorial font-bold text-2xl sm:text-3xl text-[#241711]">¿A qué hora sale el pan caliente hoy?</h2>
         </div>
-        <span id="currentLimaClock" class="text-xs font-bold text-[#5b4438] bg-white px-3.5 py-1.5 rounded-full border border-[#5b4438]/15 self-start sm:self-auto"></span>
+        <span id="currentLimaClock" class="tabular-nums text-xs font-bold text-[#5b4438] bg-white px-3.5 py-1.5 rounded-full border border-[#5b4438]/15 self-start sm:self-auto"></span>
       </div>
 
       <div id="ovenScheduleGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
@@ -150,8 +149,7 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span class="text-xs font-extrabold uppercase tracking-widest text-[#a35e18]">Nuestra Vitrina del Día</span>
-          <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-[#241711] mt-1">Haz tu pedido en línea</h2>
+          <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-[#241711]">Haz tu pedido en línea</h2>
           <p class="text-xs sm:text-sm text-[#5b4438] mt-1">Agrega tus favoritos a la canasta y envíanos tu pedido directo a WhatsApp para delivery o recojo.</p>
         </div>
 
@@ -167,10 +165,7 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <div class="lg:col-span-7 space-y-6">
         <div>
-          <span class="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
-            Pastelería a Medida
-          </span>
-          <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-white mt-2">Arma y cotiza tu torta personalizada</h2>
+          <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-white">Arma y cotiza tu torta personalizada</h2>
           <p class="text-xs sm:text-sm text-amber-100/75 mt-1.5">
             Elige el tamaño, keke, relleno y cobertura. Calculamos el presupuesto al instante y puedes reservarla con el 50% por Yape o Plin.
           </p>
@@ -231,7 +226,7 @@
 
         <ul id="cakeSummaryList" class="space-y-2.5 text-xs text-[#5b4438]"></ul>
 
-        <div class="p-4 rounded-2xl bg-[#f5ede0] space-y-1.5">
+        <div class="p-4 rounded-2xl bg-[#f5ede0] space-y-1.5 tabular-nums">
           <div class="flex items-center justify-between text-sm font-extrabold text-[#241711]">
             <span>Precio estimado total:</span>
             <span id="cakeEstimatedPrice" class="text-xl text-[#b84a27]">S/ 85.00</span>
@@ -516,7 +511,7 @@
   <!-- LIGHTBOX DE GALERÍA -->
   <div id="galleryLightbox" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeGalleryLightbox()">
     <div class="max-w-2xl w-full space-y-3" onclick="event.stopPropagation()">
-      <img id="lightboxImg" src="" alt="" class="w-full max-h-[78vh] object-contain rounded-2xl shadow-2xl">
+      <img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Vista ampliada" class="w-full max-h-[78vh] object-contain rounded-2xl shadow-2xl">
       <div class="flex items-center justify-between text-white px-1">
         <span id="lightboxCaption" class="text-sm font-bold"></span>
         <button type="button" onclick="closeGalleryLightbox()" class="px-3.5 py-1.5 rounded-full bg-white/15 text-xs font-bold">Cerrar</button>
@@ -527,6 +522,6 @@
   <!-- TOAST -->
   <div id="bakeryToast" class="hidden fixed top-20 right-4 z-50 px-4 py-2.5 rounded-2xl bg-[#241711] text-amber-50 text-xs font-bold shadow-xl"></div>
 
-  <script src="./app.js?v=20261202-02"></script>
+  <script src="./app.js?v=20261205-01"></script>
 </body>
 </html>

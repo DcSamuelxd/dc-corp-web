@@ -1,108 +1,206 @@
 <!DOCTYPE html>
-<html lang="es" class="scroll-smooth">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aroma Andino — Café de Especialidad | Maqueta Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f2ee">
+  <title>Aroma Andino — Café de Especialidad Peruano</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="./styles.css">
 </head>
-<body class="bg-[#faf7f2] text-[#231915] antialiased">
-  <header class="sticky top-0 z-20 bg-[#faf7f2]/90 backdrop-blur-md border-b border-amber-900/10">
-    <div class="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <span class="w-9 h-9 rounded-xl bg-amber-800 text-amber-50 flex items-center justify-center font-bold">
+<body class="antialiased">
+
+  <!-- NAVBAR -->
+  <header class="sticky top-0 z-30 bg-[#f7f3ec]/95 backdrop-blur-md border-b border-[#e5dccf]">
+    <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
+      <a href="#inicio" class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-[#1c1410] text-[#f7f3ec] flex items-center justify-center text-sm">
           <i class="fa-solid fa-mug-hot"></i>
         </span>
         <div>
-          <span class="block text-sm font-extrabold tracking-tight">Aroma Andino</span>
-          <span class="block text-[10px] font-semibold text-amber-800/80 uppercase tracking-widest">Café de Especialidad</span>
+          <span class="font-serif-cafe font-bold text-base block leading-none text-[#1c1410]">Aroma Andino</span>
+          <span class="text-[11px] font-semibold text-[#7c3b17]">Café de Especialidad</span>
         </div>
-      </div>
-      <nav class="hidden sm:flex items-center gap-6 text-xs font-semibold text-amber-950/75">
-        <a href="#carta" class="hover:text-amber-800">Carta</a>
-        <a href="#historia" class="hover:text-amber-800">Nosotros</a>
-        <a href="#visitanos" class="hover:text-amber-800">Visítanos</a>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-xs font-bold text-[#5e4b40]">
+        <a href="#carta" class="hover:text-[#1c1410]">Carta</a>
+        <a href="#origenes" class="hover:text-[#1c1410]">Orígenes</a>
+        <a href="#visitanos" class="hover:text-[#1c1410]">Visítanos</a>
       </nav>
-      <a href="#visitanos" class="px-4 py-2 rounded-full bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition">
+
+      <a href="#visitanos" class="cafe-btn px-4 py-2 rounded-full bg-[#1c1410] hover:bg-[#9a4d22] text-[#f7f3ec] text-xs font-bold">
         Reservar Mesa
       </a>
     </div>
   </header>
 
-  <section class="max-w-5xl mx-auto px-5 py-16 sm:py-24 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
-    <div class="space-y-5">
-      <span class="inline-block px-3 py-1 rounded-full bg-amber-800/10 text-amber-900 text-xs font-bold">
-        Maqueta de Ejemplo • Código DEMO-2026
-      </span>
-      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-[#231915]">
-        Granos de altura,<br><span class="text-amber-800">tostados cada mañana.</span>
-      </h1>
-      <p class="text-sm sm:text-base text-[#5c4b43] leading-relaxed">
-        Esta es una maqueta de demostración diseñada por DC CORP. Cuando el cliente aprueba el diseño, se migra tal cual a su propio dominio comercial.
-      </p>
-      <div class="flex flex-wrap gap-3">
-        <a href="#carta" class="px-6 py-3 rounded-full bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold shadow-md transition">
-          Ver Carta Digital
-        </a>
-        <a href="#visitanos" class="px-6 py-3 rounded-full bg-white border border-amber-900/15 hover:bg-amber-50 text-[#231915] text-xs font-bold transition">
-          Ubicación y Horarios
-        </a>
-      </div>
-    </div>
+  <!-- HERO PLACE (FOTOGRAFÍA REAL PROTAGONISTA) -->
+  <section id="inicio" class="min-h-[calc(100svh-4rem)] flex items-center py-12 sm:py-16 border-b border-[#e5dccf]">
+    <div class="max-w-6xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-6 space-y-6">
+        <h1 class="font-serif-cafe font-bold text-4xl sm:text-6xl leading-[1.05] tracking-[-0.02em] text-[#1c1410]">
+          Granos peruanos de altura tostados cada semana.
+        </h1>
+        <p class="text-sm sm:text-base text-[#5e4b40] leading-relaxed max-w-lg">
+          Barra de extracción manual y espresso de origen único en Miraflores. Trabajamos micro-lotes de Villa Rica, Cajamarca y Cusco para que disfrutes una taza limpia, dulce y trazable.
+        </p>
 
-    <div class="p-6 rounded-3xl bg-gradient-to-br from-amber-900 to-[#231915] text-amber-50 shadow-2xl space-y-5">
-      <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Recomendado del Día</span>
-        <span class="text-xs font-semibold text-amber-200">S/ 16.00</span>
-      </div>
-      <div class="space-y-2">
-        <h2 class="text-2xl font-extrabold">V60 Origen Villa Rica</h2>
-        <p class="text-xs text-amber-100/80 leading-relaxed">
-          Notas a cacao fino, panela y frutos rojos. Extracción manual en barra de especialidad.
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a href="#carta" class="cafe-btn px-7 py-3.5 rounded-full bg-[#9a4d22] hover:bg-[#7c3b17] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2">
+            <span>Explorar la Carta</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </a>
+          <a href="#visitanos" class="cafe-btn px-6 py-3.5 rounded-full bg-white border border-[#dfd4c4] hover:border-[#1c1410] text-[#1c1410] text-xs sm:text-sm font-bold">
+            Horarios y Barra
+          </a>
+        </div>
+
+        <p class="text-xs font-semibold text-[#5e4b40] tabular-nums pt-2">
+          Av. Enrique Palacios 450, Miraflores • Abierto hoy 7:30 a.m. – 9:00 p.m.
         </p>
       </div>
-      <div class="grid grid-cols-3 gap-2 pt-2 text-center">
-        <div class="p-3 rounded-2xl bg-white/10">
-          <span class="block text-sm font-extrabold">1,650 m</span>
-          <span class="text-[10px] text-amber-200">Altitud</span>
+
+      <div class="lg:col-span-6 grid grid-cols-12 gap-4 items-stretch">
+        <div class="col-span-8 cafe-photo-frame aspect-[4/5]">
+          <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80"
+            alt="Preparación de espresso y arte latte en Aroma Andino" class="w-full h-full object-cover">
         </div>
-        <div class="p-3 rounded-2xl bg-white/10">
-          <span class="block text-sm font-extrabold">86.5 pts</span>
-          <span class="text-[10px] text-amber-200">Puntaje SCA</span>
-        </div>
-        <div class="p-3 rounded-2xl bg-white/10">
-          <span class="block text-sm font-extrabold">Medio</span>
-          <span class="text-[10px] text-amber-200">Tueste</span>
+        <div class="col-span-4 flex flex-col gap-4">
+          <div class="cafe-photo-frame flex-1">
+            <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80"
+              alt="Método filtrado V60" class="w-full h-full object-cover">
+          </div>
+          <div class="p-4 rounded-[14px] bg-[#1c1410] text-[#f7f3ec] space-y-1">
+            <span class="text-[11px] font-bold text-[#e5a97c] block">Origen del Mes</span>
+            <span class="font-serif-cafe font-bold text-base block">San Ignacio</span>
+            <span class="text-xs text-[#d6cbbe] tabular-nums block">87.2 pts SCA</span>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="carta" class="max-w-5xl mx-auto px-5 py-12 space-y-6">
-    <div class="text-center space-y-1">
-      <h2 class="text-2xl font-extrabold">Carta Rápida</h2>
-      <p class="text-xs text-[#5c4b43]">Ejemplo de secciones editables para tu negocio</p>
+  <!-- CARTA DIGITAL FILTRABLE -->
+  <section id="carta" class="py-20 max-w-6xl mx-auto px-5 space-y-8">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h2 class="font-serif-cafe font-bold text-3xl sm:text-4xl text-[#1c1410]">Nuestra Carta</h2>
+        <p class="text-sm text-[#5e4b40] mt-1">Arma tu pedido para recoger en barra sin esperar turno.</p>
+      </div>
+      <div id="cafeMenuTabs" class="flex flex-wrap gap-2"></div>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="p-5 rounded-2xl bg-white border border-amber-900/10 shadow-sm space-y-2">
-        <div class="flex justify-between font-bold text-sm"><span>Flat White</span><span class="text-amber-800">S/ 12</span></div>
-        <p class="text-xs text-[#5c4b43]">Doble espresso con microespuma sedosa de leche fresca.</p>
+
+    <div id="cafeMenuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </section>
+
+  <!-- ORÍGENES PERUANOS -->
+  <section id="origenes" class="py-20 bg-[#1c1410] text-[#f7f3ec] border-y border-[#2d201a]">
+    <div class="max-w-6xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-5 cafe-photo-frame border-[#3a2a22] aspect-[4/3]">
+        <img src="https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80"
+          alt="Granos tostados de especialidad peruana" class="w-full h-full object-cover">
       </div>
-      <div class="p-5 rounded-2xl bg-white border border-amber-900/10 shadow-sm space-y-2">
-        <div class="flex justify-between font-bold text-sm"><span>Cold Brew Naranja</span><span class="text-amber-800">S/ 14</span></div>
-        <p class="text-xs text-[#5c4b43]">Infusión en frío de 18 horas con toque cítrico natural.</p>
-      </div>
-      <div class="p-5 rounded-2xl bg-white border border-amber-900/10 shadow-sm space-y-2">
-        <div class="flex justify-between font-bold text-sm"><span>Croissant Artesanal</span><span class="text-amber-800">S/ 11</span></div>
-        <p class="text-xs text-[#5c4b43]">Hojaldre de mantequilla horneado cada mañana.</p>
+      <div class="lg:col-span-7 space-y-6">
+        <h2 class="font-serif-cafe font-bold text-3xl sm:text-4xl text-[#f7f3ec]">Tres micro-lotes que rotan por cosecha</h2>
+        <div class="divide-y divide-white/10 text-sm tabular-nums">
+          <div class="py-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-white block">Villa Rica, Pasco</span>
+              <span class="text-xs text-[#c7b9ab]">Caturra lavado • Notas a cacao y panela</span>
+            </div>
+            <span class="text-xs font-bold text-[#e5a97c]">1,650 m s. n. m.</span>
+          </div>
+          <div class="py-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-white block">San Ignacio, Cajamarca</span>
+              <span class="text-xs text-[#c7b9ab]">Bourbon rojo • Mandarina, caramelo y miel</span>
+            </div>
+            <span class="text-xs font-bold text-[#e5a97c]">1,800 m s. n. m.</span>
+          </div>
+          <div class="py-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-white block">Quillabamba, Cusco</span>
+              <span class="text-xs text-[#c7b9ab]">Typica natural • Frutos rojos y almendra</span>
+            </div>
+            <span class="text-xs font-bold text-[#e5a97c]">1,920 m s. n. m.</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <footer id="visitanos" class="mt-12 border-t border-amber-900/10 py-8 text-center text-xs text-[#5c4b43]">
-    <p class="font-bold text-[#231915]">Aroma Andino • Av. Principal 450, Lima</p>
+  <!-- VISÍTANOS Y RESERVAS -->
+  <section id="visitanos" class="py-20 max-w-6xl mx-auto px-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-6 space-y-4">
+        <h2 class="font-serif-cafe font-bold text-3xl sm:text-4xl text-[#1c1410]">Visítanos en barra</h2>
+        <p class="text-sm text-[#5e4b40] leading-relaxed">
+          Av. Enrique Palacios 450, Miraflores, Lima.<br>
+          Atención continua de lunes a domingo de 7:30 a.m. a 9:00 p.m. Zona tranquila con Wi-Fi para trabajar.
+        </p>
+        <div class="cafe-photo-frame aspect-[16/10]">
+          <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=900&q=80"
+            alt="Interior de cafetería Aroma Andino" class="w-full h-full object-cover">
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 cafe-card p-6 sm:p-8 space-y-5">
+        <h3 class="font-serif-cafe font-bold text-2xl text-[#1c1410]">Reserva tu mesa</h3>
+        <form onsubmit="event.preventDefault(); submitTableReservation();" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-[#5e4b40] mb-1">Tu nombre *</label>
+            <input type="text" id="resName" required placeholder="Ej: Valeria Rojas"
+              class="w-full rounded-xl bg-[#faf7f2] border border-[#dfd4c4] px-4 py-3 text-sm focus:outline-none focus:border-[#9a4d22]">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-[#5e4b40] mb-1">Personas</label>
+              <select id="resPeople" class="w-full rounded-xl bg-[#faf7f2] border border-[#dfd4c4] px-3 py-3 text-sm">
+                <option value="2 personas">2 personas</option>
+                <option value="4 personas">4 personas</option>
+                <option value="6+ personas">6+ personas</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#5e4b40] mb-1">Hora aproximada</label>
+              <input type="time" id="resTime" value="17:00"
+                class="w-full rounded-xl bg-[#faf7f2] border border-[#dfd4c4] px-3 py-3 text-sm tabular-nums">
+            </div>
+          </div>
+          <button type="submit" class="cafe-btn w-full py-3.5 rounded-full bg-[#1c1410] hover:bg-[#9a4d22] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2">
+            <i class="fa-brands fa-whatsapp text-base text-emerald-400"></i>
+            <span>Confirmar Reserva por WhatsApp</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- BARRA FLOTANTE DE PEDIDO PARA RECOGER -->
+  <div id="cafeOrderFloating" class="hidden fixed bottom-4 inset-x-4 z-40 max-w-md mx-auto">
+    <div class="bg-[#1c1410] text-white rounded-full px-5 py-3 shadow-2xl border border-white/15 flex items-center justify-between gap-3">
+      <div class="text-xs">
+        <span class="text-[#e5a97c] font-bold block">Pedido en barra</span>
+        <span id="cafeOrderLabel" class="font-bold tabular-nums">0 productos • S/ 0.00</span>
+      </div>
+      <button type="button" onclick="sendCafeWhatsAppOrder()"
+        class="cafe-btn px-4 py-2 rounded-full bg-[#9a4d22] hover:bg-[#7c3b17] text-white text-xs font-bold inline-flex items-center gap-1.5">
+        <i class="fa-brands fa-whatsapp"></i>
+        <span>Enviar</span>
+      </button>
+    </div>
+  </div>
+
+  <footer class="border-t border-[#e5dccf] py-8 text-center text-xs text-[#5e4b40]">
+    <p class="font-bold text-[#1c1410]">Aroma Andino • Miraflores, Lima</p>
     <p class="mt-1">Maqueta diseñada por DC CORP — Lista para migrar a dominio propio</p>
   </footer>
+
+  <script src="./app.js"></script>
 </body>
 </html>

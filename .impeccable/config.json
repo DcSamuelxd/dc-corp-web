@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "proyectos/panaderia-26/*"
+        ],
+        "createdAt": "2026-12-05T16:59:25.024Z",
+        "reason": "Intentional warm artisan bakery parchment surface for La Miga Dorada"
+      }
+    ]
+  }
+}

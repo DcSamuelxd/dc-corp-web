@@ -2,326 +2,421 @@
 <html lang="es" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DC CORP — Tecnología TI, Redes, Estadística & Academia Sol Music</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <title>DC CORP — Desarrollo Web, Ingeniería TI, Redes &amp; Academia</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/assets/landing.css?v=20261127-01">
+  <link rel="stylesheet" href="/assets/landing.css?v=20261205-02">
 </head>
-<body class="selection:bg-[#0071e3] selection:text-white">
+<body class="antialiased">
 
-  <!-- ================= NAVBAR FLOTANTE LIQUID GLASS ================= -->
-  <div class="liquid-nav-wrap">
-    <header class="max-w-6xl mx-auto liquid-nav px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
+  <!-- ================= NAVBAR ARQUITECTÓNICA ================= -->
+  <div class="dc-nav-wrap">
+    <header class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <a href="#hero" class="flex items-center gap-2.5 shrink-0">
-        <img src="/favicon.svg" alt="DC CORP" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl ring-1 ring-white/25">
-        <div class="leading-tight">
-          <span class="block text-sm font-extrabold tracking-tight text-white">DC CORP</span>
-          <span class="hidden sm:block text-[10px] font-semibold text-sky-300 tracking-wide">TECNOLOGÍA • REDES • ACADEMIA</span>
-        </div>
+        <img src="/favicon.svg" alt="DC CORP" class="w-8 h-8 rounded-lg ring-1 ring-white/20">
+        <span class="font-display text-sm font-bold tracking-tight text-white">DC CORP</span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-200">
-        <a href="#tecnologia" class="hover:text-sky-300 transition">TI & Redes</a>
-        <a href="#academia" class="hover:text-sky-300 transition">Academia</a>
-        <a href="#diagnostico" class="hover:text-sky-300 transition">Diagnóstico</a>
-        <a href="#cotizador" class="hover:text-sky-300 transition">Cotizador</a>
-        <a href="#catalogo" class="hover:text-sky-300 transition">Equipos</a>
-        <a href="#nosotros" class="hover:text-sky-300 transition">Nosotros</a>
-        <a href="#contacto" class="hover:text-sky-300 transition">Contacto</a>
+      <nav class="hidden md:flex items-center gap-6 text-xs font-semibold">
+        <a href="#desarrollo-web" class="dc-nav-link">Páginas Web</a>
+        <a href="#tecnologia" class="dc-nav-link">TI &amp; Redes</a>
+        <a href="#academia" class="dc-nav-link">Academia</a>
+        <a href="#diagnostico" class="dc-nav-link">Diagnóstico</a>
+        <a href="#cotizador" class="dc-nav-link">Cotizador</a>
+        <a href="#catalogo" class="dc-nav-link">Equipos</a>
+        <a href="#contacto" class="dc-nav-link">Contacto</a>
       </nav>
 
       <div class="flex items-center gap-2 shrink-0">
-        <a href="/proyectos/" class="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold items-center gap-1.5 transition">
-          <i class="fa-solid fa-laptop-code text-sky-300"></i>
+        <a href="/proyectos/" class="dc-btn hidden sm:inline-flex px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold items-center gap-1.5">
+          <i class="fa-solid fa-laptop-code text-sky-400 text-[11px]"></i>
           <span>Ver mi Web</span>
         </a>
-        <a href="/intranet" class="px-4 py-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 hover:brightness-110 text-white text-xs font-bold shadow-md shadow-sky-500/25 inline-flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-graduation-cap"></i>
+        <a href="/intranet" class="dc-btn px-4 py-2 rounded-full bg-[#0066ff] hover:bg-[#0052cc] text-white text-xs font-bold inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-right-to-bracket text-[11px]"></i>
           <span>Intranet</span>
         </a>
-        <button id="mobileMenuBtn" type="button" class="md:hidden w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition" aria-label="Abrir Menú">
+        <button id="mobileMenuBtn" type="button" class="dc-btn md:hidden w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center" aria-label="Abrir Menú">
           <i class="fa-solid fa-bars text-sm" id="menuIcon"></i>
         </button>
       </div>
     </header>
 
-    <!-- Menú Móvil Cristal -->
-    <div id="mobileMenu" class="hidden md:hidden max-w-6xl mx-auto mt-2 rounded-3xl bg-slate-900/90 backdrop-blur-2xl border border-white/15 p-4 space-y-1.5 text-sm font-semibold text-slate-100 shadow-2xl">
-      <a href="#tecnologia" class="block px-3.5 py-2 rounded-xl hover:bg-white/10">TI & Redes Locales</a>
-      <a href="#academia" class="block px-3.5 py-2 rounded-xl hover:bg-white/10">Estadística & Sol Music</a>
-      <a href="#diagnostico" class="block px-3.5 py-2 rounded-xl hover:bg-white/10">Diagnóstico Rápido</a>
-      <a href="#cotizador" class="block px-3.5 py-2 rounded-xl hover:bg-white/10">Cotizador en Vivo</a>
-      <a href="#catalogo" class="block px-3.5 py-2 rounded-xl hover:bg-white/10">Catálogo de Equipos</a>
-      <a href="#nosotros" class="block px-3.5 py-2 rounded-xl hover:bg-white/10">Sobre DC CORP</a>
-      <a href="#contacto" class="block px-3.5 py-2 rounded-xl hover:bg-white/10">Contacto</a>
+    <!-- Menú Móvil -->
+    <div id="mobileMenu" class="hidden md:hidden max-w-6xl mx-auto px-4 pb-4 pt-2 border-t border-white/10 bg-[#070b14] space-y-1 text-sm font-semibold text-slate-200">
+      <a href="#desarrollo-web" class="block px-3.5 py-2.5 rounded-xl hover:bg-white/10">Páginas Web &amp; Tiendas</a>
+      <a href="#tecnologia" class="block px-3.5 py-2.5 rounded-xl hover:bg-white/10">TI &amp; Redes Locales</a>
+      <a href="#academia" class="block px-3.5 py-2.5 rounded-xl hover:bg-white/10">Estadística &amp; Sol Music</a>
+      <a href="#diagnostico" class="block px-3.5 py-2.5 rounded-xl hover:bg-white/10">Diagnóstico Rápido</a>
+      <a href="#cotizador" class="block px-3.5 py-2.5 rounded-xl hover:bg-white/10">Cotizador en Vivo</a>
+      <a href="#catalogo" class="block px-3.5 py-2.5 rounded-xl hover:bg-white/10">Catálogo de Equipos</a>
+      <a href="#contacto" class="block px-3.5 py-2.5 rounded-xl hover:bg-white/10">Contacto</a>
       <div class="pt-2 border-t border-white/10 grid grid-cols-3 gap-2">
-        <a href="/proyectos/" class="text-center py-2.5 rounded-xl bg-indigo-600/80 text-white text-xs font-bold">Ver mi Web</a>
-        <a href="/intranet" class="text-center py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold">Intranet</a>
-        <a href="/intranet/ti" class="text-center py-2.5 rounded-xl bg-white/10 text-sky-200 text-xs font-bold">Portal TI</a>
+        <a href="/proyectos/" class="text-center py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold">Ver mi Web</a>
+        <a href="/intranet" class="text-center py-2.5 rounded-xl bg-[#0066ff] text-white text-xs font-bold">Intranet</a>
+        <a href="/intranet/ti" class="text-center py-2.5 rounded-xl bg-white/10 text-sky-300 text-xs font-bold">Portal TI</a>
       </div>
     </div>
   </div>
 
-  <!-- ================= HERO CINEMÁTICO AURORA PROFUNDO + 3D ================= -->
-  <section id="hero" class="aurora-hero-bg min-h-screen flex flex-col justify-center pt-28 pb-16 overflow-hidden text-white">
-    <div class="aurora-orb aurora-orb-1"></div>
-    <div class="aurora-orb aurora-orb-2"></div>
+  <!-- ================= HERO PRINCIPAL + TOPOLOGÍA 3D ================= -->
+  <section id="hero" class="dc-hero-surface flex flex-col justify-center pt-24 pb-16 overflow-hidden text-white">
     <canvas id="webgl-canvas"></canvas>
 
-    <div class="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 w-full text-center space-y-8">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-xs font-semibold text-sky-200">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>Ingeniería TI • Redes Locales • Estadística • Sol Music</span>
+    <div class="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 w-full">
+      <div class="max-w-3xl mx-auto text-center space-y-6">
+        <h1 class="font-display font-bold text-4xl sm:text-6xl lg:text-[68px] tracking-[-0.03em] leading-[1.05] text-white">
+          Ingeniería web, infraestructura TI y formación de alto rigor.
+        </h1>
+
+        <p class="max-w-2xl mx-auto text-sm sm:text-lg text-slate-300 leading-relaxed">
+          Diseñamos páginas web y tiendas con pedidos a WhatsApp, ejecutamos soporte técnico y redes Cat6 con evidencias fotográficas en Lima, y dictamos asesoría estadística y clases personalizadas.
+        </p>
+
+        <!-- Máximo 2 acciones principales para decisión sin fricción -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <a href="#cotizador" class="dc-btn w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#0066ff] hover:bg-[#0052cc] text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25">
+            <span>Cotizar mi Proyecto</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </a>
+          <a href="/proyectos/" class="dc-btn w-full sm:w-auto px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-sm inline-flex items-center justify-center gap-2">
+            <i class="fa-solid fa-laptop-code text-sky-400"></i>
+            <span>Ver mi Web (Portal de Demos)</span>
+          </a>
+        </div>
+
+        <!-- Controles discretos del lienzo 3D -->
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-slate-300">
+          <span class="px-2.5 py-1 text-slate-400 font-semibold">Malla 3D:</span>
+          <button id="btnSwitchMesh" type="button" class="dc-btn px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/10">Geometría</button>
+          <button id="btnPulseNetwork" type="button" class="dc-btn px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/10">Pulso de Red</button>
+          <button id="btnResetCamera" type="button" class="dc-btn px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/10">Restablecer</button>
+        </div>
       </div>
 
-      <h1 class="font-extrabold text-4xl sm:text-6xl lg:text-[70px] tracking-[-0.03em] leading-[1.06]">
-        Precisión técnica.<br>
-        <span class="aurora-gradient-text">Claridad académica.</span>
-      </h1>
-
-      <p class="max-w-2xl mx-auto text-sm sm:text-lg text-slate-300 leading-relaxed">
-        Infraestructura tecnológica, reparación con seguimiento fotográfico e instalación de redes LAN en Lima; junto con asesoría estadística y clases personalizadas de matemáticas y música.
-      </p>
-
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-        <a href="#cotizador" class="w-full sm:w-auto px-7 py-3.5 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 hover:brightness-110 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-sky-500/25 transition">
-          <i class="fa-solid fa-calculator"></i>
-          <span>Calcular Presupuesto</span>
+      <!-- 3 Pilares Arquitectónicos -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-14">
+        <a href="#desarrollo-web" class="dc-dark-card p-6 block">
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-9 h-9 rounded-lg bg-blue-500/15 text-sky-400 flex items-center justify-center text-sm">
+              <i class="fa-solid fa-globe"></i>
+            </span>
+            <span class="tabular-nums text-xs font-bold text-emerald-400">Desde S/ 280</span>
+          </div>
+          <h2 class="text-base font-bold text-white">Páginas Web &amp; Tiendas WA</h2>
+          <p class="text-slate-400 text-xs mt-1.5 leading-relaxed">Maqueta interactiva por código antes de publicar, dominio <code>.com</code>, SSL y hosting incluidos.</p>
         </a>
-        <a href="https://wa.me/51992507489?text=Hola%20Víctor,%20quisiera%20consultar%20por%20tus%20servicios%20de%20tecnología%20o%20asesoría%20académica." target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto px-7 py-3.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 font-bold text-sm flex items-center justify-center gap-2 backdrop-blur-xl transition">
-          <i class="fa-brands fa-whatsapp text-lg"></i>
-          <span>WhatsApp Directo</span>
-        </a>
-        <a href="/proyectos/" class="w-full sm:w-auto px-7 py-3.5 rounded-full bg-indigo-500/25 hover:bg-indigo-500/35 border border-indigo-400/40 text-indigo-100 font-bold text-sm flex items-center justify-center gap-2 backdrop-blur-xl transition">
-          <i class="fa-solid fa-laptop-code text-sky-300"></i>
-          <span>Ver mi Web</span>
-        </a>
-        <a href="/intranet" class="w-full sm:w-auto px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm flex items-center justify-center gap-2 backdrop-blur-xl transition">
-          <i class="fa-solid fa-graduation-cap text-sky-300"></i>
-          <span>Acceso Intranet</span>
-        </a>
-      </div>
 
-      <!-- Controles 3D -->
-      <div class="inline-flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-xl text-xs text-slate-200">
-        <span class="px-2 flex items-center gap-1.5 font-semibold text-sky-300">
-          <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span> Red 3D:
-        </span>
-        <button id="btnSwitchMesh" type="button" class="px-3 py-1 rounded-full hover:bg-white/15 transition">Topología</button>
-        <button id="btnPulseNetwork" type="button" class="px-3 py-1 rounded-full hover:bg-white/15 transition">Pulso LAN</button>
-        <button id="btnResetCamera" type="button" class="px-3 py-1 rounded-full hover:bg-white/15 transition">Centrar</button>
-      </div>
+        <a href="#tecnologia" class="dc-dark-card p-6 block">
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-sm">
+              <i class="fa-solid fa-network-wired"></i>
+            </span>
+            <span class="text-xs font-bold text-slate-400">Portal TI</span>
+          </div>
+          <h2 class="text-base font-bold text-white">Soporte TI, Redes &amp; CCTV</h2>
+          <p class="text-slate-400 text-xs mt-1.5 leading-relaxed">Mantenimiento SSD, cableado Cat6, cámaras y seguimiento cronológico con evidencia fotográfica.</p>
+        </a>
 
-      <!-- Tarjetas Resumen Liquid Glass -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 text-left">
-        <div class="glass-dark-card p-5">
-          <div class="text-sky-300 text-xs font-bold uppercase tracking-wider">Soporte TI & Redes</div>
-          <div class="text-white font-bold text-base mt-1">Reparación, SSD & Cableado Cat6</div>
-          <p class="text-slate-300 text-xs mt-1">Seguimiento técnico con fotos de evidencia y actas de conformidad.</p>
-        </div>
-        <div class="glass-dark-card p-5">
-          <div class="text-indigo-300 text-xs font-bold uppercase tracking-wider">Estadística & Tesis</div>
-          <div class="text-white font-bold text-base mt-1">SPSS, R, Python & Excel</div>
-          <p class="text-slate-300 text-xs mt-1">Procesamiento riguroso, tablas APA e interpretación clara.</p>
-        </div>
-        <div class="glass-dark-card p-5">
-          <div class="text-emerald-300 text-xs font-bold uppercase tracking-wider">Educación & Sol Music</div>
-          <div class="text-white font-bold text-base mt-1">Matemáticas & Academia Musical</div>
-          <p class="text-slate-300 text-xs mt-1">Intranet propia de alumnos, pistas MP3 y control de asistencia en vivo.</p>
-        </div>
+        <a href="#academia" class="dc-dark-card p-6 block">
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-9 h-9 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-sm">
+              <i class="fa-solid fa-chart-line"></i>
+            </span>
+            <span class="text-xs font-bold text-slate-400">Intranet</span>
+          </div>
+          <h2 class="text-base font-bold text-white">Estadística, Mate &amp; Sol Music</h2>
+          <p class="text-slate-400 text-xs mt-1.5 leading-relaxed">Análisis SPSS/R/Python para tesis y clases particulares con aulas virtuales, MP3 y asistencia en vivo.</p>
+        </a>
       </div>
     </div>
   </section>
 
-  <!-- ================= DIVISIÓN 1: TECNOLOGÍA, REDES & SEGUIMIENTO TI ================= -->
-  <section id="tecnologia" class="py-24 aurora-canvas-bg border-t border-black/[0.06]">
+  <!-- ================= DIVISIÓN PRINCIPAL: DESARROLLO WEB & PLANES ================= -->
+  <section id="desarrollo-web" class="py-24 bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 space-y-14">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 reveal-up">
+        <div class="max-w-2xl">
+          <h2 class="font-display text-3xl sm:text-5xl font-bold tracking-[-0.025em] text-slate-900 leading-tight">
+            Páginas web diseñadas a medida con tu dominio y pedidos a WhatsApp.
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 mt-4 leading-relaxed">
+            Primero preparamos un borrador real con el nombre de tu negocio para que lo pruebes en celular y PC usando tu código en <strong>Ver mi Web</strong>. Cuando lo apruebas, lo migramos a tu dominio propio sin comisiones por venta.
+          </p>
+        </div>
+        <div class="shrink-0">
+          <a href="/proyectos/" class="dc-btn px-5 py-3 rounded-full bg-slate-900 hover:bg-[#0066ff] text-white text-xs font-bold inline-flex items-center gap-2">
+            <i class="fa-solid fa-key text-sky-400"></i>
+            <span>Tengo un Código de Cliente</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 3 Planes Reales -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 reveal-up">
+        <!-- Plan 1 -->
+        <article class="dc-card dc-card-interactive p-7 flex flex-col justify-between gap-6">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold text-slate-500">Presencia Profesional</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Landing Pro</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900">Plan Emprendedor</h3>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="font-display text-4xl font-bold text-slate-900 tabular-nums">S/ 280</span>
+              <span class="text-xs text-slate-500 font-semibold">/ 1.er año todo incluido</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-3 leading-relaxed">
+              Ideal para cafeterías, consultorios, estudios y servicios técnicos que necesitan presencia sólida y contacto directo.
+            </p>
+            <ul class="mt-5 pt-5 border-t border-slate-200 space-y-2.5 text-xs text-slate-700">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Diseño editorial de 4 a 5 secciones</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Botón WhatsApp y mapa de ubicación</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Dominio <code>.com</code> + Hosting VPS + SSL</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> 100% adaptable a celular y PC</li>
+            </ul>
+          </div>
+          <div class="space-y-2">
+            <a href="/proyectos/?code=DEMO-2026" class="dc-btn w-full py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center justify-center gap-2">
+              <i class="fa-solid fa-eye"></i>
+              <span>Probar Demo: Cafetería (DEMO-2026)</span>
+            </a>
+            <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20me%20interesa%20el%20Plan%20Emprendedor%20de%20S/%20280%20con%20dominio%20.com%20incluido." target="_blank" rel="noopener noreferrer" class="dc-btn w-full py-2.5 rounded-full border border-slate-300 hover:border-slate-900 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-2">
+              <i class="fa-brands fa-whatsapp text-emerald-600"></i>
+              <span>Solicitar este Plan</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- Plan 2 (Destacado) -->
+        <article class="dc-card dc-card-interactive p-7 flex flex-col justify-between gap-6 border-2 border-[#0066ff]">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold text-[#0066ff]">Catálogo &amp; Pedidos</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#0066ff] text-white text-[11px] font-bold">Más elegido</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900">Plan Tienda WhatsApp</h3>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="font-display text-4xl font-bold text-slate-900 tabular-nums">S/ 350</span>
+              <span class="text-xs text-slate-500 font-semibold">/ 1.er año todo incluido</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-3 leading-relaxed">
+              Pensado para panaderías, restaurantes y tiendas que quieren vender con carrito y cotizador directo al WhatsApp.
+            </p>
+            <ul class="mt-5 pt-5 border-t border-slate-200 space-y-2.5 text-xs text-slate-700">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Catálogo filtrable (hasta 25 productos)</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Carrito + cupón + cálculo automático en S/</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Cotizador a medida (ej. tortas o packs)</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Dominio <code>.com</code> + Hosting VPS + SSL</li>
+            </ul>
+          </div>
+          <div class="space-y-2">
+            <a href="/proyectos/?code=PANADERIA-26" class="dc-btn w-full py-3 rounded-full bg-[#0066ff] hover:bg-[#0052cc] text-white text-xs font-bold inline-flex items-center justify-center gap-2">
+              <i class="fa-solid fa-eye"></i>
+              <span>Probar Demo: Panadería (PANADERIA-26)</span>
+            </a>
+            <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20me%20interesa%20el%20Plan%20Tienda%20WhatsApp%20de%20S/%20350." target="_blank" rel="noopener noreferrer" class="dc-btn w-full py-2.5 rounded-full border border-slate-300 hover:border-slate-900 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-2">
+              <i class="fa-brands fa-whatsapp text-emerald-600"></i>
+              <span>Solicitar este Plan</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- Plan 3 -->
+        <article class="dc-card dc-card-interactive p-7 flex flex-col justify-between gap-6">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold text-slate-500">Plataforma &amp; Gestión</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Multi-vista</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900">Plan Academia / Sistema</h3>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="font-display text-4xl font-bold text-slate-900 tabular-nums">S/ 420</span>
+              <span class="text-xs text-slate-500 font-semibold">/ 1.er año todo incluido</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-3 leading-relaxed">
+              Para academias, docentes o negocios que requieren aula virtual, intranet privada y reportes descargables.
+            </p>
+            <ul class="mt-5 pt-5 border-t border-slate-200 space-y-2.5 text-xs text-slate-700">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Portada pública + Aula por semanas</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Panel docente con YouTube, PDFs y cursos</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Registro de asistencia exportable a Excel</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Dominio <code>.com</code> + Hosting VPS + SSL</li>
+            </ul>
+          </div>
+          <div class="space-y-2">
+            <a href="/proyectos/?code=MITAGI-26" class="dc-btn w-full py-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2">
+              <i class="fa-solid fa-eye"></i>
+              <span>Probar Demo: Academia (MITAGI-26)</span>
+            </a>
+            <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20me%20interesa%20el%20Plan%20Academia%20/%20Sistema%20de%20S/%20420." target="_blank" rel="noopener noreferrer" class="dc-btn w-full py-2.5 rounded-full border border-slate-300 hover:border-slate-900 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-2">
+              <i class="fa-brands fa-whatsapp text-emerald-600"></i>
+              <span>Solicitar este Plan</span>
+            </a>
+          </div>
+        </article>
+      </div>
+
+      <p class="text-xs text-slate-500 text-center">
+        Todos los planes se trabajan 50% al aprobar la maqueta y 50% contra entrega en dominio propio. Opción de dominio peruano <code>.pe</code>: +S/ 70. Renovación anual desde el 2.º año: S/ 160.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= DIVISIÓN 2: INGENIERÍA TI, REDES & CCTV ================= -->
+  <section id="tecnologia" class="py-24 bg-[#f6f8fb] border-b border-slate-200">
     <div class="max-w-6xl mx-auto px-5 sm:px-8">
-      <div class="max-w-3xl mb-14 reveal-up">
-        <p class="text-xs font-bold uppercase tracking-widest text-[#0071e3] mb-2">DC CORP • Ingeniería TI & Redes</p>
-        <h2 class="text-3xl sm:text-5xl font-extrabold tracking-[-0.025em] text-[#1d1d1f] leading-tight">
-          Infraestructura, redes locales y hardware listos para trabajar sin pausas.
+      <div class="max-w-3xl mb-12 reveal-up">
+        <h2 class="font-display text-3xl sm:text-5xl font-bold tracking-[-0.025em] text-slate-900 leading-tight">
+          Infraestructura TI, redes locales y hardware con respaldo documentado.
         </h2>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="glass-bento p-8 flex flex-col justify-between reveal-up">
+        <div class="dc-card dc-card-interactive p-7 flex flex-col justify-between reveal-up">
           <div>
-            <div class="w-12 h-12 rounded-2xl bg-[#0071e3]/10 text-[#0071e3] flex items-center justify-center text-xl mb-5">
+            <div class="w-11 h-11 rounded-xl bg-blue-50 text-[#0066ff] flex items-center justify-center text-lg mb-5">
               <i class="fa-solid fa-screwdriver-wrench"></i>
             </div>
-            <h3 class="text-2xl font-bold text-[#1d1d1f] mb-2">Soporte Técnico, SSD & Reconstrucción</h3>
-            <p class="text-sm text-[#6e6e73] leading-relaxed mb-5">
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Soporte Técnico, SSD &amp; Reconstrucción</h3>
+            <p class="text-sm text-slate-600 leading-relaxed mb-5">
               Mantenimiento preventivo/correctivo, diagnóstico de fallas eléctricas, actualización a SSD NVMe, fuentes certificadas y licenciamiento original Windows + Office.
             </p>
-            <ul class="text-xs space-y-2 text-[#1d1d1f] border-t border-black/[0.06] pt-4 mb-6">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0071e3]"></i> Historial técnico con fotos antes/después</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0071e3]"></i> Garantía escrita y actas de conformidad</li>
+            <ul class="text-xs space-y-2 text-slate-700 border-t border-slate-200 pt-4 mb-6">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Historial técnico con fotos antes/después</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Garantía escrita y actas de conformidad</li>
             </ul>
           </div>
-          <a href="#cotizador" class="text-xs font-bold text-[#0071e3] hover:underline inline-flex items-center gap-1.5">
+          <a href="#cotizador" class="text-xs font-bold text-[#0066ff] hover:underline inline-flex items-center gap-1.5">
             Cotizar soporte técnico <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
         </div>
 
-        <div class="glass-bento p-8 flex flex-col justify-between reveal-up">
+        <div class="dc-card dc-card-interactive p-7 flex flex-col justify-between reveal-up">
           <div>
-            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-xl mb-5">
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg mb-5">
               <i class="fa-solid fa-network-wired"></i>
             </div>
-            <h3 class="text-2xl font-bold text-[#1d1d1f] mb-2">Redes Locales (LAN), Wi-Fi & Aulas AIP</h3>
-            <p class="text-sm text-[#6e6e73] leading-relaxed mb-5">
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Redes Locales (LAN), Wi-Fi &amp; Aulas AIP</h3>
+            <p class="text-sm text-slate-600 leading-relaxed mb-5">
               Cableado estructurado Cat6, configuración de switches, routers, impresoras en red con IP estática y optimización integral para colegios, oficinas y hogares.
             </p>
-            <ul class="text-xs space-y-2 text-[#1d1d1f] border-t border-black/[0.06] pt-4 mb-6">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Peinado de racks, canaletas y certificación</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Mapeo de IPs y enlace de impresoras/terminales</li>
+            <ul class="text-xs space-y-2 text-slate-700 border-t border-slate-200 pt-4 mb-6">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-700"></i> Peinado de racks, canaletas y certificación</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-700"></i> Mapeo de IPs y enlace de impresoras/terminales</li>
             </ul>
           </div>
-          <a href="#cotizador" class="text-xs font-bold text-emerald-600 hover:underline inline-flex items-center gap-1.5">
+          <a href="#cotizador" class="text-xs font-bold text-emerald-700 hover:underline inline-flex items-center gap-1.5">
             Cotizar red local <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
         </div>
 
-        <div class="glass-bento p-8 flex flex-col justify-between reveal-up">
+        <div class="dc-card dc-card-interactive p-7 flex flex-col justify-between reveal-up">
           <div>
-            <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center text-xl mb-5">
+            <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-lg mb-5">
               <i class="fa-solid fa-video"></i>
             </div>
-            <h3 class="text-2xl font-bold text-[#1d1d1f] mb-2">CCTV y Videovigilancia</h3>
-            <p class="text-sm text-[#6e6e73] leading-relaxed mb-5">
+            <h3 class="text-xl font-bold text-slate-900 mb-2">CCTV y Videovigilancia</h3>
+            <p class="text-sm text-slate-600 leading-relaxed mb-5">
               Instalación y mantenimiento de cámaras HD/IP, configuración de DVR/NVR, fuentes centralizadas y visualización en tiempo real desde celulares.
             </p>
           </div>
-          <a href="#cotizador" class="text-xs font-bold text-indigo-600 hover:underline inline-flex items-center gap-1.5">
+          <a href="#cotizador" class="text-xs font-bold text-indigo-700 hover:underline inline-flex items-center gap-1.5">
             Ver kits de seguridad <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
         </div>
 
-        <div class="glass-bento p-8 flex flex-col justify-between reveal-up">
+        <div class="dc-card dc-card-interactive p-7 flex flex-col justify-between reveal-up">
           <div>
-            <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 flex items-center justify-center text-xl mb-5">
+            <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-lg mb-5">
               <i class="fa-solid fa-clipboard-list"></i>
             </div>
-            <h3 class="text-2xl font-bold text-[#1d1d1f] mb-2">Portal de Seguimiento & Evidencias</h3>
-            <p class="text-sm text-[#6e6e73] leading-relaxed mb-5">
-              Cada equipo reparado o red instalada cuenta con historial cronológico, galería fotográfica de respaldo y comprobantes detallados para instituciones y empresas.
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Portal de Seguimiento &amp; Evidencias</h3>
+            <p class="text-sm text-slate-600 leading-relaxed mb-5">
+              Cada equipo reparado o red instalada cuenta con historial cronológico, galería fotográfica de respaldo y comprobantes PDF detallados para instituciones y empresas.
             </p>
           </div>
-          <a href="/intranet/ti" class="text-xs font-bold text-sky-700 hover:underline inline-flex items-center gap-1.5">
+          <a href="/intranet/ti" class="text-xs font-bold text-slate-900 hover:text-[#0066ff] inline-flex items-center gap-1.5">
             Acceder al Portal TI <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
-        </div>
-
-        <div class="glass-bento p-8 md:col-span-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6 reveal-up border border-purple-500/20">
-          <div class="max-w-2xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-700 text-[11px] font-bold uppercase tracking-wider mb-4">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Nuevo Servicio Digital
-            </div>
-            <h3 class="text-2xl sm:text-3xl font-extrabold text-[#1d1d1f] mb-2">Desarrollo de Páginas Web, Catálogos & Tiendas con WhatsApp</h3>
-            <p class="text-sm text-[#6e6e73] leading-relaxed mb-4">
-              Diseñamos sitios web modernos a medida para negocios, restaurantes, panaderías, clínicas y empresas. Revisa tu borrador interactivo con tu <strong>código de cliente</strong> antes de publicarlo y, al aprobarlo, lo migramos listo para vender en tu propio dominio (<code>.com</code> / <code>.pe</code>) sin comisiones por pedido.
-            </p>
-            <div class="flex flex-wrap gap-2 text-[11px] font-semibold text-slate-600">
-              <span class="px-2.5 py-1 rounded-full bg-slate-900/[0.04]"><i class="fa-solid fa-cart-shopping text-amber-600 mr-1"></i>Carrito directo a WhatsApp</span>
-              <span class="px-2.5 py-1 rounded-full bg-slate-900/[0.04]"><i class="fa-solid fa-mobile-screen-button text-sky-600 mr-1"></i>Adaptable a Celular y PC</span>
-              <span class="px-2.5 py-1 rounded-full bg-slate-900/[0.04]"><i class="fa-solid fa-globe text-purple-600 mr-1"></i>Migración a Dominio Propio</span>
-            </div>
-          </div>
-          <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
-            <a href="/proyectos/?code=PANADERIA-26" class="px-5 py-3 rounded-full bg-[#1d1d1f] hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-md transition">
-              <i class="fa-solid fa-eye text-amber-400"></i>
-              <span>Ver Demo: Panadería</span>
-            </a>
-            <a href="/proyectos/" class="px-5 py-3 rounded-full bg-purple-600/10 hover:bg-purple-600/20 text-purple-800 text-xs font-bold inline-flex items-center justify-center gap-2 transition">
-              <i class="fa-solid fa-key text-[11px]"></i>
-              <span>Ingresar Código de Cliente</span>
-            </a>
-            <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20quisiera%20cotizar%20el%20dise%C3%B1o%20de%20una%20p%C3%A1gina%20web%20para%20mi%20negocio." target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-full bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 text-xs font-bold inline-flex items-center justify-center gap-2 transition">
-              <i class="fa-brands fa-whatsapp text-sm"></i>
-              <span>Cotizar mi Página Web</span>
-            </a>
-          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ================= DIVISIÓN 2: ESTADÍSTICA, CLASES & SOL MUSIC (AURORA PROFUNDO) ================= -->
-  <section id="academia" class="py-24 aurora-deep-band border-t border-white/10">
+  <!-- ================= DIVISIÓN 3: ESTADÍSTICA, CLASES & SOL MUSIC ================= -->
+  <section id="academia" class="py-24 dc-dark-band border-b border-white/10">
     <div class="max-w-6xl mx-auto px-5 sm:px-8">
-      <div class="max-w-3xl mb-14 reveal-up">
-        <p class="text-xs font-bold uppercase tracking-widest text-sky-300 mb-2">Asesoría & Formación Personalizada</p>
-        <h2 class="text-3xl sm:text-5xl font-extrabold tracking-[-0.025em] text-white leading-tight">
-          Rigor analítico en tus proyectos. Metodología clara en tu aprendizaje.
+      <div class="max-w-3xl mb-12 reveal-up">
+        <h2 class="font-display text-3xl sm:text-5xl font-bold tracking-[-0.025em] text-white leading-tight">
+          Rigor analítico en tus datos. Metodología clara en tu aprendizaje.
         </h2>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="glass-bento p-8 flex flex-col justify-between reveal-up">
+        <div class="dc-dark-card p-7 flex flex-col justify-between reveal-up">
           <div>
-            <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center text-xl mb-5">
+            <div class="w-11 h-11 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-lg mb-5">
               <i class="fa-solid fa-chart-line"></i>
             </div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Investigación & Tesis</span>
-            <h3 class="text-2xl font-bold text-[#1d1d1f] mt-1 mb-3">Asesoría Estadística</h3>
-            <p class="text-[#6e6e73] text-sm leading-relaxed mb-5">
+            <h3 class="text-xl font-bold text-white mb-2">Asesoría Estadística &amp; Tesis</h3>
+            <p class="text-slate-300 text-sm leading-relaxed mb-5">
               Procesamiento de datos para tesis, artículos e informes cuantitativos con interpretación lista para sustentación.
             </p>
-            <ul class="text-xs space-y-2 text-[#1d1d1f] border-t border-black/[0.06] pt-4 mb-7">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-600"></i> Estadística descriptiva e inferencial</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-600"></i> SPSS, R, Python y Excel avanzado</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-600"></i> Validación y Alfa de Cronbach</li>
+            <ul class="text-xs space-y-2 text-slate-300 border-t border-white/10 pt-4 mb-7">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-400"></i> Estadística descriptiva e inferencial</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-400"></i> SPSS, R, Python y Excel avanzado</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-400"></i> Validación y Alfa de Cronbach</li>
             </ul>
           </div>
-          <a href="https://wa.me/51992507489?text=Hola%20Víctor,%20necesito%20asesoría%20estadística%20para%20mi%20proyecto%20o%20tesis." target="_blank" class="w-full text-center py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+          <a href="https://wa.me/51992507489?text=Hola%20Víctor,%20necesito%20asesoría%20estadística%20para%20mi%20proyecto%20o%20tesis." target="_blank" class="dc-btn w-full text-center py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
             Consultar Proyecto Estadístico
           </a>
         </div>
 
-        <div class="glass-bento p-8 flex flex-col justify-between reveal-up">
+        <div class="dc-dark-card p-7 flex flex-col justify-between reveal-up">
           <div>
-            <div class="w-12 h-12 rounded-2xl bg-[#0071e3]/10 text-[#0071e3] flex items-center justify-center text-xl mb-5">
+            <div class="w-11 h-11 rounded-xl bg-blue-500/15 text-sky-400 flex items-center justify-center text-lg mb-5">
               <i class="fa-solid fa-square-root-variable"></i>
             </div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#0071e3]">Escolar & Universitario</span>
-            <h3 class="text-2xl font-bold text-[#1d1d1f] mt-1 mb-3">Clases de Matemáticas</h3>
-            <p class="text-[#6e6e73] text-sm leading-relaxed mb-5">
+            <h3 class="text-xl font-bold text-white mb-2">Clases de Matemáticas</h3>
+            <p class="text-slate-300 text-sm leading-relaxed mb-5">
               Nivelación escolar, preuniversitaria y cursos universitarios (Cálculo, Álgebra Lineal, Probabilidades) con plataforma de tareas.
             </p>
-            <ul class="text-xs space-y-2 text-[#1d1d1f] border-t border-black/[0.06] pt-4 mb-7">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0071e3]"></i> Presencial en Lima o Virtual en vivo</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0071e3]"></i> Separatas PDF y entregas en Intranet</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0071e3]"></i> Seguimiento semanal de progreso</li>
+            <ul class="text-xs space-y-2 text-slate-300 border-t border-white/10 pt-4 mb-7">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-400"></i> Presencial en Lima o Virtual en vivo</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-400"></i> Separatas PDF y entregas en Intranet</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-400"></i> Seguimiento semanal de progreso</li>
             </ul>
           </div>
-          <a href="https://wa.me/51992507489?text=Hola%20Víctor,%20quisiera%20informes%20sobre%20las%20clases%20particulares%20de%20matemáticas." target="_blank" class="w-full text-center py-3 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs font-bold transition">
+          <a href="https://wa.me/51992507489?text=Hola%20Víctor,%20quisiera%20informes%20sobre%20las%20clases%20particulares%20de%20matemáticas." target="_blank" class="dc-btn w-full text-center py-3 rounded-full bg-[#0066ff] hover:bg-[#0052cc] text-white text-xs font-bold">
             Agendar Clase de Nivelación
           </a>
         </div>
 
-        <div class="glass-bento p-8 flex flex-col justify-between reveal-up">
+        <div class="dc-dark-card p-7 flex flex-col justify-between reveal-up">
           <div>
-            <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center text-xl mb-5">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg mb-5">
               <i class="fa-solid fa-guitar"></i>
             </div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Academia Sol Music</span>
-            <h3 class="text-2xl font-bold text-[#1d1d1f] mt-1 mb-3">Formación Musical</h3>
-            <p class="text-[#6e6e73] text-sm leading-relaxed mb-5">
-              Guitarra, bajo, teclado y percusión con pistas de práctica MP3, partituras en tu portal y avisos de asistencia para padres.
+            <h3 class="text-xl font-bold text-white mb-2">Academia Musical Sol Music</h3>
+            <p class="text-slate-300 text-sm leading-relaxed mb-5">
+              Guitarra, bajo, teclado y percusión con pistas de práctica MP3, videos con bucle A-B en el portal y control de asistencia.
             </p>
-            <ul class="text-xs space-y-2 text-[#1d1d1f] border-t border-black/[0.06] pt-4 mb-7">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-600"></i> Repertorio progresivo por niveles</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-600"></i> Pistas MP3 y guías en la Intranet</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-600"></i> Control de ingreso y salida en tiempo real</li>
+            <ul class="text-xs space-y-2 text-slate-300 border-t border-white/10 pt-4 mb-7">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-400"></i> Repertorio progresivo por niveles</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-400"></i> Pistas MP3, videos y guías en Intranet</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-400"></i> Avisos automáticos de asistencia</li>
             </ul>
           </div>
-          <a href="https://wa.me/51992507489?text=Hola%20Víctor,%20quisiera%20informes%20sobre%20las%20clases%20de%20música." target="_blank" class="w-full text-center py-3 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+          <a href="https://wa.me/51992507489?text=Hola%20Víctor,%20quisiera%20informes%20sobre%20las%20clases%20de%20música." target="_blank" class="dc-btn w-full text-center py-3 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">
             Consultar Clases de Música
           </a>
         </div>
@@ -330,46 +425,45 @@
   </section>
 
   <!-- ================= DIAGNÓSTICO RÁPIDO ================= -->
-  <section id="diagnostico" class="py-24 aurora-canvas-bg border-t border-black/[0.06]">
+  <section id="diagnostico" class="py-24 bg-white border-b border-slate-200">
     <div class="max-w-5xl mx-auto px-5 sm:px-8">
-      <div class="text-center max-w-2xl mx-auto mb-12 reveal-up">
-        <p class="text-xs font-bold uppercase tracking-widest text-[#0071e3] mb-2">Asistente Técnico</p>
-        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1d1d1f]">¿Qué problema presenta tu equipo o red?</h2>
-        <p class="text-[#6e6e73] text-sm mt-2">Selecciona un síntoma para obtener una orientación inmediata.</p>
+      <div class="text-center max-w-2xl mx-auto mb-10 reveal-up">
+        <h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">¿Qué problema presenta tu equipo o red?</h2>
+        <p class="text-slate-600 text-sm mt-2">Selecciona un síntoma para obtener una orientación técnica inmediata.</p>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-8 reveal-up">
-        <button type="button" onclick="selectSymptom('slowness')" data-sym="slowness" class="symptom-btn p-4 rounded-2xl border border-[#0071e3] bg-white text-[#0071e3] text-xs font-semibold flex flex-col items-center gap-2.5 transition shadow-sm">
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-7 reveal-up">
+        <button type="button" onclick="selectSymptom('slowness')" data-sym="slowness" class="symptom-btn dc-btn p-4 rounded-xl border-2 border-[#0066FF] bg-blue-50/70 text-[#0066FF] text-xs font-bold flex flex-col items-center gap-2.5">
           <i class="fa-solid fa-gauge-simple text-xl"></i><span>Muy lenta</span>
         </button>
-        <button type="button" onclick="selectSymptom('overheating')" data-sym="overheating" class="symptom-btn p-4 rounded-2xl border border-black/[0.08] bg-white/70 text-[#424245] text-xs font-medium flex flex-col items-center gap-2.5 transition hover:bg-white">
+        <button type="button" onclick="selectSymptom('overheating')" data-sym="overheating" class="symptom-btn dc-btn p-4 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold flex flex-col items-center gap-2.5 hover:border-slate-300">
           <i class="fa-solid fa-temperature-high text-xl"></i><span>Calienta mucho</span>
         </button>
-        <button type="button" onclick="selectSymptom('bsod')" data-sym="bsod" class="symptom-btn p-4 rounded-2xl border border-black/[0.08] bg-white/70 text-[#424245] text-xs font-medium flex flex-col items-center gap-2.5 transition hover:bg-white">
+        <button type="button" onclick="selectSymptom('bsod')" data-sym="bsod" class="symptom-btn dc-btn p-4 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold flex flex-col items-center gap-2.5 hover:border-slate-300">
           <i class="fa-solid fa-triangle-exclamation text-xl"></i><span>Pantalla azul</span>
         </button>
-        <button type="button" onclick="selectSymptom('novideo')" data-sym="novideo" class="symptom-btn p-4 rounded-2xl border border-black/[0.08] bg-white/70 text-[#424245] text-xs font-medium flex flex-col items-center gap-2.5 transition hover:bg-white">
+        <button type="button" onclick="selectSymptom('novideo')" data-sym="novideo" class="symptom-btn dc-btn p-4 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold flex flex-col items-center gap-2.5 hover:border-slate-300">
           <i class="fa-solid fa-display text-xl"></i><span>No da video</span>
         </button>
-        <button type="button" onclick="selectSymptom('network')" data-sym="network" class="symptom-btn p-4 rounded-2xl border border-black/[0.08] bg-white/70 text-[#424245] text-xs font-medium flex flex-col items-center gap-2.5 transition hover:bg-white">
+        <button type="button" onclick="selectSymptom('network')" data-sym="network" class="symptom-btn dc-btn p-4 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold flex flex-col items-center gap-2.5 hover:border-slate-300">
           <i class="fa-solid fa-wifi text-xl"></i><span>Red inestable</span>
         </button>
-        <button type="button" onclick="selectSymptom('cctv')" data-sym="cctv" class="symptom-btn p-4 rounded-2xl border border-black/[0.08] bg-white/70 text-[#424245] text-xs font-medium flex flex-col items-center gap-2.5 transition hover:bg-white">
+        <button type="button" onclick="selectSymptom('cctv')" data-sym="cctv" class="symptom-btn dc-btn p-4 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold flex flex-col items-center gap-2.5 hover:border-slate-300">
           <i class="fa-solid fa-video-slash text-xl"></i><span>Cámaras offline</span>
         </button>
       </div>
 
-      <div id="diagResultBox" class="glass-bento p-7 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 reveal-up">
+      <div id="diagResultBox" class="dc-card p-7 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 reveal-up">
         <div class="space-y-2 max-w-2xl">
-          <span id="diagTitle" class="text-xs font-bold uppercase tracking-wider text-[#0071e3] block">Diagnóstico preliminar: Lentitud en inicio y carga</span>
-          <p id="diagDescription" class="text-[#1d1d1f] text-sm sm:text-base leading-relaxed">
+          <span id="diagTitle" class="text-xs font-bold uppercase tracking-wider text-[#0066ff] block">Diagnóstico preliminar: Lentitud en inicio y carga</span>
+          <p id="diagDescription" class="text-slate-800 text-sm sm:text-base leading-relaxed">
             Frecuentemente provocado por discos mecánicos (HDD) degradados, saturación de registros de Windows o memoria RAM insuficiente para la multitarea moderna.
           </p>
-          <p id="diagSolution" class="text-xs sm:text-sm text-emerald-600 font-semibold pt-1">
+          <p id="diagSolution" class="text-xs sm:text-sm text-emerald-700 font-semibold pt-1">
             ✓ Solución DC CORP: Clonación a SSD M.2 NVMe ultrarrápido, ampliación de RAM y limpieza lógica de arranque.
           </p>
         </div>
-        <a id="diagContactBtn" href="https://wa.me/51992507489?text=Hola%20Víctor,%20mi%20PC%20presenta%20lentitud%20extrema%20y%20quisiera%20cotizar%20un%20mantenimiento%20o%20repotenciación." target="_blank" class="shrink-0 px-6 py-3 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition shadow-sm">
+        <a id="diagContactBtn" href="https://wa.me/51992507489?text=Hola%20Víctor,%20mi%20PC%20presenta%20lentitud%20extrema%20y%20quisiera%20cotizar%20un%20mantenimiento%20o%20repotenciación." target="_blank" class="dc-btn shrink-0 px-6 py-3 rounded-full bg-[#0066ff] hover:bg-[#0052cc] text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2">
           <i class="fa-brands fa-whatsapp text-base"></i><span>Consultar solución</span>
         </a>
       </div>
@@ -377,59 +471,58 @@
   </section>
 
   <!-- ================= COTIZADOR INTERACTIVO ================= -->
-  <section id="cotizador" class="py-24 aurora-canvas-bg border-t border-black/[0.06]">
+  <section id="cotizador" class="py-24 bg-[#f6f8fb] border-b border-slate-200">
     <div class="max-w-5xl mx-auto px-5 sm:px-8">
-      <div class="text-center max-w-2xl mx-auto mb-12 reveal-up">
-        <p class="text-xs font-bold uppercase tracking-widest text-[#0071e3] mb-2">Presupuesto al Instante</p>
-        <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1d1d1f]">Cotizador DC CORP</h2>
-        <p class="text-[#6e6e73] text-sm mt-2">Selecciona el servicio que necesitas y obtén un estimado referencial al instante.</p>
+      <div class="text-center max-w-2xl mx-auto mb-10 reveal-up">
+        <h2 class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-slate-900">Cotizador DC CORP</h2>
+        <p class="text-slate-600 text-sm mt-2">Selecciona el servicio que necesitas y obtén un estimado referencial al instante.</p>
       </div>
 
-      <div class="glass-bento p-7 sm:p-10 reveal-up">
+      <div class="dc-card p-6 sm:p-10 reveal-up">
         <form id="quoteForm" class="space-y-7" onsubmit="event.preventDefault(); sendToWhatsApp();">
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-[#6e6e73] mb-3">1. Selecciona el área de servicio</label>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">1. Selecciona el área de servicio</label>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <label class="cursor-pointer">
-                <input type="radio" name="service_type" value="Servicio Técnico PC / Laptop" data-base-cost="70" class="peer hidden" checked onchange="updateServiceInputs()">
-                <div class="p-4 rounded-2xl border border-black/10 bg-white/75 peer-checked:bg-white peer-checked:border-[#0071e3] peer-checked:ring-2 peer-checked:ring-[#0071e3]/20 transition">
-                  <div class="font-bold text-sm text-[#1d1d1f]">Soporte PC / Laptop</div>
-                  <div class="text-xs text-[#6e6e73] mt-0.5">Limpieza, SSD, Formateo</div>
+                <input type="radio" name="service_type" value="Desarrollo de Página Web / Tienda" data-base-cost="280" class="peer hidden" checked onchange="updateServiceInputs()">
+                <div class="dc-btn p-4 rounded-xl border border-slate-200 bg-white peer-checked:bg-blue-50/70 peer-checked:border-[#0066ff] peer-checked:ring-1 peer-checked:ring-[#0066ff]">
+                  <div class="font-bold text-sm text-slate-900">Página Web / Tienda WA</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Landing, Catálogo, Sistema + .com</div>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="service_type" value="Servicio Técnico PC / Laptop" data-base-cost="70" class="peer hidden" onchange="updateServiceInputs()">
+                <div class="dc-btn p-4 rounded-xl border border-slate-200 bg-white peer-checked:bg-blue-50/70 peer-checked:border-[#0066ff] peer-checked:ring-1 peer-checked:ring-[#0066ff]">
+                  <div class="font-bold text-sm text-slate-900">Soporte PC / Laptop</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Limpieza, SSD, Formateo</div>
                 </div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="service_type" value="Cableado de Red LAN (Cat6)" data-base-cost="90" class="peer hidden" onchange="updateServiceInputs()">
-                <div class="p-4 rounded-2xl border border-black/10 bg-white/75 peer-checked:bg-white peer-checked:border-[#0071e3] peer-checked:ring-2 peer-checked:ring-[#0071e3]/20 transition">
-                  <div class="font-bold text-sm text-[#1d1d1f]">Redes Locales LAN</div>
-                  <div class="text-xs text-[#6e6e73] mt-0.5">Cableado Cat6, Racks, Wi-Fi</div>
+                <div class="dc-btn p-4 rounded-xl border border-slate-200 bg-white peer-checked:bg-blue-50/70 peer-checked:border-[#0066ff] peer-checked:ring-1 peer-checked:ring-[#0066ff]">
+                  <div class="font-bold text-sm text-slate-900">Redes Locales LAN</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Cableado Cat6, Racks, Wi-Fi</div>
                 </div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="service_type" value="CCTV y Videovigilancia" data-base-cost="180" class="peer hidden" onchange="updateServiceInputs()">
-                <div class="p-4 rounded-2xl border border-black/10 bg-white/75 peer-checked:bg-white peer-checked:border-[#0071e3] peer-checked:ring-2 peer-checked:ring-[#0071e3]/20 transition">
-                  <div class="font-bold text-sm text-[#1d1d1f]">Cámaras CCTV</div>
-                  <div class="text-xs text-[#6e6e73] mt-0.5">Kits DVR/NVR y celular</div>
+                <div class="dc-btn p-4 rounded-xl border border-slate-200 bg-white peer-checked:bg-blue-50/70 peer-checked:border-[#0066ff] peer-checked:ring-1 peer-checked:ring-[#0066ff]">
+                  <div class="font-bold text-sm text-slate-900">Cámaras CCTV</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Kits DVR/NVR y celular</div>
                 </div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="service_type" value="Ensamble y Venta de PC" data-base-cost="1600" class="peer hidden" onchange="updateServiceInputs()">
-                <div class="p-4 rounded-2xl border border-black/10 bg-white/75 peer-checked:bg-white peer-checked:border-[#0071e3] peer-checked:ring-2 peer-checked:ring-[#0071e3]/20 transition">
-                  <div class="font-bold text-sm text-[#1d1d1f]">Ensamble de PC</div>
-                  <div class="text-xs text-[#6e6e73] mt-0.5">Oficina, Diseño o Gamer</div>
+                <div class="dc-btn p-4 rounded-xl border border-slate-200 bg-white peer-checked:bg-blue-50/70 peer-checked:border-[#0066ff] peer-checked:ring-1 peer-checked:ring-[#0066ff]">
+                  <div class="font-bold text-sm text-slate-900">Ensamble de PC</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Oficina, Diseño o Gamer</div>
                 </div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="service_type" value="Asesoría en Proyectos de Estadística" data-base-cost="180" class="peer hidden" onchange="updateServiceInputs()">
-                <div class="p-4 rounded-2xl border border-black/10 bg-white/75 peer-checked:bg-white peer-checked:border-indigo-500 peer-checked:ring-2 peer-checked:ring-indigo-500/20 transition">
-                  <div class="font-bold text-sm text-[#1d1d1f]">Asesoría Estadística</div>
-                  <div class="text-xs text-[#6e6e73] mt-0.5">Tesis, SPSS, R, Python</div>
-                </div>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" name="service_type" value="Clases Particulares (Matemáticas / Música)" data-base-cost="50" class="peer hidden" onchange="updateServiceInputs()">
-                <div class="p-4 rounded-2xl border border-black/10 bg-white/75 peer-checked:bg-white peer-checked:border-amber-500 peer-checked:ring-2 peer-checked:ring-amber-500/20 transition">
-                  <div class="font-bold text-sm text-[#1d1d1f]">Clases & Sol Music</div>
-                  <div class="text-xs text-[#6e6e73] mt-0.5">Mate / Guitarra / Teclado</div>
+                <div class="dc-btn p-4 rounded-xl border border-slate-200 bg-white peer-checked:bg-indigo-50/70 peer-checked:border-indigo-600 peer-checked:ring-1 peer-checked:ring-indigo-600">
+                  <div class="font-bold text-sm text-slate-900">Estadística &amp; Clases</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Tesis, SPSS, R, Mate, Música</div>
                 </div>
               </label>
             </div>
@@ -437,12 +530,12 @@
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="md:col-span-2">
-              <label id="scaleLabel" for="projectScale" class="block text-xs font-semibold text-[#6e6e73] mb-1.5">2. Tipo de Soporte Técnico</label>
-              <select id="projectScale" onchange="calculateLiveQuote()" class="w-full bg-white border border-black/10 rounded-xl px-4 py-3 text-[#1d1d1f] text-sm"></select>
+              <label id="scaleLabel" for="projectScale" class="block text-xs font-semibold text-slate-600 mb-1.5">2. Tipo de Sitio Web &amp; Alcance</label>
+              <select id="projectScale" onchange="calculateLiveQuote()" class="dc-input w-full px-4 py-3 text-sm"></select>
             </div>
             <div>
-              <label for="urgencyLevel" class="block text-xs font-semibold text-[#6e6e73] mb-1.5">3. Modalidad / Urgencia</label>
-              <select id="urgencyLevel" onchange="calculateLiveQuote()" class="w-full bg-white border border-black/10 rounded-xl px-4 py-3 text-[#1d1d1f] text-sm">
+              <label for="urgencyLevel" class="block text-xs font-semibold text-slate-600 mb-1.5">3. Modalidad / Urgencia</label>
+              <select id="urgencyLevel" onchange="calculateLiveQuote()" class="dc-input w-full px-4 py-3 text-sm">
                 <option value="Estándar" data-urgency-mult="1.0">Estándar (24 - 48 hrs)</option>
                 <option value="Prioritario" data-urgency-mult="1.2">Prioritario (Mismo día)</option>
               </select>
@@ -451,122 +544,121 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label for="currencySelect" class="block text-xs font-semibold text-[#6e6e73] mb-1.5">Moneda</label>
-              <select id="currencySelect" onchange="calculateLiveQuote()" class="w-full bg-white border border-black/10 rounded-xl px-4 py-3 text-[#1d1d1f] text-sm">
+              <label for="currencySelect" class="block text-xs font-semibold text-slate-600 mb-1.5">Moneda</label>
+              <select id="currencySelect" onchange="calculateLiveQuote()" class="dc-input w-full px-4 py-3 text-sm">
                 <option value="PEN">Soles (S/.)</option>
                 <option value="USD">Dólares ($)</option>
               </select>
             </div>
             <div>
-              <label for="clientName" class="block text-xs font-semibold text-[#6e6e73] mb-1.5">Tu nombre</label>
-              <input type="text" id="clientName" placeholder="Ej: Jorge Mendoza" oninput="calculateLiveQuote()" class="w-full bg-white border border-black/10 rounded-xl px-4 py-3 text-[#1d1d1f] text-sm">
+              <label for="clientName" class="block text-xs font-semibold text-slate-600 mb-1.5">Tu nombre</label>
+              <input type="text" id="clientName" placeholder="Ej: Jorge Mendoza" oninput="calculateLiveQuote()" class="dc-input w-full px-4 py-3 text-sm">
             </div>
             <div>
-              <label for="clientLocation" class="block text-xs font-semibold text-[#6e6e73] mb-1.5">Distrito o Virtual</label>
-              <input type="text" id="clientLocation" placeholder="Ej: Surco, Manchay, Zoom..." oninput="calculateLiveQuote()" class="w-full bg-white border border-black/10 rounded-xl px-4 py-3 text-[#1d1d1f] text-sm">
+              <label for="clientLocation" class="block text-xs font-semibold text-slate-600 mb-1.5">Distrito o Virtual</label>
+              <input type="text" id="clientLocation" placeholder="Ej: Surco, Miraflores, Zoom..." oninput="calculateLiveQuote()" class="dc-input w-full px-4 py-3 text-sm">
             </div>
           </div>
 
-          <div class="p-5 sm:p-6 rounded-2xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="p-6 rounded-2xl bg-[#070b14] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span class="text-xs text-sky-300 font-semibold uppercase tracking-wider">Presupuesto Referencial</span>
-              <div id="priceDisplay" class="text-3xl sm:text-4xl font-extrabold mt-0.5">S/. 70.00</div>
+              <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Presupuesto Referencial</span>
+              <div id="priceDisplay" class="font-display text-3xl sm:text-4xl font-bold mt-0.5 tabular-nums">S/. 280.00</div>
             </div>
-            <button type="submit" class="px-6 py-3.5 rounded-full bg-[#25D366] hover:brightness-105 text-slate-950 font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition">
+            <button type="submit" class="dc-btn px-6 py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2">
               <i class="fa-brands fa-whatsapp text-lg"></i><span>Enviar Cotización por WhatsApp</span>
             </button>
           </div>
-          <p id="quotePreview" class="text-xs text-[#6e6e73] bg-white/70 border border-black/[0.06] rounded-xl p-4 whitespace-pre-line"></p>
+          <p id="quotePreview" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-4 whitespace-pre-line"></p>
         </form>
       </div>
     </div>
   </section>
 
   <!-- ================= CATÁLOGO DE ENSAMBLES ================= -->
-  <section id="catalogo" class="py-24 aurora-canvas-bg border-t border-black/[0.06]">
+  <section id="catalogo" class="py-24 bg-white border-b border-slate-200">
     <div class="max-w-6xl mx-auto px-5 sm:px-8">
-      <div class="max-w-2xl mb-12 reveal-up">
-        <p class="text-xs font-bold uppercase tracking-widest text-[#0071e3] mb-2">Hardware a Medida</p>
-        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1d1d1f]">Ensambles Recomendados</h2>
+      <div class="max-w-2xl mb-10 reveal-up">
+        <h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">Ensambles de PC a Medida</h2>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="glass-bento p-8 flex flex-col justify-between reveal-up">
+        <div class="dc-card dc-card-interactive p-7 flex flex-col justify-between reveal-up">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#0071e3]">Oficina & Estudio</span>
-            <h3 class="text-xl font-bold text-[#1d1d1f] mt-1 mb-2">DC Office Pro</h3>
-            <p class="text-[#6e6e73] text-xs leading-relaxed mb-5">Fluidez diaria para facturación, aulas AIP, ofimática y navegación multitarea.</p>
-            <ul class="text-xs space-y-2.5 text-[#1d1d1f] border-t border-black/[0.06] pt-4 mb-6">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0071e3]"></i> Intel Core i3 / Ryzen 3</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0071e3]"></i> 16 GB RAM DDR4 + SSD 500GB NVMe</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0071e3]"></i> Fuente Certificada 80+ Bronze</li>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#0066ff]">Oficina &amp; Estudio</span>
+            <h3 class="text-xl font-bold text-slate-900 mt-1 mb-2">DC Office Pro</h3>
+            <p class="text-slate-600 text-xs leading-relaxed mb-5">Fluidez diaria para facturación, aulas AIP, ofimática y navegación multitarea.</p>
+            <ul class="text-xs space-y-2.5 text-slate-800 border-t border-slate-200 pt-4 mb-6 tabular-nums">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Intel Core i3 / Ryzen 3</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> 16 GB RAM DDR4 + SSD 500GB NVMe</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Fuente Certificada 80+ Bronze</li>
             </ul>
           </div>
-          <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20estoy%20interesado%20en%20el%20ensamble%20DC%20Office%20Pro." target="_blank" class="w-full text-center py-3 rounded-full bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] border border-black/10 text-xs font-bold transition">Solicitar Proforma</a>
+          <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20estoy%20interesado%20en%20el%20ensamble%20DC%20Office%20Pro." target="_blank" class="dc-btn w-full text-center py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Solicitar Proforma</a>
         </div>
 
-        <div class="glass-bento p-8 flex flex-col justify-between ring-2 ring-[#0071e3]/30 reveal-up">
+        <div class="dc-card dc-card-interactive p-7 flex flex-col justify-between border-2 border-[#0066ff] reveal-up">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Ciencia de Datos & Diseño</span>
-            <h3 class="text-xl font-bold text-[#1d1d1f] mt-1 mb-2">DC Workstation Pro</h3>
-            <p class="text-[#6e6e73] text-xs leading-relaxed mb-5">Potencia estable para R, Python, AutoCAD, edición de video y multitarea pesada.</p>
-            <ul class="text-xs space-y-2.5 text-[#1d1d1f] border-t border-black/[0.06] pt-4 mb-6">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-600"></i> Intel Core i5 / Ryzen 5</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-600"></i> 32 GB RAM + SSD 1TB NVMe</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-600"></i> GPU Dedicada NVIDIA RTX</li>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#0066ff]">Ciencia de Datos &amp; Diseño</span>
+            <h3 class="text-xl font-bold text-slate-900 mt-1 mb-2">DC Workstation Pro</h3>
+            <p class="text-slate-600 text-xs leading-relaxed mb-5">Potencia estable para R, Python, AutoCAD, edición de video y multitarea pesada.</p>
+            <ul class="text-xs space-y-2.5 text-slate-800 border-t border-slate-200 pt-4 mb-6 tabular-nums">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> Intel Core i5 / Ryzen 5</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> 32 GB RAM + SSD 1TB NVMe</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-[#0066ff]"></i> GPU Dedicada NVIDIA RTX</li>
             </ul>
           </div>
-          <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20estoy%20interesado%20en%20el%20ensamble%20DC%20Workstation%20Pro." target="_blank" class="w-full text-center py-3 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs font-bold transition">Solicitar Proforma</a>
+          <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20estoy%20interesado%20en%20el%20ensamble%20DC%20Workstation%20Pro." target="_blank" class="dc-btn w-full text-center py-3 rounded-full bg-[#0066ff] hover:bg-[#0052cc] text-white text-xs font-bold">Solicitar Proforma</a>
         </div>
 
-        <div class="glass-bento p-8 flex flex-col justify-between reveal-up">
+        <div class="dc-card dc-card-interactive p-7 flex flex-col justify-between reveal-up">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-600">Alto Rendimiento</span>
-            <h3 class="text-xl font-bold text-[#1d1d1f] mt-1 mb-2">DC Elite BattleRig</h3>
-            <p class="text-[#6e6e73] text-xs leading-relaxed mb-5">Altas tasas de cuadros, flujo térmico optimizado y fuente certificada 80+ Gold.</p>
-            <ul class="text-xs space-y-2.5 text-[#1d1d1f] border-t border-black/[0.06] pt-4 mb-6">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-600"></i> Intel Core i7 / Ryzen 7</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-600"></i> 32 GB RAM DDR5 + GPU RTX</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-600"></i> Refrigeración Líquida o Doble Torre</li>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Alto Rendimiento</span>
+            <h3 class="text-xl font-bold text-slate-900 mt-1 mb-2">DC Elite BattleRig</h3>
+            <p class="text-slate-600 text-xs leading-relaxed mb-5">Altas tasas de cuadros, flujo térmico optimizado y fuente certificada 80+ Gold.</p>
+            <ul class="text-xs space-y-2.5 text-slate-800 border-t border-slate-200 pt-4 mb-6 tabular-nums">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-700"></i> Intel Core i7 / Ryzen 7</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-700"></i> 32 GB RAM DDR5 + GPU RTX</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-indigo-700"></i> Refrigeración Líquida o Doble Torre</li>
             </ul>
           </div>
-          <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20estoy%20interesado%20en%20el%20ensamble%20DC%20Elite%20BattleRig." target="_blank" class="w-full text-center py-3 rounded-full bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] border border-black/10 text-xs font-bold transition">Solicitar Proforma</a>
+          <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20estoy%20interesado%20en%20el%20ensamble%20DC%20Elite%20BattleRig." target="_blank" class="dc-btn w-full text-center py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Solicitar Proforma</a>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ================= SOBRE VÍCTOR CASTRO ================= -->
-  <section id="nosotros" class="py-24 aurora-canvas-bg border-t border-black/[0.06]">
+  <section id="nosotros" class="py-24 bg-[#f6f8fb] border-b border-slate-200">
     <div class="max-w-6xl mx-auto px-5 sm:px-8">
-      <div class="glass-bento p-8 sm:p-12 reveal-up">
+      <div class="dc-card p-8 sm:p-12 reveal-up">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div class="lg:col-span-5 flex flex-col items-center">
-            <div class="relative w-full max-w-[300px] aspect-[4/5] rounded-[24px] overflow-hidden border border-black/10 bg-white shadow-xl">
+            <div class="dc-photo-frame relative w-full max-w-[300px] aspect-[4/5] bg-slate-100">
               <img src="/fotocorporativa.jpeg" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='/fotocorporativa.jpg';}else if(!this.dataset.triedPng){this.dataset.triedPng='1';this.src='/fotocorporativa.png';}else if(!this.dataset.triedWebp){this.dataset.triedWebp='1';this.src='/fotocorporativa.webp';}else{this.style.display='none';document.getElementById('photoFallback').classList.remove('hidden');}" alt="Víctor Samuel Castro Delgado" class="w-full h-full object-cover object-top">
-              <div id="photoFallback" class="hidden w-full h-full flex flex-col items-center justify-center text-[#6e6e73] p-6 text-center">
-                <i class="fa-solid fa-user-tie text-5xl text-[#0071e3] mb-3"></i>
-                <span class="text-xs font-semibold text-[#1d1d1f]">Víctor Samuel Castro Delgado</span>
-                <span class="text-[11px] mt-1">DC CORP • Ingeniería & Academia</span>
+              <div id="photoFallback" class="hidden w-full h-full flex flex-col items-center justify-center text-slate-600 p-6 text-center">
+                <i class="fa-solid fa-user-tie text-5xl text-[#0066ff] mb-3"></i>
+                <span class="text-xs font-semibold text-slate-900">Víctor Samuel Castro Delgado</span>
+                <span class="text-[11px] mt-1">DC CORP • Ingeniería &amp; Academia</span>
               </div>
-              <div class="absolute bottom-3 left-3 right-3 px-4 py-2.5 rounded-2xl bg-white/85 backdrop-blur-xl border border-white/80 shadow-sm">
-                <p class="text-xs font-bold text-[#1d1d1f]">Víctor Samuel Castro Delgado</p>
-                <p class="text-[11px] font-semibold text-[#0071e3]">Ingeniería TI • Estadística • Música</p>
+              <div class="absolute bottom-3 left-3 right-3 px-4 py-2.5 rounded-xl bg-white/95 border border-slate-200">
+                <p class="text-xs font-bold text-slate-900">Víctor Samuel Castro Delgado</p>
+                <p class="text-[11px] font-semibold text-[#0066ff]">Desarrollo Web • TI • Estadística</p>
               </div>
             </div>
           </div>
 
           <div class="lg:col-span-7 space-y-5">
-            <span class="inline-block px-3.5 py-1 rounded-full bg-[#0071e3]/10 text-[#0071e3] text-xs font-bold">Atención Directa y Especializada</span>
-            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1d1d1f] leading-tight">
-              Soluciones tecnológicas sólidas, análisis de datos riguroso y enseñanza personalizada.
+            <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-[#0066ff] text-xs font-bold">Atención Directa y Especializada</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-tight">
+              Soluciones digitales y tecnológicas con respaldo verificable.
             </h2>
-            <p class="text-sm sm:text-base text-[#424245] leading-relaxed">
-              En <strong>DC CORP</strong> unimos la ingeniería de sistemas, la infraestructura de redes y la formación académica bajo un mismo estándar de transparencia: cada trabajo técnico incluye evidencias fotográficas y respaldo de garantía, y cada estudiante cuenta con seguimiento continuo en nuestra plataforma.
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+              En <strong>DC CORP</strong> unimos el desarrollo web a medida, la ingeniería de sistemas, la infraestructura de redes y la formación académica bajo un mismo estándar de transparencia: maquetas previas antes de publicar, trabajos técnicos documentados con fotografías y seguimiento continuo para cada alumno.
             </p>
             <div class="flex flex-wrap gap-3 pt-2">
-              <a href="#contacto" class="px-6 py-3 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs font-bold transition">Contactar Ahora</a>
-              <a href="/intranet" class="px-6 py-3 rounded-full bg-white border border-black/10 hover:bg-[#f5f5f7] text-[#1d1d1f] text-xs font-bold transition">Ir a la Intranet</a>
+              <a href="#contacto" class="dc-btn px-6 py-3 rounded-full bg-[#0066ff] hover:bg-[#0052cc] text-white text-xs font-bold">Contactar Ahora</a>
+              <a href="/intranet" class="dc-btn px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Ir a la Intranet</a>
             </div>
           </div>
         </div>
@@ -575,29 +667,28 @@
   </section>
 
   <!-- ================= CONTACTO ================= -->
-  <section id="contacto" class="py-24 aurora-canvas-bg border-t border-black/[0.06]">
+  <section id="contacto" class="py-24 bg-white">
     <div class="max-w-4xl mx-auto px-5 sm:px-8">
-      <div class="glass-bento p-8 sm:p-10 reveal-up">
+      <div class="dc-card p-8 sm:p-10 reveal-up">
         <div class="text-center mb-8">
-          <p class="text-xs font-bold uppercase tracking-widest text-[#0071e3] mb-2">Contacto Directo</p>
-          <h2 class="text-3xl font-extrabold text-[#1d1d1f]">Cuéntanos qué necesitas</h2>
-          <p class="text-xs sm:text-sm text-[#6e6e73] mt-1">Atención en Lima y asesoría virtual. Respuesta rápida por WhatsApp.</p>
+          <h2 class="font-display text-3xl font-bold text-slate-900">Cuéntanos qué necesitas</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Atención en Lima y asesoría virtual. Respuesta directa por WhatsApp.</p>
         </div>
 
         <form id="contactForm" onsubmit="event.preventDefault(); submitContactForm();" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-[#424245] mb-1">Nombre completo *</label>
-              <input type="text" id="formName" required placeholder="Carlos Ramírez" class="w-full bg-white border border-black/10 rounded-xl px-4 py-3 text-sm">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+              <input type="text" id="formName" required placeholder="Carlos Ramírez" class="dc-input w-full px-4 py-3 text-sm">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-[#424245] mb-1">Teléfono / WhatsApp *</label>
-              <input type="tel" id="formPhone" required placeholder="+51 992 507 489" class="w-full bg-white border border-black/10 rounded-xl px-4 py-3 text-sm">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono / WhatsApp *</label>
+              <input type="tel" id="formPhone" required placeholder="+51 992 507 489" class="dc-input w-full px-4 py-3 text-sm">
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-[#424245] mb-1">Área de interés</label>
-            <select id="formServiceInterest" class="w-full bg-white border border-black/10 rounded-xl px-4 py-3 text-sm">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Área de interés</label>
+            <select id="formServiceInterest" class="dc-input w-full px-4 py-3 text-sm">
               <option value="Desarrollo de Página Web / Tienda Virtual">Desarrollo de Página Web / Tienda Virtual</option>
               <option value="Soporte Técnico PC / Laptop">Soporte Técnico PC / Laptop</option>
               <option value="Redes Locales LAN / Wi-Fi">Redes Locales LAN / Wi-Fi</option>
@@ -607,11 +698,11 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-[#424245] mb-1">Mensaje *</label>
-            <textarea id="formMessage" required rows="3" placeholder="Cuéntame brevemente qué necesitas..." class="w-full bg-white border border-black/10 rounded-xl px-4 py-3 text-sm resize-none"></textarea>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mensaje *</label>
+            <textarea id="formMessage" required rows="3" placeholder="Cuéntame brevemente qué necesitas..." class="dc-input w-full px-4 py-3 text-sm resize-none"></textarea>
           </div>
           <div id="contactStatusBox" class="hidden p-3 rounded-xl text-xs font-medium"></div>
-          <button type="submit" class="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0071e3] to-indigo-600 hover:brightness-105 text-white text-sm font-bold transition shadow-md">
+          <button type="submit" class="dc-btn w-full py-3.5 rounded-full bg-[#0066ff] hover:bg-[#0052cc] text-white text-sm font-bold">
             Enviar Mensaje por WhatsApp
           </button>
         </form>
@@ -619,29 +710,28 @@
     </div>
   </section>
 
-  <!-- ================= FOOTER AURORA PROFUNDO ================= -->
-  <footer class="aurora-deep-band text-slate-300 border-t border-white/10 py-12 text-xs">
+  <!-- ================= FOOTER OBSIDIANA ================= -->
+  <footer class="dc-dark-band border-t border-white/10 py-12 text-xs text-slate-400">
     <div class="max-w-6xl mx-auto px-5 sm:px-8">
       <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-white/10">
-        <a href="#hero" class="flex items-center shrink-0 bg-white/95 px-3.5 py-2 rounded-2xl shadow-sm">
-          <img src="/logo.svg" alt="DC CORP" class="h-10 w-auto object-contain">
+        <a href="#hero" class="flex items-center shrink-0 bg-white px-3.5 py-2 rounded-xl">
+          <img src="/logo.svg" alt="DC CORP" class="h-9 w-auto object-contain">
         </a>
 
         <div class="flex flex-wrap justify-center gap-6">
-          <a href="#tecnologia" class="hover:text-white transition">TI & Redes</a>
+          <a href="#desarrollo-web" class="hover:text-white transition">Páginas Web</a>
+          <a href="#tecnologia" class="hover:text-white transition">TI &amp; Redes</a>
           <a href="#academia" class="hover:text-white transition">Academia</a>
-          <a href="#diagnostico" class="hover:text-white transition">Diagnóstico</a>
           <a href="#cotizador" class="hover:text-white transition">Cotizador</a>
-          <a href="#catalogo" class="hover:text-white transition">Equipos</a>
-          <a href="/proyectos/" class="text-purple-300 font-bold hover:underline transition">Ver mi Web</a>
-          <a href="/intranet" class="text-sky-300 font-bold hover:underline transition">Intranet Educativa</a>
-          <a href="/intranet/ti" class="text-emerald-300 font-bold hover:underline transition">Portal TI & Redes</a>
+          <a href="/proyectos/" class="text-sky-400 font-bold hover:underline">Ver mi Web</a>
+          <a href="/intranet" class="text-white font-bold hover:underline">Intranet</a>
+          <a href="/intranet/ti" class="text-emerald-400 font-bold hover:underline">Portal TI</a>
         </div>
 
-        <div class="text-slate-200 font-medium">Lima, Perú • +51 992 507 489</div>
+        <div class="text-slate-300 font-medium tabular-nums">Lima, Perú • +51 992 507 489</div>
       </div>
 
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
         <p>Copyright © 2026 DC CORP. Todos los derechos reservados.</p>
         <p>Víctor Samuel Castro Delgado • RUC 10609599346</p>
       </div>
@@ -649,10 +739,10 @@
   </footer>
 
   <!-- Botón flotante WhatsApp -->
-  <a href="https://wa.me/51992507489?text=Hola%20Víctor,%20quisiera%20consultar%20por%20tus%20servicios%20de%20tecnología%20o%20asesoría%20académica." target="_blank" rel="noopener noreferrer" class="fixed bottom-6 right-6 z-50 w-13 h-13 p-3.5 rounded-full bg-[#25D366] hover:brightness-105 text-white flex items-center justify-center shadow-lg transition-transform duration-300 hover:scale-105" title="Chatear por WhatsApp">
+  <a href="https://wa.me/51992507489?text=Hola%20Víctor,%20quisiera%20consultar%20por%20tus%20servicios%20web,%20tecnología%20o%20asesoría%20académica." target="_blank" rel="noopener noreferrer" class="dc-btn fixed bottom-6 right-6 z-50 w-13 h-13 p-3.5 rounded-full bg-[#25D366] hover:brightness-105 text-white flex items-center justify-center shadow-lg" title="Chatear por WhatsApp">
     <i class="fa-brands fa-whatsapp text-2xl"></i>
   </a>
 
-  <script src="/assets/landing.js?v=20261127-01"></script>
+  <script src="/assets/landing.js?v=20261205-01"></script>
 </body>
 </html>

@@ -110,7 +110,7 @@ function getInitialSeedData() {
       teacher: 'Mg. Víctor Castro',
       schedule: 'Lun y Jue • 8:00 p.m.',
       level: '2.do Ciclo • Cálculo Diferencial (Gratuito)',
-      accent: 'from-indigo-600 to-violet-700',
+      accent: 'from-blue-700 to-blue-900',
       description: 'Cálculo diferencial de una variable real: límites algebraicos y trigonométricos, continuidad, la derivada, teoremas del valor medio, optimización y trazado de curvas.',
       exams: [
         { id: 'ex-c1-1', title: 'PC1 Resuelta — Límites y Continuidad', url: '' },
@@ -613,7 +613,7 @@ function openOrGenerateWeekMaterial(courseId, weekNum, type) {
   const htmlSheet = `<!DOCTYPE html>
   <html lang="es"><head><meta charset="UTF-8"><title>MITAGI - ${esc(course.name)} - Semana ${week.weekNumber}</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 780px; margin: 36px auto; color: #0f172a; line-height: 1.6; padding: 0 20px; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; max-width: 780px; margin: 36px auto; color: #0f172a; line-height: 1.6; padding: 0 20px; }
     .head { border-bottom: 3px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
     .badge { background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: bold; }
     .box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin: 16px 0; }

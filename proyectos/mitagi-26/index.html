@@ -2,15 +2,16 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1628">
   <title>MITAGI — Academia Gratuita de Matemáticas Universitarias</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Sans:wght@600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20261205-01">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -83,8 +84,8 @@
             <span>Educación Universitaria Abierta • 100% Acceso Libre y Gratuito</span>
           </div>
 
-          <h1 class="font-math-display font-bold text-4xl sm:text-6xl leading-[1.06] tracking-tight">
-            Domina el Cálculo y la Matemática Universitaria con <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-emerald-300">rigor y claridad</span>.
+          <h1 class="font-math-display font-bold text-4xl sm:text-6xl leading-[1.06] tracking-[-0.025em]">
+            Domina el Cálculo y la Matemática Universitaria con <span class="text-sky-400">rigor y claridad</span>.
           </h1>
 
           <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
@@ -93,19 +94,19 @@
 
           <div class="flex flex-wrap items-center gap-3 pt-1">
             <button type="button" onclick="enterCourseClassroom()"
-              class="px-7 py-3.5 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 hover:brightness-105 text-slate-950 text-sm font-extrabold shadow-xl shadow-cyan-500/20 inline-flex items-center gap-2 transition">
-              <i class="fa-solid fa-play"></i>
+              class="px-7 py-3.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-sm font-bold inline-flex items-center gap-2 transition">
+              <i class="fa-solid fa-play text-xs"></i>
               <span>Entrar Gratis al Aula Virtual</span>
             </button>
             <button type="button" onclick="openFreeSignupModal()"
               class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white text-sm font-bold inline-flex items-center gap-2 transition">
-              <i class="fa-solid fa-clipboard-check text-cyan-300"></i>
+              <i class="fa-solid fa-clipboard-check text-emerald-400"></i>
               <span>Registrarme en Lista de Clase</span>
             </button>
           </div>
 
           <!-- KPIs dinámicos -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 max-w-2xl">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 max-w-2xl tabular-nums">
             <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10">
               <span id="statCoursesCount" class="font-math-display font-bold text-2xl text-white block">4</span>
               <span class="text-[11px] text-slate-300 font-medium">Cursos Universitarios</span>
@@ -127,48 +128,48 @@
 
         <!-- Tarjeta Derecha Interactiva con Demostración Matemática -->
         <div class="lg:col-span-5">
-          <div class="rounded-3xl bg-[#0d1d3a]/90 border border-cyan-400/25 p-6 sm:p-7 shadow-2xl space-y-5">
+          <div class="rounded-2xl bg-[#0d1d3a] border border-white/15 p-6 sm:p-7 space-y-5">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full bg-blue-500/20 text-cyan-200 text-[11px] font-bold">Ruta Académica MITAGI</span>
+              <span class="text-xs font-bold text-sky-300">Ruta Académica MITAGI</span>
               <span class="text-xs text-emerald-300 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Sílabo de 16 Semanas</span>
             </div>
 
-            <div id="heroMathPreview" class="p-4 rounded-2xl bg-[#060e1f] border border-white/10 text-center text-lg sm:text-xl text-cyan-100 overflow-x-auto"></div>
+            <div id="heroMathPreview" class="py-4 px-3 rounded-xl bg-[#060e1f] text-center text-lg sm:text-xl text-cyan-100 overflow-x-auto"></div>
 
-            <div class="space-y-2.5 text-xs">
-              <div class="p-3 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-between">
+            <div class="divide-y divide-white/10 text-xs">
+              <div class="py-3 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 font-bold flex items-center justify-center">01</span>
+                  <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 font-bold flex items-center justify-center tabular-nums">01</span>
                   <div>
                     <p class="font-bold text-white">Matemática Básica &amp; Fundamentos</p>
                     <p class="text-[11px] text-slate-400">Base sólida desde cero para primeros ciclos</p>
                   </div>
                 </div>
-                <span class="text-emerald-300 font-bold text-[11px]">16 sem.</span>
+                <span class="text-emerald-300 font-bold text-[11px] tabular-nums">16 sem.</span>
               </div>
-              <div class="p-3 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-between">
+              <div class="py-3 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 font-bold flex items-center justify-center">02</span>
+                  <span class="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-300 font-bold flex items-center justify-center tabular-nums">02</span>
                   <div>
                     <p class="font-bold text-white">Cálculo Diferencial (Cálculo I)</p>
                     <p class="text-[11px] text-slate-400">Límites, derivadas, razón de cambio y optimización</p>
                   </div>
                 </div>
-                <span class="text-emerald-300 font-bold text-[11px]">16 sem.</span>
+                <span class="text-emerald-300 font-bold text-[11px] tabular-nums">16 sem.</span>
               </div>
-              <div class="p-3 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-between">
+              <div class="py-3 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold flex items-center justify-center">03</span>
+                  <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold flex items-center justify-center tabular-nums">03</span>
                   <div>
                     <p class="font-bold text-white">Cálculo Integral (Cálculo II)</p>
                     <p class="text-[11px] text-slate-400">Técnicas de integración, áreas, volúmenes y series</p>
                   </div>
                 </div>
-                <span class="text-emerald-300 font-bold text-[11px]">16 sem.</span>
+                <span class="text-emerald-300 font-bold text-[11px] tabular-nums">16 sem.</span>
               </div>
             </div>
 
-            <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
+            <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
               <span>¿Eres el docente de MITAGI?</span>
               <button type="button" onclick="switchAppView('teacher')" class="text-amber-300 hover:underline font-extrabold">
                 Ir al Panel Docente →
@@ -183,8 +184,7 @@
     <section id="cursos" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span class="text-xs font-extrabold uppercase tracking-widest text-blue-700">Malla Curricular Abierta</span>
-          <h2 class="font-math-display font-bold text-3xl sm:text-4xl text-slate-900 mt-1">Cursos Gratuitos Disponibles</h2>
+          <h2 class="font-math-display font-bold text-3xl sm:text-4xl text-slate-900">Cursos Gratuitos Disponibles</h2>
           <p class="text-sm text-slate-600 mt-1">Selecciona cualquier curso para acceder libremente a sus 16 semanas de video, teoría en PDF y prácticas resueltas.</p>
         </div>
         <button type="button" onclick="openFreeSignupModal()"
@@ -201,12 +201,11 @@
     <section class="py-14 bg-white border-y border-slate-200/80">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
         <div class="text-center max-w-2xl mx-auto">
-          <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-600">Estructura Universitaria Real</span>
-          <h2 class="font-math-display font-bold text-2xl sm:text-4xl text-slate-900 mt-1">¿Cómo funcionan nuestras 16 semanas?</h2>
+          <h2 class="font-math-display font-bold text-2xl sm:text-4xl text-slate-900">¿Cómo funcionan nuestras 16 semanas?</h2>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200/80 space-y-2">
+          <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
             <div class="w-11 h-11 rounded-2xl bg-red-500/10 text-red-600 flex items-center justify-center text-lg">
               <i class="fa-brands fa-youtube"></i>
             </div>
@@ -838,6 +837,6 @@
   <div id="mitagiToast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-2xl border border-cyan-400/30"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=20261205-01"></script>
 </body>
 </html>

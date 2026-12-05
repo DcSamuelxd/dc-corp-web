@@ -1,99 +1,157 @@
+/* ==========================================================================
+   LA MIGA DORADA — Panadería & Pastelería Fina (Modo Place + Tienda WA)
+   Paleta plana artesanal: Piedra Cálida (#FAF6F0) • Cacao (#1F140E) • Caramelo (#B45309)
+   ========================================================================== */
+
 :root {
-  --cream-bg: #fcf8f2;
-  --cream-soft: #f5ede0;
-  --cocoa-dark: #241711;
+  --cream-bg: #faf6f0;
+  --cream-soft: #f2e8da;
+  --cocoa-dark: #1f140e;
   --cocoa-mid: #5b4438;
-  --wheat-gold: #c67d30;
-  --wheat-deep: #a35e18;
+  --wheat-gold: #b45309;
+  --wheat-deep: #92400e;
   --terracotta: #b84a27;
+  --border-warm: #e4d8c8;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--cream-bg);
   color: var(--cocoa-dark);
   overflow-x: hidden;
+  padding-bottom: calc(68px + env(safe-area-inset-bottom));
 }
 
-.font-editorial {
+@media (min-width: 768px) {
+  body {
+    padding-bottom: 0;
+  }
+}
+
+h1, h2, h3, .font-editorial {
   font-family: 'Playfair Display', Georgia, serif;
+  text-wrap: balance;
+}
+
+::selection {
+  background-color: var(--wheat-gold);
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--wheat-gold);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .bakery-glass-nav {
-  background: rgba(252, 248, 242, 0.88);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(91, 68, 56, 0.1);
+  background-color: rgba(250, 246, 240, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-warm);
 }
 
 .hero-warm-gradient {
-  background: radial-gradient(circle at 80% 20%, rgba(198, 125, 48, 0.16), transparent 48%),
-              radial-gradient(circle at 15% 80%, rgba(184, 74, 39, 0.10), transparent 45%),
-              linear-gradient(180deg, #fdfaf5 0%, #f5ede0 100%);
+  background-color: var(--cream-bg);
 }
 
 .bakery-card {
-  background: #ffffff;
-  border: 1px solid rgba(91, 68, 56, 0.09);
-  box-shadow: 0 10px 30px -12px rgba(36, 23, 17, 0.08);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
-}
-
-.bakery-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 38px -14px rgba(36, 23, 17, 0.15);
+  background-color: #ffffff;
+  border: 1px solid var(--border-warm);
+  border-radius: 14px;
+  transition: transform 170ms var(--ease-out), border-color 170ms var(--ease-out), box-shadow 170ms var(--ease-out);
 }
 
 .product-img-wrap {
-  background: linear-gradient(135deg, #efe3d0 0%, #e2ccb0 100%);
+  background-color: #eadcc8;
   position: relative;
   overflow: hidden;
 }
 
 .product-img-wrap img {
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 280ms var(--ease-out);
 }
 
-.bakery-card:hover .product-img-wrap img {
-  transform: scale(1.06);
+@media (hover: hover) and (pointer: fine) {
+  .bakery-card:hover {
+    transform: translateY(-2px);
+    border-color: #c8b498;
+    box-shadow: 0 12px 26px -10px rgba(31, 20, 14, 0.10);
+  }
+  .bakery-card:hover .product-img-wrap img {
+    transform: scale(1.03);
+  }
+  .choice-pill:hover {
+    border-color: var(--wheat-gold);
+  }
+}
+
+button, a, .choice-pill {
+  touch-action: manipulation;
+}
+
+button:active,
+.choice-pill:active {
+  transform: scale(0.97);
 }
 
 .choice-pill {
-  border: 1.5px solid rgba(91, 68, 56, 0.16);
-  background: #ffffff;
+  border: 1.5px solid var(--border-warm);
+  background-color: #ffffff;
   color: var(--cocoa-dark);
-  transition: all 0.18s ease;
-}
-
-.choice-pill:hover {
-  border-color: var(--wheat-gold);
+  user-select: none;
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 
 .choice-pill.active {
-  background: var(--cocoa-dark);
+  background-color: var(--cocoa-dark);
   border-color: var(--cocoa-dark);
   color: #fff9f0;
-  box-shadow: 0 6px 16px -4px rgba(36, 23, 17, 0.28);
 }
 
 .cart-drawer-backdrop {
-  background: rgba(24, 15, 10, 0.55);
-  backdrop-filter: blur(5px);
+  background-color: rgba(20, 12, 8, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+#cartDrawerWrap aside {
+  height: 100dvh;
+  animation: bakeryDrawerIn 280ms var(--ease-drawer) both;
+}
+
+@keyframes bakeryDrawerIn {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .pulse-dot {
-  animation: warmPulse 2s infinite;
+  animation: warmPulse 2.2s infinite;
 }
 
 @keyframes warmPulse {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.35); opacity: 0.65; }
+  50% { transform: scale(1.3); opacity: 0.7; }
 }
 
 .faq-answer {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.28s ease;
+  transition: max-height 240ms var(--ease-out);
 }
 
 .faq-item.open .faq-answer {
@@ -102,4 +160,20 @@ body {
 
 .faq-item.open .faq-chevron {
   transform: rotate(180deg);
+}
+
+@media (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .bakery-card, .product-img-wrap img, .choice-pill, #cartDrawerWrap aside, .pulse-dot {
+    animation: none !important;
+    transition: none !important;
+  }
 }

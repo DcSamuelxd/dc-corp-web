@@ -2,39 +2,40 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ver mi Web — Portal de Maquetas | DC CORP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <title>Ver mi Web — Showroom de Maquetas | DC CORP</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/assets/landing.css?v=20261127-01">
+  <link rel="stylesheet" href="/proyectos/portal.css?v=20261205-02">
 </head>
-<body class="aurora-hero-bg min-h-screen text-white selection:bg-[#0071e3] selection:text-white flex flex-col">
+<body class="portal-bg text-white selection:bg-[#0066ff] selection:text-white flex flex-col">
 
   <!-- ==================== VISTA DE INGRESO POR CÓDIGO ==================== -->
   <main id="gateView" class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-10">
-    <div class="w-full max-w-md space-y-6">
+    <div class="w-full max-w-md space-y-5">
       <div class="flex items-center justify-between">
-        <a href="/" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-slate-200 transition">
+        <a href="/" class="portal-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 text-xs font-semibold text-slate-200">
           <i class="fa-solid fa-arrow-left text-[11px]"></i>
           <span>Volver a DC CORP</span>
         </a>
-        <span class="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/30 text-[11px] font-bold text-sky-200">
+        <span class="px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/25 text-[11px] font-bold text-sky-300">
           Portal de Clientes Web
         </span>
       </div>
 
-      <div class="glass-dark-card p-6 sm:p-8 space-y-6 shadow-2xl">
+      <div class="portal-card p-6 sm:p-8 space-y-6">
         <div class="text-center space-y-2">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
-            <i class="fa-solid fa-laptop-code text-2xl text-white"></i>
+          <div class="w-12 h-12 mx-auto rounded-xl bg-[#0066ff] flex items-center justify-center">
+            <i class="fa-solid fa-laptop-code text-xl text-white"></i>
           </div>
-          <h1 class="text-2xl font-extrabold tracking-tight text-white">Ver mi Web</h1>
+          <h1 class="font-display text-2xl font-bold tracking-tight text-white">Ver mi Web</h1>
           <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Ingresa tu <strong class="text-white">código de cliente</strong> para probar en vivo la maqueta borrador de tu página web antes de migrarla a tu dominio propio.
+            Ingresa tu <strong class="text-white">código de cliente</strong> para revisar el borrador interactivo de tu página antes de migrarla a tu dominio propio.
           </p>
         </div>
 
@@ -42,36 +43,46 @@
           <div>
             <label for="clientCodeInput" class="block text-xs font-bold text-slate-200 mb-1.5">Código de cliente</label>
             <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sky-300">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sky-400">
                 <i class="fa-solid fa-key text-xs"></i>
               </span>
               <input type="text" id="clientCodeInput" required autocomplete="off"
                 placeholder="Ej: MITAGI-26 o PANADERIA-26"
-                class="w-full bg-white/10 border border-white/20 focus:border-sky-400 rounded-2xl pl-10 pr-4 py-3 text-sm font-mono uppercase tracking-wider text-white placeholder:text-slate-400 placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition">
+                class="w-full bg-[#070b14] border border-white/15 focus:border-[#0066ff] rounded-xl pl-10 pr-4 py-3 text-sm font-mono uppercase tracking-wider text-white placeholder:text-slate-500 placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-blue-500/30">
             </div>
           </div>
 
           <p id="codeErrorMsg" class="hidden text-xs font-semibold text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3.5 py-2.5"></p>
 
           <button type="submit" id="btnOpenPreview"
-            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-sky-500/25 inline-flex items-center justify-center gap-2 transition">
+            class="portal-btn w-full py-3.5 rounded-xl bg-[#0066ff] hover:bg-[#0052cc] text-white font-bold text-sm inline-flex items-center justify-center gap-2">
             <span>Abrir Maqueta</span>
             <i class="fa-solid fa-arrow-right text-xs"></i>
           </button>
         </form>
 
-        <!-- Pasos del proceso -->
-        <div class="grid grid-cols-3 gap-2 pt-2 text-center text-[10px] text-slate-300">
-          <div class="p-2.5 rounded-xl bg-white/[0.05] border border-white/10">
-            <i class="fa-solid fa-pen-ruler text-sky-300 block text-sm mb-1"></i>
+        <!-- Demos rápidos para prospectos -->
+        <div class="space-y-2 pt-1">
+          <span class="block text-[11px] font-semibold text-slate-400 text-center">O explora nuestras maquetas públicas de ejemplo:</span>
+          <div class="flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+            <a href="/proyectos/?code=PANADERIA-26" class="portal-btn px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/10 font-mono text-amber-300 font-bold">PANADERIA-26</a>
+            <a href="/proyectos/?code=MITAGI-26" class="portal-btn px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/10 font-mono text-sky-300 font-bold">MITAGI-26</a>
+            <a href="/proyectos/?code=DEMO-2026" class="portal-btn px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/10 font-mono text-emerald-300 font-bold">DEMO-2026</a>
+          </div>
+        </div>
+
+        <!-- Etapas -->
+        <div class="grid grid-cols-3 divide-x divide-white/10 pt-3 border-t border-white/10 text-center text-[10px] text-slate-300">
+          <div class="px-2 py-1">
+            <i class="fa-solid fa-pen-ruler text-sky-400 block text-sm mb-1"></i>
             <span class="font-bold">1. Maqueta</span>
           </div>
-          <div class="p-2.5 rounded-xl bg-white/[0.05] border border-white/10">
-            <i class="fa-solid fa-circle-check text-emerald-300 block text-sm mb-1"></i>
+          <div class="px-2 py-1">
+            <i class="fa-solid fa-circle-check text-emerald-400 block text-sm mb-1"></i>
             <span class="font-bold">2. Aprobación</span>
           </div>
-          <div class="p-2.5 rounded-xl bg-white/[0.05] border border-white/10">
-            <i class="fa-solid fa-globe text-indigo-300 block text-sm mb-1"></i>
+          <div class="px-2 py-1">
+            <i class="fa-solid fa-globe text-sky-300 block text-sm mb-1"></i>
             <span class="font-bold">3. Tu Dominio</span>
           </div>
         </div>
@@ -80,7 +91,7 @@
           <p class="text-[11px] text-slate-400">¿Necesitas ayuda con tu acceso o deseas cotizar tu web?</p>
           <a href="https://wa.me/51992507489?text=Hola%20DC%20CORP,%20quisiera%20consultar%20por%20el%20dise%C3%B1o%20de%20mi%20p%C3%A1gina%20web."
             target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 hover:text-emerald-200 transition">
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:text-emerald-300">
             <i class="fa-brands fa-whatsapp text-sm"></i>
             <span>Escribir por WhatsApp</span>
           </a>
@@ -90,18 +101,18 @@
   </main>
 
   <!-- ==================== VISOR INTERACTIVO DE MAQUETA ==================== -->
-  <section id="previewWorkspace" class="hidden fixed inset-0 z-30 flex flex-col bg-[#071826]">
-    <header class="px-3 sm:px-5 py-2.5 bg-slate-950/95 backdrop-blur-xl border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+  <section id="previewWorkspace" class="hidden fixed inset-0 z-30 flex flex-col bg-[#070b14]">
+    <header class="px-3 sm:px-5 py-2.5 bg-[#070b14] border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <button type="button" id="btnBackToGate"
-          class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition shrink-0">
+          class="portal-btn px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 shrink-0">
           <i class="fa-solid fa-arrow-left text-[11px]"></i>
           <span class="hidden sm:inline">Salir</span>
         </button>
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span id="pvClientName" class="text-xs sm:text-sm font-extrabold text-white truncate">Cliente</span>
-            <span id="pvVersionBadge" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[10px] font-bold">v1.0</span>
+            <span id="pvClientName" class="text-xs sm:text-sm font-bold text-white truncate">Cliente</span>
+            <span id="pvVersionBadge" class="px-2 py-0.5 rounded-full bg-blue-500/20 text-sky-300 text-[10px] font-bold">v1.0</span>
             <span id="pvStatusBadge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">En revisión</span>
           </div>
           <p id="pvProjectTitle" class="text-[11px] text-slate-400 truncate">Maqueta borrador</p>
@@ -112,62 +123,62 @@
       <div id="pvStepper" class="hidden xl:flex items-center gap-2 text-[11px] font-bold"></div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <div class="hidden md:inline-flex p-1 rounded-full bg-white/10 border border-white/10">
+        <div class="hidden md:inline-flex p-1 rounded-full bg-white/[0.07] border border-white/10">
           <button type="button" id="btnDeviceDesktop"
-            class="px-3 py-1 rounded-full bg-sky-500 text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
+            class="portal-btn px-3 py-1 rounded-full bg-[#0066ff] text-white text-[11px] font-bold inline-flex items-center gap-1">
             <i class="fa-solid fa-desktop"></i> PC
           </button>
           <button type="button" id="btnDeviceTablet"
-            class="px-3 py-1 rounded-full text-slate-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
+            class="portal-btn px-3 py-1 rounded-full text-slate-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1">
             <i class="fa-solid fa-tablet-screen-button"></i> Tablet
           </button>
           <button type="button" id="btnDeviceMobile"
-            class="px-3 py-1 rounded-full text-slate-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
+            class="portal-btn px-3 py-1 rounded-full text-slate-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1">
             <i class="fa-solid fa-mobile-screen"></i> Celular
           </button>
         </div>
 
         <a id="btnOpenFullscreen" href="#" target="_blank" rel="noopener noreferrer"
-          class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition" title="Ver sin barra superior">
+          class="portal-btn px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1.5" title="Ver sin barra superior">
           <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
           <span class="hidden sm:inline">Pantalla completa</span>
         </a>
 
         <button type="button" id="btnOpenChangesModal"
-          class="px-3 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition">
+          class="portal-btn px-3 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-[11px] font-bold inline-flex items-center gap-1.5">
           <i class="fa-solid fa-pen-to-square"></i>
           <span>Pedir cambios</span>
         </button>
 
         <button type="button" id="btnOpenApproveModal"
-          class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+          class="portal-btn px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5">
           <i class="fa-solid fa-circle-check"></i>
           <span>¡Me gusta! Aprobar</span>
         </button>
       </div>
     </header>
 
-    <div id="pvNotesBar" class="hidden px-4 py-1.5 bg-sky-950/90 border-b border-sky-400/20 text-[11px] text-sky-100 flex items-center justify-between gap-3">
+    <div id="pvNotesBar" class="hidden px-4 py-1.5 bg-[#0e1628] border-b border-white/10 text-[11px] text-sky-200 flex items-center justify-between gap-3">
       <span id="pvNotesText" class="truncate"></span>
-      <span id="pvUpdatedText" class="text-sky-300/80 shrink-0"></span>
+      <span id="pvUpdatedText" class="text-slate-400 shrink-0 tabular-nums"></span>
     </div>
 
     <div id="pvFrameContainer" class="flex-1 bg-slate-900 flex items-center justify-center overflow-auto p-0">
       <iframe id="pvIframe" src="about:blank" title="Vista previa de maqueta web"
-        class="w-full h-full border-0 bg-white transition-all duration-300"></iframe>
+        class="w-full h-full border-0 bg-white transition-[width,height] duration-200"></iframe>
     </div>
 
     <div id="pvMigratedBox" class="hidden flex-1 flex items-center justify-center p-6">
-      <div class="glass-dark-card max-w-lg w-full p-7 text-center space-y-4">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center text-2xl">
+      <div class="portal-card max-w-lg w-full p-7 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-400 flex items-center justify-center text-2xl">
           <i class="fa-solid fa-globe"></i>
         </div>
-        <h2 class="text-xl font-extrabold text-white">¡Tu página ya está en su dominio oficial!</h2>
+        <h2 class="font-display text-xl font-bold text-white">¡Tu página ya está en su dominio oficial!</h2>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
           Esta maqueta fue aprobada y migrada exitosamente a producción.
         </p>
         <a id="pvProdLink" href="#" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm shadow-lg transition hover:brightness-110">
+          class="portal-btn inline-flex items-center gap-2 px-6 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">
           <span>Visitar mi sitio web oficial</span>
           <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
         </a>
@@ -176,14 +187,14 @@
   </section>
 
   <!-- ==================== MODAL ENVIAR CAMBIOS O APROBAR ==================== -->
-  <div id="feedbackModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="glass-dark-card max-w-md w-full p-6 space-y-4 shadow-2xl">
+  <div id="feedbackModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="portal-card portal-modal-panel max-w-md w-full p-6 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
           <span id="fbModalBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">Confirmación</span>
-          <h3 id="fbModalTitle" class="text-lg font-extrabold text-white mt-1">Aprobar Maqueta</h3>
+          <h3 id="fbModalTitle" class="font-display text-lg font-bold text-white mt-1">Aprobar Maqueta</h3>
         </div>
-        <button type="button" id="btnCloseFbModal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+        <button type="button" id="btnCloseFbModal" class="portal-btn w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -195,15 +206,15 @@
         <div>
           <label id="fbCommentLabel" class="block text-xs font-bold text-slate-200 mb-1">Comentario (opcional)</label>
           <textarea id="fbCommentInput" rows="3" placeholder="Escribe aquí tus indicaciones..."
-            class="w-full bg-white/10 border border-white/20 rounded-xl p-3 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-400 resize-none"></textarea>
+            class="w-full bg-[#070b14] border border-white/15 rounded-xl p-3 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#0066ff] resize-none"></textarea>
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
-          <button type="button" id="btnCancelFbModal" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200">
+          <button type="button" id="btnCancelFbModal" class="portal-btn px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200">
             Cancelar
           </button>
           <button type="submit" id="btnSubmitFb"
-            class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition">
+            class="portal-btn px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5">
             <span>Enviar respuesta</span>
           </button>
         </div>
@@ -211,6 +222,6 @@
     </div>
   </div>
 
-  <script src="/proyectos/portal.js?v=20261202-02"></script>
+  <script src="/proyectos/portal.js?v=20261205-01"></script>
 </body>
 </html>

@@ -3,16 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0d2638">
+  <meta name="theme-color" content="#070b14">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Iniciar Sesión — Intranet DC CORP</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="manifest" href="/intranet/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261124-11">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-02">
 </head>
 <body class="page-login flex flex-col justify-between px-4 py-6 sm:p-8">
 
@@ -22,7 +25,7 @@
       <i class="fa-solid fa-arrow-left"></i> Inicio
     </a>
     <span id="deviceBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-100 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md">
-      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
       <span>Portal Académico</span>
     </span>
   </header>
@@ -81,7 +84,7 @@
           <div id="errorBox" class="hidden p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-700 text-xs font-semibold text-center"></div>
 
           <button type="submit" id="submitBtn"
-            class="btn-interactive w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0ea5e9] to-[#0071e3] hover:opacity-95 text-white text-sm font-semibold shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition">
+            class="btn-interactive w-full py-3.5 rounded-xl bg-[#0066ff] hover:bg-[#0052cc] text-white text-sm font-semibold flex items-center justify-center gap-2">
             <span>Ingresar a la Intranet</span>
             <i class="fa-solid fa-arrow-right text-xs"></i>
           </button>

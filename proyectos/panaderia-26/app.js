@@ -294,25 +294,25 @@ function renderCatalogGrid() {
   grid.innerHTML = items.map(p => {
     const inCart = state.cart.find(it => it.id === p.id);
     return `
-      <article class="bakery-card rounded-3xl overflow-hidden flex flex-col justify-between">
+      <article class="bakery-card overflow-hidden flex flex-col justify-between">
         <div>
-          <div class="product-img-wrap h-52">
+          <div class="product-img-wrap aspect-[4/3]">
             <img src="${p.img}" alt="${p.name}" loading="lazy"
               onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src=FALLBACK_BAKERY_IMG;}"
               class="w-full h-full object-cover">
-            <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#241711]/85 backdrop-blur-md text-amber-200 text-[10px] font-extrabold">
+            <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#1f140e]/90 text-amber-200 text-[10px] font-extrabold">
               ${p.badge}
             </span>
           </div>
           <div class="p-5 space-y-1.5">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#a35e18]">${p.category}</span>
-            <h3 class="font-editorial font-bold text-lg text-[#241711] leading-snug">${p.name}</h3>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#92400e]">${p.category}</span>
+            <h3 class="font-editorial font-bold text-lg text-[#1f140e] leading-snug">${p.name}</h3>
             <p class="text-xs text-[#5b4438] leading-relaxed">${p.desc}</p>
           </div>
         </div>
 
         <div class="px-5 pb-5 pt-2 flex items-center justify-between gap-3">
-          <span class="font-editorial font-bold text-xl text-[#241711]">S/ ${p.price.toFixed(2)}</span>
+          <span class="font-editorial font-bold text-xl text-[#1f140e] tabular-nums">S/ ${p.price.toFixed(2)}</span>
           ${inCart ? `
             <div class="inline-flex items-center gap-2 bg-[#241711] text-white rounded-full px-2.5 py-1">
               <button type="button" onclick="changeCartQty('${p.id}', -1)" class="w-6 h-6 rounded-full hover:bg-white/15 font-bold">−</button>

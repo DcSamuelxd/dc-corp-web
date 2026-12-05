@@ -1,0 +1,70 @@
+/* ==========================================================================
+   DC CORP · Showroom Portal de Maquetas (/proyectos/)
+   ========================================================================== */
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html, body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  color: #f8fafc;
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Archivo', 'DM Sans', sans-serif;
+  text-wrap: balance;
+}
+
+.portal-bg {
+  min-height: 100dvh;
+  background-color: #070b14;
+  background-image: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(0, 102, 255, 0.16), transparent 72%);
+}
+
+.portal-card {
+  background-color: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.55);
+}
+
+.portal-btn {
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+.portal-btn:active {
+  transform: scale(0.97);
+}
+
+.portal-modal-panel {
+  animation: portalModalIn 200ms var(--ease-out) both;
+}
+
+@keyframes portalModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-btn, .portal-modal-panel {
+    animation: none;
+    transition: none;
+  }
+}

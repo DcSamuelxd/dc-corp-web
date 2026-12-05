@@ -1,0 +1,108 @@
+/* ==========================================================================
+   AROMA ANDINO — Café de Especialidad Peruano (Modo Place)
+   Paleta: Pergamino Cálido (#F7F3EC) • Espresso (#1C1410) • Terracota (#9A4D22)
+   ========================================================================== */
+
+:root {
+  --cafe-bg: #f3f2ee;
+  --cafe-surface: #ffffff;
+  --cafe-ink: #171311;
+  --cafe-muted: #5b4d44;
+  --cafe-copper: #9a4d22;
+  --cafe-copper-hover: #7c3b17;
+  --cafe-border: #e1ded6;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--cafe-bg);
+  color: var(--cafe-ink);
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+h1, h2, h3, .font-serif-cafe {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  text-wrap: balance;
+}
+
+::selection {
+  background-color: var(--cafe-copper);
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cafe-copper);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.cafe-btn {
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.cafe-btn:active {
+  transform: scale(0.97);
+}
+
+.cafe-card {
+  background-color: var(--cafe-surface);
+  border: 1px solid var(--cafe-border);
+  border-radius: 14px;
+  transition: transform 170ms var(--ease-out), border-color 170ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cafe-card:hover {
+    transform: translateY(-2px);
+    border-color: #c8b8a2;
+  }
+  .cafe-photo-frame:hover img {
+    transform: scale(1.025);
+  }
+}
+
+.cafe-photo-frame {
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--cafe-border);
+  background-color: #e9dfd1;
+}
+
+.cafe-photo-frame img {
+  transition: transform 280ms var(--ease-out);
+}
+
+.cafe-tab.active {
+  background-color: var(--cafe-ink);
+  color: #f7f3ec;
+  border-color: var(--cafe-ink);
+}
+
+@media (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .cafe-btn, .cafe-card, .cafe-photo-frame img {
+    transition: none !important;
+  }
+}

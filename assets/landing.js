@@ -151,9 +151,9 @@ function selectSymptom(key) {
 
   document.querySelectorAll('.symptom-btn').forEach(btn => {
     if (btn.getAttribute('data-sym') === key) {
-      btn.className = 'symptom-btn p-4 rounded-2xl border border-[#0071e3] bg-white text-[#0071e3] text-xs font-semibold flex flex-col items-center gap-2.5 transition shadow-sm';
+      btn.className = 'symptom-btn dc-btn p-4 rounded-xl border-2 border-[#0066FF] bg-blue-50/70 text-[#0066FF] text-xs font-bold flex flex-col items-center gap-2.5';
     } else {
-      btn.className = 'symptom-btn p-4 rounded-2xl border border-black/[0.08] bg-white/70 text-[#424245] text-xs font-medium flex flex-col items-center gap-2.5 transition hover:bg-white';
+      btn.className = 'symptom-btn dc-btn p-4 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold flex flex-col items-center gap-2.5 hover:border-slate-300';
     }
   });
 
@@ -164,6 +164,15 @@ function selectSymptom(key) {
 }
 
 const serviceOptionsMap = {
+  'Desarrollo de Página Web / Tienda': {
+    scaleLabel: '2. Tipo de Sitio Web & Alcance',
+    options: [
+      { text: 'Plan Emprendedor (Landing Pro + Dominio .com + Hosting 1 año)', mult: 1.0 },
+      { text: 'Plan Tienda WhatsApp (Catálogo + Carrito WA + Cotizador + .com)', mult: 1.25 },
+      { text: 'Plan Academia / Sistema Pro (16 Semanas + Intranet + Excel + .com)', mult: 1.5 },
+      { text: 'Add-on Dominio Peruano (.pe / .com.pe) sobre plan base', mult: 1.25 }
+    ]
+  },
   'Servicio Técnico PC / Laptop': {
     scaleLabel: '2. Tipo de Soporte Técnico',
     options: [

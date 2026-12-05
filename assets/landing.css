@@ -1,166 +1,121 @@
-/* DC CORP · Diseño Aurora & Liquid Glass */
+/* ==========================================================================
+   DC CORP · Precision Engineering Editorial System
+   tokens, motion, browser surfaces & mobile-native rules
+   ========================================================================== */
+
 :root {
-  --aurora-dark-1: #091526;
-  --aurora-dark-2: #0d2638;
-  --aurora-dark-3: #16465f;
-  --aurora-light: #f1f6fa;
-  --dc-cyan: #00e5ff;
-  --dc-blue: #0071e3;
-  --dc-indigo: #4f46e5;
+  --dc-obsidian: #070b14;
+  --dc-obsidian-mid: #0c1424;
+  --dc-obsidian-elevated: #111b30;
+  --dc-paper: #f6f8fb;
+  --dc-surface: #ffffff;
+  --dc-ink: #0f172a;
+  --dc-muted: #475569;
+  --dc-border: #e2e8f0;
+  --dc-border-dark: rgba(255, 255, 255, 0.12);
+  --dc-blue: #0066ff;
+  --dc-blue-hover: #0052cc;
+  --dc-emerald: #059669;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 body {
-  background-color: var(--aurora-light);
-  color: #1d1d1f;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+  background-color: var(--dc-paper);
+  color: var(--dc-ink);
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-@keyframes orbDriftA {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(32px, -22px, 0) scale(1.08); }
+h1, h2, h3, .font-display {
+  font-family: 'Archivo', 'DM Sans', sans-serif;
+  text-wrap: balance;
 }
 
-@keyframes orbDriftB {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-28px, 24px, 0) scale(1.06); }
+/* Browser Surface Theming */
+::selection {
+  background-color: var(--dc-blue);
+  color: #ffffff;
 }
 
-/* Navbar flotante Liquid Glass */
-.liquid-nav-wrap {
+input, select, textarea {
+  caret-color: var(--dc-blue);
+}
+
+:focus-visible {
+  outline: 2px solid var(--dc-blue);
+  outline-offset: 2px;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Navbar arquitectónica superior */
+.dc-nav-wrap {
   position: fixed;
-  top: 12px;
+  top: 0;
   left: 0;
   right: 0;
   z-index: 50;
-  padding: 0 16px;
+  padding-top: env(safe-area-inset-top);
+  background: rgba(7, 11, 20, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--dc-border-dark);
 }
 
-.liquid-nav {
-  background: rgba(11, 21, 38, 0.72);
-  backdrop-filter: saturate(190%) blur(24px);
-  -webkit-backdrop-filter: saturate(190%) blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 14px 36px rgba(5, 12, 24, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  transition: all 0.3s ease;
+.dc-nav-link {
+  color: #cbd5e1;
+  transition: color 150ms var(--ease-out);
+  touch-action: manipulation;
 }
 
-/* Bandas Aurora */
-.aurora-hero-bg {
+@media (hover: hover) and (pointer: fine) {
+  .dc-nav-link:hover {
+    color: #ffffff;
+  }
+}
+
+/* Botones táctiles (feedback inmediato sin transition: all) */
+.dc-btn {
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.dc-btn:active {
+  transform: scale(0.97);
+}
+
+/* Hero Obsidiana Técnico + Canvas Three.js */
+.dc-hero-surface {
   position: relative;
-  background:
-    radial-gradient(circle at 14% 20%, rgba(0, 229, 255, 0.18) 0px, transparent 42%),
-    radial-gradient(circle at 86% 24%, rgba(41, 121, 255, 0.22) 0px, transparent 45%),
-    radial-gradient(circle at 52% 85%, rgba(157, 78, 221, 0.16) 0px, transparent 48%),
-    linear-gradient(155deg, #07111f 0%, #0d2638 52%, #133c54 100%);
-}
-
-.aurora-deep-band {
-  position: relative;
-  background:
-    radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.20) 0px, transparent 42%),
-    radial-gradient(circle at 85% 75%, rgba(99, 102, 241, 0.18) 0px, transparent 46%),
-    linear-gradient(155deg, #0b192c 0%, #0d2638 50%, #16465f 100%);
-}
-
-.aurora-canvas-bg {
-  background-color: #f1f6fa;
+  min-height: 100svh;
+  color: #f8fafc;
+  background-color: var(--dc-obsidian);
   background-image:
-    radial-gradient(circle at 12% 14%, rgba(14, 165, 233, 0.15) 0px, transparent 46%),
-    radial-gradient(circle at 88% 18%, rgba(0, 113, 227, 0.12) 0px, transparent 48%),
-    radial-gradient(circle at 52% 88%, rgba(16, 185, 129, 0.10) 0px, transparent 52%);
-}
-
-.aurora-orb {
-  position: absolute;
-  border-radius: 999px;
-  pointer-events: none;
-  filter: blur(65px);
-  z-index: 1;
-}
-
-.aurora-orb-1 {
-  width: 340px;
-  height: 340px;
-  top: 8%;
-  left: -60px;
-  background: rgba(0, 229, 255, 0.20);
-  animation: orbDriftA 14s ease-in-out infinite;
-}
-
-.aurora-orb-2 {
-  width: 380px;
-  height: 380px;
-  bottom: 5%;
-  right: -60px;
-  background: rgba(157, 78, 221, 0.20);
-  animation: orbDriftB 17s ease-in-out infinite;
-}
-
-/* Tarjetas Liquid Glass (claras y oscuras) */
-.glass-bento {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.68) 100%);
-  backdrop-filter: saturate(190%) blur(24px);
-  -webkit-backdrop-filter: saturate(190%) blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 12px 36px rgba(13, 38, 56, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  border-radius: 28px;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
-}
-
-.glass-bento::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.35) 50%, transparent 68%);
-  transform: translateX(-115%);
-  transition: transform 0.7s ease;
-  pointer-events: none;
-}
-
-.glass-bento:hover::after {
-  transform: translateX(115%);
-}
-
-.glass-bento:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 22px 48px rgba(14, 165, 233, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
-  border-color: rgba(14, 165, 233, 0.32);
-}
-
-.glass-dark-card {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  border-radius: 26px;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease, background 0.35s ease;
-}
-
-.glass-dark-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(56, 189, 248, 0.45);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.07) 100%);
-}
-
-.aurora-gradient-text {
-  background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 48%, #c084fc 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.aurora-gradient-text-dark {
-  background: linear-gradient(135deg, #0071e3 0%, #0ea5e9 50%, #4f46e5 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(0, 102, 255, 0.18), transparent 70%),
+    linear-gradient(180deg, #070b14 0%, #0b1324 100%);
 }
 
 #webgl-canvas {
@@ -168,15 +123,83 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 2;
-  opacity: 0.82;
+  z-index: 1;
+  opacity: 0.72;
+  pointer-events: none;
 }
 
-/* Animación suave al hacer scroll */
+/* Tarjetas Arquitectónicas (Claras y Oscuras — elevación única y limpia) */
+.dc-card {
+  background-color: var(--dc-surface);
+  border: 1px solid var(--dc-border);
+  border-radius: 16px;
+  box-shadow: 0 2px 10px -2px rgba(7, 11, 20, 0.04);
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dc-card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: #cbd5e1;
+    box-shadow: 0 12px 28px -8px rgba(7, 11, 20, 0.10);
+  }
+}
+
+.dc-dark-card {
+  background-color: var(--dc-obsidian-elevated);
+  border: 1px solid var(--dc-border-dark);
+  border-radius: 16px;
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dc-dark-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+}
+
+.dc-dark-band {
+  background-color: var(--dc-obsidian);
+  color: #f8fafc;
+}
+
+/* Controles interactivos */
+.dc-input {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  color: var(--dc-ink);
+  transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+}
+
+.dc-input:focus {
+  outline: none;
+  border-color: var(--dc-blue);
+  box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.12);
+}
+
+.dc-photo-frame {
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--dc-border);
+}
+
+.dc-photo-frame img {
+  transition: transform 280ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dc-photo-frame:hover img {
+    transform: scale(1.025);
+  }
+}
+
+/* Animación de entrada controlada al hacer scroll */
 .reveal-up {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(14px);
+  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
 }
 
 .reveal-up.is-visible {
@@ -184,13 +207,31 @@ body {
   transform: translateY(0);
 }
 
+/* Scrollbar personalizada */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.18);
+  border-radius: 999px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .reveal-up {
     opacity: 1;
     transform: none;
+    transition: none;
   }
-  .aurora-orb-1,
-  .aurora-orb-2 {
-    animation: none;
+  .dc-btn, .dc-card, .dc-dark-card, .dc-photo-frame img {
+    transition: none;
   }
 }

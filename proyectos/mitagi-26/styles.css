@@ -1,136 +1,160 @@
 /* ==========================================================================
-   MITAGI — Academia de Matemáticas Universitarias (Acceso 100% Gratuito)
-   Hoja de estilos independiente lista para migrar a dominio propio
+   MITAGI — Academia Gratuita de Matemáticas Universitarias
+   Mundo Editorial Académico (MIT Press / Engineering Operate)
    ========================================================================== */
 
 :root {
-  --mitagi-navy: #071124;
-  --mitagi-navy-mid: #0d1d3a;
+  --mitagi-navy: #0a1628;
+  --mitagi-navy-mid: #10203a;
   --mitagi-blue: #1d4ed8;
-  --mitagi-cyan: #06b6d4;
-  --mitagi-emerald: #10b981;
-  --mitagi-amber: #f59e0b;
-  --mitagi-bg: #f4f7fb;
+  --mitagi-blue-hover: #1e40af;
+  --mitagi-emerald: #059669;
+  --mitagi-bg: #f7f8fa;
+  --mitagi-surface: #ffffff;
   --mitagi-ink: #0f172a;
+  --mitagi-border: #e2e8f0;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--mitagi-bg);
   color: var(--mitagi-ink);
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-.font-math-display {
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+h1, h2, h3, .font-math-display {
+  font-family: 'IBM Plex Sans', 'DM Sans', sans-serif;
+  text-wrap: balance;
 }
 
-/* Fondo Hero con cuadrícula matemática sutil */
+::selection {
+  background-color: var(--mitagi-blue);
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mitagi-blue);
+  outline-offset: 2px;
+}
+
+.tabular-nums,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero Académico Limpio (Sin texturas ni grillas artificiales) */
 .mitagi-hero-bg {
   background-color: var(--mitagi-navy);
-  background-image:
-    radial-gradient(circle at 18% 20%, rgba(29, 78, 216, 0.36), transparent 44%),
-    radial-gradient(circle at 84% 18%, rgba(6, 182, 212, 0.24), transparent 40%),
-    radial-gradient(circle at 60% 85%, rgba(16, 185, 129, 0.16), transparent 42%),
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  background-image: radial-gradient(ellipse 75% 55% at 50% 0%, rgba(29, 78, 216, 0.24), transparent 72%);
+  min-height: calc(100svh - 7rem);
+  display: flex;
+  align-items: center;
 }
 
 .mitagi-card {
-  background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 12px 32px -12px rgba(7, 17, 36, 0.08);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  background-color: var(--mitagi-surface);
+  border: 1px solid var(--mitagi-border);
+  border-radius: 16px;
+  box-shadow: 0 2px 8px -2px rgba(10, 22, 40, 0.04);
+  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
 }
 
-.mitagi-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 38px -12px rgba(29, 78, 216, 0.14);
-  border-color: rgba(29, 78, 216, 0.22);
+button, a {
+  touch-action: manipulation;
+}
+
+button:active {
+  transform: scale(0.97);
 }
 
 /* Botones de cambio de modo superior */
 .mode-switch-btn {
-  transition: all 0.2s ease;
+  user-select: none;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 140ms var(--ease-out);
 }
 
 .mode-switch-btn.active {
-  background: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
+  background-color: var(--mitagi-blue);
   color: #ffffff;
-  box-shadow: 0 6px 18px -4px rgba(6, 182, 212, 0.55);
 }
 
 /* Ítems de la lista de 16 semanas */
 .week-item-btn {
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  background: #ffffff;
-  transition: all 0.18s ease;
+  border: 1px solid var(--mitagi-border);
+  background-color: #ffffff;
+  border-radius: 12px;
+  transition: background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), color 130ms var(--ease-out);
 }
 
-.week-item-btn:hover {
-  border-color: rgba(37, 99, 235, 0.35);
-  background: #f8fbff;
+@media (hover: hover) and (pointer: fine) {
+  .mitagi-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 10px 24px -6px rgba(10, 22, 40, 0.08);
+  }
+  .week-item-btn:hover {
+    border-color: rgba(29, 78, 216, 0.45);
+    background-color: #f8fbff;
+  }
+  .att-pill:hover {
+    border-color: #94a3b8;
+  }
 }
 
 .week-item-btn.active {
-  background: linear-gradient(135deg, #0b1933 0%, #173469 100%);
+  background-color: var(--mitagi-navy);
   color: #ffffff;
-  border-color: #2563eb;
-  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.35);
+  border-color: var(--mitagi-navy);
 }
 
 .week-item-btn.active .week-sub-muted {
-  color: #bae6fd;
+  color: #93c5fd;
 }
 
-/* Botones de asistencia P / T / J / F */
+/* Botones de asistencia P / T / J / F — Respuesta instantánea (Modo Operate) */
 .att-pill {
   width: 34px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: 9px;
   font-size: 11px;
   font-weight: 800;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #64748b;
-  transition: all 0.15s ease;
-}
-
-.att-pill:hover {
-  border-color: #cbd5e1;
-  transform: translateY(-1px);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  color: #475569;
+  transition: background-color 90ms linear, color 90ms linear, border-color 90ms linear;
 }
 
 .att-pill.active-P {
-  background: #10b981;
-  border-color: #059669;
+  background-color: #059669;
+  border-color: #047857;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
 }
 
 .att-pill.active-T {
-  background: #f59e0b;
-  border-color: #d97706;
+  background-color: #d97706;
+  border-color: #b45309;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
 }
 
 .att-pill.active-J {
-  background: #0ea5e9;
-  border-color: #0284c7;
+  background-color: #0284c7;
+  border-color: #0369a1;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
 }
 
 .att-pill.active-F {
-  background: #ef4444;
-  border-color: #dc2626;
+  background-color: #dc2626;
+  border-color: #b91c1c;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
 }
 
 /* Scrollbar limpia */
@@ -144,7 +168,7 @@ body {
 }
 
 .mitagi-scroll::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.3);
+  background-color: rgba(100, 116, 139, 0.28);
   border-radius: 999px;
 }
 
@@ -153,9 +177,10 @@ body {
   position: relative;
   width: 100%;
   padding-top: 56.25%;
-  background: #050b16;
-  border-radius: 20px;
+  background-color: #050b16;
+  border-radius: 14px;
   overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.12);
 }
 
 .yt-aspect-box iframe,
@@ -168,7 +193,24 @@ body {
 
 /* Caja de fórmula matemática */
 .formula-highlight-box {
-  background: linear-gradient(135deg, #0b1933 0%, #11254a 100%);
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  background-color: var(--mitagi-navy);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
   color: #f8fafc;
+}
+
+@media (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .mitagi-card, .mode-switch-btn, .week-item-btn, .att-pill, button:active {
+    transition: none !important;
+    transform: none !important;
+  }
 }
