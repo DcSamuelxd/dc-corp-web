@@ -16,6 +16,154 @@ let portalTimer = null;
 let lastTriggerEl = null;
 
 // ============================================================================
+// MOTOR MATRIX + MORPH TIPOGRAFICO CADA 10 SEGUNDOS (HERO)
+// ============================================================================
+const MATRIX_FONTS = [
+  { className: 'typo-sora', label: '01/04 · SORA' },
+  { className: 'typo-mono', label: '02/04 · IBM PLEX MONO' },
+  { className: 'typo-serif', label: '03/04 · PLAYFAIR' },
+  { className: 'typo-archivo', label: '04/04 · ARCHIVO' }
+];
+
+const MATRIX_GLYPHS = '01∑λΩ#/<>∆§%+=*[]';
+let matrixFontIdx = 0;
+let matrixRafId = null;
+let matrixIntervalId = null;
+
+function restartMatrixProgressBar() {
+  const bar = document.getElementById('matrixProgressBar');
+  if (!bar) return;
+  bar.classList.remove('is-running');
+  void bar.offsetWidth;
+  bar.classList.add('is-running');
+}
+
+function applyMatrixFontClass(titleEl, fontIndex) {
+  MATRIX_FONTS.forEach(f => titleEl.classList.remove(f.className));
+  const targetFont = MATRIX_FONTS[fontIndex] || MATRIX_FONTS[0];
+  titleEl.classList.add(targetFont.className);
+  const labelEl = document.getElementById('matrixFontLabel');
+  if (labelEl) {
+    labelEl.textContent = `TYPE · ${targetFont.label}`;
+  }
+}
+
+function runMatrixMorph(nextIndex, immediate = false) {
+  const titleEl = document.getElementById('heroMatrixTitle');
+  if (!titleEl) return;
+
+  if (matrixRafId) {
+    cancelAnimationFrame(matrixRafId);
+    matrixRafId = null;
+  }
+
+  matrixFontIdx = nextIndex % MATRIX_FONTS.length;
+  const tokens = Array.from(titleEl.querySelectorAll('.matrix-token'));
+
+  if (immediate || !tokens.length) {
+    applyMatrixFontClass(titleEl, matrixFontIdx);
+    tokens.forEach(tok => {
+      tok.textContent = tok.getAttribute('data-text') || tok.textContent;
+    });
+    titleEl.classList.remove('is-scrambling');
+    return;
+  }
+
+  const tokenMeta = tokens.map(tok => ({
+    el: tok,
+    target: tok.getAttribute('data-text') || tok.textContent
+  }));
+  const totalChars = tokenMeta.reduce((sum, item) => sum + item.target.length, 0);
+  const durationMs = 640;
+  let swappedFont = false;
+  let startTime = null;
+
+  titleEl.classList.add('is-scrambling');
+
+  function frame(now) {
+    if (!startTime) startTime = now;
+    const elapsed = now - startTime;
+    const progress = Math.min(1, elapsed / durationMs);
+
+    if (!swappedFont && progress >= 0.28) {
+      swappedFont = true;
+      applyMatrixFontClass(titleEl, matrixFontIdx);
+    }
+
+    const revealedCount = Math.floor(progress * totalChars);
+    let globalCharPos = 0;
+
+    tokenMeta.forEach(({ el, target }) => {
+      let rendered = '';
+      for (let i = 0; i < target.length; i += 1) {
+        const ch = target[i];
+        if (ch === ' ' || globalCharPos < revealedCount || progress >= 1) {
+          rendered += ch;
+        } else {
+          rendered += MATRIX_GLYPHS[Math.floor(Math.random() * MATRIX_GLYPHS.length)];
+        }
+        globalCharPos += 1;
+      }
+      el.textContent = rendered;
+    });
+
+    if (progress < 1) {
+      matrixRafId = requestAnimationFrame(frame);
+    } else {
+      tokenMeta.forEach(({ el, target }) => {
+        el.textContent = target;
+      });
+      titleEl.classList.remove('is-scrambling');
+      matrixRafId = null;
+      restartMatrixProgressBar();
+    }
+  }
+
+  matrixRafId = requestAnimationFrame(frame);
+}
+
+function initHeroMatrixTypography() {
+  const titleEl = document.getElementById('heroMatrixTitle');
+  const cycleBtn = document.getElementById('matrixCycleBtn');
+  const labelEl = document.getElementById('matrixFontLabel');
+  if (!titleEl) return;
+
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  applyMatrixFontClass(titleEl, 0);
+
+  if (prefersReduced) {
+    if (labelEl) labelEl.textContent = 'TYPE · SORA';
+    if (cycleBtn) {
+      cycleBtn.addEventListener('click', () => {
+        runMatrixMorph((matrixFontIdx + 1) % MATRIX_FONTS.length, true);
+      });
+    }
+    return;
+  }
+
+  const triggerNext = () => {
+    if (document.hidden) return;
+    runMatrixMorph((matrixFontIdx + 1) % MATRIX_FONTS.length, false);
+  };
+
+  const resetInterval = () => {
+    if (matrixIntervalId) clearInterval(matrixIntervalId);
+    matrixIntervalId = setInterval(triggerNext, 10000);
+  };
+
+  restartMatrixProgressBar();
+  resetInterval();
+
+  if (cycleBtn) {
+    cycleBtn.addEventListener('click', () => {
+      runMatrixMorph((matrixFontIdx + 1) % MATRIX_FONTS.length, false);
+      restartMatrixProgressBar();
+      resetInterval();
+    });
+  }
+}
+
+// ============================================================================
 // RELOJ EN VIVO DE LIMA (AMÉRICA/LIMA)
 // ============================================================================
 function updateLimaClock() {
@@ -213,7 +361,7 @@ function selectSymptom(key) {
   document.querySelectorAll('.symptom-btn').forEach(btn => {
     const isSel = btn.getAttribute('data-sym') === key;
     btn.className = isSel
-      ? 'symptom-btn st-btn px-3.5 py-2.5 rounded-xl border border-[#38bdf8] bg-[#38bdf8]/20 text-white text-xs font-bold inline-flex items-center gap-2'
+      ? 'symptom-btn st-btn px-3.5 py-2.5 rounded-xl border border-[#60a5fa] bg-[#60a5fa]/20 text-white text-xs font-bold inline-flex items-center gap-2'
       : 'symptom-btn st-btn px-3.5 py-2.5 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/10 text-slate-200 text-xs font-semibold inline-flex items-center gap-2';
   });
 
@@ -224,67 +372,67 @@ function selectSymptom(key) {
 }
 
 // ============================================================================
-// COTIZADOR INTERACTIVO DC CORP
+// CONFIGURADOR BRIEF SIN PRECIOS FIJOS (DC CORP)
 // ============================================================================
 const serviceOptionsMap = {
   'Desarrollo de Página Web / Tienda': {
-    scaleLabel: '2. Tipo de Sitio Web & Alcance',
+    scaleLabel: '02 · TIPO DE SITIO WEB & ALCANCE',
     options: [
-      { text: 'Plan Emprendedor (Landing Pro + Dominio .com + Hosting 1 año)', mult: 1.0 },
-      { text: 'Plan Tienda WhatsApp (Catálogo + Carrito WA + Cotizador + .com)', mult: 1.25 },
-      { text: 'Plan Academia / Sistema Pro (16 Semanas + Intranet + Excel + .com)', mult: 1.5 },
-      { text: 'Add-on Dominio Peruano (.pe / .com.pe) sobre plan base', mult: 1.25 }
+      'Landing Pro (Presentación profesional + Dominio .com + SSL)',
+      'Tienda WhatsApp (Catálogo filtrable + Carrito WA + .com)',
+      'Academia / Sistema Pro (Aula 16 Semanas + Intranet + Excel + .com)',
+      'Proyecto Web a Medida + Dominio Peruano (.pe / .com.pe)'
     ]
   },
   'Servicio Técnico PC / Laptop': {
-    scaleLabel: '2. Tipo de Soporte Técnico',
+    scaleLabel: '02 · TIPO DE SOPORTE TÉCNICO',
     options: [
-      { text: 'Mantenimiento Preventivo (Limpieza + Pasta térmica) - 1 PC', mult: 1.0 },
-      { text: 'Mantenimiento Correctivo + Formateo y Respaldo - 1 PC', mult: 1.4 },
-      { text: 'Repotenciación Completa (Instalación SSD + Clonación)', mult: 1.6 },
-      { text: 'Pack Corporativo / Oficina (3 a 5 PCs en lote)', mult: 3.5 }
+      'Mantenimiento Preventivo (Limpieza + Pasta térmica) - 1 PC',
+      'Mantenimiento Correctivo + Formateo y Respaldo - 1 PC',
+      'Repotenciación Completa (Instalación SSD + Clonación)',
+      'Pack Corporativo / Oficina (3 a 5 PCs en lote)'
     ]
   },
   'Cableado de Red LAN (Cat6)': {
-    scaleLabel: '2. Cantidad de Puntos de Red',
+    scaleLabel: '02 · CANTIDAD DE PUNTOS DE RED',
     options: [
-      { text: '1 a 2 Puntos de red (Hogar / Habitación / Router)', mult: 1.8 },
-      { text: '3 a 6 Puntos de red LAN (Pequeña Oficina)', mult: 4.2 },
-      { text: '7 a 15 Puntos + Peinado de Rack / Switch', mult: 8.5 },
-      { text: 'Reorganización y etiquetado de rack existente', mult: 3.0 }
+      '1 a 2 Puntos de red (Hogar / Habitación / Router)',
+      '3 a 6 Puntos de red LAN (Pequeña Oficina)',
+      '7 a 15 Puntos + Peinado de Rack / Switch',
+      'Reorganización y etiquetado de rack existente'
     ]
   },
   'CCTV y Videovigilancia': {
-    scaleLabel: '2. Sistema de Cámaras',
+    scaleLabel: '02 · SISTEMA DE CÁMARAS',
     options: [
-      { text: 'Kit 2 Cámaras de Seguridad + DVR + Configuración Móvil', mult: 3.8 },
-      { text: 'Kit 4 Cámaras de Seguridad + DVR + Disco Duro 1TB', mult: 7.2 },
-      { text: 'Kit 8 Cámaras de Seguridad para negocio o almacén', mult: 13.5 },
-      { text: 'Mantenimiento y reconfiguración de cámaras existentes', mult: 1.5 }
+      'Kit 2 Cámaras de Seguridad + DVR + Configuración Móvil',
+      'Kit 4 Cámaras de Seguridad + DVR + Almacenamiento NVR',
+      'Kit 8 Cámaras de Seguridad para negocio o almacén',
+      'Mantenimiento y reconfiguración de cámaras existentes'
     ]
   },
   'Ensamble y Venta de PC': {
-    scaleLabel: '2. Gama de Computadora',
+    scaleLabel: '02 · GAMA DE COMPUTADORA',
     options: [
-      { text: 'PC Ofimática / Estudiante (Gama Económica)', mult: 1.0 },
-      { text: 'PC Para Oficina Rápida / Facturación (Core i3 / Ryzen 3)', mult: 1.25 },
-      { text: 'Workstation Diseño / Ciencia de Datos (Core i5 + RTX)', mult: 2.2 },
-      { text: 'PC Gamer Alta Tasa de FPS (Core i7 / Ryzen 7 + RTX)', mult: 2.9 }
+      'PC Ofimática / Estudiante (Rendimiento equilibrado)',
+      'PC Para Oficina Rápida / Facturación (Core i3 / Ryzen 3)',
+      'Workstation Diseño / Ciencia de Datos (Core i5 + RTX)',
+      'PC Elite Alta Tasa de FPS (Core i7 / Ryzen 7 + RTX)'
     ]
   },
   'Asesoría en Proyectos de Estadística': {
-    scaleLabel: '2. Alcance Estadístico / Clases',
+    scaleLabel: '02 · ALCANCE ESTADÍSTICO / CLASES',
     options: [
-      { text: 'Procesamiento descriptivo + Tablas APA y gráficos (SPSS / Excel)', mult: 1.0 },
-      { text: 'Prueba de hipótesis, normalidad y correlación (Tesis / Artículo)', mult: 1.6 },
-      { text: 'Modelos avanzados (Regresión, ANOVA, R / Python) + Interpretación', mult: 2.3 },
-      { text: 'Paquete Mensual Clases Particulares (Matemática o Música Sol Music)', mult: 1.0 }
+      'Procesamiento descriptivo + Tablas APA y gráficos (SPSS / Excel)',
+      'Prueba de hipótesis, normalidad y correlación (Tesis / Artículo)',
+      'Modelos avanzados (Regresión, ANOVA, R / Python) + Interpretación',
+      'Clases Particulares (Matemática o Academia Musical Sol Music)'
     ]
   }
 };
 
 function getSelectedServiceRadio() {
-  return document.querySelector('input[name="service_type"]:checked') || { value: 'Desarrollo de Página Web / Tienda', dataset: { baseCost: 280 } };
+  return document.querySelector('input[name="service_type"]:checked') || { value: 'Desarrollo de Página Web / Tienda' };
 }
 
 function updateServiceInputs() {
@@ -296,11 +444,10 @@ function updateServiceInputs() {
     if (labelEl) labelEl.innerText = data.scaleLabel;
     if (scaleSelect) {
       scaleSelect.innerHTML = '';
-      data.options.forEach(opt => {
+      data.options.forEach(text => {
         const el = document.createElement('option');
-        el.value = opt.text;
-        el.text = opt.text;
-        el.dataset.multiplier = opt.mult;
+        el.value = text;
+        el.text = text;
         scaleSelect.appendChild(el);
       });
     }
@@ -311,31 +458,17 @@ function updateServiceInputs() {
 function calculateLiveQuote() {
   const selectedRadio = getSelectedServiceRadio();
   const serviceName = selectedRadio.value;
-  const baseCost = parseFloat(selectedRadio.dataset.baseCost) || 280;
 
   const scaleSelect = document.getElementById('projectScale');
-  const scaleOption = scaleSelect?.options[scaleSelect.selectedIndex] || { text: 'Estándar', dataset: { multiplier: 1 } };
-  const scaleMultiplier = parseFloat(scaleOption.dataset.multiplier) || 1;
+  const scaleOption = scaleSelect?.options[scaleSelect.selectedIndex] || { text: 'Estándar' };
 
   const urgencySelect = document.getElementById('urgencyLevel');
-  const urgencyOption = urgencySelect?.options[urgencySelect.selectedIndex] || { text: 'Estándar', dataset: { urgencyMult: 1 } };
-  const urgencyMultiplier = parseFloat(urgencyOption.dataset.urgencyMult) || 1;
+  const urgencyOption = urgencySelect?.options[urgencySelect.selectedIndex] || { text: 'Estándar' };
 
-  const currency = document.getElementById('currencySelect')?.value || 'PEN';
   const name = document.getElementById('clientName')?.value.trim() || 'No especificado';
   const location = document.getElementById('clientLocation')?.value.trim() || 'Lima / Virtual';
 
-  let total = baseCost * scaleMultiplier * urgencyMultiplier;
-  let symbol = 'S/.';
-  if (currency === 'USD') {
-    total = total / 3.75;
-    symbol = '$';
-  }
-
-  const displayEl = document.getElementById('priceDisplay');
-  if (displayEl) displayEl.innerText = `${symbol} ${Math.round(total).toLocaleString()}.00`;
-
-  const summary = `Hola Víctor (DC CORP), quisiera coordinar una cotización:\n\n• Área: ${serviceName}\n• Detalle: ${scaleOption.text}\n• Modalidad: ${urgencyOption.text}\n• Presupuesto aprox: ${symbol} ${Math.round(total).toLocaleString()}.00\n• Contacto: ${name}\n• Ubicación / Modalidad: ${location}\n\n¿Tienes disponibilidad para coordinar?`;
+  const summary = `Hola Víctor (DC CORP), quisiera solicitar una cotización a medida:\n\n• Área: ${serviceName}\n• Alcance: ${scaleOption.text}\n• Modalidad: ${urgencyOption.text}\n• Contacto: ${name}\n• Ubicación / Modalidad: ${location}\n\n¿Podemos coordinar los detalles?`;
   const prevEl = document.getElementById('quotePreview');
   if (prevEl) prevEl.innerText = summary;
   return { summary };
@@ -377,6 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateLimaClock();
   setInterval(updateLimaClock, 1000);
   updateServiceInputs();
+  initHeroMatrixTypography();
 
   const mobileMenuBtn = document.getElementById('mobileMenuBtn');
   const mobileMenu = document.getElementById('mobileMenu');

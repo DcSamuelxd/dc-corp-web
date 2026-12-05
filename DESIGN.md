@@ -7,7 +7,7 @@ Documentación maestra del sistema visual, tokens, tipografía, movimiento y com
 ## 1. Dirección Estética por Superficie
 
 Cada superficie se rige por su modo de uso:
-- **Web Principal (`/`) — Modo `Persuade`:** **Estudio Editorial Suizo + Portales FLIP a Pantalla Completa** (`#ECEEF1` platino arquitectónico, `#0A0B0D` tinta carbono, `#FF4D00` naranja señal, líneas `1px #CFD3DB`, tipografía **Syne** + **DM Sans** + **IBM Plex Mono**). Cuatro viñetas interactivas (`01` Web, `02` TI, `03` Estadística, `04` Academia) que se despliegan en GPU mediante `clip-path` a `100vw × 100dvh`.
+- **Web Principal (`/`) — Modo `Persuade`:** **Estudio Editorial Suizo + Portales FLIP a Pantalla Completa** alineado directamente a la paleta del logo (`favicon.svg` / `logo.svg`): `#F2F5FA` alabastro arquitectónico frío, `#0B1120` azul medianoche del ícono, `#0062D6` azul eléctrico DC (`#0058C4` para texto AA), líneas `1px #D2DCE8`, tipografía base **`Sora` + `DM Sans` + `IBM Plex Mono`** sin precios fijos expuestos (configurador de brief a medida). El titular principal ejecuta una decodificación tipo **Matrix** cada `10s` ciclando entre `Sora`, `IBM Plex Mono`, `Playfair Display` y `Archivo` con `CLS = 0`. Cuatro viñetas interactivas (`01` Web `#0B1120`, `02` TI `#0A2246`, `03` Estadística `#0B242B`, `04` Academia `#171A38`) que se despliegan en GPU mediante `clip-path` a `100vw × 100dvh`.
 - **Portal Clientes (`/proyectos/`) — Modo `Persuade`:** Showroom oscuro `#070B14` (`Archivo` + `DM Sans`) con visor PC/Tablet/Celular y feedback directo.
 - **Intranet (`/intranet/*`) — Modo `Operate`:** Interfaz limpia de productividad (*Linear / macOS Sequoia*), alto contraste AA/AAA, tarjetas arquitectónicas `1px solid`, transiciones sin `filter: blur()` (`≤150ms`) para uso intensivo diario y `tabular-nums` en tablas y montos.
 - **Maquetas Comerciales (`/proyectos/*`):** Cada rubro vive en su propio mundo visual irrepetible:
@@ -21,24 +21,24 @@ Cada superficie se rige por su modo de uso:
 
 | Token | Valor | Uso |
 | :--- | :--- | :--- |
-| `--dc-obsidian` | `#070B14` | Navbar, Hero principal, Footer y Cabecera de Portal |
-| `--dc-obsidian-elevated` | `#0E1628` | Tarjetas sobre fondo oscuro con borde `rgba(255,255,255,0.12)` |
-| `--dc-paper` | `#F6F8FB` | Lienzo principal claro |
-| `--dc-surface` | `#FFFFFF` | Tarjetas y contenedores elevados (`1px solid #E2E8F0`) |
-| `--dc-ink` | `#0F172A` | Texto primario (`≥ 14:1` sobre blanco) |
+| `--st-stone` / `--dc-paper` | `#F2F5FA` | Lienzo principal claro en portada |
+| `--dc-obsidian` / `--st-ink` | `#0B1120` | Tinta principal, ícono del logo, viñeta `01` y configurador `#cotizador` |
+| `--dc-obsidian-elevated` | `#131C31` | Tarjetas y teclas sobre fondo oscuro con borde `#24324D` |
+| `--dc-surface` | `#FFFFFF` | Tarjetas y formularios claros (`1px solid #D2DCE8`) |
 | `--dc-muted` | `#475569` | Texto secundario (`> 7:1` sobre blanco) |
-| `--dc-accent` | `#0066FF` | Primario DC CORP (hover `#0052CC`) |
-| `--dc-emerald` | `#059669` | Estados Presente / WhatsApp / Verificado |
-| `--dc-amber` | `#D97706` | Tardanzas / Alertas / Destacados |
-| `--dc-crimson` | `#DC2626` | Faltas / Errores / Eliminar |
+| `--st-signal` / `--dc-accent` | `#0062D6` | Primario DC CORP en botones y acentos (hover `#0049A3`; `#38BDF8` en fondos oscuros) |
+| `--dc-emerald` | `#059669` | Estados Presente / WhatsApp / Verificado (`#2DD4BF` en portal Estadística) |
+| `--dc-amber` | `#D97706` | Tardanzas / Alertas / Destacados en Intranet |
+| `--dc-crimson` | `#DC2626` | Faltas / Errores / Eliminar en Intranet |
 
 ---
 
 ## 3. Tipografía
 
-- **Display:** `Archivo` (títulos principales, tracking `-0.025em` a `-0.03em`, `text-wrap: balance`; `Cormorant Garamond` en `DEMO-2026`; `Playfair Display` en `PANADERIA-26`; `IBM Plex Sans` en `MITAGI-26`).
+- **Display Base (Portada):** `Sora` (tracking `-0.035em`, `text-wrap: balance`; ciclada cada `10s` mediante ráfaga Matrix hacia `IBM Plex Mono`, `Playfair Display` y `Archivo` con escalas calibradas para cero salto de layout).
+- **Display Portal & Maquetas:** `Archivo` en `/proyectos/`, `Cormorant Garamond` en `DEMO-2026`, `Playfair Display` en `PANADERIA-26`, `IBM Plex Sans` en `MITAGI-26`.
 - **UI & Cuerpo:** `DM Sans` (interfaz, párrafos `65–75ch`, botones y formularios).
-- **Datos y Códigos:** `JetBrains Mono` / `ui-monospace` + `font-variant-numeric: tabular-nums` en precios `S/`, horas, porcentajes y tablas.
+- **Datos y Códigos:** `IBM Plex Mono` / `JetBrains Mono` + `font-variant-numeric: tabular-nums` en relojes, códigos de maqueta, porcentajes y tablas.
 - **Móvil (`<= 640px`):** `input, select, textarea { font-size: 16px !important; }` para evitar auto-zoom en iOS Safari.
 
 ---
