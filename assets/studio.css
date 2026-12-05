@@ -389,6 +389,12 @@ a {
 }
 
 /* Cotizador estilo instrumento físico Braun (sin tarjeta anidada) */
+#cotizador {
+  background-color: #111215;
+  color: #f5f5f4;
+  padding: 72px 20px;
+}
+
 .hardware-instrument {
   color: #f5f5f4;
 }
