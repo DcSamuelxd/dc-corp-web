@@ -4,8 +4,8 @@
    ========================================================================== */
 
 :root {
-  --st-stone: #f2f5fa;
-  --st-stone-alt: #e5ecf5;
+  --st-stone: #e9eff7;
+  --st-stone-alt: #dde6f2;
   --st-paper: #ffffff;
   --st-ink: #0b1120;
   --st-muted: #475569;
@@ -97,7 +97,7 @@ a {
   position: sticky;
   top: 0;
   z-index: 40;
-  background-color: rgba(242, 245, 250, 0.94);
+  background-color: rgba(233, 239, 247, 0.90);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--st-rule);
@@ -127,13 +127,50 @@ a {
   transform: scale(0.97);
 }
 
-/* Hero Editorial Asimétrico 100svh */
+/* Hero Editorial Asimétrico 100svh + Fondo Arquitectónico Suizo (sin blanco plano) */
 .studio-hero {
+  position: relative;
+  overflow: hidden;
   min-height: calc(100svh - 4rem);
   display: flex;
   align-items: center;
   padding: 48px 0 56px;
   border-bottom: 1px solid var(--st-rule);
+  background:
+    radial-gradient(920px 560px at 88% 12%, rgba(0, 98, 214, 0.14), transparent 64%),
+    radial-gradient(700px 500px at 8% 92%, rgba(56, 189, 248, 0.12), transparent 66%),
+    linear-gradient(155deg, #dce6f4 0%, #eef3fb 46%, #d4e1f2 100%);
+}
+
+.studio-hero::before {
+  content: '';
+  position: absolute;
+  left: -180px;
+  bottom: -220px;
+  width: 680px;
+  height: 680px;
+  border-radius: 999px;
+  border: 1px solid rgba(11, 17, 32, 0.08);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.studio-hero::after {
+  content: '';
+  position: absolute;
+  right: -140px;
+  top: -120px;
+  width: 620px;
+  height: 620px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 98, 214, 0.14);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.studio-hero > * {
+  position: relative;
+  z-index: 1;
 }
 
 .studio-h1-stage {
@@ -504,11 +541,30 @@ a {
   }
 }
 
+/* Alternancia de superficies entre secciones */
+#proyectos-vitrina {
+  background-color: #ffffff;
+  padding: 72px 20px;
+}
+
 /* Configurador estilo instrumento físico (paleta DC CORP) */
 #cotizador {
-  background-color: #0b1120;
+  background:
+    radial-gradient(760px 420px at 88% 12%, rgba(0, 98, 214, 0.16), transparent 68%),
+    #0b1120;
   color: #f8fafc;
   padding: 72px 20px;
+}
+
+#nosotros {
+  background:
+    radial-gradient(760px 420px at 14% 20%, rgba(0, 98, 214, 0.09), transparent 65%),
+    #e5edf7;
+  padding: 72px 20px;
+}
+
+footer {
+  background-color: #f2f6fb;
 }
 
 .hardware-instrument {

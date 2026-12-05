@@ -4,15 +4,18 @@
    ========================================================================== */
 
 :root {
-  --dc-obsidian: #070b14;
-  --dc-sidebar: #0b1220;
-  --dc-paper: #f4f6fa;
+  --dc-obsidian: #0b1120;
+  --dc-sidebar: #0b1120;
+  --dc-sidebar-teacher: #0a2246;
+  --dc-sidebar-student: #0b242b;
+  --dc-paper: #eef2f8;
   --dc-surface: #ffffff;
-  --dc-ink: #0f172a;
+  --dc-ink: #0b1120;
   --dc-muted: #475569;
-  --dc-border: #e2e8f0;
-  --dc-blue: #0066ff;
-  --dc-blue-hover: #0052cc;
+  --dc-border: #d2dce8;
+  --dc-blue: #0062d6;
+  --dc-blue-hover: #0049a3;
+  --dc-cyan: #38bdf8;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -23,8 +26,8 @@ html {
 }
 
 body {
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
-  background-color: var(--dc-obsidian);
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--dc-paper);
   color: var(--dc-ink);
   padding-top: env(safe-area-inset-top);
   -webkit-font-smoothing: antialiased;
@@ -32,7 +35,13 @@ body {
 }
 
 h1, h2, h3, .font-display {
-  font-family: 'Archivo', 'DM Sans', -apple-system, sans-serif;
+  font-family: 'Sora', 'DM Sans', -apple-system, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.font-mono-tech {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 ::selection {
@@ -55,29 +64,48 @@ table th {
   font-variant-numeric: tabular-nums;
 }
 
-/* Lienzo Precision Operate (Admin, Estudiantes y Login) */
-body.page-login,
-body.page-admin,
-body.page-student {
-  background-color: var(--dc-obsidian);
-  background-image: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(0, 102, 255, 0.14), transparent 72%);
-  min-height: 100dvh;
-}
-
-body.page-admin,
-body.page-student {
-  overflow-x: hidden;
-  padding-bottom: calc(84px + env(safe-area-inset-bottom));
-}
-
+/* Lienzo Arquitectónico Edge-to-Edge (Admin, Docente, Estudiantes y Login) */
 body.page-login {
+  position: relative;
+  min-height: 100dvh;
   padding-bottom: env(safe-area-inset-bottom);
+  background:
+    radial-gradient(920px 560px at 88% 12%, rgba(0, 98, 214, 0.14), transparent 64%),
+    radial-gradient(700px 500px at 8% 92%, rgba(56, 189, 248, 0.12), transparent 66%),
+    linear-gradient(155deg, #dce6f4 0%, #eef3fb 46%, #d4e1f2 100%);
+}
+
+body.page-login::after {
+  content: '';
+  position: fixed;
+  right: -140px;
+  top: -120px;
+  width: 620px;
+  height: 620px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 98, 214, 0.14);
+  pointer-events: none;
+  z-index: 0;
+}
+
+body.page-login > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.page-admin,
+body.page-student {
+  background-color: var(--dc-paper);
+  background-image: none;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 768px) {
   body.page-admin,
   body.page-student {
-    padding-bottom: 1.25rem;
+    padding-bottom: 0;
   }
 }
 
@@ -103,21 +131,30 @@ body.page-login {
   input, select, textarea { font-size: 16px !important; }
 }
 
-/* Contenedor principal Shell (Desktop md+) */
+/* Contenedor principal Edge-to-Edge (sin caja flotante sobre vacío negro) */
 .aurora-shell {
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 24px 56px -12px rgba(2, 6, 16, 0.55);
-  border-radius: 18px;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
 }
 
-/* Sidebar Izquierdo Limpio */
+/* Sidebar Izquierdo Limpio con Identidad por Rol */
 .aurora-sidebar {
   background-color: var(--dc-sidebar);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+body.page-admin:not(.role-is-admin) .aurora-sidebar {
+  background-color: var(--dc-sidebar-teacher);
+}
+
+body.page-student .aurora-sidebar {
+  background-color: var(--dc-sidebar-student);
+}
+
 .sidebar-item {
-  color: rgba(203, 213, 225, 0.85);
+  color: rgba(203, 213, 225, 0.86);
+  border-radius: 10px;
   touch-action: manipulation;
   user-select: none;
   transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 140ms var(--ease-out);
@@ -125,7 +162,7 @@ body.page-login {
 
 @media (hover: hover) and (pointer: fine) {
   .sidebar-item:hover {
-    background-color: rgba(255, 255, 255, 0.07);
+    background-color: rgba(255, 255, 255, 0.06);
     color: #ffffff;
   }
 }
@@ -137,12 +174,43 @@ body.page-login {
 .sidebar-item-active {
   background-color: var(--dc-blue);
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(0, 102, 255, 0.28);
+  box-shadow: none;
 }
 
-/* Área de Contenido Claro de Alto Contraste */
+body.page-student .sidebar-item-active {
+  background-color: #0f766e;
+}
+
+/* Área de Contenido Claro Arquitectónico */
 .aurora-canvas {
   background-color: var(--dc-paper);
+}
+
+/* Armonización global de tokens heredados dentro de la Intranet clara */
+body:not(.theme-dark) .aurora-canvas .text-\[\#1d1d1f\] {
+  color: var(--dc-ink);
+}
+
+body:not(.theme-dark) .aurora-canvas .text-\[\#6e6e73\] {
+  color: var(--dc-muted);
+}
+
+body:not(.theme-dark) .aurora-canvas .bg-\[\#f5f5f7\] {
+  background-color: var(--dc-paper);
+}
+
+body:not(.theme-dark) .aurora-canvas .text-\[\#0071e3\] {
+  color: #0058c4;
+}
+
+body:not(.theme-dark) .aurora-canvas .bg-\[\#0071e3\] {
+  background-color: var(--dc-blue);
+}
+
+body:not(.theme-dark) .aurora-canvas .border-black\/\[0\.06\],
+body:not(.theme-dark) .aurora-canvas .border-black\/\[0\.08\],
+body:not(.theme-dark) .aurora-canvas .border-black\/10 {
+  border-color: var(--dc-border);
 }
 
 /* Scrollbar minimalista */
@@ -171,10 +239,18 @@ body.page-login {
 
 /* Barra superior sticky (Móvil) */
 .apple-nav {
-  background-color: rgba(7, 11, 20, 0.94);
+  background-color: rgba(11, 17, 32, 0.96);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.page-admin:not(.role-is-admin) .apple-nav {
+  background-color: rgba(10, 34, 70, 0.96);
+}
+
+body.page-student .apple-nav {
+  background-color: rgba(11, 36, 43, 0.96);
 }
 
 /* Dock de navegación inferior móvil */
@@ -183,7 +259,7 @@ body.page-login {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--dc-border);
-  box-shadow: 0 -4px 18px rgba(7, 11, 20, 0.08);
+  box-shadow: 0 -4px 18px rgba(11, 17, 32, 0.08);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -200,6 +276,10 @@ body.page-login {
   z-index: 0;
 }
 
+body.page-student .dock-pill {
+  background-color: #0f766e;
+}
+
 .dock-btn {
   position: relative;
   z-index: 1;
@@ -212,20 +292,85 @@ body.page-login {
   transform: scale(0.96);
 }
 
-/* Tarjetas arquitectónicas limpias (elevación declarada una sola vez) */
+/* Tarjetas arquitectónicas nítidas (cero clutter visual) */
 .glass-bento {
   background-color: var(--dc-surface);
   border: 1px solid var(--dc-border);
-  box-shadow: 0 2px 8px -2px rgba(7, 11, 20, 0.04);
-  border-radius: 16px;
+  box-shadow: none;
+  border-radius: 12px;
 }
 
 .glass-card {
   background-color: var(--dc-surface);
   border: 1px solid var(--dc-border);
-  box-shadow: 0 20px 44px -12px rgba(7, 11, 20, 0.35);
-  border-radius: 18px;
+  box-shadow: 0 18px 40px -16px rgba(11, 17, 32, 0.16);
+  border-radius: 16px;
 }
+
+/* Tira KPI Suiza para Portal Estudiante (sin caja anidada con borde) */
+.intranet-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 8px;
+  border-top: 1px solid var(--dc-border);
+}
+
+@media (min-width: 1024px) {
+  .intranet-kpi-strip {
+    padding-top: 0;
+    border-top: none;
+    border-left: 1px solid var(--dc-border);
+  }
+}
+
+.intranet-kpi-cell {
+  padding: 6px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.intranet-kpi-cell + .intranet-kpi-cell {
+  border-left: 1px solid var(--dc-border);
+}
+
+body.theme-dark .intranet-kpi-strip {
+  border-color: #24324d;
+}
+
+body.theme-dark .intranet-kpi-cell + .intranet-kpi-cell {
+  border-left-color: #24324d;
+}
+
+/* Viñetas Hub Oscuras (4 Mundos Cromáticos DC CORP) */
+.hub-vignette {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 14px;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform 180ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+
+.hub-vignette:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hub-vignette:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 34px -14px rgba(11, 17, 32, 0.36);
+  }
+}
+
+.hub-vignette-edu { background-color: #0b1120; }
+.hub-vignette-ti { background-color: #0a2246; }
+.hub-vignette-wa { background-color: #0b242b; }
+.hub-vignette-web { background-color: #171a38; }
 
 /* ==========================================================================
    Cambio de Sección Rápido y Nítido (Cero blur para uso operativo frecuente)
@@ -399,37 +544,38 @@ body.page-admin:not(.role-is-admin) .admin-only-tab {
 }
 
 /* ==========================================================================
-   Modo Oscuro en Portal Estudiante
+   Modo Oscuro en Portal Estudiante (alineado a paleta DC CORP #0b1120)
    ========================================================================== */
 body.theme-dark {
-  color: #f1f5f9;
+  background-color: #0b1120;
+  color: #f8fafc;
 }
 
 body.theme-dark .aurora-canvas {
-  background-color: #0d1526;
-  color: #f1f5f9;
+  background-color: #0b1120;
+  color: #f8fafc;
 }
 
 body.theme-dark .glass-bento,
 body.theme-dark .glass-card {
-  background-color: #131e33;
-  border-color: rgba(255, 255, 255, 0.10);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
-  color: #f1f5f9;
+  background-color: #131c31;
+  border-color: #24324d;
+  box-shadow: none;
+  color: #f8fafc;
 }
 
 body.theme-dark .bottom-dock {
-  background-color: rgba(11, 18, 32, 0.96);
-  border-top-color: rgba(255, 255, 255, 0.10);
+  background-color: rgba(11, 17, 32, 0.96);
+  border-top-color: #24324d;
 }
 
 body.theme-dark .segmented-control {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: #131c31;
 }
 
 body.theme-dark .segmented-pill {
-  background-color: #1e2d48;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  background-color: #1e293b;
+  box-shadow: none;
 }
 
 body.theme-dark .segmented-btn {

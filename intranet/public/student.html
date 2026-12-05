@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-  <meta name="theme-color" content="#070b14">
+  <meta name="theme-color" content="#0b242b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/intranet/manifest.json">
@@ -11,95 +11,86 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-01">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-03">
 </head>
 <body class="page-student min-h-screen">
-
-  <!-- ==================== INTRO GOTA AURORA ==================== -->
-  <div id="auroraIntroSplash" class="aurora-intro-overlay fixed inset-0 z-[100] pointer-events-none flex items-center justify-center bg-[#0d2638]/75 backdrop-blur-md">
-    <div id="auroraIntroLogo" class="aurora-intro-pill bg-white/95 px-6 py-4 rounded-[22px] flex items-center justify-center">
-      <img src="/logo.svg" alt="DC CORP" class="h-12 sm:h-14 w-auto">
-    </div>
-  </div>
 
   <!-- ==================== HEADER MÓVIL ==================== -->
   <header class="md:hidden sticky top-0 z-40 apple-nav text-white">
     <div class="px-4 h-14 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div id="brandLogoMobile" class="bg-white/95 px-2.5 py-1 rounded-xl shrink-0">
-          <img src="/logo.svg" alt="DC CORP" class="h-6">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="brandLogoMobile" class="flex items-center gap-2 shrink-0">
+          <img src="/favicon.svg" alt="DC CORP" class="w-7 h-7 rounded-md border border-white/15">
+          <span class="font-display text-xs font-extrabold tracking-tight text-white">DC CORP</span>
         </div>
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 text-[10px] font-semibold">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> En vivo
-        </span>
+        <span class="px-2 py-0.5 rounded-full bg-white/10 text-[#2dd4bf] font-mono-tech text-[10px] font-semibold">ALUMNO</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="cycleStudentThemeMode()" class="px-2.5 py-1 rounded-full bg-white/10 text-white text-xs font-medium" title="Cambiar tema (Auto / Claro / Oscuro)">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="cycleStudentThemeMode()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs flex items-center justify-center" title="Cambiar tema (Auto / Claro / Oscuro)">
           <i id="mobileThemeIcon" class="fa-solid fa-circle-half-stroke"></i>
         </button>
-        <button type="button" onclick="openNotificationsModal()" class="relative px-2.5 py-1 rounded-full bg-white/10 text-white text-xs font-medium" title="Notificaciones">
+        <button type="button" onclick="openNotificationsModal()" class="relative w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs flex items-center justify-center" title="Notificaciones">
           <i class="fa-solid fa-bell"></i>
           <span class="notif-unread-badge hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
         </button>
-        <button type="button" onclick="switchStudentTab('perfil')" class="px-2.5 py-1 rounded-full bg-white/10 text-white text-xs font-medium">
+        <button type="button" onclick="switchStudentTab('perfil')" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs flex items-center justify-center" title="Mi Perfil">
           <i class="fa-solid fa-user"></i>
         </button>
-        <button onclick="logout()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-red-500/25 text-white text-xs font-medium transition">
+        <button onclick="logout()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-rose-500/30 text-white text-[11px] font-semibold transition">
           Salir
         </button>
       </div>
     </div>
   </header>
 
-  <!-- ==================== AURORA GLASS SHELL ==================== -->
-  <div class="max-w-[1440px] mx-auto md:my-5 md:px-4">
-    <div class="aurora-shell md:rounded-[28px] overflow-hidden flex flex-col md:flex-row min-h-[calc(100dvh-2.5rem)] md:h-[calc(100dvh-2.5rem)]">
+  <!-- ==================== EDGE-TO-EDGE STUDENT SHELL ==================== -->
+  <div class="w-full min-h-[100dvh] md:h-[100dvh]">
+    <div class="aurora-shell overflow-hidden flex flex-col md:flex-row min-h-[100dvh] md:h-[100dvh]">
 
-      <!-- ==================== SIDEBAR IZQUIERDO (DESKTOP) ==================== -->
-      <aside class="hidden md:flex md:w-64 lg:w-[270px] shrink-0 aurora-sidebar md:h-full md:overflow-y-auto aurora-scroll flex-col justify-between p-5 text-white">
+      <!-- ==================== SIDEBAR IZQUIERDO (DESKTOP · #0b242b) ==================== -->
+      <aside class="hidden md:flex md:w-60 shrink-0 aurora-sidebar md:h-full md:overflow-y-auto aurora-scroll flex-col justify-between p-5 text-white">
         <div class="space-y-6">
           <!-- Marca y Estado -->
-          <div class="space-y-3">
-            <div id="brandLogoDesktop" class="bg-white/95 px-3.5 py-2.5 rounded-2xl shadow-sm inline-flex items-center justify-center w-full">
-              <img src="/logo.svg" alt="DC CORP" class="h-9">
+          <div class="space-y-3 pb-4 border-b border-white/10">
+            <div id="brandLogoDesktop" class="flex items-center gap-2.5">
+              <img src="/favicon.svg" alt="DC CORP" class="w-8 h-8 rounded-lg border border-white/15 shrink-0">
+              <span class="font-display text-base font-extrabold tracking-tight text-white">DC CORP</span>
             </div>
-            <div class="flex items-center justify-between gap-2 px-1">
-              <span class="px-2.5 py-0.5 rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/25 text-[11px] font-semibold">Estudiante</span>
-              <span id="liveChatStatus" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/25 text-[10px] font-semibold">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Chat en vivo
-              </span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-[#2dd4bf] border border-white/15 font-mono-tech text-[11px] font-semibold">Estudiante</span>
+              <span id="liveChatStatus" class="font-mono-tech text-[11px] font-medium text-slate-300">ONLINE</span>
             </div>
           </div>
 
           <!-- ==================== NAVEGACIÓN PRINCIPAL (SIDEBAR) ==================== -->
-          <nav class="space-y-1.5">
-            <span class="block px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400/80">Mi Portal</span>
+          <nav class="space-y-1">
+            <span class="block px-3 pb-1.5 font-mono-tech text-[11px] font-semibold uppercase tracking-widest text-slate-400">Mi Portal</span>
             <button type="button" onclick="switchStudentTab('materiales')" id="stab-materiales"
-              class="stab-btn sidebar-item sidebar-item-active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-left">
+              class="stab-btn sidebar-item sidebar-item-active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left">
               <i class="fa-solid fa-book-open w-4 text-center"></i>
               <span>Material de Estudio</span>
             </button>
             <button type="button" onclick="switchStudentTab('asistencia')" id="stab-asistencia"
-              class="stab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-left">
+              class="stab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left">
               <i class="fa-solid fa-calendar-check w-4 text-center"></i>
               <span>Asistencia</span>
             </button>
             <button type="button" onclick="switchStudentTab('companeros')" id="stab-companeros"
-              class="stab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-left">
+              class="stab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left">
               <i class="fa-solid fa-user-group w-4 text-center"></i>
               <span>Compañeros</span>
             </button>
             <button type="button" onclick="switchStudentTab('mensajes')" id="stab-mensajes"
-              class="stab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-left">
+              class="stab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left">
               <i class="fa-regular fa-comments w-4 text-center"></i>
               <span class="flex-1">Mensajes</span>
               <span id="studentDmBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">0</span>
             </button>
             <button type="button" onclick="switchStudentTab('perfil')" id="stab-perfil"
-              class="stab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-left">
+              class="stab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left">
               <i class="fa-solid fa-id-card w-4 text-center"></i>
               <span>Mi Perfil y Seguridad</span>
             </button>
@@ -109,8 +100,8 @@
         <!-- Pie del Sidebar -->
         <div class="pt-4 border-t border-white/10 space-y-2.5">
           <!-- Selector de Tema (Auto / Claro / Oscuro) -->
-          <div class="p-1 rounded-xl bg-white/[0.07] border border-white/10 grid grid-cols-3 gap-1 text-[10px] font-semibold">
-            <button type="button" id="themeBtn-auto" onclick="setStudentThemeMode('auto')" class="py-1.5 rounded-lg text-white bg-sky-500/30 transition" title="Detectar del equipo">
+          <div class="p-1 rounded-xl bg-white/[0.06] border border-white/10 grid grid-cols-3 gap-1 text-[11px] font-semibold">
+            <button type="button" id="themeBtn-auto" onclick="setStudentThemeMode('auto')" class="py-1.5 rounded-lg text-white bg-[#0f766e] transition" title="Detectar del equipo">
               <i class="fa-solid fa-circle-half-stroke mr-1"></i>Auto
             </button>
             <button type="button" id="themeBtn-light" onclick="setStudentThemeMode('light')" class="py-1.5 rounded-lg text-slate-300 hover:text-white transition" title="Modo Claro">
@@ -122,89 +113,74 @@
           </div>
 
           <button type="button" onclick="switchStudentTab('perfil')"
-            class="w-full flex items-center gap-3 px-2.5 py-2 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 transition text-left">
-            <img id="navAvatarImg" src="" alt="Foto" class="w-9 h-9 rounded-xl object-cover border border-white/20 hidden shrink-0">
-            <div id="navAvatarFallback" class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
+            class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 transition text-left">
+            <img id="navAvatarImg" src="" alt="Foto" class="w-8 h-8 rounded-lg object-cover border border-white/20 hidden shrink-0">
+            <div id="navAvatarFallback" class="w-8 h-8 rounded-lg bg-[#164e63] text-[#2dd4bf] flex items-center justify-center text-xs font-bold shrink-0">
               <i class="fa-solid fa-user"></i>
             </div>
             <div class="min-w-0 flex-1">
               <p id="navStudentShortName" class="text-xs font-semibold text-white truncate">Mi Cuenta</p>
-              <p class="text-[10px] text-slate-300/80 truncate">Ver perfil y clave</p>
+              <p class="text-[11px] text-slate-300/80 truncate">Ver perfil y clave</p>
             </div>
           </button>
 
           <button type="button" onclick="openNotificationsModal()"
-            class="btn-interactive w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold flex items-center justify-between">
-            <span class="inline-flex items-center gap-2"><i class="fa-solid fa-bell text-amber-300"></i> Notificaciones</span>
+            class="btn-interactive w-full py-2 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[11px] font-semibold flex items-center justify-between">
+            <span class="inline-flex items-center gap-2"><i class="fa-solid fa-bell text-[#2dd4bf]"></i> Notificaciones</span>
             <span class="notif-unread-badge hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold leading-none">0</span>
           </button>
 
           <button type="button" onclick="logout()"
-            class="btn-interactive w-full py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+            class="btn-interactive w-full py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-[11px] font-semibold flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
           </button>
         </div>
       </aside>
 
-      <!-- ==================== ÁREA DE CONTENIDO (CANVAS CLARO) ==================== -->
+      <!-- ==================== ÁREA DE CONTENIDO (CANVAS ARQUITECTÓNICO) ==================== -->
       <div class="flex-1 aurora-canvas min-w-0 flex flex-col md:h-full md:overflow-hidden">
 
         <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
         <main class="flex-1 p-4 sm:p-6 md:p-7 space-y-6 md:overflow-y-auto aurora-scroll">
 
-          <!-- Cabecera Dashboard del Estudiante + 3 KPIs -->
-          <div class="glass-bento p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 max-w-full overflow-hidden">
-            <div class="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+          <!-- Cabecera Dashboard del Estudiante + Tira KPI Suiza -->
+          <div class="glass-bento p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5 max-w-full overflow-hidden">
+            <div class="flex items-start sm:items-center gap-4 min-w-0">
               <div class="relative shrink-0">
-                <img id="heroAvatarImg" src="" alt="Perfil" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-black/10 shadow-sm hidden">
-                <div id="heroAvatarFallback" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#0ea5e9] to-[#0071e3] text-white flex items-center justify-center text-2xl font-bold shadow-sm">
+                <img id="heroAvatarImg" src="" alt="Perfil" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-[#d2dce8] hidden">
+                <div id="heroAvatarFallback" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#0b242b] text-[#2dd4bf] flex items-center justify-center text-xl font-bold">
                   <i class="fa-solid fa-user-graduate"></i>
                 </div>
               </div>
               <div class="space-y-1.5 min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span id="categoryBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 text-[11px] font-semibold">Modalidad</span>
+                  <span id="categoryBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-[#eef2f8] border border-[#d2dce8] text-[#0b1120] text-[11px] font-semibold">Modalidad</span>
                   <select id="studentGroupSwitcher" onchange="onStudentGroupSwitch(this.value)"
-                    class="max-w-full truncate bg-[#0071e3]/10 text-[#0071e3] font-bold text-[11px] px-3 py-1 rounded-full border border-[#0071e3]/20 focus:outline-none">
+                    class="max-w-full truncate bg-[#0062d6]/10 text-[#0058c4] font-bold text-[11px] px-3 py-1 rounded-full border border-[#0062d6]/25 focus:outline-none">
                   </select>
                 </div>
-                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1d1d1f]" id="studentName">Bienvenido</h1>
-                <p id="studentBioPreview" class="text-xs text-[#6e6e73] max-w-xl line-clamp-2 hidden"></p>
-                <div class="flex flex-wrap items-center gap-3 text-[11px] text-[#6e6e73]">
+                <h1 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#0b1120]" id="studentName">Bienvenido</h1>
+                <p id="studentBioPreview" class="text-xs text-[#475569] max-w-xl line-clamp-2 hidden"></p>
+                <div class="flex flex-wrap items-center gap-3 font-mono-tech text-[11px] text-[#475569]">
                   <span id="studentCode"></span>
-                  <span id="studentSchedule" class="text-[#0071e3] font-semibold hidden"></span>
+                  <span id="studentSchedule" class="text-[#0058c4] font-semibold hidden"></span>
                 </div>
               </div>
             </div>
 
-            <!-- 3 Tarjetas KPI estilo Dashboard -->
-            <div class="grid grid-cols-3 gap-2.5 shrink-0">
-              <div class="card-interactive px-3.5 py-3 rounded-2xl bg-white border border-black/[0.06] shadow-sm flex items-center gap-2.5">
-                <div class="hidden sm:flex w-9 h-9 rounded-xl bg-[#0071e3]/10 text-[#0071e3] items-center justify-center text-sm shrink-0">
-                  <i class="fa-solid fa-layer-group"></i>
-                </div>
-                <div>
-                  <span class="block text-base sm:text-lg font-bold text-[#0071e3] leading-tight" id="statBlock">0</span>
-                  <span class="text-[10px] font-medium text-[#6e6e73]" id="statBlockLabel">Clases mes</span>
-                </div>
+            <!-- 3 Columnas KPI con separadores finos (sin caja anidada) -->
+            <div class="intranet-kpi-strip shrink-0">
+              <div class="intranet-kpi-cell">
+                <span class="font-mono-tech text-lg sm:text-xl font-bold text-[#0058c4] leading-tight" id="statBlock">0</span>
+                <span class="text-[11px] font-semibold text-[#475569] mt-0.5" id="statBlockLabel">Clases mes</span>
               </div>
-              <div class="card-interactive px-3.5 py-3 rounded-2xl bg-white border border-black/[0.06] shadow-sm flex items-center gap-2.5">
-                <div class="hidden sm:flex w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 items-center justify-center text-sm shrink-0">
-                  <i class="fa-solid fa-bolt"></i>
-                </div>
-                <div>
-                  <span class="block text-base sm:text-lg font-bold text-purple-600 leading-tight" id="statRef">0</span>
-                  <span class="text-[10px] font-medium text-[#6e6e73]">Reforzamientos</span>
-                </div>
+              <div class="intranet-kpi-cell">
+                <span class="font-mono-tech text-lg sm:text-xl font-bold text-[#0b1120] leading-tight" id="statRef">0</span>
+                <span class="text-[11px] font-semibold text-[#475569] mt-0.5">Reforzamientos</span>
               </div>
-              <div class="card-interactive px-3.5 py-3 rounded-2xl bg-white border border-black/[0.06] shadow-sm flex items-center gap-2.5">
-                <div class="hidden sm:flex w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 items-center justify-center text-sm shrink-0">
-                  <i class="fa-solid fa-chart-line"></i>
-                </div>
-                <div>
-                  <span class="block text-base sm:text-lg font-bold text-emerald-600 leading-tight" id="statPct">100%</span>
-                  <span class="text-[10px] font-medium text-[#6e6e73]">Asistencia</span>
-                </div>
+              <div class="intranet-kpi-cell">
+                <span class="font-mono-tech text-lg sm:text-xl font-bold text-emerald-700 leading-tight" id="statPct">100%</span>
+                <span class="text-[11px] font-semibold text-[#475569] mt-0.5">Asistencia</span>
               </div>
             </div>
           </div>
@@ -231,7 +207,7 @@
           </div>
         </div>
 
-        <div id="metronomeDrawer" class="hidden mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/[0.08] to-orange-500/[0.08] border border-amber-500/20 space-y-4">
+        <div id="metronomeDrawer" class="hidden mb-6 p-4 sm:p-5 rounded-xl bg-[#eef2f8] border border-[#d2dce8] space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
               <div id="metroBeatLed" class="w-4 h-4 rounded-full bg-black/15 transition-transform duration-75"></div>
@@ -366,7 +342,7 @@
             <form id="studentDmForm" class="pt-3 mt-2 border-t border-black/[0.06] flex items-center gap-2 hidden">
               <input type="text" id="studentDmInput" required maxlength="800" placeholder="Escribe un mensaje..."
                 class="flex-1 bg-white border border-black/10 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#0071e3]">
-              <button type="submit" class="btn-interactive px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0071e3] text-white text-xs font-semibold shrink-0 shadow-sm">
+              <button type="submit" class="btn-interactive px-4 py-2.5 rounded-xl bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-semibold shrink-0">
                 <i class="fa-solid fa-paper-plane mr-1"></i> Enviar
               </button>
             </form>
@@ -476,7 +452,7 @@
 
       <div class="flex flex-col items-center text-center space-y-3 pt-2">
         <img id="cmModalAvatarImg" src="" alt="Foto" class="w-24 h-24 rounded-3xl object-cover border border-black/10 shadow-sm hidden">
-        <div id="cmModalAvatarFallback" class="w-24 h-24 rounded-3xl bg-gradient-to-br from-[#0071e3] to-indigo-600 text-white flex items-center justify-center text-3xl font-bold shadow-sm">
+        <div id="cmModalAvatarFallback" class="w-24 h-24 rounded-2xl bg-[#0b242b] text-[#2dd4bf] flex items-center justify-center text-3xl font-bold">
           A
         </div>
 
@@ -496,7 +472,7 @@
         <p id="cmModalBio" class="text-xs text-[#1d1d1f] leading-relaxed">Este usuario aún no ha agregado una descripción personal.</p>
       </div>
 
-      <button type="button" id="cmModalMsgBtn" class="hidden btn-interactive w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0071e3] text-white text-xs font-semibold shadow-md shadow-sky-500/25 flex items-center justify-center gap-2">
+      <button type="button" id="cmModalMsgBtn" class="hidden btn-interactive w-full py-2.5 rounded-xl bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-semibold flex items-center justify-center gap-2">
         <i class="fa-regular fa-comments"></i> Enviar mensaje directo
       </button>
     </div>
@@ -504,10 +480,10 @@
 
   <!-- ==================== MODAL VISOR DE IMÁGENES ==================== -->
   <div id="imageViewerModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if(event.target===this) closeImageModal()">
-    <div class="modal-panel-anim bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="px-5 py-3.5 border-b border-black/[0.08] flex items-center justify-between bg-[#f5f5f7]">
+    <div class="modal-panel-anim bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-[#d2dce8] flex items-center justify-between bg-[#eef2f8]">
         <div class="flex items-center gap-2.5 truncate">
-          <i class="fa-solid fa-image text-indigo-600 text-base"></i>
+          <i class="fa-solid fa-image text-[#0062d6] text-base"></i>
           <h3 id="imgModalTitle" class="text-sm font-bold text-[#1d1d1f] truncate">Visor de Imagen</h3>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -547,15 +523,15 @@
   </div>
 
   <!-- ==================== MODAL NOTIFICACIONES ==================== -->
-  <div id="notificationsModal" class="hidden fixed inset-0 z-50 bg-[#071826]/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target===this) closeNotificationsModal()">
-    <div class="modal-panel-anim aurora-shell rounded-[28px] overflow-hidden max-w-lg w-full my-auto relative">
+  <div id="notificationsModal" class="hidden fixed inset-0 z-50 bg-[#0b1120]/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target===this) closeNotificationsModal()">
+    <div class="modal-panel-anim rounded-2xl border border-[#d2dce8] shadow-2xl overflow-hidden max-w-lg w-full my-auto relative">
       <div class="aurora-sidebar px-6 py-5 text-white border-b border-white/10 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-lg shadow-amber-500/25 shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-[#0062d6] flex items-center justify-center text-white shrink-0">
             <i class="fa-solid fa-bell"></i>
           </div>
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/25 text-[10px] font-semibold">Recordatorios y Avisos</span>
+            <span class="font-mono-tech text-[10px] font-semibold text-[#2dd4bf] block">RECORDATORIOS Y AVISOS</span>
             <h3 class="text-lg font-bold tracking-tight text-white mt-0.5">Notificaciones</h3>
           </div>
         </div>
