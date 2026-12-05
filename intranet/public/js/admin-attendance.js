@@ -66,7 +66,7 @@ function renderAttendanceGroupCards() {
   });
 
   if (!visibleGroups.length) {
-    grid.innerHTML = '<p class="col-span-full text-xs text-[#6e6e73] text-center py-8">No hay subgrupos disponibles en esta modalidad.</p>';
+    grid.innerHTML = '<p class="col-span-full text-xs text-[#475569] text-center py-8">No hay subgrupos disponibles en esta modalidad.</p>';
     return;
   }
 
@@ -74,19 +74,19 @@ function renderAttendanceGroupCards() {
     const isSol = g.category === 'Sol Music';
     return `
       <button type="button" onclick="selectAttendanceGroupCard(${g.id})"
-        class="card-interactive text-left p-5 rounded-2xl bg-white/95 hover:bg-white border border-black/[0.07] shadow-sm flex flex-col justify-between gap-3">
-        <div class="space-y-1.5">
+        class="card-interactive text-left p-5 rounded-xl bg-white border border-[#d2dce8] flex flex-col justify-between gap-3.5">
+        <div class="space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isSol ? 'bg-amber-500/15 text-amber-800' : 'bg-indigo-500/10 text-indigo-700'}">${g.category || 'Particulares'}</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-[#0071e3]/10 text-[#0071e3] text-[10px] font-bold">${g.student_count || 0} alumno(s)</span>
+            <span class="font-mono-tech text-[11px] font-semibold ${isSol ? 'text-amber-700' : 'text-[#0058c4]'}">${(g.category || 'Particulares').toUpperCase()}</span>
+            <span class="font-mono-tech text-[11px] font-semibold text-[#475569]">${g.student_count || 0} alumno(s)</span>
           </div>
-          <h4 class="text-sm sm:text-base font-bold text-[#1d1d1f] leading-snug">${g.name}</h4>
-          ${g.schedule ? `<p class="text-xs text-[#0071e3] font-medium"><i class="fa-regular fa-clock mr-1"></i>${g.schedule}</p>` : ''}
-          ${g.description ? `<p class="text-xs text-[#6e6e73] line-clamp-2">${g.description}</p>` : ''}
+          <h4 class="font-display text-sm sm:text-base font-bold text-[#0b1120] leading-snug break-words">${g.name}</h4>
+          ${g.schedule ? `<p class="text-xs text-[#0058c4] font-medium"><i class="fa-regular fa-clock mr-1"></i>${g.schedule}</p>` : ''}
+          ${g.description ? `<p class="text-xs text-[#475569] line-clamp-2">${g.description}</p>` : ''}
         </div>
-        <div class="pt-2 border-t border-black/[0.05] flex items-center justify-between text-xs font-semibold text-[#0071e3]">
+        <div class="pt-3 border-t border-[#d2dce8] flex items-center justify-between text-xs font-bold text-[#0b1120]">
           <span>Tomar asistencia</span>
-          <i class="fa-solid fa-arrow-right text-[11px]"></i>
+          <i class="fa-solid fa-arrow-right text-[11px] text-[#0062d6]"></i>
         </div>
       </button>
     `;

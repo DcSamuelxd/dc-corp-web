@@ -113,18 +113,19 @@
   gap: 8px;
 }
 
-/* En móvil: reubica el botón flotante encima del dock inferior */
+/* En móvil: reubica el botón flotante encima del dock inferior con tamaño compacto */
 @media (max-width: 767px) {
   .wa-fab-root {
     top: auto;
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    right: 14px;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    right: 12px;
   }
 
   .wa-fab-trigger {
-    width: 46px;
-    height: 46px;
-    font-size: 20px;
+    width: 42px;
+    height: 42px;
+    font-size: 18px;
+    box-shadow: 0 6px 14px rgba(5, 150, 105, 0.26);
   }
 
   .wa-fab-window {

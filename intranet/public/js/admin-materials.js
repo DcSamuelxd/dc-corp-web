@@ -135,7 +135,7 @@ function openSubmissionStudio(matId, subId, fileIdx = 0, preferSplit = false) {
   });
 }
 
-function renderAttachmentAdmin(f, matId = null) {
+function renderAttachmentAdmin(f, matId = null, opts = {}) {
   const fileUrl = `/intranet/api/files/${f.file_name}?token=${token}`;
   const cleanOrig = cleanDisplayName(f.original_name || 'Archivo');
   const dlUrl = `${fileUrl}&download=1&name=${encodeURIComponent(cleanOrig)}`;
@@ -143,22 +143,29 @@ function renderAttachmentAdmin(f, matId = null) {
   const safeFileName = String(f.file_name || '').replace(/'/g, "\\'");
   const isImg = f.file_type === 'image' || /\.(jpg|jpeg|png|webp|gif)$/i.test(cleanOrig);
   const validMatId = (typeof matId === 'number' && matId > 0) ? matId : null;
+  const hideLabel = Boolean(opts && opts.hideLabel);
 
   if (f.file_type === 'pdf') {
     const clickCall = validMatId ? `openTeacherMaterialViewer(${validMatId}, '${safeFileName}')` : `openPdfModal('${fileUrl}', '${safeTitle}')`;
     return `
-      <div class="p-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.06] flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <span class="px-2 py-0.5 rounded-md bg-red-500/10 text-red-700 text-[10px] font-bold">${escapeHtml(f.label)}</span>
-          <p class="text-xs font-medium text-[#1d1d1f] truncate mt-0.5">${escapeHtml(cleanOrig)}</p>
+      <div class="dc-file-row flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-lg bg-red-500/10 text-red-700 flex items-center justify-center text-sm shrink-0">
+            <i class="fa-solid fa-file-pdf"></i>
+          </div>
+          <div class="min-w-0">
+            ${!hideLabel ? `<span class="font-mono-tech text-[11px] font-semibold text-[#475569] block truncate">${escapeHtml(f.label)}</span>` : ''}
+            <p class="text-xs sm:text-sm font-semibold text-[#0b1120] break-words leading-snug">${escapeHtml(cleanOrig)}</p>
+          </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onclick="${clickCall}"
-            class="btn-interactive px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold transition">
-            <i class="fa-solid fa-book-open-reader mr-1"></i> Ver PDF
+            class="btn-interactive px-3.5 py-2 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-semibold transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-book-open-reader"></i>
+            <span>Ver PDF</span>
           </button>
           <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}"
-            class="px-2.5 py-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-[11px] font-semibold transition" title="Descargar">
+            class="w-9 h-9 rounded-full border border-[#d2dce8] bg-white hover:bg-[#eef2f8] text-[#0b1120] text-xs font-semibold inline-flex items-center justify-center transition" title="Descargar">
             <i class="fa-solid fa-download"></i>
           </a>
         </div>
@@ -167,38 +174,49 @@ function renderAttachmentAdmin(f, matId = null) {
   } else if (isImg) {
     const clickCall = validMatId ? `openTeacherMaterialViewer(${validMatId}, '${safeFileName}')` : `openImageModal('${fileUrl}', '${safeTitle}')`;
     return `
-      <div class="p-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.06] flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <img src="${fileUrl}" alt="" class="w-10 h-10 rounded-lg object-cover border border-black/10 shrink-0">
+      <div class="dc-file-row flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <img src="${fileUrl}" alt="" class="w-10 h-10 rounded-lg object-cover border border-[#d2dce8] shrink-0">
           <div class="min-w-0">
-            <span class="px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 text-[10px] font-bold">${escapeHtml(f.label)}</span>
-            <p class="text-xs font-medium text-[#1d1d1f] truncate mt-0.5">${escapeHtml(cleanOrig)}</p>
+            ${!hideLabel ? `<span class="font-mono-tech text-[11px] font-semibold text-[#0058c4] block truncate">${escapeHtml(f.label)}</span>` : ''}
+            <p class="text-xs sm:text-sm font-semibold text-[#0b1120] break-words leading-snug">${escapeHtml(cleanOrig)}</p>
           </div>
         </div>
         <button type="button" onclick="${clickCall}"
-          class="btn-interactive px-3 py-1.5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-[11px] font-semibold shrink-0 transition">
+          class="btn-interactive px-3.5 py-2 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-semibold shrink-0 transition">
           <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Ver Imagen
         </button>
       </div>
     `;
   } else if (f.file_type === 'audio') {
     return `
-      <div class="p-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.06] space-y-1.5">
+      <div class="dc-file-row space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 text-[10px] font-bold"><i class="fa-solid fa-headphones mr-1"></i>${escapeHtml(f.label)}</span>
-          <span class="text-[11px] text-[#6e6e73] truncate">${escapeHtml(cleanOrig)}</span>
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-solid fa-headphones text-[#0062d6] text-xs shrink-0"></i>
+            <span class="text-xs sm:text-sm font-semibold text-[#0b1120] truncate">${escapeHtml(cleanOrig)}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${!hideLabel ? `<span class="font-mono-tech text-[11px] text-[#475569]">${escapeHtml(f.label)}</span>` : ''}
+            <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}" class="text-xs font-semibold text-[#0058c4] hover:underline" title="Descargar MP3">
+              <i class="fa-solid fa-download"></i>
+            </a>
+          </div>
         </div>
-        <audio controls preload="none" src="${fileUrl}" class="w-full h-8"></audio>
+        <audio controls preload="none" src="${fileUrl}" class="w-full h-9"></audio>
       </div>
     `;
   } else if (f.file_type === 'video' || /\.(mp4|mov|webm|m4v)$/i.test(cleanOrig)) {
     return `
-      <div class="p-3 rounded-xl bg-[#f5f5f7] border border-black/[0.06] space-y-2">
+      <div class="dc-file-row space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-700 text-[10px] font-bold"><i class="fa-solid fa-film mr-1"></i>${escapeHtml(f.label)}</span>
           <div class="flex items-center gap-2 min-w-0">
-            <span class="text-[11px] text-[#6e6e73] truncate">${escapeHtml(cleanOrig)}</span>
-            <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}" class="text-[#0071e3] text-[11px] font-semibold hover:underline shrink-0"><i class="fa-solid fa-download mr-0.5"></i>Descargar</a>
+            <i class="fa-solid fa-film text-[#0062d6] text-xs shrink-0"></i>
+            <span class="text-xs sm:text-sm font-semibold text-[#0b1120] truncate">${escapeHtml(cleanOrig)}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${!hideLabel ? `<span class="font-mono-tech text-[11px] text-[#475569]">${escapeHtml(f.label)}</span>` : ''}
+            <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}" class="text-[#0058c4] text-xs font-semibold hover:underline shrink-0"><i class="fa-solid fa-download mr-0.5"></i>Descargar</a>
           </div>
         </div>
         <video controls playsinline preload="metadata" src="${fileUrl}" class="w-full max-h-72 rounded-xl bg-black"></video>
@@ -206,9 +224,9 @@ function renderAttachmentAdmin(f, matId = null) {
     `;
   } else {
     return `
-      <div class="p-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.06] flex items-center justify-between gap-2">
-        <span class="text-xs font-medium truncate"><strong class="text-[#0071e3]">[${escapeHtml(f.label)}]</strong> ${escapeHtml(cleanOrig)}</span>
-        <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}" class="text-[#0071e3] text-xs font-semibold hover:underline shrink-0">Descargar</a>
+      <div class="dc-file-row flex items-center justify-between gap-2">
+        <span class="text-xs font-medium text-[#0b1120] truncate">${!hideLabel ? `<strong class="text-[#0058c4]">[${escapeHtml(f.label)}]</strong> ` : ''}${escapeHtml(cleanOrig)}</span>
+        <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}" class="text-[#0058c4] text-xs font-semibold hover:underline shrink-0">Descargar</a>
       </div>
     `;
   }
@@ -270,7 +288,8 @@ function updateGradePreviewBadge(subId) {
   badge.innerHTML = `${eq.trophy ? '<i class="fa-solid fa-trophy"></i>' : ''}<span>${eq.letter} • ${eq.label}</span>`;
 }
 
-function renderSubmissionsAdmin(mat) {
+function renderSubmissionsAdmin(mat, opts = {}) {
+  const compactHeader = Boolean(opts && opts.compactHeader);
   const subs = mat.submissions || [];
   if (Number(mat.evaluation_enabled) !== 1 && !subs.length) return '';
   const expectedStudents = (studentsCache || []).filter(s => {
@@ -294,27 +313,19 @@ function renderSubmissionsAdmin(mat) {
   const hasTeacherRef = buildTeacherReferenceItems(mat).length > 0;
 
   const teacherMaterialBlockHtml = `
-    <div class="p-3.5 rounded-2xl bg-sky-500/[0.06] border border-sky-500/20 space-y-2.5">
+    <div class="pb-4 border-b border-[#d2dce8] space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="w-7 h-7 rounded-xl bg-[#0071e3] text-white flex items-center justify-center text-xs shadow-sm shrink-0">
-            <i class="fa-solid fa-file-pdf"></i>
-          </span>
-          <div>
-            <p class="text-xs font-bold text-[#1d1d1f]">Material entregado (Mi PDF / Guía enviada)</p>
-            <p class="text-[11px] text-[#6e6e73]">${mat.description ? escapeHtml(mat.description) : 'Documento o actividad enviada por ti a los estudiantes'}</p>
-          </div>
-        </div>
+        <span class="font-mono-tech text-[11px] font-semibold text-[#475569]">MATERIAL DE REFERENCIA ENVIADO</span>
         ${mat.external_url ? `
           <a href="${escapeHtml(mat.external_url)}" target="_blank" rel="noopener"
-            class="px-2.5 py-1 rounded-full bg-red-600/10 text-red-700 hover:bg-red-600/20 text-[11px] font-semibold">
-            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Enlace de referencia
+            class="text-[#0058c4] hover:underline text-xs font-semibold">
+            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Enlace externo
           </a>
         ` : ''}
       </div>
 
       ${teacherFiles.length ? `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           ${teacherFiles.map(tf => {
             const fUrl = `/intranet/api/files/${tf.file_name}?token=${token}`;
             const cleanOrig = cleanDisplayName(tf.original_name || 'Material.pdf');
@@ -325,23 +336,18 @@ function renderSubmissionsAdmin(mat) {
 
             if (isPdf || isImg) {
               return `
-                <div class="p-2.5 rounded-xl bg-white border border-sky-500/20 flex items-center justify-between gap-2 shadow-sm">
+                <div class="px-3.5 py-2.5 rounded-xl bg-white border border-[#d2dce8] flex items-center justify-between gap-3">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg ${isPdf ? 'bg-red-500/10 text-red-600' : 'bg-sky-500/10 text-sky-600'} flex items-center justify-center text-sm shrink-0">
-                      <i class="fa-solid ${isPdf ? 'fa-file-pdf' : 'fa-image'}"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <span class="block text-[10px] font-bold text-[#0071e3] truncate">${escapeHtml(tf.label || 'Material')}</span>
-                      <p class="text-xs font-semibold text-[#1d1d1f] truncate">${escapeHtml(cleanOrig)}</p>
-                    </div>
+                    <i class="fa-solid ${isPdf ? 'fa-file-pdf text-red-700' : 'fa-image text-[#0062d6]'} text-sm shrink-0"></i>
+                    <p class="text-xs font-semibold text-[#0b1120] truncate">${escapeHtml(cleanOrig)}</p>
                   </div>
-                  <div class="flex items-center gap-1 shrink-0">
+                  <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" onclick="openTeacherMaterialViewer(${mat.id}, '${safeFn}')"
-                      class="btn-interactive px-3 py-1.5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-[11px] font-bold">
-                      <i class="fa-solid fa-eye mr-1"></i>Ver mi ${isPdf ? 'PDF' : 'imagen'}
+                      class="btn-interactive px-3 py-1.5 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-[11px] font-semibold">
+                      Ver ${isPdf ? 'PDF' : 'imagen'}
                     </button>
                     <a href="${dlUrl}" download="${escapeHtml(cleanOrig)}"
-                      class="px-2 py-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-[11px]" title="Descargar">
+                      class="w-7 h-7 rounded-full border border-[#d2dce8] bg-white hover:bg-[#eef2f8] text-[#0b1120] text-[11px] inline-flex items-center justify-center" title="Descargar">
                       <i class="fa-solid fa-download"></i>
                     </a>
                   </div>
@@ -351,25 +357,26 @@ function renderSubmissionsAdmin(mat) {
             return renderAttachmentAdmin(tf, mat.id);
           }).join('')}
         </div>
-      ` : '<p class="text-[11px] text-[#6e6e73] italic">Esta actividad se publicó solo con indicaciones de texto (sin PDF adjunto).</p>'}
+      ` : '<p class="text-xs text-[#475569]">Solo indicaciones de texto (sin archivo adjunto).</p>'}
     </div>
   `;
 
   return `
     <div class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
-        <p class="text-xs font-bold text-[#1d1d1f]"><i class="fa-solid fa-clipboard-check mr-1.5 text-emerald-600"></i>Control de Entregas</p>
-        <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700"><i class="fa-solid fa-check mr-1"></i>Entregaron: ${subs.length}</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800"><i class="fa-regular fa-clock mr-1"></i>Faltan: ${pendingStudents.length}</span>
+      ${!compactHeader ? `
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#d2dce8]">
+        <p class="font-display text-xs font-bold text-[#0b1120]">Control de Entregas</p>
+        <div class="dc-stat-bar font-mono-tech">
+          <span class="dc-stat-cell font-semibold text-emerald-700">${subs.length} entregaron</span>
+          <span class="dc-stat-cell font-semibold text-[#475569]">${pendingStudents.length} faltan</span>
         </div>
-      </div>
+      </div>` : ''}
 
       ${teacherMaterialBlockHtml}
 
       ${subs.length ? `
         <div class="space-y-3">
-          <p class="text-xs font-bold text-emerald-800"><i class="fa-solid fa-file-circle-check mr-1.5 text-emerald-600"></i>Tarea entregada — Evidencia enviada por el estudiante (${subs.length})</p>
+          <span class="font-mono-tech text-[11px] font-semibold text-[#475569] block">ENTREGAS RECIBIDAS (${subs.length})</span>
           ${subs.map(sb => {
             const sFiles = getSubmissionNormalizedFiles(sb);
             const scoreVal = (sb.grade_score !== null && sb.grade_score !== undefined) ? sb.grade_score : '';
@@ -377,6 +384,7 @@ function renderSubmissionsAdmin(mat) {
             const subDateStr = sb.submitted_at
               ? new Date(sb.submitted_at.replace(' ', 'T')).toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
               : '';
+            const marksCount = countAdminSubmissionMarks(sb.annotations_json);
 
             const evidenceCardsHtml = sFiles.map((sf, idx) => {
               const fUrl = `/intranet/api/files/${sf.file_name}?token=${token}`;
@@ -385,77 +393,67 @@ function renderSubmissionsAdmin(mat) {
               if (isPdf) {
                 return `
                   <button type="button" onclick="openSubmissionStudio(${mat.id}, ${sb.id}, ${idx}, false)"
-                    class="card-interactive flex items-center gap-2.5 p-2 pr-3 rounded-xl bg-white hover:bg-red-50/40 border border-black/10 text-left max-w-[230px]">
-                    <div class="w-11 h-11 rounded-lg bg-red-500/10 text-red-600 flex flex-col items-center justify-center shrink-0">
-                      <i class="fa-solid fa-file-pdf text-base"></i>
-                      <span class="text-[9px] font-bold">PDF</span>
-                    </div>
+                    class="card-interactive flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#f8fafd] hover:bg-white border border-[#d2dce8] text-left max-w-[230px]">
+                    <i class="fa-solid fa-file-pdf text-red-700 text-base shrink-0"></i>
                     <div class="min-w-0">
-                      <span class="block text-[10px] font-bold text-red-700">Evidencia ${idx + 1}</span>
-                      <p class="text-[11px] font-semibold text-[#1d1d1f] truncate">${escapeHtml(cleanN)}</p>
+                      <span class="block font-mono-tech text-[11px] font-semibold text-[#475569]">PDF ${idx + 1}</span>
+                      <p class="text-xs font-semibold text-[#0b1120] truncate">${escapeHtml(cleanN)}</p>
                     </div>
                   </button>
                 `;
               }
               return `
                 <button type="button" onclick="openSubmissionStudio(${mat.id}, ${sb.id}, ${idx}, false)"
-                  class="card-interactive flex items-center gap-2.5 p-1.5 pr-3 rounded-xl bg-white hover:bg-indigo-50/40 border border-black/10 text-left max-w-[230px]">
+                  class="card-interactive flex items-center gap-2.5 p-1.5 pr-3 rounded-xl bg-[#f8fafd] hover:bg-white border border-[#d2dce8] text-left max-w-[230px]">
                   <img src="${fUrl}" alt="${escapeHtml(cleanN)}" loading="lazy" class="sub-evidence-thumb">
                   <div class="min-w-0">
-                    <span class="block text-[10px] font-bold text-indigo-700"><i class="fa-solid fa-magnifying-glass-plus mr-0.5"></i>Foto ${idx + 1}</span>
-                    <p class="text-[11px] font-semibold text-[#1d1d1f] truncate">${escapeHtml(cleanN)}</p>
+                    <span class="block font-mono-tech text-[11px] font-semibold text-[#0058c4]">Foto ${idx + 1}</span>
+                    <p class="text-xs font-semibold text-[#0b1120] truncate">${escapeHtml(cleanN)}</p>
                   </div>
                 </button>
               `;
             }).join('');
 
             return `
-              <div class="p-3.5 sm:p-4 rounded-2xl bg-white border border-indigo-500/20 shadow-sm space-y-3 text-xs">
-                <div class="flex flex-wrap items-start justify-between gap-2.5 pb-2.5 border-b border-black/[0.06]">
-                  <div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-sm font-bold text-[#1d1d1f]">${escapeHtml(sb.student_name || 'Estudiante')}</span>
-                      ${sb.student_grade ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 text-[10px] font-semibold">${escapeHtml(sb.student_grade)}</span>` : ''}
-                      ${scoreVal !== ''
-                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] font-bold">Calificada (${scoreVal}/20)</span>`
-                        : `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 text-[10px] font-bold">Por calificar</span>`}
-                      ${countAdminSubmissionMarks(sb.annotations_json) > 0
-                        ? `<span class="px-2 py-0.5 rounded-full bg-rose-600/10 text-rose-700 border border-rose-500/25 text-[10px] font-bold"><i class="fa-solid fa-pen-clip mr-1"></i>${countAdminSubmissionMarks(sb.annotations_json)} marca(s) en hoja</span>`
-                        : ''}
+              <div class="p-4 rounded-xl bg-white border border-[#d2dce8] space-y-3 text-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-[#d2dce8]">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-display text-sm font-bold text-[#0b1120]">${escapeHtml(sb.student_name || 'Estudiante')}</span>
+                      <span class="font-mono-tech text-[11px] font-bold ${scoreVal !== '' ? 'text-emerald-700' : 'text-rose-700'}">
+                        ${scoreVal !== '' ? `${scoreVal}/20` : 'POR CALIFICAR'}
+                      </span>
+                      ${marksCount > 0 ? `<span class="font-mono-tech text-[11px] font-semibold text-[#475569]">· ${marksCount} marca(s)</span>` : ''}
                     </div>
-                    <p class="text-[11px] text-[#6e6e73] mt-0.5">
-                      <i class="fa-solid fa-paperclip mr-1"></i>Tarea entregada: <strong>${sFiles.length} archivo(s)</strong>
-                      ${subDateStr ? ` • <i class="fa-regular fa-clock ml-1 mr-0.5"></i>${subDateStr}` : ''}
+                    <p class="font-mono-tech text-[11px] text-[#475569]">
+                      ${escapeHtml(sb.student_grade || 'General')} · ${sFiles.length} archivo(s)${subDateStr ? ` · ${subDateStr}` : ''}
                     </p>
                   </div>
 
                   <button type="button" onclick="openSubmissionStudio(${mat.id}, ${sb.id}, 0, true)"
-                    class="btn-interactive px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#0071e3] text-white text-[11px] font-bold shadow-sm inline-flex items-center gap-1.5 shrink-0">
+                    class="btn-interactive w-full sm:w-auto justify-center px-4 py-2 rounded-full bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-pen-to-square"></i>
-                    <span>${hasTeacherRef ? 'Encerrar errores / Comparar PDF + Calificar' : 'Encerrar errores + Calificar'}</span>
+                    <span>${hasTeacherRef ? 'Corregir / Comparar PDF' : 'Abrir estudio y calificar'}</span>
                   </button>
                 </div>
 
-                <div class="space-y-1.5">
-                  <span class="block text-[10px] font-bold uppercase tracking-wider text-[#6e6e73]">Evidencia enviada por el estudiante (toca para ampliar, rotar o hacer zoom):</span>
-                  <div class="flex flex-wrap items-center gap-2">${evidenceCardsHtml}</div>
-                </div>
+                <div class="flex flex-wrap items-center gap-2">${evidenceCardsHtml}</div>
 
-                <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 pt-2 border-t border-black/[0.05]">
-                  <div class="flex items-center gap-1.5 bg-[#f5f5f7] border border-black/10 rounded-lg px-2.5 py-1">
-                    <span class="text-[11px] font-semibold text-[#6e6e73]">Nota (0-20):</span>
+                <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 pt-2.5 border-t border-[#d2dce8]">
+                  <div class="flex items-center gap-1.5 bg-[#f8fafd] border border-[#d2dce8] rounded-lg px-2.5 py-1.5">
+                    <span class="text-[11px] font-semibold text-[#475569]">Nota (0-20):</span>
                     <input type="number" id="gradeScore-${sb.id}" min="0" max="20" step="0.5" value="${scoreVal}" placeholder="0 - 20"
                       oninput="updateGradePreviewBadge(${sb.id})"
-                      class="w-16 bg-transparent text-xs font-bold text-[#1d1d1f] focus:outline-none">
+                      class="w-16 bg-transparent font-mono-tech text-xs font-bold text-[#0b1120] focus:outline-none">
                   </div>
-                  <span id="gradeEquivBadge-${sb.id}" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 ${eq.badgeClass}">
+                  <span id="gradeEquivBadge-${sb.id}" class="px-3 py-1.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1.5 ${eq.badgeClass}">
                     ${eq.trophy ? '<i class="fa-solid fa-trophy"></i>' : ''}<span>${eq.letter} • ${eq.label}</span>
                   </span>
                   <input type="text" id="gradeFeedback-${sb.id}" value="${(sb.feedback || '').replace(/"/g, '&quot;')}"
                     placeholder="Observación o retroalimentación..."
-                    class="flex-1 min-w-[160px] bg-[#f5f5f7] border border-black/10 rounded-lg px-2.5 py-1.5 text-xs">
+                    class="flex-1 min-w-[160px] bg-[#f8fafd] border border-[#d2dce8] rounded-lg px-3 py-1.5 text-xs text-[#0b1120]">
                   <button type="button" onclick="saveSubmissionGrade(${sb.id})"
-                    class="btn-interactive px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0">
+                    class="btn-interactive px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shrink-0">
                     Guardar Nota
                   </button>
                 </div>
@@ -463,27 +461,27 @@ function renderSubmissionsAdmin(mat) {
             `;
           }).join('')}
         </div>
-      ` : '<p class="text-xs text-[#6e6e73] py-2">Ningún estudiante ha enviado su evidencia todavía.</p>'}
+      ` : '<p class="text-xs text-[#475569] py-2">Ningún estudiante ha enviado su evidencia todavía.</p>'}
 
       ${pendingStudents.length ? `
-        <div class="pt-3 border-t border-black/[0.06] space-y-2">
-          <p class="text-xs font-bold text-amber-800"><i class="fa-regular fa-clock mr-1.5"></i>Faltan por entregar (${pendingStudents.length})</p>
+        <div class="pt-3 border-t border-[#d2dce8] space-y-2">
+          <span class="font-mono-tech text-[11px] font-semibold text-[#475569] block">FALTAN POR ENTREGAR (${pendingStudents.length})</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto aurora-scroll pr-1">
             ${pendingStudents.map(ps => `
-              <div class="card-interactive flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-500/[0.07] border border-amber-500/20 text-xs">
+              <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white border border-[#d2dce8] text-xs">
                 <div class="min-w-0">
-                  <p class="font-semibold text-[#1d1d1f] truncate">${ps.full_name}</p>
-                  <span class="text-[10px] text-[#6e6e73]">${isMusicStudent(ps) ? (ps.instrument || 'Música') : (ps.grade || 'Matemáticas')}</span>
+                  <p class="font-semibold text-[#0b1120] truncate">${ps.full_name}</p>
+                  <span class="font-mono-tech text-[11px] text-[#475569]">${isMusicStudent(ps) ? (ps.instrument || 'Música') : (ps.grade || 'Matemáticas')}</span>
                 </div>
                 <button type="button" onclick="openStudentDetailModal(${ps.id})"
-                  class="btn-interactive shrink-0 px-2.5 py-1 rounded-lg bg-white border border-black/10 text-[10px] font-semibold text-[#1d1d1f]">
+                  class="btn-interactive shrink-0 px-3 py-1 rounded-full bg-[#eef2f8] hover:bg-[#dde6f2] text-xs font-semibold text-[#0b1120]">
                   Ver perfil
                 </button>
               </div>
             `).join('')}
           </div>
         </div>
-      ` : (subs.length ? '<div class="p-3 rounded-xl bg-emerald-500/10 text-emerald-700 text-xs font-semibold text-center"><i class="fa-solid fa-circle-check mr-1.5"></i>¡Todos los alumnos de este grupo ya entregaron!</div>' : '')}
+      ` : (subs.length ? '<div class="p-3 rounded-xl bg-emerald-500/10 text-emerald-800 text-xs font-semibold text-center"><i class="fa-solid fa-circle-check mr-1.5"></i>Todos los alumnos de este grupo ya entregaron.</div>' : '')}
     </div>
   `;
 }
@@ -695,17 +693,17 @@ function renderAdminSolSidebar(m, activeLabel) {
   if (!labels.length) labels.push('General (Canción completa)');
 
   return `
-    <div class="space-y-1.5">
-      <span class="block text-[10px] font-bold uppercase tracking-wider text-[#6e6e73] px-1">Instrumento / Parte</span>
+    <div class="space-y-2">
+      <span class="block font-mono-tech text-[11px] font-semibold text-[#475569]">INSTRUMENTO / PARTE</span>
       <div class="flex flex-row lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
         ${labels.map(lbl => {
           const isAct = lbl === activeLabel;
           return `
             <button type="button" onclick="selectAdminInstrument(${m.id}, '${lbl.replace(/'/g, "\'")}')"
-              class="shrink-0 text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between gap-2 ${
+              class="shrink-0 text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-between gap-2 ${
                 isAct
-                  ? 'bg-[#1d1d1f] text-white shadow-sm'
-                  : 'bg-[#f5f5f7] hover:bg-black/[0.06] text-[#1d1d1f]'
+                  ? 'bg-[#0b1120] text-white'
+                  : 'bg-[#eef2f8] hover:bg-[#dde6f2] text-[#0b1120]'
               }">
               <span class="truncate">${lbl}</span>
               <i class="fa-solid fa-chevron-right text-[10px] opacity-60 hidden lg:inline"></i>
@@ -722,9 +720,9 @@ function renderAdminSolStage(m, activeLabel) {
   const matchingFiles = (m.files || []).filter(f => (f.label || 'General (Canción completa)') === activeLabel);
 
   return `
-    <div class="space-y-3">
+    <div class="space-y-4">
       ${ytEmbed ? `
-        <div class="aspect-video w-full rounded-2xl overflow-hidden bg-black">
+        <div class="aspect-video w-full rounded-xl overflow-hidden bg-black">
           <iframe src="${ytEmbed}" class="w-full h-full border-0" allowfullscreen></iframe>
         </div>
       ` : (m.external_url ? `
@@ -734,14 +732,14 @@ function renderAdminSolStage(m, activeLabel) {
         </a>
       ` : '')}
 
-      <div class="p-3.5 rounded-2xl bg-[#f5f5f7]/80 border border-black/[0.06] space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-[#1d1d1f]">${activeLabel}</span>
-          <span class="text-[10px] text-[#6e6e73]">${matchingFiles.length} archivo(s)</span>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono-tech text-[11px] font-semibold text-[#0b1120] truncate">${escapeHtml(activeLabel)}</span>
+          <span class="font-mono-tech text-[11px] text-[#475569] shrink-0">${matchingFiles.length} archivo(s)</span>
         </div>
         ${matchingFiles.length
-          ? matchingFiles.map(f => renderAttachmentAdmin(f, m.id)).join('')
-          : '<p class="text-xs text-[#6e6e73] py-2">Sin archivos asignados a esta etiqueta aún.</p>'
+          ? `<div class="dc-file-index">${matchingFiles.map(f => renderAttachmentAdmin(f, m.id, { hideLabel: true })).join('')}</div>`
+          : '<p class="text-xs text-[#475569] py-2 border-t border-[#d2dce8]">Sin archivos asignados a esta sección aún.</p>'
         }
       </div>
     </div>
@@ -772,9 +770,7 @@ function setAdminMaterialInnerTab(matId, tabKey) {
     }
     const btn = document.getElementById(`adminMatTabBtn-${matId}-${k}`);
     if (btn) {
-      btn.className = (k === tabKey)
-        ? 'px-3.5 py-1.5 rounded-lg bg-white text-[#1d1d1f] shadow-sm text-xs font-bold transition inline-flex items-center gap-1.5'
-        : 'px-3.5 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] text-xs font-semibold transition inline-flex items-center gap-1.5';
+      btn.className = (k === tabKey) ? 'dc-editorial-tab is-active' : 'dc-editorial-tab';
     }
   });
 }
@@ -817,7 +813,7 @@ function renderClassroomCards() {
   if (!grid) return;
 
   if (!groupsCache.length) {
-    grid.innerHTML = '<p class="col-span-full text-xs text-[#6e6e73] text-center py-8">Crea primero un grupo o subgrupo en "Subgrupos y Alumnado".</p>';
+    grid.innerHTML = '<p class="col-span-full text-xs text-[#475569] text-center py-8">Crea primero un grupo o subgrupo en "Subgrupos y Alumnado".</p>';
     return;
   }
 
@@ -826,19 +822,19 @@ function renderClassroomCards() {
     const isSol = g.category === 'Sol Music';
     return `
       <button type="button" onclick="selectClassroomCard(${g.id})"
-        class="card-interactive text-left p-5 rounded-2xl bg-white/95 hover:bg-white border border-black/[0.07] shadow-sm flex flex-col justify-between gap-3">
-        <div class="space-y-1.5">
+        class="card-interactive text-left p-5 rounded-xl bg-white border border-[#d2dce8] flex flex-col justify-between gap-3.5">
+        <div class="space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isSol ? 'bg-amber-500/15 text-amber-800' : 'bg-indigo-500/10 text-indigo-700'}">${g.category}</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-[#0071e3]/10 text-[#0071e3] text-[10px] font-bold">${countMats} tema(s)</span>
+            <span class="font-mono-tech text-[11px] font-semibold ${isSol ? 'text-amber-700' : 'text-[#0058c4]'}">${(g.category || 'Particulares').toUpperCase()}</span>
+            <span class="font-mono-tech text-[11px] font-semibold text-[#475569]">${countMats} tema(s)</span>
           </div>
-          <h3 class="text-sm sm:text-base font-bold text-[#1d1d1f] leading-snug">${g.name}</h3>
-          ${g.schedule ? `<p class="text-xs text-[#0071e3] font-medium"><i class="fa-regular fa-clock mr-1"></i>${g.schedule}</p>` : ''}
-          ${g.description ? `<p class="text-xs text-[#6e6e73] line-clamp-2">${g.description}</p>` : ''}
+          <h3 class="font-display text-sm sm:text-base font-bold text-[#0b1120] leading-snug break-words">${g.name}</h3>
+          ${g.schedule ? `<p class="text-xs text-[#0058c4] font-medium"><i class="fa-regular fa-clock mr-1"></i>${g.schedule}</p>` : ''}
+          ${g.description ? `<p class="text-xs text-[#475569] line-clamp-2">${g.description}</p>` : ''}
         </div>
-        <div class="pt-2 border-t border-black/[0.05] flex items-center justify-between text-xs font-semibold text-[#0071e3]">
+        <div class="pt-3 border-t border-[#d2dce8] flex items-center justify-between text-xs font-bold text-[#0b1120]">
           <span>Abrir materiales de la clase</span>
-          <i class="fa-solid fa-arrow-right text-[11px]"></i>
+          <i class="fa-solid fa-arrow-right text-[11px] text-[#0062d6]"></i>
         </div>
       </button>
     `;
@@ -916,7 +912,7 @@ function renderGlobalSubmissionsPanel() {
   });
 
   if (!filtered.length) {
-    container.innerHTML = '<p class="text-xs text-[#6e6e73] text-center py-8">No hay actividades que coincidan con este filtro.</p>';
+    container.innerHTML = '<p class="text-xs text-[#475569] text-center py-8">No hay actividades que coincidan con este filtro.</p>';
     return;
   }
 
@@ -928,28 +924,30 @@ function renderGlobalSubmissionsPanel() {
     const isSol = (mat.publish_format === 'music') || (!mat.publish_format && mat.category === 'Sol Music');
     const teacherFilesCount = (mat.files || []).length;
     return `
-      <div class="card-interactive rounded-2xl bg-white/95 border border-black/[0.07] overflow-hidden shadow-sm">
+      <div class="rounded-xl bg-white border border-[#d2dce8] overflow-hidden">
         <button type="button" onclick="toggleGlobalSubCard(${mat.id})"
-          class="w-full p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-black/[0.015] transition">
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="px-2.5 py-0.5 rounded-full ${isSol ? 'bg-amber-500/15 text-amber-800' : 'bg-indigo-500/10 text-indigo-700'} text-[10px] font-bold">${mat.group_name || 'Aula'}</span>
-              ${mat.target_grade ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 text-[10px] font-bold">${mat.target_grade}</span>` : ''}
-              ${teacherFilesCount ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/10 text-[#0071e3] text-[10px] font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i>${teacherFilesCount} material(es) enviado(s)</span>` : ''}
+          class="w-full p-4 sm:p-5 text-left hover:bg-[#f8fafd] transition flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-3 w-full">
+            <div class="min-w-0 space-y-1.5 flex-1">
+              <div class="font-mono-tech text-[11px] text-[#475569] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span class="font-semibold ${isSol ? 'text-amber-700' : 'text-[#0058c4]'}">${escapeHtml(mat.group_name || 'Aula')}</span>
+                ${mat.target_grade ? `<span>· ${escapeHtml(mat.target_grade)}</span>` : ''}
+                ${teacherFilesCount ? `<span>· ${teacherFilesCount} archivo(s)</span>` : ''}
+              </div>
+              <h4 class="font-display text-base sm:text-lg font-bold text-[#0b1120] leading-snug break-words">${escapeHtml(mat.title)}</h4>
             </div>
-            <h4 class="text-sm sm:text-base font-bold text-[#1d1d1f] truncate mt-1">${mat.title}</h4>
+            <i id="globalSubChev-${mat.id}" class="fa-solid fa-chevron-down text-xs text-[#475569] shrink-0 mt-1 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            ${ungradedCount ? `<span class="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-700 text-[10px] font-bold">${ungradedCount} por calificar</span>` : ''}
-            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] font-bold">Entregaron: ${subs.length}</span>
-            <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-800 text-[10px] font-bold">Faltan: ${pendingCount}</span>
-            <i id="globalSubChev-${mat.id}" class="fa-solid fa-chevron-down text-xs text-[#6e6e73] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
+          <div class="dc-stat-bar font-mono-tech">
+            ${ungradedCount ? `<span class="dc-stat-cell font-bold text-rose-700">${ungradedCount} por calificar</span>` : ''}
+            <span class="dc-stat-cell font-semibold text-emerald-700">${subs.length} entregaron</span>
+            <span class="dc-stat-cell font-semibold text-[#475569]">${pendingCount} faltan</span>
           </div>
         </button>
 
-        <div id="globalSubBody-${mat.id}" class="${isOpen ? 'section-enter' : 'hidden'} p-4 sm:p-5 pt-3 border-t border-black/[0.06] bg-[#f8fafc]">
-          ${renderSubmissionsAdmin(mat) || '<p class="text-xs text-[#6e6e73] text-center py-4">Sin alumnos asignados.</p>'}
+        <div id="globalSubBody-${mat.id}" class="${isOpen ? 'section-enter' : 'hidden'} p-4 sm:p-5 border-t border-[#d2dce8] bg-[#f8fafd]">
+          ${renderSubmissionsAdmin(mat, { compactHeader: true }) || '<p class="text-xs text-[#475569] text-center py-4">Sin alumnos asignados.</p>'}
         </div>
       </div>
     `;
@@ -997,40 +995,35 @@ function renderMaterialsFiltered() {
           const notesCount = (m.notes || []).length;
           return `
             <div onclick="selectAdminMaterial(${m.id})" role="button" tabindex="0"
-              class="card-interactive cursor-pointer text-left p-4 sm:p-5 rounded-2xl bg-white/95 hover:bg-white border border-black/[0.07] shadow-sm flex flex-col justify-between gap-3">
-              <div class="flex items-start justify-between gap-2.5">
-                <div class="flex items-start gap-3 min-w-0">
-                  <div class="w-10 h-10 rounded-xl ${isSol ? 'bg-amber-500/15 text-amber-700' : 'bg-[#0071e3]/10 text-[#0071e3]'} flex items-center justify-center text-sm shrink-0">
-                    <i class="fa-solid ${isSol ? 'fa-music' : 'fa-book-open'}"></i>
+              class="card-interactive cursor-pointer text-left p-4 sm:p-5 rounded-xl bg-white border border-[#d2dce8] flex flex-col justify-between gap-3.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="font-mono-tech text-[11px] flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[#475569]">
+                    <span class="font-semibold ${isSol ? 'text-amber-700' : 'text-[#0058c4]'}">TEMA ${filteredMats.length - idx}</span>
+                    ${m.target_grade ? `<span>· ${escapeHtml(m.target_grade)}</span>` : ''}
+                    ${m.target_student_name ? `<span class="text-[#0b1120] font-semibold">· Solo: ${escapeHtml(m.target_student_name)}</span>` : ''}
                   </div>
-                  <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-[10px] font-bold uppercase tracking-wider ${isSol ? 'text-amber-700' : 'text-indigo-600'}">Tema ${filteredMats.length - idx}</span>
-                      ${m.target_student_name ? `<span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-800 text-[10px] font-bold"><i class="fa-solid fa-user-lock mr-1"></i>Solo: ${escapeHtml(m.target_student_name)}</span>` : ''}
-                      ${m.target_grade ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 text-[10px] font-bold">${m.target_grade}</span>` : ''}
-                    </div>
-                    <h4 class="text-sm sm:text-base font-bold text-[#1d1d1f] break-words leading-snug mt-0.5">${m.title}</h4>
-                  </div>
+                  <h4 class="font-display text-sm sm:text-base font-bold text-[#0b1120] break-words leading-snug">${m.title}</h4>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <button type="button" onclick="event.stopPropagation(); openEditMaterialModal(${m.id})"
-                    class="btn-interactive px-2.5 py-1 rounded-lg bg-[#0071e3]/10 hover:bg-[#0071e3]/20 text-[#0071e3] text-[11px] font-semibold" title="Editar material">
+                    class="btn-interactive w-8 h-8 rounded-lg border border-[#d2dce8] bg-white hover:bg-[#eef2f8] text-[#0058c4] text-xs inline-flex items-center justify-center" title="Editar material">
                     <i class="fa-solid fa-pen-to-square"></i>
                   </button>
                   <button type="button" onclick="event.stopPropagation(); deleteMaterial(${m.id})"
-                    class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg text-xs" title="Eliminar">
+                    class="btn-interactive w-8 h-8 rounded-lg border border-[#d2dce8] bg-white hover:bg-red-50 text-red-600 text-xs inline-flex items-center justify-center" title="Eliminar">
                     <i class="fa-solid fa-trash"></i>
                   </button>
                 </div>
               </div>
 
-              <div class="pt-2.5 border-t border-black/[0.05] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6e6e73]">
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <span><i class="fa-regular fa-folder-open mr-1"></i>${filesCount} archivo(s)</span>
-                  ${subsCount ? `<span class="text-emerald-700 font-semibold"><i class="fa-solid fa-clipboard-check mr-1"></i>${subsCount} entrega(s)</span>` : ''}
-                  ${notesCount ? `<span class="text-indigo-700 font-semibold"><i class="fa-regular fa-comments mr-1"></i>${notesCount}</span>` : ''}
+              <div class="pt-2.5 border-t border-[#d2dce8] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
+                <div class="flex flex-wrap items-center gap-3 font-mono-tech text-[11px]">
+                  <span>${filesCount} archivo(s)</span>
+                  ${subsCount ? `<span class="text-emerald-700 font-semibold">${subsCount} entrega(s)</span>` : ''}
+                  ${notesCount ? `<span class="text-[#0058c4] font-semibold">${notesCount} consulta(s)</span>` : ''}
                 </div>
-                <span class="font-semibold text-[#0071e3]">Abrir <i class="fa-solid fa-arrow-right ml-0.5 text-[10px]"></i></span>
+                <span class="font-bold text-[#0b1120] inline-flex items-center gap-1">Abrir <i class="fa-solid fa-arrow-right text-[10px] text-[#0062d6]"></i></span>
               </div>
             </div>
           `;
@@ -1046,82 +1039,101 @@ function renderMaterialsFiltered() {
   const subsCount = (m.submissions || []).length;
   const notesCount = (m.notes || []).length;
   const activeInnerTab = adminMaterialInnerTab[m.id] || 'material';
+  const labels = Array.from(new Set(files.map(f => f.label || 'General (Canción completa)')));
   const defaultLbl = selectedAdminMatInstrument[m.id]
-    || (files[0] ? files[0].label : 'General (Canción completa)');
+    || (labels[0] || 'General (Canción completa)');
   selectedAdminMatInstrument[m.id] = defaultLbl;
 
   const bodyContent = isSol
-    ? `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
-        <div class="lg:col-span-8" id="adminSolStage-${m.id}">
-          ${renderAdminSolStage(m, defaultLbl)}
+    ? (labels.length > 1
+      ? `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
+          <div class="lg:col-span-8" id="adminSolStage-${m.id}">
+            ${renderAdminSolStage(m, defaultLbl)}
+          </div>
+          <div class="lg:col-span-4" id="adminSolSidebar-${m.id}">
+            ${renderAdminSolSidebar(m, defaultLbl)}
+          </div>
         </div>
-        <div class="lg:col-span-4" id="adminSolSidebar-${m.id}">
-          ${renderAdminSolSidebar(m, defaultLbl)}
+      `
+      : `
+        <div class="pt-1">
+          <div id="adminSolStage-${m.id}">
+            ${renderAdminSolStage(m, defaultLbl)}
+          </div>
+          <div id="adminSolSidebar-${m.id}" class="hidden"></div>
         </div>
-      </div>
-    `
+      `)
     : `
       ${m.external_url ? `
-        <div>
+        <div class="pb-2">
           <a href="${m.external_url}" target="_blank"
-            class="btn-interactive inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-600/10 text-red-700 hover:bg-red-600/20 text-xs font-semibold">
+            class="btn-interactive inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-red-600/10 text-red-700 hover:bg-red-600/20 text-xs font-semibold">
             <i class="fa-brands fa-youtube"></i> Ver video / enlace de referencia
           </a>
         </div>` : ''}
-      ${files.length ? `<div class="space-y-2 pt-1">${files.map(f => renderAttachmentAdmin(f, m.id)).join('')}</div>` : '<p class="text-xs text-[#6e6e73] py-4 text-center">No hay archivos adjuntos en este tema.</p>'}
+      ${files.length ? `<div class="dc-file-index">${files.map(f => renderAttachmentAdmin(f, m.id)).join('')}</div>` : '<p class="text-xs text-[#475569] py-4 text-center">No hay archivos adjuntos en este tema.</p>'}
     `;
 
   listContainer.innerHTML = `
-    <div class="section-enter glass-bento p-4 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.06]">
-        <div class="flex items-center gap-3 min-w-0">
-          <button type="button" onclick="selectAdminMaterial(null)"
-            class="btn-interactive px-3.5 py-2 rounded-full bg-[#f5f5f7] hover:bg-black/[0.06] border border-black/10 text-[#1d1d1f] text-xs font-semibold shrink-0">
-            <i class="fa-solid fa-arrow-left mr-1.5"></i> Todos los temas
-          </button>
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="px-2.5 py-0.5 rounded-full ${isSol ? 'bg-amber-500/15 text-amber-800' : 'bg-indigo-500/10 text-indigo-700'} text-[10px] font-semibold">[${m.category || 'Particulares'}] ${m.group_name || 'General'}</span>
-              ${m.target_student_name ? `<span class="px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-800 text-[10px] font-bold"><i class="fa-solid fa-user-lock mr-1"></i>Solo: ${escapeHtml(m.target_student_name)}</span>` : ''}
-              ${m.target_grade ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 text-[10px] font-bold"><i class="fa-solid fa-graduation-cap mr-1"></i>${m.target_grade}</span>` : ''}
-            </div>
-            <h4 class="text-base sm:text-lg font-bold text-[#1d1d1f] truncate mt-0.5">${m.title}</h4>
-            ${m.description ? `<p class="text-xs text-[#6e6e73] mt-0.5">${m.description}</p>` : ''}
-          </div>
-        </div>
+    <div class="section-enter glass-bento p-4 sm:p-6 space-y-5">
+      <!-- Barra superior de navegación y acciones -->
+      <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-[#d2dce8]">
+        <button type="button" onclick="selectAdminMaterial(null)"
+          class="btn-interactive px-3.5 py-2 rounded-full bg-[#eef2f8] hover:bg-[#dde6f2] text-[#0b1120] text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-left text-[11px]"></i>
+          <span>Todos los temas</span>
+        </button>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex items-center gap-2 shrink-0">
           <button type="button" onclick="openEditMaterialModal(${m.id})"
-            class="btn-interactive px-3 py-1.5 rounded-full bg-[#0071e3]/10 hover:bg-[#0071e3]/20 text-[#0071e3] text-xs font-semibold">
-            <i class="fa-solid fa-pen-to-square mr-1"></i> Editar
+            class="btn-interactive px-3.5 py-2 rounded-full border border-[#d2dce8] bg-white hover:bg-[#eef2f8] text-[#0b1120] text-xs font-semibold inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-pen-to-square text-[#0062d6]"></i>
+            <span>Editar</span>
           </button>
           <button type="button" onclick="deleteMaterial(${m.id})"
-            class="btn-interactive px-3 py-1.5 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-600 text-xs font-semibold" title="Eliminar">
-            <i class="fa-solid fa-trash mr-1"></i> Eliminar
+            class="btn-interactive px-3.5 py-2 rounded-full border border-[#d2dce8] bg-white hover:bg-red-50 text-red-700 text-xs font-semibold inline-flex items-center gap-1.5" title="Eliminar">
+            <i class="fa-solid fa-trash"></i>
+            <span>Eliminar</span>
           </button>
         </div>
       </div>
 
-      <!-- Tabs internos compactos -->
+      <!-- Cabecera Editorial a Todo el Ancho -->
+      <div class="space-y-1.5">
+        <div class="font-mono-tech text-[11px] flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[#475569]">
+          <span class="font-semibold text-[#0058c4]">${escapeHtml((m.category || 'Particulares').toUpperCase())} · ${escapeHtml(m.group_name || 'General')}</span>
+          ${m.target_grade ? `<span>· ${escapeHtml(m.target_grade)}</span>` : ''}
+          ${m.target_student_name ? `<span class="font-semibold text-[#0b1120]">· Solo: ${escapeHtml(m.target_student_name)}</span>` : ''}
+        </div>
+        <h4 class="font-display text-xl sm:text-2xl font-extrabold text-[#0b1120] leading-tight break-words">${m.title}</h4>
+        ${m.description ? `<p class="text-xs sm:text-sm text-[#475569] leading-relaxed">${m.description}</p>` : ''}
+      </div>
+
+      <!-- Tabs planos editoriales con subrayado activo -->
       ${(() => {
         const showEntregasTab = Number(m.evaluation_enabled) === 1 || subsCount > 0;
         const safeActiveTab = (!showEntregasTab && activeInnerTab === 'entregas') ? 'material' : activeInnerTab;
         return `
-      <div class="inline-flex p-1 rounded-xl bg-black/[0.05]">
+      <div class="dc-editorial-tab-bar">
         <button type="button" id="adminMatTabBtn-${m.id}-material" onclick="setAdminMaterialInnerTab(${m.id}, 'material')"
-          class="${safeActiveTab === 'material' ? 'px-3.5 py-1.5 rounded-lg bg-white text-[#1d1d1f] shadow-sm text-xs font-bold transition inline-flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] text-xs font-semibold transition inline-flex items-center gap-1.5'}">
-          <i class="fa-solid ${isSol ? 'fa-music' : 'fa-folder-open'} text-[#0071e3]"></i> Material y Pistas
+          class="${safeActiveTab === 'material' ? 'dc-editorial-tab is-active' : 'dc-editorial-tab'}">
+          <i class="fa-solid ${isSol ? 'fa-music' : 'fa-folder-open'} text-[#0062d6]"></i>
+          <span>Material y Pistas</span>
         </button>
         ${showEntregasTab ? `
         <button type="button" id="adminMatTabBtn-${m.id}-entregas" onclick="setAdminMaterialInnerTab(${m.id}, 'entregas')"
-          class="${safeActiveTab === 'entregas' ? 'px-3.5 py-1.5 rounded-lg bg-white text-[#1d1d1f] shadow-sm text-xs font-bold transition inline-flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] text-xs font-semibold transition inline-flex items-center gap-1.5'}">
-          <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Entregas ${subsCount ? `<span class="px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px]">${subsCount}</span>` : ''}
+          class="${safeActiveTab === 'entregas' ? 'dc-editorial-tab is-active' : 'dc-editorial-tab'}">
+          <i class="fa-solid fa-clipboard-check text-emerald-700"></i>
+          <span>Entregas</span>
+          ${subsCount ? `<span class="font-mono-tech text-[11px] font-bold text-emerald-700">(${subsCount})</span>` : ''}
         </button>
         ` : ''}
         <button type="button" id="adminMatTabBtn-${m.id}-consultas" onclick="setAdminMaterialInnerTab(${m.id}, 'consultas')"
-          class="${safeActiveTab === 'consultas' ? 'px-3.5 py-1.5 rounded-lg bg-white text-[#1d1d1f] shadow-sm text-xs font-bold transition inline-flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] text-xs font-semibold transition inline-flex items-center gap-1.5'}">
-          <i class="fa-regular fa-comments text-indigo-600"></i> Consultas ${notesCount ? `<span class="px-1.5 py-0.2 rounded-full bg-indigo-500/15 text-indigo-700 text-[10px]">${notesCount}</span>` : ''}
+          class="${safeActiveTab === 'consultas' ? 'dc-editorial-tab is-active' : 'dc-editorial-tab'}">
+          <i class="fa-regular fa-comments text-[#0062d6]"></i>
+          <span>Consultas</span>
+          ${notesCount ? `<span class="font-mono-tech text-[11px] font-bold text-[#0058c4]">(${notesCount})</span>` : ''}
         </button>
       </div>
 
@@ -1131,12 +1143,12 @@ function renderMaterialsFiltered() {
 
       ${showEntregasTab ? `
       <div id="adminMatTabPanel-${m.id}-entregas" class="${safeActiveTab === 'entregas' ? 'section-enter' : 'hidden'}">
-        ${renderSubmissionsAdmin(m) || '<p class="text-xs text-[#6e6e73] py-6 text-center">Ningún estudiante ha enviado entregas en este tema todavía.</p>'}
+        ${renderSubmissionsAdmin(m) || '<p class="text-xs text-[#475569] py-6 text-center">Ningún estudiante ha enviado entregas en este tema todavía.</p>'}
       </div>
       ` : ''}
 
       <div id="adminMatTabPanel-${m.id}-consultas" class="${safeActiveTab === 'consultas' ? 'section-enter' : 'hidden'}">
-        ${renderConsultasAdmin(m) || '<p class="text-xs text-[#6e6e73] py-6 text-center">No hay consultas de estudiantes en este tema todavía.</p>'}
+        ${renderConsultasAdmin(m) || '<p class="text-xs text-[#475569] py-6 text-center">No hay consultas de estudiantes en este tema todavía.</p>'}
       </div>
         `;
       })()}

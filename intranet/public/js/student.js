@@ -405,27 +405,34 @@ function cleanStudentFileName(str) {
   }
 }
 
-function renderStudentFile(f) {
+function renderStudentFile(f, opts = {}) {
   const fileUrl = `/intranet/api/files/${f.file_name}?token=${token}`;
   const cleanOrig = cleanStudentFileName(f.original_name || 'Archivo');
   const dlUrl = `${fileUrl}&download=1&name=${encodeURIComponent(cleanOrig)}`;
   const safeTitle = `${f.label} — ${cleanOrig}`.replace(/'/g, "\\'");
   const isImg = f.file_type === 'image' || /\.(jpg|jpeg|png|webp|gif)$/i.test(cleanOrig);
+  const hideLabel = Boolean(opts && opts.hideLabel);
 
   if (f.file_type === 'pdf') {
     return `
-      <div class="p-3.5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] flex flex-wrap items-center justify-between gap-2">
-        <div class="min-w-0">
-          <span class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-red-500/10 text-red-700 text-[10px] font-bold">${f.label}</span>
-          <p class="text-xs font-semibold text-[#1d1d1f] truncate mt-0.5">${cleanOrig}</p>
+      <div class="dc-file-row flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-lg bg-red-500/10 text-red-700 flex items-center justify-center text-sm shrink-0">
+            <i class="fa-solid fa-file-pdf"></i>
+          </div>
+          <div class="min-w-0">
+            ${!hideLabel ? `<span class="font-mono-tech text-[11px] font-semibold text-[#6e6e73] block truncate">${f.label}</span>` : ''}
+            <p class="text-xs sm:text-sm font-semibold text-[#1d1d1f] break-words leading-snug">${cleanOrig}</p>
+          </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onclick="openPdfModal('${fileUrl}', '${safeTitle}')"
-            class="px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold transition">
-            <i class="fa-solid fa-book-open-reader mr-1"></i> Abrir PDF
+            class="btn-interactive px-3.5 py-2 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-semibold transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-book-open-reader"></i>
+            <span>Abrir PDF</span>
           </button>
           <a href="${dlUrl}" download="${cleanOrig}"
-            class="px-3 py-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-[11px] font-semibold transition">
+            class="w-9 h-9 rounded-full border border-black/10 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-xs font-semibold inline-flex items-center justify-center transition" title="Descargar">
             <i class="fa-solid fa-download"></i>
           </a>
         </div>
@@ -433,21 +440,21 @@ function renderStudentFile(f) {
     `;
   } else if (isImg) {
     return `
-      <div class="p-3.5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <img src="${fileUrl}" alt="" class="w-11 h-11 rounded-xl object-cover border border-black/10 shrink-0">
+      <div class="dc-file-row flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <img src="${fileUrl}" alt="" class="w-10 h-10 rounded-lg object-cover border border-black/10 shrink-0">
           <div class="min-w-0">
-            <span class="px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 text-[10px] font-bold">${f.label}</span>
-            <p class="text-xs font-semibold text-[#1d1d1f] truncate mt-0.5">${cleanOrig}</p>
+            ${!hideLabel ? `<span class="font-mono-tech text-[11px] font-semibold text-[#0071e3] block truncate">${f.label}</span>` : ''}
+            <p class="text-xs sm:text-sm font-semibold text-[#1d1d1f] break-words leading-snug">${cleanOrig}</p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onclick="openImageModal('${fileUrl}', '${safeTitle}')"
-            class="px-3 py-1.5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-[11px] font-semibold transition">
+            class="btn-interactive px-3.5 py-2 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-semibold transition">
             <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Ver Imagen
           </button>
           <a href="${dlUrl}" download="${cleanOrig}"
-            class="px-3 py-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-[11px] font-semibold transition">
+            class="w-9 h-9 rounded-full border border-black/10 bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] text-xs font-semibold inline-flex items-center justify-center transition" title="Descargar">
             <i class="fa-solid fa-download"></i>
           </a>
         </div>
@@ -455,14 +462,15 @@ function renderStudentFile(f) {
     `;
   } else if (f.file_type === 'audio') {
     return `
-      <div class="p-3.5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] space-y-2.5 sm:col-span-2">
+      <div class="dc-file-row space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="px-2.5 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-purple-500/10 text-purple-700 text-[11px] font-bold">
-            <i class="fa-solid fa-headphones mr-1"></i>Pista: ${f.label}
-          </span>
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] text-[#6e6e73] truncate max-w-[180px]">${cleanOrig}</span>
-            <a href="${dlUrl}" download="${cleanOrig}" class="text-[11px] text-[#0071e3] font-semibold hover:underline shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-solid fa-headphones text-[#0f766e] text-xs shrink-0"></i>
+            <span class="text-xs sm:text-sm font-semibold text-[#1d1d1f] truncate">${cleanOrig}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${!hideLabel ? `<span class="font-mono-tech text-[11px] text-[#6e6e73]">${f.label}</span>` : ''}
+            <a href="${dlUrl}" download="${cleanOrig}" class="text-xs text-[#0071e3] font-semibold hover:underline shrink-0">
               <i class="fa-solid fa-download mr-0.5"></i> MP3
             </a>
           </div>
@@ -471,35 +479,36 @@ function renderStudentFile(f) {
         <audio id="audio-${f.id}" controls preload="metadata" src="${fileUrl}"
           ontimeupdate="handleAudioTimeUpdate(${f.id})" class="w-full h-9"></audio>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-black/[0.06]">
-          <div class="flex items-center gap-1">
-            <span class="text-[10px] font-semibold text-[#6e6e73] mr-1">Velocidad:</span>
-            <button type="button" onclick="setTrackSpeed(${f.id}, 0.65, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[10px] font-bold border border-black/10">0.65x</button>
-            <button type="button" onclick="setTrackSpeed(${f.id}, 0.8, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[10px] font-bold border border-black/10">0.8x</button>
-            <button type="button" onclick="setTrackSpeed(${f.id}, 1.0, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-[#0071e3] text-white text-[10px] font-bold border border-[#0071e3]">1.0x</button>
-            <button type="button" onclick="skipTrackSeconds(${f.id}, -5)" class="ml-1.5 px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white hover:bg-black/5 text-[#1d1d1f] text-[10px] font-semibold border border-black/10" title="Retroceder 5 segundos">-5s</button>
-            <button type="button" onclick="skipTrackSeconds(${f.id}, 5)" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white hover:bg-black/5 text-[#1d1d1f] text-[10px] font-semibold border border-black/10" title="Adelantar 5 segundos">+5s</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="font-mono-tech text-[11px] font-semibold text-[#6e6e73] mr-1">Velocidad:</span>
+            <button type="button" onclick="setTrackSpeed(${f.id}, 0.65, this)" class="speed-btn px-2.5 py-1 sm:py-0.5 rounded-lg bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[11px] font-bold border border-black/10">0.65x</button>
+            <button type="button" onclick="setTrackSpeed(${f.id}, 0.8, this)" class="speed-btn px-2.5 py-1 sm:py-0.5 rounded-lg bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[11px] font-bold border border-black/10">0.8x</button>
+            <button type="button" onclick="setTrackSpeed(${f.id}, 1.0, this)" class="speed-btn px-2.5 py-1 sm:py-0.5 rounded-lg bg-[#0071e3] text-white text-[11px] font-bold border border-[#0071e3]">1.0x</button>
+            <button type="button" onclick="skipTrackSeconds(${f.id}, -5)" class="ml-1 px-2.5 py-1 sm:py-0.5 rounded-lg bg-white hover:bg-black/5 text-[#1d1d1f] text-[11px] font-semibold border border-black/10" title="Retroceder 5 segundos">-5s</button>
+            <button type="button" onclick="skipTrackSeconds(${f.id}, 5)" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-white hover:bg-black/5 text-[#1d1d1f] text-[11px] font-semibold border border-black/10" title="Adelantar 5 segundos">+5s</button>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            <span id="loopLabel-${f.id}" class="text-[10px] text-[#6e6e73]">Bucle: desactivado</span>
-            <button type="button" onclick="setLoopPoint(${f.id}, 'A')" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-purple-600/10 hover:bg-purple-600/20 text-purple-800 text-[10px] font-bold">Marcar A</button>
-            <button type="button" onclick="setLoopPoint(${f.id}, 'B')" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-bold">Marcar B</button>
-            <button type="button" onclick="clearLoopPoints(${f.id})" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-black/5 hover:bg-black/10 text-[#6e6e73] text-[10px] font-semibold">Quitar</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="loopLabel-${f.id}" class="font-mono-tech text-[11px] text-[#6e6e73]">Bucle: desactivado</span>
+            <button type="button" onclick="setLoopPoint(${f.id}, 'A')" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-white border border-black/10 hover:bg-black/5 text-[#1d1d1f] text-[11px] font-bold">Marcar A</button>
+            <button type="button" onclick="setLoopPoint(${f.id}, 'B')" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-[#0f766e] hover:bg-[#115e59] text-white text-[11px] font-bold">Marcar B</button>
+            <button type="button" onclick="clearLoopPoints(${f.id})" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-black/5 hover:bg-black/10 text-[#6e6e73] text-[11px] font-semibold">Quitar</button>
           </div>
         </div>
       </div>
     `;
   } else if (f.file_type === 'video' || /\.(mp4|mov|webm|m4v)$/i.test(cleanOrig)) {
     return `
-      <div class="p-3.5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] space-y-2.5 sm:col-span-2">
+      <div class="dc-file-row space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="px-2.5 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-rose-500/10 text-rose-700 text-[11px] font-bold">
-            <i class="fa-solid fa-film mr-1"></i>Video: ${f.label}
-          </span>
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] text-[#6e6e73] truncate max-w-[180px]">${cleanOrig}</span>
-            <a href="${dlUrl}" download="${cleanOrig}" class="text-[11px] text-[#0071e3] font-semibold hover:underline shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-solid fa-film text-[#0f766e] text-xs shrink-0"></i>
+            <span class="text-xs sm:text-sm font-semibold text-[#1d1d1f] truncate">${cleanOrig}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${!hideLabel ? `<span class="font-mono-tech text-[11px] text-[#6e6e73]">${f.label}</span>` : ''}
+            <a href="${dlUrl}" download="${cleanOrig}" class="text-xs text-[#0071e3] font-semibold hover:underline shrink-0">
               <i class="fa-solid fa-download mr-0.5"></i> Descargar
             </a>
           </div>
@@ -507,32 +516,32 @@ function renderStudentFile(f) {
 
         <video id="video-${f.id}" controls playsinline preload="metadata" src="${fileUrl}"
           ontimeupdate="handleAudioTimeUpdate(${f.id})"
-          class="w-full max-h-[420px] rounded-xl bg-black shadow-sm"></video>
+          class="w-full max-h-[420px] rounded-xl bg-black"></video>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-black/[0.06]">
-          <div class="flex items-center gap-1">
-            <span class="text-[10px] font-semibold text-[#6e6e73] mr-1">Velocidad:</span>
-            <button type="button" onclick="setTrackSpeed(${f.id}, 0.5, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[10px] font-bold border border-black/10">0.5x</button>
-            <button type="button" onclick="setTrackSpeed(${f.id}, 0.75, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[10px] font-bold border border-black/10">0.75x</button>
-            <button type="button" onclick="setTrackSpeed(${f.id}, 1.0, this)" class="speed-btn px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-[#0071e3] text-white text-[10px] font-bold border border-[#0071e3]">1.0x</button>
-            <button type="button" onclick="skipTrackSeconds(${f.id}, -5)" class="ml-1.5 px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white hover:bg-black/5 text-[#1d1d1f] text-[10px] font-semibold border border-black/10" title="Retroceder 5 segundos">-5s</button>
-            <button type="button" onclick="skipTrackSeconds(${f.id}, 5)" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-white hover:bg-black/5 text-[#1d1d1f] text-[10px] font-semibold border border-black/10" title="Adelantar 5 segundos">+5s</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="font-mono-tech text-[11px] font-semibold text-[#6e6e73] mr-1">Velocidad:</span>
+            <button type="button" onclick="setTrackSpeed(${f.id}, 0.5, this)" class="speed-btn px-2.5 py-1 sm:py-0.5 rounded-lg bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[11px] font-bold border border-black/10">0.5x</button>
+            <button type="button" onclick="setTrackSpeed(${f.id}, 0.75, this)" class="speed-btn px-2.5 py-1 sm:py-0.5 rounded-lg bg-white text-[#6e6e73] hover:text-[#1d1d1f] text-[11px] font-bold border border-black/10">0.75x</button>
+            <button type="button" onclick="setTrackSpeed(${f.id}, 1.0, this)" class="speed-btn px-2.5 py-1 sm:py-0.5 rounded-lg bg-[#0071e3] text-white text-[11px] font-bold border border-[#0071e3]">1.0x</button>
+            <button type="button" onclick="skipTrackSeconds(${f.id}, -5)" class="ml-1 px-2.5 py-1 sm:py-0.5 rounded-lg bg-white hover:bg-black/5 text-[#1d1d1f] text-[11px] font-semibold border border-black/10" title="Retroceder 5 segundos">-5s</button>
+            <button type="button" onclick="skipTrackSeconds(${f.id}, 5)" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-white hover:bg-black/5 text-[#1d1d1f] text-[11px] font-semibold border border-black/10" title="Adelantar 5 segundos">+5s</button>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            <span id="loopLabel-${f.id}" class="text-[10px] text-[#6e6e73]">Bucle: desactivado</span>
-            <button type="button" onclick="setLoopPoint(${f.id}, 'A')" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-purple-600/10 hover:bg-purple-600/20 text-purple-800 text-[10px] font-bold">Marcar A</button>
-            <button type="button" onclick="setLoopPoint(${f.id}, 'B')" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-bold">Marcar B</button>
-            <button type="button" onclick="clearLoopPoints(${f.id})" class="px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-black/5 hover:bg-black/10 text-[#6e6e73] text-[10px] font-semibold">Quitar</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="loopLabel-${f.id}" class="font-mono-tech text-[11px] text-[#6e6e73]">Bucle: desactivado</span>
+            <button type="button" onclick="setLoopPoint(${f.id}, 'A')" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-white border border-black/10 hover:bg-black/5 text-[#1d1d1f] text-[11px] font-bold">Marcar A</button>
+            <button type="button" onclick="setLoopPoint(${f.id}, 'B')" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-[#0f766e] hover:bg-[#115e59] text-white text-[11px] font-bold">Marcar B</button>
+            <button type="button" onclick="clearLoopPoints(${f.id})" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-black/5 hover:bg-black/10 text-[#6e6e73] text-[11px] font-semibold">Quitar</button>
           </div>
         </div>
       </div>
     `;
   } else {
     return `
-      <div class="p-3 rounded-xl bg-[#f5f5f7] border border-black/[0.06] flex items-center justify-between gap-2">
-        <span class="text-xs font-medium truncate"><strong class="text-[#0071e3]">[${f.label}]</strong> ${cleanOrig}</span>
-        <a href="${dlUrl}" download="${cleanOrig}" class="px-3 py-1 rounded-full bg-[#0071e3] text-white text-[11px] font-semibold shrink-0">
+      <div class="dc-file-row flex items-center justify-between gap-2">
+        <span class="text-xs font-medium text-[#1d1d1f] truncate">${!hideLabel ? `<strong class="text-[#0071e3]">[${f.label}]</strong> ` : ''}${cleanOrig}</span>
+        <a href="${dlUrl}" download="${cleanOrig}" class="px-3.5 py-1.5 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-semibold shrink-0">
           Descargar
         </a>
       </div>
@@ -608,8 +617,8 @@ function renderStudentSolSidebar(m, activeLabel) {
   if (!labels.length) labels.push('General (Canción completa)');
 
   return `
-    <div class="p-3.5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] space-y-2">
-      <span class="block text-[10px] font-bold uppercase tracking-wider text-[#6e6e73]">Seleccionar pista / parte</span>
+    <div class="space-y-2">
+      <span class="block font-mono-tech text-[11px] font-semibold text-[#6e6e73]">PISTA / PARTE</span>
       <div class="flex flex-row lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
         ${labels.map(lbl => {
           const isAct = lbl === activeLabel;
@@ -617,8 +626,8 @@ function renderStudentSolSidebar(m, activeLabel) {
             <button type="button" onclick="selectStudentSongLabel(${m.id}, '${lbl.replace(/'/g, "\\'")}')"
               class="shrink-0 text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-between gap-2 ${
                 isAct
-                  ? 'bg-[#0071e3] text-white shadow-sm'
-                  : 'bg-white hover:bg-black/[0.04] text-[#1d1d1f] border border-black/[0.06]'
+                  ? 'bg-[#0f766e] text-white'
+                  : 'bg-[#f5f5f7] hover:bg-black/[0.05] text-[#1d1d1f] border border-black/[0.08]'
               }">
               <span class="truncate">${lbl}</span>
               <i class="fa-solid fa-music text-[10px] ${isAct ? 'text-white/90' : 'text-[#0071e3]'} hidden lg:inline"></i>
@@ -637,7 +646,7 @@ function renderStudentSolStage(m, activeLabel) {
   return `
     <div class="space-y-4">
       ${ytEmbed ? `
-        <div class="aspect-video w-full rounded-2xl overflow-hidden bg-black shadow-sm">
+        <div class="aspect-video w-full rounded-xl overflow-hidden bg-black">
           <iframe src="${ytEmbed}" class="w-full h-full border-0" allowfullscreen></iframe>
         </div>
       ` : (m.external_url ? `
@@ -649,14 +658,14 @@ function renderStudentSolStage(m, activeLabel) {
         </div>
       ` : '')}
 
-      <div class="p-4 rounded-2xl bg-[#f5f5f7]/80 border border-black/[0.06] space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-[#1d1d1f]">${activeLabel}</span>
-          <span class="text-[10px] font-semibold text-[#0071e3]">Material activo</span>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono-tech text-[11px] font-semibold text-[#1d1d1f] truncate">${activeLabel}</span>
+          <span class="font-mono-tech text-[11px] text-[#6e6e73] shrink-0">${matchingFiles.length} archivo(s)</span>
         </div>
         ${matchingFiles.length
-          ? `<div class="space-y-2.5">${matchingFiles.map(renderStudentFile).join('')}</div>`
-          : '<p class="text-xs text-[#6e6e73] py-2">No hay archivos cargados para esta sección todavía.</p>'
+          ? `<div class="dc-file-index">${matchingFiles.map(f => renderStudentFile(f, { hideLabel: true })).join('')}</div>`
+          : '<p class="text-xs text-[#6e6e73] py-2 border-t border-black/10">No hay archivos cargados para esta sección todavía.</p>'
         }
       </div>
     </div>
@@ -1004,9 +1013,7 @@ function setStudentMaterialInnerTab(matId, tabKey) {
     }
     const btn = document.getElementById(`matTabBtn-${matId}-${k}`);
     if (btn) {
-      btn.className = (k === tabKey)
-        ? 'px-3.5 py-1.5 rounded-lg bg-white text-[#1d1d1f] shadow-sm text-xs font-bold transition inline-flex items-center gap-1.5'
-        : 'px-3.5 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] text-xs font-semibold transition inline-flex items-center gap-1.5';
+      btn.className = (k === tabKey) ? 'dc-editorial-tab is-active' : 'dc-editorial-tab';
     }
   });
 }
@@ -1056,41 +1063,36 @@ function renderMaterialsSection(materials) {
           const hasGrade = sub && sub.grade_score !== null && sub.grade_score !== undefined;
           const gInfo = hasGrade ? getStudentGradeInfo(sub.grade_score) : null;
 
-          let statusPill = `<span class="px-2.5 py-0.5 rounded-full bg-black/[0.05] text-[#6e6e73] text-[10px] font-semibold">Pendiente</span>`;
+          let statusPill = `<span class="font-mono-tech text-[11px] font-semibold text-[#6e6e73]">Pendiente</span>`;
           if (gInfo) {
-            statusPill = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${gInfo.cls}">${sub.grade_score}/20 (${gInfo.letter})</span>`;
+            statusPill = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${gInfo.cls}">${sub.grade_score}/20 (${gInfo.letter})</span>`;
           } else if (sub) {
-            statusPill = `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] font-bold">Entregado</span>`;
+            statusPill = `<span class="font-mono-tech text-[11px] font-bold text-emerald-700">Entregado</span>`;
           } else if (isSolMusic && m.evaluation_enabled === 0) {
-            statusPill = `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 text-[10px] font-bold">Repertorio</span>`;
+            statusPill = `<span class="font-mono-tech text-[11px] font-semibold text-amber-700">Repertorio</span>`;
           }
 
           return `
             <button type="button" onclick="selectStudentMaterial(${m.id})"
-              class="card-interactive text-left p-4 sm:p-5 rounded-2xl bg-white/95 hover:bg-white border border-black/[0.07] shadow-sm flex flex-col justify-between gap-3">
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex items-start gap-3 min-w-0">
-                  <div class="w-10 h-10 rounded-xl ${isSolMusic ? 'bg-amber-500/15 text-amber-700' : 'bg-[#0071e3]/10 text-[#0071e3]'} flex items-center justify-center text-sm shrink-0">
-                    <i class="fa-solid ${isSolMusic ? 'fa-music' : 'fa-book-open'}"></i>
+              class="card-interactive text-left p-4 sm:p-5 rounded-xl bg-white border border-black/[0.08] flex flex-col justify-between gap-3.5">
+              <div class="flex items-start justify-between gap-3 w-full">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="font-mono-tech text-[11px] flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[#6e6e73]">
+                    <span class="font-semibold ${isSolMusic ? 'text-amber-700' : 'text-[#0071e3]'}">TEMA ${materials.length - idx}</span>
+                    ${m.target_grade ? `<span>· ${m.target_grade}</span>` : ''}
                   </div>
-                  <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-[10px] font-bold uppercase tracking-wider ${isSolMusic ? 'text-amber-700' : 'text-indigo-600'}">Tema ${materials.length - idx}</span>
-                      ${m.target_grade ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 text-[10px] font-bold">${m.target_grade}</span>` : ''}
-                    </div>
-                    <h3 class="text-sm sm:text-base font-bold text-[#1d1d1f] break-words leading-snug mt-0.5">${m.title}</h3>
-                  </div>
+                  <h3 class="font-display text-sm sm:text-base font-bold text-[#1d1d1f] break-words leading-snug">${m.title}</h3>
                 </div>
-                ${statusPill}
+                <div class="shrink-0">${statusPill}</div>
               </div>
 
-              <div class="pt-2.5 border-t border-black/[0.05] flex items-center justify-between text-[11px] text-[#6e6e73]">
-                <div class="flex items-center gap-3">
-                  <span><i class="fa-regular fa-folder-open mr-1"></i>${filesCount} archivo(s)</span>
-                  ${notesCount ? `<span><i class="fa-regular fa-comments mr-1"></i>${notesCount}</span>` : ''}
+              <div class="pt-2.5 border-t border-black/[0.06] flex items-center justify-between text-xs text-[#6e6e73] w-full">
+                <div class="flex items-center gap-3 font-mono-tech text-[11px]">
+                  <span>${filesCount} archivo(s)</span>
+                  ${notesCount ? `<span>${notesCount} nota(s)</span>` : ''}
                   <span>${new Date(m.created_at).toLocaleDateString('es-PE')}</span>
                 </div>
-                <span class="font-semibold text-[#0071e3]">Abrir <i class="fa-solid fa-arrow-right ml-0.5 text-[10px]"></i></span>
+                <span class="font-bold text-[#1d1d1f] inline-flex items-center gap-1">Abrir <i class="fa-solid fa-arrow-right text-[10px] text-[#0071e3]"></i></span>
               </div>
             </button>
           `;
@@ -1114,25 +1116,25 @@ function renderMaterialsSection(materials) {
   if (!isSolMusic) {
     materialBodyHtml = `
       ${m.description ? `
-        <div class="p-3.5 rounded-2xl bg-[#f5f5f7] space-y-1">
-          <span class="block text-[10px] font-bold uppercase tracking-wider text-[#6e6e73]">Indicaciones del tema</span>
-          <p class="text-xs text-[#1d1d1f] leading-relaxed">${m.description}</p>
+        <div class="pb-3 border-b border-black/[0.06] space-y-1">
+          <span class="block font-mono-tech text-[11px] font-semibold text-[#6e6e73]">INDICACIONES DEL TEMA</span>
+          <p class="text-xs sm:text-sm text-[#1d1d1f] leading-relaxed">${m.description}</p>
         </div>` : ''}
 
       ${ytEmbed ? `
-        <div class="aspect-video w-full rounded-2xl overflow-hidden bg-black">
+        <div class="aspect-video w-full rounded-xl overflow-hidden bg-black">
           <iframe src="${ytEmbed}" class="w-full h-full border-0" allowfullscreen></iframe>
         </div>` : (m.external_url ? `
         <div>
           <a href="${m.external_url}" target="_blank"
-            class="btn-interactive inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-xs font-medium">
+            class="btn-interactive inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/5 hover:bg-black/10 text-[#1d1d1f] text-xs font-semibold">
             <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir enlace de referencia
           </a>
         </div>` : '')}
 
       ${m.files && m.files.length ? `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          ${m.files.map(renderStudentFile).join('')}
+        <div class="dc-file-index">
+          ${m.files.map(f => renderStudentFile(f)).join('')}
         </div>` : '<p class="text-xs text-[#6e6e73] py-4 text-center">No hay archivos adjuntos en este tema.</p>'}
     `;
   } else {
@@ -1142,58 +1144,73 @@ function renderMaterialsSection(materials) {
     const activeLbl = selectedStudentSongLabel[m.id] || normalizeInstrumentMatch(stuInstrument, labels);
     selectedStudentSongLabel[m.id] = activeLbl;
 
-    materialBodyHtml = `
-      ${m.description ? `<p class="text-xs text-[#6e6e73] leading-relaxed">${m.description}</p>` : ''}
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
-        <div class="lg:col-span-8" id="stuSolStage-${m.id}">
-          ${renderStudentSolStage(m, activeLbl)}
+    materialBodyHtml = labels.length > 1
+      ? `
+        ${m.description ? `<p class="text-xs sm:text-sm text-[#6e6e73] leading-relaxed">${m.description}</p>` : ''}
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
+          <div class="lg:col-span-8" id="stuSolStage-${m.id}">
+            ${renderStudentSolStage(m, activeLbl)}
+          </div>
+          <div class="lg:col-span-4" id="stuSolSidebar-${m.id}">
+            ${renderStudentSolSidebar(m, activeLbl)}
+          </div>
         </div>
-        <div class="lg:col-span-4" id="stuSolSidebar-${m.id}">
-          ${renderStudentSolSidebar(m, activeLbl)}
+      `
+      : `
+        ${m.description ? `<p class="text-xs sm:text-sm text-[#6e6e73] leading-relaxed">${m.description}</p>` : ''}
+        <div class="pt-1">
+          <div id="stuSolStage-${m.id}">
+            ${renderStudentSolStage(m, activeLbl)}
+          </div>
+          <div id="stuSolSidebar-${m.id}" class="hidden"></div>
         </div>
-      </div>
-    `;
+      `;
   }
 
   const workBadge = gInfo
-    ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${gInfo.cls}">${sub.grade_score}/20</span>`
+    ? `<span class="font-mono-tech text-[11px] font-bold text-emerald-700">(${sub.grade_score}/20)</span>`
     : (sub ? `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>` : '');
 
   container.innerHTML = `
-    <div class="section-enter space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-[#f5f5f7] border border-black/[0.06]">
-        <div class="flex items-center gap-3 min-w-0">
-          <button type="button" onclick="selectStudentMaterial(null)"
-            class="btn-interactive px-3.5 py-2 rounded-full bg-white hover:bg-black/[0.04] border border-black/10 text-[#1d1d1f] text-xs font-semibold shrink-0">
-            <i class="fa-solid fa-arrow-left mr-1.5"></i> Todos los temas
-          </button>
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${m.target_grade ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 text-[10px] font-bold">${m.target_grade}</span>` : ''}
-              <span class="text-[10px] text-[#6e6e73]">${new Date(m.created_at).toLocaleDateString('es-PE')}</span>
-            </div>
-            <h3 class="text-base sm:text-lg font-bold text-[#1d1d1f] truncate">${m.title}</h3>
-          </div>
-        </div>
-
-        <!-- Tabs internos compactos del tema -->
-        <div class="inline-flex p-1 rounded-xl bg-black/[0.06] shrink-0">
-          <button type="button" id="matTabBtn-${m.id}-material" onclick="setStudentMaterialInnerTab(${m.id}, 'material')"
-            class="${activeInnerTab === 'material' ? 'px-3.5 py-1.5 rounded-lg bg-white text-[#1d1d1f] shadow-sm text-xs font-bold transition inline-flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] text-xs font-semibold transition inline-flex items-center gap-1.5'}">
-            <i class="fa-solid ${isSolMusic ? 'fa-music' : 'fa-folder-open'} text-[#0071e3]"></i> Material
-          </button>
-          <button type="button" id="matTabBtn-${m.id}-trabajo" onclick="setStudentMaterialInnerTab(${m.id}, 'trabajo')"
-            class="${activeInnerTab === 'trabajo' ? 'px-3.5 py-1.5 rounded-lg bg-white text-[#1d1d1f] shadow-sm text-xs font-bold transition inline-flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] text-xs font-semibold transition inline-flex items-center gap-1.5'}">
-            <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Tu trabajo ${workBadge}
-          </button>
-          <button type="button" id="matTabBtn-${m.id}-consultas" onclick="setStudentMaterialInnerTab(${m.id}, 'consultas')"
-            class="${activeInnerTab === 'consultas' ? 'px-3.5 py-1.5 rounded-lg bg-white text-[#1d1d1f] shadow-sm text-xs font-bold transition inline-flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] text-xs font-semibold transition inline-flex items-center gap-1.5'}">
-            <i class="fa-regular fa-comments text-indigo-600"></i> Consultas ${notes.length ? `<span class="px-1.5 py-0.2 rounded-full bg-indigo-500/15 text-indigo-700 text-[10px]">${notes.length}</span>` : ''}
-          </button>
-        </div>
+    <div class="section-enter space-y-5">
+      <!-- Barra superior de regreso + fecha -->
+      <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-black/[0.06]">
+        <button type="button" onclick="selectStudentMaterial(null)"
+          class="btn-interactive px-3.5 py-2 rounded-full bg-[#f5f5f7] hover:bg-black/[0.06] border border-black/10 text-[#1d1d1f] text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-left text-[11px]"></i>
+          <span>Todos los temas</span>
+        </button>
+        <span class="font-mono-tech text-[11px] text-[#6e6e73]">${new Date(m.created_at).toLocaleDateString('es-PE')}</span>
       </div>
 
-      <div id="matTabPanel-${m.id}-material" class="${activeInnerTab === 'material' ? 'section-enter' : 'hidden'} p-4 sm:p-5 rounded-2xl bg-white/95 border border-black/[0.06] space-y-4">
+      <!-- Cabecera Editorial a Todo el Ancho -->
+      <div class="space-y-1">
+        ${m.target_grade ? `<span class="font-mono-tech text-[11px] font-semibold text-[#0071e3] block">${m.target_grade}</span>` : ''}
+        <h3 class="font-display text-xl sm:text-2xl font-extrabold text-[#1d1d1f] leading-tight break-words">${m.title}</h3>
+      </div>
+
+      <!-- Tabs planos editoriales con subrayado -->
+      <div class="dc-editorial-tab-bar">
+        <button type="button" id="matTabBtn-${m.id}-material" onclick="setStudentMaterialInnerTab(${m.id}, 'material')"
+          class="${activeInnerTab === 'material' ? 'dc-editorial-tab is-active' : 'dc-editorial-tab'}">
+          <i class="fa-solid ${isSolMusic ? 'fa-music' : 'fa-folder-open'} text-[#0071e3]"></i>
+          <span>Material</span>
+        </button>
+        <button type="button" id="matTabBtn-${m.id}-trabajo" onclick="setStudentMaterialInnerTab(${m.id}, 'trabajo')"
+          class="${activeInnerTab === 'trabajo' ? 'dc-editorial-tab is-active' : 'dc-editorial-tab'}">
+          <i class="fa-solid fa-clipboard-check text-emerald-600"></i>
+          <span>Tu trabajo</span>
+          ${workBadge}
+        </button>
+        <button type="button" id="matTabBtn-${m.id}-consultas" onclick="setStudentMaterialInnerTab(${m.id}, 'consultas')"
+          class="${activeInnerTab === 'consultas' ? 'dc-editorial-tab is-active' : 'dc-editorial-tab'}">
+          <i class="fa-regular fa-comments text-[#0071e3]"></i>
+          <span>Consultas</span>
+          ${notes.length ? `<span class="font-mono-tech text-[11px] font-bold text-[#0071e3]">(${notes.length})</span>` : ''}
+        </button>
+      </div>
+
+      <div id="matTabPanel-${m.id}-material" class="${activeInnerTab === 'material' ? 'section-enter' : 'hidden'} space-y-4">
         ${materialBodyHtml}
       </div>
 
@@ -1201,9 +1218,9 @@ function renderMaterialsSection(materials) {
         ${renderStudentSubmissionBox(m)}
       </div>
 
-      <div id="matTabPanel-${m.id}-consultas" class="${activeInnerTab === 'consultas' ? 'section-enter' : 'hidden'} p-4 sm:p-5 rounded-2xl bg-white/95 border border-black/[0.06] space-y-3">
+      <div id="matTabPanel-${m.id}-consultas" class="${activeInnerTab === 'consultas' ? 'section-enter' : 'hidden'} space-y-3">
         <span class="block text-xs font-bold text-[#1d1d1f]"><i class="fa-regular fa-comments mr-1.5 text-[#0071e3]"></i>Mis notas y consultas en vivo con el docente</span>
-        <div id="notesList-${m.id}" class="space-y-2 max-h-72 overflow-y-auto aurora-scroll pr-1">${notesHtml || '<p class="text-[11px] text-[#6e6e73] italic">Aún no has escrito notas o consultas en este tema.</p>'}</div>
+        <div id="notesList-${m.id}" class="space-y-2 max-h-72 overflow-y-auto aurora-scroll pr-1">${notesHtml || '<p class="text-xs text-[#6e6e73]">Aún no has escrito notas o consultas en este tema.</p>'}</div>
         <div class="flex flex-col sm:flex-row gap-2 pt-1">
           <select id="noteType-${m.id}" class="bg-[#f5f5f7] border border-black/10 rounded-xl px-3 py-2 text-xs font-semibold sm:w-44">
             <option value="consulta">Consulta al profesor</option>
