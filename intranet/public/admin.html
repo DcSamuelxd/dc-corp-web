@@ -15,7 +15,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-04">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-05">
   <link rel="stylesheet" href="/intranet/css/wa-floating.css?v=20261205-04">
 </head>
 <body class="page-admin min-h-screen">
@@ -24,8 +24,8 @@
   <header class="md:hidden sticky top-0 z-40 apple-nav text-white">
     <div class="px-3 h-14 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <button type="button" onclick="openMobileAdminDrawer()" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-white flex items-center justify-center shrink-0 transition" title="Menú completo" aria-label="Abrir menú">
-          <i class="fa-solid fa-bars"></i>
+        <button type="button" onclick="openMobileAdminDrawer(this)" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-white flex items-center justify-center shrink-0 transition" title="Menú de viñetas" aria-label="Abrir menú">
+          <i class="fa-solid fa-table-cells-large"></i>
         </button>
         <div id="brandLogoMobile" class="flex items-center gap-2 shrink-0">
           <img src="/favicon.svg" alt="DC CORP" class="w-7 h-7 rounded-md border border-white/15">
@@ -49,92 +49,159 @@
     </div>
   </header>
 
-  <!-- ==================== DRAWER MÓVIL / PANTALLA VERTICAL (TODAS LAS OPCIONES) ==================== -->
-  <div id="mobileAdminDrawer" class="hidden md:hidden fixed inset-0 z-50 bg-[#0b1120]/65 backdrop-blur-sm mobile-drawer-backdrop" onclick="if(event.target===this) closeMobileAdminDrawer()">
-    <div class="mobile-drawer-panel aurora-sidebar w-72 max-w-[85vw] h-full p-5 text-white flex flex-col justify-between overflow-y-auto aurora-scroll">
-      <div class="space-y-5">
-        <div class="flex items-center justify-between pb-3 border-b border-white/10">
-          <div class="flex items-center gap-2.5">
-            <img src="/favicon.svg" alt="DC CORP" class="w-8 h-8 rounded-lg border border-white/15">
-            <span class="font-display text-sm font-extrabold tracking-tight text-white">DC CORP</span>
-          </div>
-          <button type="button" onclick="closeMobileAdminDrawer()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center" aria-label="Cerrar menú">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-
-        <nav class="space-y-4">
-          <div class="space-y-1">
-            <span class="block px-3 font-mono-tech text-[10px] font-semibold uppercase tracking-widest text-slate-400">Académico</span>
-            <button type="button" id="dtab-asistencia" onclick="mobileDrawerGo('asistencia')" class="dtab-btn drawer-item-active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left hover:bg-white/10 transition">
-              <i class="fa-solid fa-calendar-week w-4 text-center"></i><span class="flex-1">Asistencia Semanal</span>
-            </button>
-            <button type="button" id="dtab-materiales" onclick="mobileDrawerGo('materiales')" class="dtab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left hover:bg-white/10 transition">
-              <i class="fa-solid fa-chalkboard w-4 text-center"></i><span class="flex-1">Aulas y Materiales</span>
-              <span id="drawerUnreadChatDot" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">Nuevo</span>
-            </button>
-            <button type="button" id="dtab-entregas" onclick="mobileDrawerGo('entregas')" class="dtab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left hover:bg-white/10 transition">
-              <i class="fa-solid fa-clipboard-check w-4 text-center"></i><span class="flex-1">Entregas</span>
-              <span id="drawerEntregasBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[9px] font-bold">0</span>
-            </button>
-          </div>
-
-          <div class="space-y-1">
-            <span class="block px-3 font-mono-tech text-[10px] font-semibold uppercase tracking-widest text-slate-400">Gestión</span>
-            <button type="button" id="dtab-alumnos" onclick="mobileDrawerGo('alumnos')" class="dtab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left hover:bg-white/10 transition">
-              <i class="fa-solid fa-users w-4 text-center"></i><span class="flex-1">Subgrupos y Alumnado</span>
-            </button>
-            <button type="button" id="dtab-avisos" onclick="mobileDrawerGo('avisos')" class="dtab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left hover:bg-white/10 transition">
-              <i class="fa-solid fa-bullhorn w-4 text-center"></i><span class="flex-1">Avisos</span>
-            </button>
-            <button type="button" id="dtab-profesores" onclick="mobileDrawerGo('profesores')" class="admin-only-tab dtab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left hover:bg-white/10 transition">
-              <i class="fa-solid fa-chalkboard-user w-4 text-center"></i><span class="flex-1">Plana Docente</span>
-            </button>
-            <button type="button" id="dtab-mensajes" onclick="mobileDrawerGo('mensajes')" class="dtab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left hover:bg-white/10 transition">
-              <i class="fa-regular fa-comments w-4 text-center"></i><span class="flex-1">Mensajes</span>
-              <span id="drawerStaffDmBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">0</span>
-            </button>
-          </div>
-        </nav>
+  <!-- ==================== PORTAL DESPLEGABLE FLIP DE VIÑETAS (ADMIN / DOCENTE) ==================== -->
+  <div id="mobileAdminDrawer" class="dc-flip-portal is-hidden" data-theme="admin" role="dialog" aria-modal="true" aria-label="Menú de Viñetas Intranet">
+    <!-- Cabecera Portal -->
+    <div class="dc-flip-head px-5 sm:px-8 h-16 flex items-center justify-between gap-4 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="/favicon.svg" alt="DC CORP" class="w-8 h-8 rounded-lg border border-white/15 shrink-0">
+        <span class="font-display text-sm sm:text-base font-extrabold text-white truncate">DC CORP · Menú de Viñetas</span>
       </div>
+      <button type="button" onclick="closeMobileAdminDrawer()" class="btn-interactive px-4 py-2 rounded-full bg-white text-[#0b1120] hover:bg-[#e5ecf5] text-xs font-bold inline-flex items-center gap-2 shrink-0" aria-label="Cerrar menú">
+        <i class="fa-solid fa-xmark"></i>
+        <span>Cerrar</span>
+      </button>
+    </div>
 
-      <div class="pt-4 border-t border-white/10 space-y-2.5">
-        <div class="admin-only space-y-2">
-          <span class="block px-1 font-mono-tech text-[10px] font-semibold uppercase tracking-widest text-slate-400">Módulos</span>
-          <a href="/intranet/hub" class="w-full px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
-            <i class="fa-solid fa-table-cells-large text-[#38bdf8]"></i> Hub Admin (4 Módulos)
-          </a>
-          <div class="grid grid-cols-3 gap-1.5">
-            <a href="/intranet/ti" class="px-2 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition text-center">
-              <i class="fa-solid fa-screwdriver-wrench text-xs text-[#38bdf8]"></i>
-              <span>TI</span>
-            </a>
-            <a href="/intranet/whatsapp" class="px-2 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition text-center">
-              <i class="fa-brands fa-whatsapp text-sm text-[#2dd4bf]"></i>
-              <span>WhatsApp</span>
-            </a>
-            <a href="/intranet/maquetas" class="px-2 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition text-center">
-              <i class="fa-solid fa-laptop-code text-xs text-[#93c5fd]"></i>
-              <span>Maquetas</span>
-            </a>
-          </div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <button type="button" onclick="closeMobileAdminDrawer(); openWhatsAppModal()" class="px-2.5 py-2 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 text-[11px] font-semibold flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-bell-concierge text-[#2dd4bf]"></i> Bot Padres
+    <!-- Rejilla de Viñetas a Pantalla Completa -->
+    <div class="dc-flip-stage flex-1 overflow-y-auto px-5 sm:px-8 py-6 sm:py-10">
+      <div class="max-w-5xl mx-auto space-y-8">
+
+        <div class="space-y-3">
+          <span class="block font-mono-tech text-[11px] font-semibold text-[#38bdf8]">NAVEGACIÓN ACADÉMICA &amp; GESTIÓN</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <button type="button" id="dtab-asistencia" onclick="mobileDrawerGo('asistencia')" class="dtab-btn dc-flip-tile is-active">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">01 — ACADÉMICO</span>
+                <i class="fa-solid fa-calendar-week text-sm text-white/75"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-lg font-bold text-white">Asistencia Semanal</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Control de sesiones, llegadas y reportes PNG.</p>
+              </div>
             </button>
-            <button type="button" onclick="closeMobileAdminDrawer(); downloadDatabaseBackup()" class="px-2.5 py-2 rounded-lg bg-white/[0.08] hover:bg-white/15 text-slate-200 text-[11px] font-semibold flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-database text-[#38bdf8]"></i> SQLite
+
+            <button type="button" id="dtab-materiales" onclick="mobileDrawerGo('materiales')" class="dtab-btn dc-flip-tile">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">02 — ACADÉMICO</span>
+                <div class="flex items-center gap-2">
+                  <span id="drawerUnreadChatDot" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">Nuevo</span>
+                  <i class="fa-solid fa-chalkboard text-sm text-white/75"></i>
+                </div>
+              </div>
+              <div>
+                <h3 class="font-display text-lg font-bold text-white">Aulas y Materiales</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Guías PDF, pistas Sol Music y consultas.</p>
+              </div>
+            </button>
+
+            <button type="button" id="dtab-entregas" onclick="mobileDrawerGo('entregas')" class="dtab-btn dc-flip-tile">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">03 — ACADÉMICO</span>
+                <div class="flex items-center gap-2">
+                  <span id="drawerEntregasBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[10px] font-bold">0</span>
+                  <i class="fa-solid fa-clipboard-check text-sm text-white/75"></i>
+                </div>
+              </div>
+              <div>
+                <h3 class="font-display text-lg font-bold text-white">Entregas</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Revisión de evidencias, anotaciones y notas 0–20.</p>
+              </div>
+            </button>
+
+            <button type="button" id="dtab-alumnos" onclick="mobileDrawerGo('alumnos')" class="dtab-btn dc-flip-tile">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">04 — GESTIÓN</span>
+                <i class="fa-solid fa-users text-sm text-white/75"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-lg font-bold text-white">Subgrupos y Alumnado</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Matrícula, horarios y directorio de grupos.</p>
+              </div>
+            </button>
+
+            <button type="button" id="dtab-avisos" onclick="mobileDrawerGo('avisos')" class="dtab-btn dc-flip-tile">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">05 — GESTIÓN</span>
+                <i class="fa-solid fa-bullhorn text-sm text-white/75"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-lg font-bold text-white">Avisos</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Comunicados y eventos en portada de alumnos.</p>
+              </div>
+            </button>
+
+            <button type="button" id="dtab-profesores" onclick="mobileDrawerGo('profesores')" class="admin-only-tab dtab-btn dc-flip-tile">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">06 — GESTIÓN</span>
+                <i class="fa-solid fa-chalkboard-user text-sm text-white/75"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-lg font-bold text-white">Plana Docente</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Cuentas, especialidades y perfiles de profesores.</p>
+              </div>
+            </button>
+
+            <button type="button" id="dtab-mensajes" onclick="mobileDrawerGo('mensajes')" class="dtab-btn dc-flip-tile">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">07 — GESTIÓN</span>
+                <div class="flex items-center gap-2">
+                  <span id="drawerStaffDmBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">0</span>
+                  <i class="fa-regular fa-comments text-sm text-white/75"></i>
+                </div>
+              </div>
+              <div>
+                <h3 class="font-display text-lg font-bold text-white">Mensajes</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Chat directo con estudiantes y auditoría.</p>
+              </div>
             </button>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="closeMobileAdminDrawer(); openPassModal()" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold inline-flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-key"></i> Clave
-          </button>
-          <button type="button" onclick="logout()" class="px-3 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-right-from-bracket"></i> Salir
+
+        <div class="admin-only pt-6 border-t border-white/10 space-y-3">
+          <span class="block font-mono-tech text-[11px] font-semibold text-[#2dd4bf]">ECOSISTEMA ADMIN &amp; HERRAMIENTAS</span>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <a href="/intranet/hub" class="dc-flip-tile !p-3.5 !gap-2">
+              <i class="fa-solid fa-table-cells-large text-[#38bdf8] text-sm"></i>
+              <span class="text-xs font-bold text-white">Hub Admin</span>
+            </a>
+            <a href="/intranet/ti" class="dc-flip-tile !p-3.5 !gap-2">
+              <i class="fa-solid fa-screwdriver-wrench text-[#60a5fa] text-sm"></i>
+              <span class="text-xs font-bold text-white">Portal TI</span>
+            </a>
+            <a href="/intranet/whatsapp" class="dc-flip-tile !p-3.5 !gap-2">
+              <i class="fa-brands fa-whatsapp text-[#2dd4bf] text-sm"></i>
+              <span class="text-xs font-bold text-white">WhatsApp</span>
+            </a>
+            <a href="/intranet/maquetas" class="dc-flip-tile !p-3.5 !gap-2">
+              <i class="fa-solid fa-laptop-code text-[#93c5fd] text-sm"></i>
+              <span class="text-xs font-bold text-white">Maquetas</span>
+            </a>
+            <button type="button" onclick="closeMobileAdminDrawer(); openWhatsAppModal()" class="dc-flip-tile !p-3.5 !gap-2">
+              <i class="fa-solid fa-bell-concierge text-[#2dd4bf] text-sm"></i>
+              <span class="text-xs font-bold text-white">Bot Padres</span>
+            </button>
+            <button type="button" onclick="closeMobileAdminDrawer(); downloadDatabaseBackup()" class="dc-flip-tile !p-3.5 !gap-2">
+              <i class="fa-solid fa-database text-[#38bdf8] text-sm"></i>
+              <span class="text-xs font-bold text-white">SQLite</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeMobileAdminDrawer(); openPassModal()" class="btn-interactive px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-key"></i> Cambiar Clave
+            </button>
+            <a href="/" class="btn-interactive px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-globe"></i> Web Principal
+            </a>
+          </div>
+          <button type="button" onclick="logout()" class="btn-interactive px-4 py-2 rounded-full bg-rose-500/25 hover:bg-rose-500/40 text-rose-100 text-xs font-semibold inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
           </button>
         </div>
+
       </div>
     </div>
   </div>
@@ -257,6 +324,12 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openMobileAdminDrawer(this)"
+              class="btn-interactive px-3.5 py-2 rounded-full bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold inline-flex items-center gap-2"
+              title="Desplegar menú de viñetas">
+              <i class="fa-solid fa-table-cells-large text-[#0062d6]"></i>
+              <span>Viñetas</span>
+            </button>
             <button type="button" onclick="openNotificationsModal()"
               class="btn-interactive relative px-3.5 py-2 rounded-full bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold inline-flex items-center gap-2"
               title="Notificaciones">
@@ -1712,7 +1785,7 @@
 
   <!-- ==================== SCRIPTS ==================== -->
   <script src="/intranet/js/media-viewer.js?v=20261205-04"></script>
-  <script src="/intranet/js/admin-core.js?v=20261205-04"></script>
+  <script src="/intranet/js/admin-core.js?v=20261205-05"></script>
   <script src="/intranet/js/admin-attendance.js?v=20261205-04"></script>
   <script src="/intranet/js/admin-users.js?v=20261205-04"></script>
   <script src="/intranet/js/admin-materials.js?v=20261205-04"></script>

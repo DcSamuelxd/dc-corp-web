@@ -223,6 +223,7 @@ function switchTab(tab, pushHistory = true) {
     const dbtn = document.getElementById(`dtab-${t}`);
     if (dbtn && !dbtn.classList.contains('hidden')) {
       dbtn.classList.toggle('drawer-item-active', t === tab);
+      dbtn.classList.toggle('is-active', t === tab);
     }
   });
   updateSegmentedPill('mobileAdminNavGrid', `mtab-${tab}`, '.dock-pill');
@@ -641,16 +642,40 @@ function runBrandIntroAnimation() {
 }
 
 let mobileDrawerCloseTimer = null;
+let lastAdminVignetteTrigger = null;
 
-function openMobileAdminDrawer() {
+function applyAdminPortalClip(portal, el) {
+  if (!el) {
+    portal.style.setProperty('--clip-top', '6%');
+    portal.style.setProperty('--clip-right', '6%');
+    portal.style.setProperty('--clip-bottom', '6%');
+    portal.style.setProperty('--clip-left', '6%');
+    portal.style.setProperty('--clip-radius', '14px');
+    return;
+  }
+  const rect = el.getBoundingClientRect();
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  portal.style.setProperty('--clip-top', `${Math.max(0, Math.round(rect.top))}px`);
+  portal.style.setProperty('--clip-right', `${Math.max(0, Math.round(vw - rect.right))}px`);
+  portal.style.setProperty('--clip-bottom', `${Math.max(0, Math.round(vh - rect.bottom))}px`);
+  portal.style.setProperty('--clip-left', `${Math.max(0, Math.round(rect.left))}px`);
+  portal.style.setProperty('--clip-radius', '14px');
+}
+
+function openMobileAdminDrawer(triggerEl) {
   const drawer = document.getElementById('mobileAdminDrawer');
   if (!drawer) return;
   if (mobileDrawerCloseTimer) {
     clearTimeout(mobileDrawerCloseTimer);
     mobileDrawerCloseTimer = null;
   }
-  drawer.classList.remove('hidden');
+  lastAdminVignetteTrigger = triggerEl || lastAdminVignetteTrigger;
+  drawer.setAttribute('data-theme', isAdmin ? 'admin' : 'teacher');
+  applyAdminPortalClip(drawer, lastAdminVignetteTrigger);
+  drawer.classList.remove('is-hidden', 'is-open');
   document.body.style.overflow = 'hidden';
+  void drawer.offsetWidth;
   requestAnimationFrame(() => {
     drawer.classList.add('is-open');
   });
@@ -658,13 +683,15 @@ function openMobileAdminDrawer() {
 
 function closeMobileAdminDrawer() {
   const drawer = document.getElementById('mobileAdminDrawer');
-  if (!drawer || drawer.classList.contains('hidden')) return;
+  if (!drawer || drawer.classList.contains('is-hidden')) return;
+  applyAdminPortalClip(drawer, lastAdminVignetteTrigger);
   drawer.classList.remove('is-open');
   document.body.style.overflow = '';
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   mobileDrawerCloseTimer = setTimeout(() => {
-    drawer.classList.add('hidden');
+    drawer.classList.add('is-hidden');
     mobileDrawerCloseTimer = null;
-  }, 240);
+  }, prefersReduced ? 0 : 360);
 }
 
 function mobileDrawerGo(tabName) {
@@ -675,7 +702,7 @@ function mobileDrawerGo(tabName) {
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   const drawer = document.getElementById('mobileAdminDrawer');
-  if (drawer && !drawer.classList.contains('hidden')) {
+  if (drawer && !drawer.classList.contains('is-hidden')) {
     closeMobileAdminDrawer();
     return;
   }

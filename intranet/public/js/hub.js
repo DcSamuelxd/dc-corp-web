@@ -15,7 +15,59 @@ function logoutHub() {
   window.location.href = '/intranet';
 }
 
+function initHubVignetteFlip() {
+  const portal = document.getElementById('hubExpandPortal');
+  const codeEl = document.getElementById('hubExpandCode');
+  const titleEl = document.getElementById('hubExpandTitle');
+  if (!portal) return;
+
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.hub-vignette[href]').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (prefersReduced || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        return;
+      }
+      e.preventDefault();
+      const targetUrl = card.getAttribute('href');
+      if (!targetUrl) return;
+
+      const theme = card.getAttribute('data-hub-theme') || 'edu';
+      const code = card.getAttribute('data-hub-code') || '';
+      const title = card.getAttribute('data-hub-title') || '';
+
+      portal.setAttribute('data-theme', theme);
+      if (codeEl) codeEl.textContent = code;
+      if (titleEl) titleEl.textContent = title;
+
+      const rect = card.getBoundingClientRect();
+      const vw = window.innerWidth || document.documentElement.clientWidth;
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      portal.style.setProperty('--clip-top', `${Math.max(0, Math.round(rect.top))}px`);
+      portal.style.setProperty('--clip-right', `${Math.max(0, Math.round(vw - rect.right))}px`);
+      portal.style.setProperty('--clip-bottom', `${Math.max(0, Math.round(vh - rect.bottom))}px`);
+      portal.style.setProperty('--clip-left', `${Math.max(0, Math.round(rect.left))}px`);
+      portal.style.setProperty('--clip-radius', '14px');
+
+      portal.classList.remove('is-hidden', 'is-open');
+      void portal.offsetWidth;
+      requestAnimationFrame(() => {
+        portal.classList.add('is-open');
+      });
+
+      setTimeout(() => {
+        window.location.href = targetUrl;
+      }, 310);
+    });
+  });
+
+  window.addEventListener('pageshow', () => {
+    portal.classList.remove('is-open');
+    portal.classList.add('is-hidden');
+  });
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  initHubVignetteFlip();
   const nameEl = document.getElementById('hubAdminName');
   if (nameEl) nameEl.textContent = hubName;
 

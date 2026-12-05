@@ -174,6 +174,10 @@ function switchStudentTab(tabName, pushHistory = true) {
         ? "mstab-btn dock-btn flex flex-col items-center justify-center gap-0.5 text-white font-bold text-[10px]"
         : "mstab-btn dock-btn flex flex-col items-center justify-center gap-0.5 text-[#64748b] font-medium text-[10px]";
     }
+    const svbtn = document.getElementById(`svtab-${t}`);
+    if (svbtn) {
+      svbtn.classList.toggle('is-active', t === tabName);
+    }
   });
   updateMobileStudentDockPill(tabName);
   syncStudentUrl(pushHistory);
@@ -2034,6 +2038,71 @@ async function sendMaterialNote(materialId) {
     }
   }
 }
+
+let studentVignetteTimer = null;
+let lastStudentVignetteTrigger = null;
+
+function applyStudentPortalClip(portal, el) {
+  if (!el) {
+    portal.style.setProperty('--clip-top', '6%');
+    portal.style.setProperty('--clip-right', '6%');
+    portal.style.setProperty('--clip-bottom', '6%');
+    portal.style.setProperty('--clip-left', '6%');
+    portal.style.setProperty('--clip-radius', '14px');
+    return;
+  }
+  const rect = el.getBoundingClientRect();
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  portal.style.setProperty('--clip-top', `${Math.max(0, Math.round(rect.top))}px`);
+  portal.style.setProperty('--clip-right', `${Math.max(0, Math.round(vw - rect.right))}px`);
+  portal.style.setProperty('--clip-bottom', `${Math.max(0, Math.round(vh - rect.bottom))}px`);
+  portal.style.setProperty('--clip-left', `${Math.max(0, Math.round(rect.left))}px`);
+  portal.style.setProperty('--clip-radius', '14px');
+}
+
+function openStudentVignetteMenu(triggerEl) {
+  const portal = document.getElementById('studentVignettePortal');
+  if (!portal) return;
+  if (studentVignetteTimer) {
+    clearTimeout(studentVignetteTimer);
+    studentVignetteTimer = null;
+  }
+  lastStudentVignetteTrigger = triggerEl || lastStudentVignetteTrigger;
+  applyStudentPortalClip(portal, lastStudentVignetteTrigger);
+  portal.classList.remove('is-hidden', 'is-open');
+  document.body.style.overflow = 'hidden';
+  void portal.offsetWidth;
+  requestAnimationFrame(() => {
+    portal.classList.add('is-open');
+  });
+}
+
+function closeStudentVignetteMenu() {
+  const portal = document.getElementById('studentVignettePortal');
+  if (!portal || portal.classList.contains('is-hidden')) return;
+  applyStudentPortalClip(portal, lastStudentVignetteTrigger);
+  portal.classList.remove('is-open');
+  document.body.style.overflow = '';
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  studentVignetteTimer = setTimeout(() => {
+    portal.classList.add('is-hidden');
+    studentVignetteTimer = null;
+  }, prefersReduced ? 0 : 360);
+}
+
+function studentVignetteGo(tabName) {
+  closeStudentVignetteMenu();
+  if (typeof switchStudentTab === 'function') switchStudentTab(tabName);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const portal = document.getElementById('studentVignettePortal');
+  if (portal && !portal.classList.contains('is-hidden')) {
+    closeStudentVignetteMenu();
+  }
+});
 
 async function deleteStudentNote(noteId) {
   if (!confirm('¿Eliminar esta nota o consulta?')) return;

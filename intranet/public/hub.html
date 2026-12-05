@@ -52,7 +52,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <!-- 1. Intranet Educativa -->
-        <a href="/intranet/panel" class="hub-vignette hub-vignette-edu gap-6">
+        <a href="/intranet/panel" data-hub-theme="edu" data-hub-code="01 — EDUCATIVA" data-hub-title="Intranet Educativa" class="hub-vignette hub-vignette-edu gap-6">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-tech text-xs font-semibold text-[#38bdf8]">01 — EDUCATIVA</span>
             <span id="hubEduStats" class="px-2.5 py-1 rounded-full bg-white/10 text-[#f8fafc] font-mono-tech text-[11px] font-semibold">Cargando...</span>
@@ -70,7 +70,7 @@
         </a>
 
         <!-- 2. TI y Facturación -->
-        <a href="/intranet/ti" class="hub-vignette hub-vignette-ti gap-6">
+        <a href="/intranet/ti" data-hub-theme="ti" data-hub-code="02 — INFRAESTRUCTURA" data-hub-title="TI y Facturación" class="hub-vignette hub-vignette-ti gap-6">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-tech text-xs font-semibold text-[#60a5fa]">02 — INFRAESTRUCTURA</span>
             <span id="hubTiStats" class="px-2.5 py-1 rounded-full bg-white/10 text-[#f8fafc] font-mono-tech text-[11px] font-semibold">Cargando...</span>
@@ -88,7 +88,7 @@
         </a>
 
         <!-- 3. Bot y Centro WhatsApp -->
-        <a href="/intranet/whatsapp" class="hub-vignette hub-vignette-wa gap-6">
+        <a href="/intranet/whatsapp" data-hub-theme="wa" data-hub-code="03 — WHATSAPP BOT" data-hub-title="Centro WhatsApp" class="hub-vignette hub-vignette-wa gap-6">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-tech text-xs font-semibold text-[#2dd4bf]">03 — WHATSAPP BOT</span>
             <span id="hubWaBadge" class="px-2.5 py-1 rounded-full bg-white/10 text-[#f8fafc] font-mono-tech text-[11px] font-semibold">Verificando...</span>
@@ -106,7 +106,7 @@
         </a>
 
         <!-- 4. Estudio de Maquetas Web y Códigos -->
-        <a href="/intranet/maquetas" class="hub-vignette hub-vignette-web gap-6">
+        <a href="/intranet/maquetas" data-hub-theme="web" data-hub-code="04 — WEB STUDIO" data-hub-title="Maquetas Web" class="hub-vignette hub-vignette-web gap-6">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-tech text-xs font-semibold text-[#93c5fd]">04 — WEB STUDIO</span>
             <span id="hubWebProjectsStats" class="px-2.5 py-1 rounded-full bg-white/10 text-[#f8fafc] font-mono-tech text-[11px] font-semibold">Cargando...</span>
@@ -130,7 +130,16 @@
     </footer>
   </div>
 
-  <script src="/intranet/js/hub.js?v=20261202-02"></script>
-  <script src="/intranet/js/wa-floating.js?v=20261202-02"></script>
+  <!-- Portal FLIP de expansión de viñeta al abrir módulo -->
+  <div id="hubExpandPortal" class="dc-flip-portal is-hidden" data-theme="edu" aria-hidden="true">
+    <div class="dc-flip-stage flex-1 flex flex-col items-center justify-center px-6 text-center gap-3">
+      <span id="hubExpandCode" class="font-mono-tech text-xs font-semibold text-[#38bdf8]">01 — EDUCATIVA</span>
+      <h2 id="hubExpandTitle" class="font-display text-2xl sm:text-4xl font-extrabold text-white">Intranet Educativa</h2>
+      <p class="font-mono-tech text-xs text-slate-300">Abriendo espacio de trabajo...</p>
+    </div>
+  </div>
+
+  <script src="/intranet/js/hub.js?v=20261205-05"></script>
+  <script src="/intranet/js/wa-floating.js?v=20261205-04"></script>
 </body>
 </html>
