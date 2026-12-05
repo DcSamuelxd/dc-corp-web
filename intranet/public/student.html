@@ -7,6 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/intranet/manifest.json">
+  <meta name="apple-mobile-web-app-title" content="DC CORP">
   <title>Mi Portal Académico — DC CORP</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-06">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-07">
 </head>
 <body class="page-student min-h-screen">
 
@@ -68,6 +69,10 @@
           <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
           <input type="search" id="studentVignetteSearch" oninput="filterStudentVignettes(this.value)" placeholder="Buscar sección, tema o canción..." class="dc-flip-search w-full pl-11 pr-20 py-3 rounded-xl text-sm" autocomplete="off">
           <span class="hidden md:inline-flex absolute right-3.5 top-1/2 -translate-y-1/2 font-mono-tech text-[11px] text-slate-400 px-2 py-0.5 rounded bg-white/10">ESC</span>
+        </div>
+        <div id="studentVignetteRecents" class="hidden space-y-2">
+          <span class="block font-mono-tech text-[11px] font-semibold text-sky-300">CONTINUAR DONDE QUEDASTE</span>
+          <div id="studentVignetteRecentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
         </div>
         <div id="studentVignetteQuickResults" class="hidden space-y-2">
           <span class="block font-mono-tech text-[11px] font-semibold text-amber-300">TEMAS Y CANCIONES EN VIVO</span>
@@ -137,6 +142,10 @@
             </button>
           </div>
         </div>
+
+        <p class="hidden md:block text-[11px] text-slate-400">
+          Atajos: <span class="dc-kbd">g</span> + <span class="dc-kbd">m</span> material · <span class="dc-kbd">a</span> asistencia · <span class="dc-kbd">c</span> compañeros · <span class="dc-kbd">h</span> chat · <span class="dc-kbd">p</span> perfil
+        </p>
 
         <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -266,6 +275,9 @@
               <i class="fa-solid fa-table-cells-large"></i><span>Viñetas</span>
               <span class="hidden lg:inline font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-white/15">⌘K</span>
             </button>
+            <button type="button" onclick="cycleStudentThemeMode()" class="btn-interactive bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold px-3.5 py-2 rounded-full inline-flex items-center gap-2" title="Tema: Auto / Claro / Oscuro">
+              <i class="fa-solid fa-circle-half-stroke text-[#0b242b]"></i><span>Tema</span>
+            </button>
             <button type="button" id="toggleStudentSidebarBtn" onclick="toggleStudentSidebarFocus()" class="btn-interactive bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold px-3.5 py-2 rounded-full inline-flex items-center gap-2">
               <i class="fa-solid fa-expand text-[#0b242b]"></i><span>Ancho completo</span>
             </button>
@@ -382,7 +394,7 @@
           </div>
         </div>
 
-        <div id="studentMaterials" class="space-y-6"></div>
+        <div id="studentMaterials" class="space-y-6" aria-busy="true"><div class="dc-skeleton-card" aria-hidden="true"></div><div class="dc-skeleton-card" aria-hidden="true"></div></div>
       </div>
     </section>
 
@@ -680,7 +692,8 @@
 
   <!-- ==================== SCRIPTS ==================== -->
   <script src="/intranet/js/media-viewer.js?v=20261205-06"></script>
-  <script src="/intranet/js/student.js?v=20261205-06"></script>
+  <script src="/intranet/js/dc-ux.js?v=20261205-07"></script>
+  <script src="/intranet/js/student.js?v=20261205-07"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bottom-dock">

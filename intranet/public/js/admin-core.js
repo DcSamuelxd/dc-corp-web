@@ -668,6 +668,7 @@ function vEscAdmin(str) {
 }
 
 function refreshAdminVignetteCounts() {
+  if (window.DcUX) DcUX.renderRecents();
   const groups = typeof groupsCache !== 'undefined' && Array.isArray(groupsCache) ? groupsCache : [];
   const mats = typeof materialsCache !== 'undefined' && Array.isArray(materialsCache) ? materialsCache : [];
   const students = typeof studentsCache !== 'undefined' && Array.isArray(studentsCache) ? studentsCache : [];
@@ -775,6 +776,8 @@ function jumpAdminVignetteStudent(nameQuery) {
     }
   }, 100);
 }
+
+if (window.DcUX) DcUX.register('aula', (id) => jumpAdminVignetteGroup(Number(id)));
 
 function syncAdminSidebarFocusBtn() {
   const btn = document.getElementById('toggleAdminSidebarBtn');

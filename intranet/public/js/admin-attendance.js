@@ -111,6 +111,7 @@ function selectAttendanceGroupCard(groupId, pushHistory = true) {
     document.getElementById('attSelectedGroupTitle').innerText = grp.name;
     document.getElementById('attSelectedGroupMeta').innerText = `${grp.category} • ${grp.student_count || 0} alumno(s)${grp.schedule ? ` • ${grp.schedule}` : ''}`;
     if (cardsView) cardsView.classList.add('hidden');
+    if (window.DcUX) DcUX.pushRecent('aula', grp.id, grp.name);
     if (workspace) {
       workspace.classList.remove('hidden', 'card-reveal-enter');
       void workspace.offsetWidth;

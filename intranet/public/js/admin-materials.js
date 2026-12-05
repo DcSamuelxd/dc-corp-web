@@ -796,6 +796,7 @@ function selectClassroomCard(groupId, pushHistory = true) {
       renderMaterialGroupChecklist([grp.id]);
     }
     titleEl.innerText = grp ? grp.name : 'Aula seleccionada';
+    if (grp && window.DcUX) DcUX.pushRecent('aula', grp.id, grp.name);
     metaEl.innerText = grp
       ? `${grp.category} • ${grp.student_count || 0} alumno(s)${grp.schedule ? ` • ${grp.schedule}` : ''}`
       : '';

@@ -1405,3 +1405,161 @@ body.theme-dark .dc-stat-cell + .dc-stat-cell {
   background-color: rgba(255, 255, 255, 0.12);
   border-color: #38bdf8;
 }
+
+/* ==========================================================================
+   Extras UX: recientes, atajos, esqueletos, instalar app, modo oscuro ampliado
+   ========================================================================== */
+
+/* Esqueletos de carga (reemplazados al renderizar datos reales) */
+@keyframes dcShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.dc-skeleton-card {
+  min-height: 112px;
+  border-radius: 14px;
+  border: 1px solid #d2dce8;
+  background-color: #eef2f8;
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.75) 50%, rgba(255, 255, 255, 0) 70%);
+  background-size: 200% 100%;
+  animation: dcShimmer 1.4s linear infinite;
+}
+
+body.theme-dark .dc-skeleton-card {
+  border-color: #24324d;
+  background-color: #131c31;
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0) 70%);
+}
+
+/* Recientes dentro del portal de viñetas */
+.dc-recent-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  transition: background-color 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.dc-recent-chip:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.dc-recent-chip:active {
+  transform: scale(0.98);
+}
+
+.dc-kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: rgba(255, 255, 255, 0.1);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+  text-align: center;
+  color: #e2e8f0;
+}
+
+/* Aviso para instalar la app (PWA) */
+.dc-install-banner {
+  position: fixed;
+  z-index: 45;
+  left: 12px;
+  right: 12px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background-color: #0b1120;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: 0 12px 32px rgba(11, 17, 32, 0.35);
+  animation: dcCardReveal 240ms var(--ease-out) both;
+}
+
+.dc-install-banner p {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #e2e8f0;
+}
+
+.dc-install-banner strong {
+  display: block;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.dc-install-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background-color: #0062d6;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dc-install-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+@media (min-width: 768px) {
+  .dc-install-banner {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    max-width: 380px;
+  }
+}
+
+/* Modo oscuro: cubrir también la paleta rediseñada (admin y estudiante) */
+body.theme-dark .aurora-canvas .text-\[\#0b1120\],
+body.theme-dark .aurora-canvas .text-\[\#0b242b\] {
+  color: #f1f5f9 !important;
+}
+
+body.theme-dark .aurora-canvas .text-\[\#475569\],
+body.theme-dark .aurora-canvas .text-\[\#334155\] {
+  color: #a8b6cb !important;
+}
+
+body.theme-dark .aurora-canvas .bg-\[\#eef2f8\],
+body.theme-dark .aurora-canvas .bg-\[\#e5ecf5\] {
+  background-color: #0e182b !important;
+  color: #e2e8f0;
+}
+
+body.theme-dark .aurora-canvas .border-\[\#d2dce8\] {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+body.theme-dark .aurora-canvas .hover\:bg-\[\#e5ecf5\]:hover {
+  background-color: #1e293b !important;
+}
+
+body.theme-dark.page-admin {
+  background-color: #0b1120;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-skeleton-card,
+  .dc-install-banner {
+    animation: none !important;
+  }
+}

@@ -995,6 +995,10 @@ const studentMaterialInnerTab = {};
 
 function selectStudentMaterial(matId, pushHistory = true) {
   selectedStudentMaterialId = matId ? Number(matId) : null;
+  if (selectedStudentMaterialId && window.DcUX && dashboardData) {
+    const recentMat = (dashboardData.materials || []).find(m => Number(m.id) === selectedStudentMaterialId);
+    if (recentMat) DcUX.pushRecent('tema', recentMat.id, recentMat.title);
+  }
   if (dashboardData) {
     renderMaterialsSection(dashboardData.materials || []);
   }
@@ -2072,6 +2076,7 @@ function vEscStudent(str) {
 }
 
 function refreshStudentVignetteCounts() {
+  if (window.DcUX) DcUX.renderRecents();
   const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
   const d = (typeof dashboardData !== 'undefined' && dashboardData) ? dashboardData : {};
   const mats = Array.isArray(d.materials) ? d.materials : [];
@@ -2123,6 +2128,8 @@ function jumpStudentVignetteMaterial(matId) {
   if (typeof switchStudentTab === 'function') switchStudentTab('materiales');
   setTimeout(() => selectStudentMaterial(matId), 80);
 }
+
+if (window.DcUX) DcUX.register('tema', (id) => jumpStudentVignetteMaterial(Number(id)));
 
 function syncStudentSidebarFocusBtn() {
   const btn = document.getElementById('toggleStudentSidebarBtn');

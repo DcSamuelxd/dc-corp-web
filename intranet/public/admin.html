@@ -7,6 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/intranet/manifest.json">
+  <meta name="apple-mobile-web-app-title" content="DC CORP">
   <title>Panel Docente y Administración — Intranet DC CORP</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +16,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-06">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261205-07">
   <link rel="stylesheet" href="/intranet/css/wa-floating.css?v=20261205-04">
 </head>
 <body class="page-admin min-h-screen">
@@ -74,6 +75,12 @@
             placeholder="Buscar sección, aula o alumno..."
             class="dc-flip-search w-full pl-11 pr-20 py-3 rounded-xl text-sm" autocomplete="off">
           <span class="hidden md:inline-flex items-center gap-1 absolute right-3.5 top-1/2 -translate-y-1/2 font-mono-tech text-[11px] text-slate-400 px-2 py-0.5 rounded bg-white/10">ESC</span>
+        </div>
+
+        <!-- Continuar donde quedaste -->
+        <div id="adminVignetteRecents" class="hidden space-y-2">
+          <span class="block font-mono-tech text-[11px] font-semibold text-sky-300">CONTINUAR DONDE QUEDASTE</span>
+          <div id="adminVignetteRecentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
         </div>
 
         <!-- Accesos directos dinámicos (Aulas / Alumnos al escribir) -->
@@ -178,6 +185,9 @@
               </div>
             </button>
           </div>
+          <p class="hidden md:block text-[11px] text-slate-400 pt-1">
+            Atajos: <span class="dc-kbd">g</span> + <span class="dc-kbd">a</span> asistencia · <span class="dc-kbd">m</span> aulas · <span class="dc-kbd">e</span> entregas · <span class="dc-kbd">g</span> grupos · <span class="dc-kbd">v</span> avisos · <span class="dc-kbd">c</span> mensajes
+          </p>
         </div>
 
         <div class="admin-only pt-6 border-t border-white/10 space-y-3">
@@ -353,6 +363,11 @@
               <span>Viñetas</span>
               <span class="hidden lg:inline font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-white/15">⌘K</span>
             </button>
+            <button type="button" id="adminThemeBtn" onclick="DcUX.cycleTheme()"
+              class="btn-interactive px-3.5 py-2 rounded-full bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold inline-flex items-center gap-2"
+              title="Tema: Auto / Claro / Oscuro">
+              <i class="fa-solid fa-circle-half-stroke text-[#0062d6]"></i><span>Auto</span>
+            </button>
             <button type="button" id="toggleAdminSidebarBtn" onclick="toggleAdminSidebarFocus()"
               class="btn-interactive px-3.5 py-2 rounded-full bg-white hover:bg-[#e5ecf5] border border-[#d2dce8] text-[#0b1120] text-xs font-semibold inline-flex items-center gap-2"
               title="Ocultar o mostrar barra lateral (Modo Enfoque)">
@@ -428,7 +443,7 @@
             </div>
           </div>
 
-          <div id="attClassroomCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+          <div id="attClassroomCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5" aria-busy="true"><div class="dc-skeleton-card" aria-hidden="true"></div><div class="dc-skeleton-card" aria-hidden="true"></div><div class="dc-skeleton-card hidden sm:block" aria-hidden="true"></div></div>
         </div>
 
         <!-- Espacio de Trabajo del Subgrupo Seleccionado -->
@@ -524,7 +539,7 @@
         </div>
       </div>
 
-      <div id="classroomCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      <div id="classroomCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5" aria-busy="true"><div class="dc-skeleton-card" aria-hidden="true"></div><div class="dc-skeleton-card" aria-hidden="true"></div><div class="dc-skeleton-card hidden sm:block" aria-hidden="true"></div></div>
       <div id="materialsList" class="hidden space-y-4"></div>
     </section>
 
@@ -1814,10 +1829,11 @@
 
   <!-- ==================== SCRIPTS ==================== -->
   <script src="/intranet/js/media-viewer.js?v=20261205-06"></script>
-  <script src="/intranet/js/admin-core.js?v=20261205-06"></script>
-  <script src="/intranet/js/admin-attendance.js?v=20261205-06"></script>
+  <script src="/intranet/js/dc-ux.js?v=20261205-07"></script>
+  <script src="/intranet/js/admin-core.js?v=20261205-07"></script>
+  <script src="/intranet/js/admin-attendance.js?v=20261205-07"></script>
   <script src="/intranet/js/admin-users.js?v=20261205-06"></script>
-  <script src="/intranet/js/admin-materials.js?v=20261205-06"></script>
+  <script src="/intranet/js/admin-materials.js?v=20261205-07"></script>
   <script src="/intranet/js/wa-floating.js?v=20261205-06"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->
