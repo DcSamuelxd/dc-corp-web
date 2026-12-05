@@ -1,0 +1,502 @@
+/* ==========================================================================
+   DC CORP · Estudio Editorial Suizo + Portales Desplegables FLIP
+   Cero estética genérica IA • Contraste arquitectónico • Física GPU 60fps
+   ========================================================================== */
+
+:root {
+  --st-stone: #eceef1;
+  --st-stone-alt: #e1e4e9;
+  --st-paper: #ffffff;
+  --st-ink: #0a0b0d;
+  --st-muted: #464950;
+  --st-rule: #cfd3db;
+  --st-signal: #d13b00;
+  --st-signal-text: #c23600;
+  --st-signal-hover: #b23200;
+  --st-device-bg: #121212;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  margin: 0;
+  background-color: var(--st-stone);
+  color: var(--st-ink);
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+body.portal-locked {
+  overflow: hidden;
+}
+
+/* Jerarquía tipográfica explícita (independiente del CDN) */
+h1, h2, .font-studio-display {
+  font-family: 'Syne', 'DM Sans', sans-serif;
+  text-wrap: balance;
+}
+
+.font-editorial-accent {
+  font-family: 'Syne', 'DM Sans', sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--st-signal-text);
+}
+
+.font-mono-tech {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: var(--st-signal);
+  color: #ffffff;
+}
+
+input, select, textarea {
+  caret-color: var(--st-signal);
+}
+
+:focus-visible {
+  outline: 2px solid var(--st-signal);
+  outline-offset: 3px;
+}
+
+a {
+  text-underline-offset: 4px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Barra superior Editorial Minimalista */
+.studio-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: rgba(236, 238, 241, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--st-rule);
+}
+
+.studio-nav-link {
+  color: var(--st-muted);
+  transition: color 140ms var(--ease-out);
+  touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .studio-nav-link:hover {
+    color: var(--st-ink);
+  }
+}
+
+/* Controles táctiles */
+.st-btn {
+  touch-action: manipulation;
+  user-select: none;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.st-btn:active {
+  transform: scale(0.97);
+}
+
+/* Hero Editorial Asimétrico 100svh */
+.studio-hero {
+  min-height: calc(100svh - 4rem);
+  display: flex;
+  align-items: center;
+  padding: 48px 0 56px;
+  border-bottom: 1px solid var(--st-rule);
+}
+
+.studio-h1 {
+  font-size: clamp(2.15rem, 3.85vw, 3.65rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--st-ink);
+  margin: 0;
+  max-width: 100%;
+}
+
+.studio-h2 {
+  font-size: clamp(1.85rem, 3.6vw, 3.1rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+
+/* Las 4 Viñetas Poster Interactivas */
+.vignette-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 14px;
+  padding: 22px;
+  min-height: 196px;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 200ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+
+.vignette-card:active {
+  transform: scale(0.975);
+}
+
+.vignette-web {
+  background-color: #0e1116;
+  color: #f7f5f0;
+}
+.vignette-web .vig-accent { color: #ff6b2c; }
+.vignette-web .vig-muted { color: #a1a1aa; }
+
+.vignette-ti {
+  background-color: #0b2545;
+  color: #f8fafc;
+}
+.vignette-ti .vig-accent { color: #38bdf8; }
+.vignette-ti .vig-muted { color: #b6c6da; }
+
+.vignette-datos {
+  background-color: #0f2922;
+  color: #f7f9f5;
+}
+.vignette-datos .vig-accent { color: #bef264; }
+.vignette-datos .vig-muted { color: #b1c4bc; }
+
+.vignette-academia {
+  background-color: #2a1215;
+  color: #fdf8f3;
+}
+.vignette-academia .vig-accent { color: #fbbf24; }
+.vignette-academia .vig-muted { color: #d6bcbf; }
+
+.vig-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 13px;
+  transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vignette-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 38px -12px rgba(14, 14, 14, 0.35);
+  }
+  .vignette-card:hover .vig-arrow {
+    background-color: #ffffff;
+    color: #0e0e0e;
+    transform: translate(2px, -2px);
+  }
+}
+
+/* ==========================================================================
+   PORTAL DESPLEGABLE A PANTALLA COMPLETA (Expansión FLIP clip-path GPU)
+   ========================================================================== */
+.division-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  --clip-top: 10%;
+  --clip-right: 10%;
+  --clip-bottom: 10%;
+  --clip-left: 10%;
+  --clip-radius: 14px;
+  clip-path: inset(var(--clip-top) var(--clip-right) var(--clip-bottom) var(--clip-left) round var(--clip-radius));
+  transition: clip-path 420ms var(--ease-drawer), background-color 260ms var(--ease-out);
+  will-change: clip-path;
+}
+
+.division-portal.is-hidden {
+  display: none;
+}
+
+.division-portal.is-open {
+  clip-path: inset(0px 0px 0px 0px round 0px);
+}
+
+.division-portal[data-theme="web"] {
+  background-color: #0e1116;
+  color: #f7f5f0;
+  --portal-accent: #ff571a;
+  --portal-surface: #171b22;
+  --portal-border: rgba(255, 255, 255, 0.14);
+  --portal-muted: #b0b3ba;
+}
+
+.division-portal[data-theme="ti"] {
+  background-color: #0b2545;
+  color: #f8fafc;
+  --portal-accent: #38bdf8;
+  --portal-surface: #11325c;
+  --portal-border: rgba(255, 255, 255, 0.15);
+  --portal-muted: #b8cae0;
+}
+
+.division-portal[data-theme="datos"] {
+  background-color: #0f2922;
+  color: #f7f9f5;
+  --portal-accent: #bef264;
+  --portal-surface: #16382f;
+  --portal-border: rgba(255, 255, 255, 0.14);
+  --portal-muted: #b8ccc3;
+}
+
+.division-portal[data-theme="academia"] {
+  background-color: #2a1215;
+  color: #fdf8f3;
+  --portal-accent: #fbbf24;
+  --portal-surface: #3b191e;
+  --portal-border: rgba(255, 255, 255, 0.15);
+  --portal-muted: #ddc2c5;
+}
+
+/* Coreografía interna del Portal */
+.portal-header {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 240ms var(--ease-out) 140ms, transform 240ms var(--ease-out) 140ms;
+  border-bottom: 1px solid var(--portal-border);
+  padding: 12px 24px;
+}
+
+.portal-stage {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 260ms var(--ease-out) 200ms, transform 260ms var(--ease-out) 200ms;
+}
+
+.portal-dock {
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out) 230ms;
+  border-top: 1px solid var(--portal-border);
+  padding: 12px 24px max(12px, env(safe-area-inset-bottom));
+}
+
+.division-portal.is-open .portal-header,
+.division-portal.is-open .portal-stage,
+.division-portal.is-open .portal-dock {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Cambio direccional entre escenas dentro del portal */
+.portal-panel.anim-enter-next {
+  animation: portalSlideNext 240ms var(--ease-out) both;
+}
+
+.portal-panel.anim-enter-prev {
+  animation: portalSlidePrev 240ms var(--ease-out) both;
+}
+
+@keyframes portalSlideNext {
+  from { opacity: 0; transform: translate3d(24px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes portalSlidePrev {
+  from { opacity: 0; transform: translate3d(-24px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.portal-card {
+  background-color: var(--portal-surface);
+  border: 1px solid var(--portal-border);
+  border-radius: 14px;
+  padding: 24px;
+}
+
+/* Botón switcher inferior dentro del portal */
+.portal-switch-btn {
+  border: 1px solid transparent;
+  color: var(--portal-muted);
+  touch-action: manipulation;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.portal-switch-btn.is-active {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   SECCIONES INFERIORES DE LA PORTADA
+   ========================================================================== */
+
+/* Índice tipográfico de Maquetas Web */
+.project-index-row {
+  border-bottom: 1px solid var(--st-rule);
+  padding: 24px 12px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: center;
+  transition: background-color 160ms var(--ease-out), padding-left 180ms var(--ease-out);
+}
+
+@media (min-width: 768px) {
+  .project-index-row {
+    grid-template-columns: 140px 1fr 220px 120px 160px;
+    padding: 26px 16px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .project-index-row:hover {
+    background-color: var(--st-stone-alt);
+    padding-left: 24px;
+  }
+}
+
+/* Cotizador estilo instrumento físico Braun (sin tarjeta anidada) */
+.hardware-instrument {
+  color: #f5f5f4;
+}
+
+.instrument-key {
+  background-color: #1c1d21;
+  border: 1px solid #303138;
+  border-radius: 12px;
+  padding: 14px;
+  color: #e5e5e5;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.instrument-key:active {
+  transform: scale(0.98);
+}
+
+input:checked + .instrument-key {
+  background-color: #291812;
+  border-color: #ff6b2c;
+  color: #ffffff;
+}
+
+.instrument-field {
+  background-color: #1c1d21;
+  border: 1px solid #303138;
+  border-radius: 10px;
+  color: #ffffff;
+  padding: 11px 14px;
+}
+
+.instrument-field::placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+
+.instrument-field:focus {
+  outline: none;
+  border-color: #ff6b2c;
+}
+
+.studio-input {
+  background-color: #ffffff;
+  border: 1px solid #b8bec8;
+  border-radius: 10px;
+  color: var(--st-ink);
+  padding: 12px 14px;
+}
+
+.studio-input::placeholder {
+  color: #5c6068;
+  opacity: 1;
+}
+
+.studio-input:focus {
+  outline: none;
+  border-color: var(--st-ink);
+}
+
+/* Retrato y pie monumental */
+.portrait-frame {
+  border-radius: 14px;
+  border: 1px solid var(--st-rule);
+  padding: 8px;
+  overflow: hidden;
+  background-color: var(--st-paper);
+}
+
+.footer-monumental {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(3.2rem, 15vw, 12.5rem);
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  color: var(--st-ink);
+  user-select: none;
+}
+
+/* Scrollbar limpia */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(14, 14, 14, 0.22);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .division-portal,
+  .portal-header,
+  .portal-stage,
+  .portal-dock,
+  .portal-panel,
+  .vignette-card,
+  .vig-arrow,
+  .st-btn,
+  .project-index-row {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}

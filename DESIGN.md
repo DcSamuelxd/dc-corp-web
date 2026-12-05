@@ -7,7 +7,8 @@ Documentación maestra del sistema visual, tokens, tipografía, movimiento y com
 ## 1. Dirección Estética por Superficie
 
 Cada superficie se rige por su modo de uso:
-- **Web Principal (`/`) & Portal Clientes (`/proyectos/`) — Modo `Persuade`:** Editorial de Ingeniería de Precisión. Contraste alto entre lienzo obsidiana (`#070B14`) y papel técnico marfil (`#F6F8FB`), acento azul eléctrico (`#0066FF`), cero neón difuminado, cero kickers encima de títulos y una jerarquía escaneable en segundos.
+- **Web Principal (`/`) — Modo `Persuade`:** **Estudio Editorial Suizo + Portales FLIP a Pantalla Completa** (`#ECEEF1` platino arquitectónico, `#0A0B0D` tinta carbono, `#FF4D00` naranja señal, líneas `1px #CFD3DB`, tipografía **Syne** + **DM Sans** + **IBM Plex Mono**). Cuatro viñetas interactivas (`01` Web, `02` TI, `03` Estadística, `04` Academia) que se despliegan en GPU mediante `clip-path` a `100vw × 100dvh`.
+- **Portal Clientes (`/proyectos/`) — Modo `Persuade`:** Showroom oscuro `#070B14` (`Archivo` + `DM Sans`) con visor PC/Tablet/Celular y feedback directo.
 - **Intranet (`/intranet/*`) — Modo `Operate`:** Interfaz limpia de productividad (*Linear / macOS Sequoia*), alto contraste AA/AAA, tarjetas arquitectónicas `1px solid`, transiciones sin `filter: blur()` (`≤150ms`) para uso intensivo diario y `tabular-nums` en tablas y montos.
 - **Maquetas Comerciales (`/proyectos/*`):** Cada rubro vive en su propio mundo visual irrepetible:
   - `DEMO-2026` (*Aroma Andino*): Modo `Place` — pergamino cálido, tinta espresso, acento terracota, serif editorial `Fraunces` y fotografía real protagonista.
