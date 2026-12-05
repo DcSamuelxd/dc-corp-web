@@ -587,9 +587,12 @@ function appendRealtimeAdminConsulta(msg) {
   }
 
   if (msg.sender_role === 'student' && document.getElementById('panel-materiales').classList.contains('hidden')) {
-    document.getElementById('unreadChatDot').classList.remove('hidden');
+    const uDot = document.getElementById('unreadChatDot');
+    if (uDot) uDot.classList.remove('hidden');
     const mDot = document.getElementById('mobileUnreadDot');
     if (mDot) mDot.classList.remove('hidden');
+    const dDot = document.getElementById('drawerUnreadChatDot');
+    if (dDot) dDot.classList.remove('hidden');
   }
 }
 
@@ -893,11 +896,14 @@ function renderGlobalSubmissionsPanel() {
       return { mat: m, subs, pendingCount, ungradedCount };
     });
 
-  const badgeEl = document.getElementById('entregasPendingBadge');
-  if (badgeEl) {
-    badgeEl.innerText = ungradedTotal > 9 ? '9+' : String(ungradedTotal);
-    badgeEl.classList.toggle('hidden', ungradedTotal === 0);
-  }
+  const badgeText = ungradedTotal > 9 ? '9+' : String(ungradedTotal);
+  ['entregasPendingBadge', 'drawerEntregasBadge', 'mobileEntregasBadge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.innerText = badgeText;
+      el.classList.toggle('hidden', ungradedTotal === 0);
+    }
+  });
 
   const filtered = enriched.filter(item => {
     if (statusFilter === 'ungraded' && item.ungradedCount === 0) return false;

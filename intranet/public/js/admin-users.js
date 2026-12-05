@@ -978,11 +978,14 @@ async function loadStaffStudentMessages() {
   const students = await res.json();
 
   const totalUnread = students.reduce((acc, s) => acc + (s.unread_count || 0), 0);
-  const badgeEl = document.getElementById('staffDmBadge');
-  if (badgeEl) {
-    badgeEl.innerText = totalUnread > 9 ? '9+' : String(totalUnread);
-    badgeEl.classList.toggle('hidden', totalUnread === 0);
-  }
+  const dmBadgeText = totalUnread > 9 ? '9+' : String(totalUnread);
+  ['staffDmBadge', 'drawerStaffDmBadge', 'mobileStaffDmBadge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.innerText = dmBadgeText;
+      el.classList.toggle('hidden', totalUnread === 0);
+    }
+  });
 
   if (!students.length) {
     listEl.innerHTML = '<p class="text-xs text-[#6e6e73] py-6 text-center">No hay estudiantes disponibles.</p>';

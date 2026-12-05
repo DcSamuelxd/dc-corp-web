@@ -161,10 +161,15 @@ window.addEventListener('popstate', () => {
 
 function updateSegmentedPill(containerId, activeBtnId, pillSelector = '.segmented-pill') {
   const container = document.getElementById(containerId);
-  const activeBtn = document.getElementById(activeBtnId);
-  if (!container || !activeBtn || container.classList.contains('hidden')) return;
+  if (!container || container.classList.contains('hidden')) return;
   const pill = container.querySelector(pillSelector);
-  if (!pill || !activeBtn.offsetWidth) return;
+  if (!pill) return;
+  const activeBtn = document.getElementById(activeBtnId);
+  if (!activeBtn || !activeBtn.offsetWidth) {
+    pill.style.opacity = '0';
+    return;
+  }
+  pill.style.opacity = '1';
   pill.style.width = `${activeBtn.offsetWidth}px`;
   pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
 }
@@ -179,9 +184,12 @@ function switchTab(tab, pushHistory = true) {
     renderGlobalSubmissionsPanel();
   }
   if (tab === 'materiales') {
-    document.getElementById('unreadChatDot').classList.add('hidden');
+    const uDot = document.getElementById('unreadChatDot');
+    if (uDot) uDot.classList.add('hidden');
     const mDot = document.getElementById('mobileUnreadDot');
     if (mDot) mDot.classList.add('hidden');
+    const dDot = document.getElementById('drawerUnreadChatDot');
+    if (dDot) dDot.classList.add('hidden');
   }
   ['asistencia', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes'].forEach(t => {
     const panel = document.getElementById(`panel-${t}`);
@@ -193,6 +201,7 @@ function switchTab(tab, pushHistory = true) {
         requestAnimationFrame(() => {
           if (t === 'asistencia') updateSegmentedPill('attCategoryFilter', `att-cat-${attCategoryFilter}`);
           if (t === 'alumnos') updateSegmentedPill('adminCategoryFilter', `cat-${currentCategoryFilter}`);
+          if (t === 'mensajes') updateSegmentedPill('mensajesModeFilter', `msg-mode-${typeof adminMessagesMode !== 'undefined' ? adminMessagesMode : 'direct'}`);
         });
       } else {
         panel.classList.add('hidden');
@@ -210,6 +219,10 @@ function switchTab(tab, pushHistory = true) {
       mbtn.className = (t === tab)
         ? "mtab-btn dock-btn flex flex-col items-center justify-center gap-0.5 text-white font-bold text-[10px] relative"
         : "mtab-btn dock-btn flex flex-col items-center justify-center gap-0.5 text-[#64748b] font-medium text-[10px] relative";
+    }
+    const dbtn = document.getElementById(`dtab-${t}`);
+    if (dbtn && !dbtn.classList.contains('hidden')) {
+      dbtn.classList.toggle('drawer-item-active', t === tab);
     }
   });
   updateSegmentedPill('mobileAdminNavGrid', `mtab-${tab}`, '.dock-pill');
@@ -627,20 +640,69 @@ function runBrandIntroAnimation() {
   }, 280);
 }
 
+let mobileDrawerCloseTimer = null;
+
 function openMobileAdminDrawer() {
   const drawer = document.getElementById('mobileAdminDrawer');
-  if (drawer) drawer.classList.remove('hidden');
+  if (!drawer) return;
+  if (mobileDrawerCloseTimer) {
+    clearTimeout(mobileDrawerCloseTimer);
+    mobileDrawerCloseTimer = null;
+  }
+  drawer.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => {
+    drawer.classList.add('is-open');
+  });
 }
 
 function closeMobileAdminDrawer() {
   const drawer = document.getElementById('mobileAdminDrawer');
-  if (drawer) drawer.classList.add('hidden');
+  if (!drawer || drawer.classList.contains('hidden')) return;
+  drawer.classList.remove('is-open');
+  document.body.style.overflow = '';
+  mobileDrawerCloseTimer = setTimeout(() => {
+    drawer.classList.add('hidden');
+    mobileDrawerCloseTimer = null;
+  }, 240);
 }
 
 function mobileDrawerGo(tabName) {
   closeMobileAdminDrawer();
   if (typeof switchTab === 'function') switchTab(tabName);
 }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const drawer = document.getElementById('mobileAdminDrawer');
+  if (drawer && !drawer.classList.contains('hidden')) {
+    closeMobileAdminDrawer();
+    return;
+  }
+  const modalClosers = [
+    ['whatsappModal', () => closeWhatsAppModal()],
+    ['notificationsModal', () => closeNotificationsModal()],
+    ['passModal', () => document.getElementById('passModal')?.classList.add('hidden')],
+    ['editStudentModal', () => typeof closeEditStudentModal === 'function' && closeEditStudentModal()],
+    ['editMaterialModal', () => typeof closeEditMaterialModal === 'function' && closeEditMaterialModal()],
+    ['publishMaterialModal', () => typeof closePublishMaterialModal === 'function' && closePublishMaterialModal()],
+    ['dailyExportModal', () => typeof closeDailyExportModal === 'function' && closeDailyExportModal()],
+    ['cellModal', () => typeof closeCellModal === 'function' && closeCellModal()],
+    ['teacherProfileModal', () => typeof closeTeacherProfileModal === 'function' && closeTeacherProfileModal()],
+    ['editGroupModal', () => typeof closeEditGroupModal === 'function' && closeEditGroupModal()],
+    ['studentDetailModal', () => typeof closeStudentDetailModal === 'function' && closeStudentDetailModal()],
+    ['createTeacherModal', () => typeof closeCreateTeacherModal === 'function' && closeCreateTeacherModal()],
+    ['createStudentModal', () => typeof closeCreateStudentModal === 'function' && closeCreateStudentModal()],
+    ['createGroupModal', () => typeof closeCreateGroupModal === 'function' && closeCreateGroupModal()]
+  ];
+  for (const [id, closeFn] of modalClosers) {
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains('hidden')) {
+      closeFn();
+      break;
+    }
+  }
+});
 
 window.addEventListener('DOMContentLoaded', () => {
   loadNotifications();
