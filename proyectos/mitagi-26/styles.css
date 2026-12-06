@@ -1,6 +1,6 @@
 /* ==========================================================================
-   MITAGI — Academia Gratuita de Matemáticas Universitarias
-   Mundo Editorial Académico (MIT Press / Engineering Operate)
+   MITAGI v2.0 — Academia de Matemáticas Universitarias
+   Sistema Editorial / Precision Operate + Portal FLIP de Viñetas + Modo Oscuro
    ========================================================================== */
 
 :root {
@@ -9,11 +9,13 @@
   --mitagi-blue: #1d4ed8;
   --mitagi-blue-hover: #1e40af;
   --mitagi-emerald: #059669;
-  --mitagi-bg: #f7f8fa;
+  --mitagi-bg: #eef2f8;
   --mitagi-surface: #ffffff;
-  --mitagi-ink: #0f172a;
-  --mitagi-border: #e2e8f0;
+  --mitagi-ink: #0b1120;
+  --mitagi-muted: #475569;
+  --mitagi-border: #d2dce8;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-flip: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -30,9 +32,24 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-h1, h2, h3, .font-math-display {
-  font-family: 'IBM Plex Sans', 'DM Sans', sans-serif;
+h1, h2, h3, .font-math-display, .font-display {
+  font-family: 'Sora', 'DM Sans', sans-serif;
   text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #475569 !important;
+  opacity: 1 !important;
+}
+
+.font-mono-tech {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 ::selection {
@@ -51,21 +68,38 @@ table th {
   font-variant-numeric: tabular-nums;
 }
 
-/* Hero Académico Limpio (Sin texturas ni grillas artificiales) */
+/* ==================== HERO EDITORIAL + COREOGRAFÍA ==================== */
 .mitagi-hero-bg {
   background-color: var(--mitagi-navy);
-  background-image: radial-gradient(ellipse 75% 55% at 50% 0%, rgba(29, 78, 216, 0.24), transparent 72%);
-  min-height: calc(100svh - 7rem);
+  background-image: radial-gradient(ellipse 78% 58% at 50% 0%, rgba(29, 78, 216, 0.28), transparent 72%);
+  min-height: calc(100svh - 6.5rem);
   display: flex;
   align-items: center;
 }
 
+@keyframes mitagiHeroIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-stagger-1 { animation: mitagiHeroIn 420ms var(--ease-out) 0ms both; }
+.hero-stagger-2 { animation: mitagiHeroIn 420ms var(--ease-out) 70ms both; }
+.hero-stagger-3 { animation: mitagiHeroIn 420ms var(--ease-out) 140ms both; }
+.hero-stagger-4 { animation: mitagiHeroIn 420ms var(--ease-out) 210ms both; }
+
+/* ==================== TARJETAS Y CONTENEDORES ==================== */
 .mitagi-card {
   background-color: var(--mitagi-surface);
   border: 1px solid var(--mitagi-border);
-  border-radius: 16px;
-  box-shadow: 0 2px 8px -2px rgba(10, 22, 40, 0.04);
-  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  border-radius: 18px;
+  box-shadow: 0 2px 10px -2px rgba(10, 22, 40, 0.04);
+  transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 button, a {
@@ -76,7 +110,159 @@ button:active {
   transform: scale(0.97);
 }
 
-/* Botones de cambio de modo superior */
+@keyframes dcCardReveal {
+  from {
+    opacity: 0;
+    clip-path: inset(12px 12px 12px 12px round 12px);
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0px 0px 0px 0px round 12px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.card-reveal-enter {
+  animation: dcCardReveal 240ms var(--ease-out) both;
+}
+
+/* ==================== SHELL INTRANET + SIDEBAR ENFOQUE ==================== */
+.mitagi-sidebar {
+  background-color: var(--mitagi-navy);
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.mitagi-sidebar-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5e1;
+  transition: background-color 130ms var(--ease-out), color 130ms var(--ease-out);
+}
+
+.mitagi-sidebar-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.mitagi-sidebar-btn.is-active {
+  background-color: var(--mitagi-blue);
+  color: #ffffff;
+}
+
+@media (min-width: 768px) {
+  body.sidebar-collapsed .mitagi-sidebar {
+    display: none !important;
+  }
+}
+
+/* ==================== PORTAL FLIP DE VIÑETAS A PANTALLA COMPLETA ==================== */
+.dc-flip-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background-color: #061021;
+  color: #ffffff;
+  opacity: 0;
+  clip-path: inset(var(--clip-top, 18px) var(--clip-right, 18px) var(--clip-bottom, 86%) var(--clip-left, 18px) round var(--clip-radius, 14px));
+  transition: clip-path 360ms var(--ease-flip), opacity 220ms var(--ease-out);
+  will-change: clip-path, opacity;
+}
+
+.dc-flip-portal.is-hidden {
+  display: none;
+}
+
+.dc-flip-portal.is-open {
+  opacity: 1;
+  clip-path: inset(0px 0px 0px 0px round 0px);
+}
+
+.dc-flip-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  padding: 18px;
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+.dc-flip-tile:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.dc-flip-tile.is-active {
+  background-color: rgba(29, 78, 216, 0.34);
+  border-color: rgba(96, 165, 250, 0.7);
+}
+
+.dc-flip-search {
+  width: 100%;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  color: #ffffff;
+  font-size: 14px;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.dc-flip-search::placeholder {
+  color: #cbd5e1;
+  opacity: 1;
+}
+
+.dc-flip-search:focus {
+  outline: none;
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: #38bdf8;
+}
+
+.dc-recent-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  transition: background-color 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.dc-recent-chip:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.dc-kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: rgba(255, 255, 255, 0.1);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+  text-align: center;
+  color: #e2e8f0;
+}
+
+/* ==================== NAVEGACIÓN, SEMANAS Y ASISTENCIA ==================== */
 .mode-switch-btn {
   user-select: none;
   transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 140ms var(--ease-out);
@@ -87,7 +273,6 @@ button:active {
   color: #ffffff;
 }
 
-/* Ítems de la lista de 16 semanas */
 .week-item-btn {
   border: 1px solid var(--mitagi-border);
   background-color: #ffffff;
@@ -97,7 +282,7 @@ button:active {
 
 @media (hover: hover) and (pointer: fine) {
   .mitagi-card:hover {
-    border-color: #cbd5e1;
+    border-color: #b9c7da;
     box-shadow: 0 10px 24px -6px rgba(10, 22, 40, 0.08);
   }
   .week-item-btn:hover {
@@ -129,50 +314,37 @@ button:active {
   font-variant-numeric: tabular-nums;
   border: 1px solid #cbd5e1;
   background-color: #f8fafc;
-  color: #475569;
+  color: #334155;
   transition: background-color 90ms linear, color 90ms linear, border-color 90ms linear;
 }
 
-.att-pill.active-P {
-  background-color: #059669;
-  border-color: #047857;
-  color: #ffffff;
+.att-pill.active-P { background-color: #059669; border-color: #047857; color: #ffffff; }
+.att-pill.active-T { background-color: #b45309; border-color: #92400e; color: #ffffff; }
+.att-pill.active-J { background-color: #0369a1; border-color: #075985; color: #ffffff; }
+.att-pill.active-F { background-color: #dc2626; border-color: #b91c1c; color: #ffffff; }
+
+/* Esqueletos de carga */
+@keyframes dcShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
 }
 
-.att-pill.active-T {
-  background-color: #d97706;
-  border-color: #b45309;
-  color: #ffffff;
-}
-
-.att-pill.active-J {
-  background-color: #0284c7;
-  border-color: #0369a1;
-  color: #ffffff;
-}
-
-.att-pill.active-F {
-  background-color: #dc2626;
-  border-color: #b91c1c;
-  color: #ffffff;
+.dc-skeleton-card {
+  min-height: 116px;
+  border-radius: 14px;
+  border: 1px solid var(--mitagi-border);
+  background-color: #e4eaf3;
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.72) 50%, rgba(255, 255, 255, 0) 70%);
+  background-size: 200% 100%;
+  animation: dcShimmer 1.4s linear infinite;
 }
 
 /* Scrollbar limpia */
-.mitagi-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
+.mitagi-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.mitagi-scroll::-webkit-scrollbar-track { background: transparent; }
+.mitagi-scroll::-webkit-scrollbar-thumb { background-color: rgba(100, 116, 139, 0.3); border-radius: 999px; }
 
-.mitagi-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.mitagi-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(100, 116, 139, 0.28);
-  border-radius: 999px;
-}
-
-/* Contenedor responsivo 16:9 para YouTube */
+/* Reproductor 16:9 YouTube */
 .yt-aspect-box {
   position: relative;
   width: 100%;
@@ -180,7 +352,7 @@ button:active {
   background-color: #050b16;
   border-radius: 14px;
   overflow: hidden;
-  border: 1px solid rgba(15, 23, 42, 0.12);
+  border: 1px solid rgba(15, 23, 42, 0.14);
 }
 
 .yt-aspect-box iframe,
@@ -191,12 +363,99 @@ button:active {
   height: 100%;
 }
 
-/* Caja de fórmula matemática */
 .formula-highlight-box {
   background-color: var(--mitagi-navy);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
   color: #f8fafc;
+}
+
+/* ==================== MODO OSCURO COMPLETO ==================== */
+body.theme-dark {
+  --mitagi-bg: #0b1120;
+  --mitagi-surface: #131c31;
+  --mitagi-ink: #f1f5f9;
+  --mitagi-muted: #a8b6cb;
+  --mitagi-border: #24324d;
+  background-color: #0b1120;
+  color: #f1f5f9;
+}
+
+body.theme-dark .mitagi-card {
+  background-color: #131c31;
+  border-color: #24324d;
+  color: #f1f5f9;
+  box-shadow: none;
+}
+
+body.theme-dark .bg-white,
+body.theme-dark .bg-slate-50 {
+  background-color: #131c31 !important;
+  color: #f1f5f9;
+}
+
+body.theme-dark .bg-slate-100 {
+  background-color: #1b2742 !important;
+  color: #e2e8f0;
+}
+
+body.theme-dark .text-slate-900,
+body.theme-dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+body.theme-dark .text-slate-700,
+body.theme-dark .text-slate-600,
+body.theme-dark .text-slate-500 {
+  color: #a8b6cb !important;
+}
+
+body.theme-dark .border-slate-200,
+body.theme-dark .border-slate-200\/80,
+body.theme-dark .border-slate-100 {
+  border-color: #24324d !important;
+}
+
+body.theme-dark input,
+body.theme-dark select,
+body.theme-dark textarea {
+  background-color: #0b1322 !important;
+  border-color: #314366 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .week-item-btn {
+  background-color: #17233b;
+  border-color: #24324d;
+  color: #f1f5f9;
+}
+
+body.theme-dark .week-item-btn.active {
+  background-color: #1d4ed8;
+  border-color: #3b82f6;
+}
+
+body.theme-dark .att-pill {
+  background-color: #0b1322;
+  border-color: #314366;
+  color: #cbd5e1;
+}
+
+body.theme-dark .dc-skeleton-card {
+  border-color: #24324d;
+  background-color: #131c31;
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0) 70%);
+}
+
+/* Reporte imprimible siempre blanco y nítido para exportar PNG / PDF */
+.mitagi-printable-sheet {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.mitagi-printable-sheet * {
+  color: inherit;
 }
 
 @media (max-width: 640px) {
@@ -205,11 +464,39 @@ button:active {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
   }
-  .mitagi-card, .mode-switch-btn, .week-item-btn, .att-pill, button:active {
+  header, footer, .mitagi-sidebar, .no-print, #mitagiVignettePortal, #mitagiToast, #freeSignupModal {
+    display: none !important;
+  }
+  .mitagi-printable-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hero-stagger-1,
+  .hero-stagger-2,
+  .hero-stagger-3,
+  .hero-stagger-4,
+  .card-reveal-enter,
+  .dc-skeleton-card {
+    animation: none !important;
+  }
+  .mitagi-card,
+  .mode-switch-btn,
+  .week-item-btn,
+  .att-pill,
+  .dc-flip-portal,
+  .dc-flip-tile,
+  button:active {
     transition: none !important;
     transform: none !important;
   }

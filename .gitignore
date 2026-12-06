@@ -1,0 +1,9 @@
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+
+# Local OS & agent tooling (never deploy to VPS)
+.DS_Store
+.agent/
+.agents/
+.codex/
+skills-lock.json

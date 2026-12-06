@@ -1,226 +1,30 @@
 // ============================================================================
-// CONFIGURACIÓN RÁPIDA DE LA ACADEMIA (Edita estas líneas para personalizar)
-// ============================================================================
-const CONFIG = {
-  nombreAcademia: 'MITAGI',
-  subtitulo: 'Matemáticas Universitarias',
-  cicloBanner: 'Ciclo Universitario Abierto • 16 Semanas completas por curso con video y PDF (100% Gratuito)',
-  whatsappDocente: '51992507489',
-  usuarioDocente: 'docente@mitagi.edu.pe',
-  claveDocente: 'MITAGI2026'
-};
-
-const STORAGE_KEY = 'mitagi_platform_state_v1';
-
-// ============================================================================
-// SÍLABOS UNIVERSITARIOS REALES DE 16 SEMANAS (4 CURSOS GRATUITOS INICIALES)
-// ============================================================================
-function buildWeeksFromTopics(topics, sampleYtId) {
-  return topics.map((item, idx) => {
-    const num = idx + 1;
-    return {
-      weekNumber: num,
-      title: item[0],
-      summary: item[1],
-      formula: item[2],
-      youtubeUrl: num <= 6 ? `https://www.youtube.com/watch?v=${sampleYtId}` : '',
-      pdfTheory: '',
-      pdfTheoryName: `Teoria_Semana_${num}.pdf`,
-      pdfPractice: '',
-      pdfPracticeName: `Guia_Problemas_S${num}.pdf`,
-      pdfSolution: '',
-      pdfSolutionName: `Solucionario_S${num}.pdf`,
-      status: num <= 8 ? 'published' : 'published'
-    };
-  });
-}
-
-function getInitialSeedData() {
-  const courses = [
-    {
-      id: 'mat-basica',
-      code: 'MAT-101',
-      name: 'Matemática Básica',
-      teacher: 'Mg. Víctor Castro',
-      schedule: 'Lun y Mié • 6:00 p.m.',
-      level: '1.er Ciclo • Ciencias e Ingeniería (Gratuito)',
-      accent: 'from-sky-600 to-blue-700',
-      description: 'Fundamentos lógicos y algebraicos indispensables para la universidad: inecuaciones, geometría analítica, cónicas, matrices, determinantes y álgebra vectorial.',
-      exams: [
-        { id: 'ex-mb-1', title: 'Práctica Calificada 1 Resuelta (Inecuaciones y Rectas)', url: '' },
-        { id: 'ex-mb-2', title: 'Examen Parcial Resuelto (Cónicas y Vectores)', url: '' },
-        { id: 'ex-mb-3', title: 'Examen Final Tipo UNI / PUCP Resuelto', url: '' }
-      ],
-      weeks: buildWeeksFromTopics([
-        ['Lógica Proposicional y Cuantificadores', 'Tablas de verdad, leyes lógicas, inferencias y demostraciones directas e indirectas.', '(p \\rightarrow q) \\equiv (\\neg p \\lor q)'],
-        ['Teoría de Conjuntos y Números Reales', 'Operaciones conjuntistas, axiomas del cuerpo de los números reales e intervalos.', 'A \\triangle B = (A \\cup B) \\setminus (A \\cap B)'],
-        ['Ecuaciones e Inecuaciones Polinómicas y Racionales', 'Método de los puntos críticos, factorización superior y restricciones de dominio.', '\\frac{P(x)}{Q(x)} \\geq 0,\\; Q(x) \\neq 0'],
-        ['Valor Absoluto y Radicales', 'Propiedades del valor absoluto, desigualdad triangular e inecuaciones irracionales.', '|x + y| \\leq |x| + |y|'],
-        ['Sistema Coordenado y La Recta en R²', 'Distancia entre puntos, división de un segmento, pendiente, rectas paralelas y ortogonales.', 'd(P_0, L) = \\frac{|Ax_0 + By_0 + C|}{\\sqrt{A^2 + B^2}}'],
-        ['La Circunferencia y La Parábola', 'Ecuación ordinaria y general, recta tangente y aplicaciones geométricas.', '(x - h)^2 = 4p(y - k)'],
-        ['La Elipse y La Hipérbola', 'Excentricidad, focos, directrices, asíntotas y reducción mediante completación de cuadrados.', '\\frac{(x-h)^2}{a^2} + \\frac{(y-k)^2}{b^2} = 1'],
-        ['Repaso Intensivo — Examen Parcial', 'Resolución íntegra de exámenes parciales pasados (Semanas 1 a 7).', 'c^2 = a^2 - b^2 \\;\\text{(Elipse)}'],
-        ['Vectores en R² y R³', 'Norma, vectores unitarios, producto escalar, proyección ortogonal y ángulo entre vectores.', '\\text{Proy}_{\\vec{v}}\\vec{u} = \\left(\\frac{\\vec{u}\\cdot\\vec{v}}{\\|\\vec{v}\\|^2}\\right)\\vec{v}'],
-        ['Producto Vectorial y Triple Producto Escalar', 'Área de paralelogramos, volumen de paralelepípedos y rectas/planos en el espacio R³.', 'V = |\\vec{u} \\cdot (\\vec{v} \\times \\vec{w})|'],
-        ['Matrices y Operaciones Matriciales', 'Matrices especiales, transpuesta, simétrica, potencia de matrices y modelamiento.', '(AB)^T = B^T A^T'],
-        ['Determinantes y Matriz Inversa', 'Regla de Sarrus, cofactores, propiedades de determinantes y método de Gauss-Jordan.', 'A^{-1} = \\frac{1}{\\det(A)}\\,\\text{adj}(A)'],
-        ['Sistemas de Ecuaciones Lineales', 'Teorema de Rouché-Frobenius, eliminación gaussiana, sistemas homogéneos y parámetros.', 'Ax = b,\\; \\text{ran}(A) = \\text{ran}(A|b)'],
-        ['Números Complejos y Forma Polar', 'Operaciones en C, módulo, argumento, fórmula de Euler y Teorema de De Moivre.', 'z^n = r^n(\\cos(n\\theta) + i\\sin(n\\theta))'],
-        ['Relaciones y Gráficas de Regiones en R²', 'Gráfica de sistemas de inecuaciones en el plano e introducción a programación lineal.', 'R = \\{(x,y)\\in\\mathbb{R}^2 : y \\geq x^2 - 4\\}'],
-        ['Repaso Intensivo — Examen Final', 'Simulacro completo integrador de las 16 semanas con solucionario detallado.', '\\det(AB) = \\det(A)\\det(B)']
-      ], 'WUvTyaaNkzM')
-    },
-    {
-      id: 'fund-calculo',
-      code: 'MAT-102',
-      name: 'Fundamentos de Cálculo',
-      teacher: 'Mg. Víctor Castro',
-      schedule: 'Mar y Jue • 6:00 p.m.',
-      level: '1.er Ciclo • Estudios Generales (Gratuito)',
-      accent: 'from-cyan-600 to-teal-700',
-      description: 'Estudio profundo de funciones reales, transformaciones gráficas, funciones exponenciales, logarítmicas, trigonométricas inversas e introducción rigurosa a límites.',
-      exams: [
-        { id: 'ex-fc-1', title: 'PC1 Resuelta — Dominio, Rango y Gráficas', url: '' },
-        { id: 'ex-fc-2', title: 'Examen Parcial Resuelto — Funciones Inversas y Logaritmos', url: '' },
-        { id: 'ex-fc-3', title: 'Examen Final Resuelto — Trigonometría y Límites', url: '' }
-      ],
-      weeks: buildWeeksFromTopics([
-        ['Concepto de Función, Dominio y Rango', 'Definición formal, criterio de la recta vertical y cálculo analítico de dominio y rango.', 'f: A \\subset \\mathbb{R} \\to \\mathbb{R},\\; y = f(x)'],
-        ['Funciones Elementales y Seccionadas', 'Función lineal, cuadrática, raíz cuadrada, valor absoluto, máximo entero y signo.', 'f(x) = \\lfloor x \\rfloor \\iff n \\leq x < n+1'],
-        ['Transformaciones de Gráficas y Simetrías', 'Desplazamientos, dilataciones, reflexiones, funciones pares, impares y periódicas.', 'g(x) = a\\,f(b(x - h)) + k'],
-        ['Álgebra y Composición de Funciones', 'Suma, producto, cociente de funciones y dominio de la función compuesta.', '(f \\circ g)(x) = f(g(x))'],
-        ['Funciones Inyectivas, Sobreyectivas y Biyectivas', 'Prueba analítica de inyectividad, cálculo de la función inversa y simetría respecto a y = x.', 'f(f^{-1}(x)) = x'],
-        ['Modelamiento Matemático con Funciones', 'Construcción de funciones de ingreso, costo, áreas y volúmenes a partir de enunciados.', 'A(x) = x(L - 2x)'],
-        ['Función Exponencial y Logarítmica', 'Propiedades algebraicas, cambio de base, gráficas con asíntotas y crecimiento poblacional.', '\\log_b(xy) = \\log_b x + \\log_b y'],
-        ['Repaso Intensivo — Examen Parcial', 'Entrenamiento con problemas de parciales universitarios (Semanas 1 a 7).', 'N(t) = N_0 e^{kt}'],
-        ['Ecuaciones e Inecuaciones Exponenciales y Logarítmicas', 'Análisis de casos según la base b > 1 o 0 < b < 1 e intersección con restricciones.', '0 < b < 1 \\implies (b^x < b^y \\iff x > y)'],
-        ['Circunferencia Trigonométrica y Funciones Sinusoidales', 'Amplitud, periodo, desfase y modelamiento de fenómenos armónicos.', 'y = A\\sin(\\omega x + \\varphi) + D'],
-        ['Identidades Trigonométricas y Ángulos Compuestos', 'Identidades pitagóricas, ángulo doble, mitad y transformación de suma a producto.', '\\cos(2x) = \\cos^2 x - \\sin^2 x'],
-        ['Funciones Trigonométricas Inversas', 'Restricción de dominios para arcsin, arccos, arctan y evaluación de expresiones mixtas.', '\\arcsin(x) + \\arccos(x) = \\frac{\\pi}{2}'],
-        ['Ecuaciones e Inecuaciones Trigonométricas', 'Soluciones generales en R y soluciones particulares en [0, 2π].', '\\sin x = \\sin\\alpha \\implies x = k\\pi + (-1)^k\\alpha'],
-        ['Noción Intuitiva de Límite y Límites Laterales', 'Aproximación numérica y gráfica, existencia del límite e indeterminación 0/0.', '\\lim_{x \\to a^-} f(x) = \\lim_{x \\to a^+} f(x) = L'],
-        ['Asíntotas Verticales, Horizontales y Oblicuas', 'Comportamiento al infinito y bosquejo completo de funciones racionales.', 'm = \\lim_{x\\to\\infty}\\frac{f(x)}{x},\\; b = \\lim_{x\\to\\infty}(f(x)-mx)'],
-        ['Repaso Intensivo — Examen Final', 'Maratón de problemas integradores rumbo al examen final.', '\\lim_{x \\to \\infty}\\left(1 + \\frac{1}{x}\\right)^x = e']
-      ], 'kfF40MiS7zA')
-    },
-    {
-      id: 'calculo-1',
-      code: 'MAT-201',
-      name: 'Cálculo I',
-      teacher: 'Mg. Víctor Castro',
-      schedule: 'Lun y Jue • 8:00 p.m.',
-      level: '2.do Ciclo • Cálculo Diferencial (Gratuito)',
-      accent: 'from-blue-700 to-blue-900',
-      description: 'Cálculo diferencial de una variable real: límites algebraicos y trigonométricos, continuidad, la derivada, teoremas del valor medio, optimización y trazado de curvas.',
-      exams: [
-        { id: 'ex-c1-1', title: 'PC1 Resuelta — Límites y Continuidad', url: '' },
-        { id: 'ex-c1-2', title: 'Examen Parcial Resuelto — Derivación Implícita y Tasas', url: '' },
-        { id: 'ex-c1-3', title: 'Examen Final Resuelto — Optimización y Gráficas', url: '' }
-      ],
-      weeks: buildWeeksFromTopics([
-        ['Definición Rigurosa de Límite y Propiedades', 'Definición ε-δ, leyes de los límites y teorema de compresión (sándwich).', '0 < |x - a| < \\delta \\implies |f(x) - L| < \\varepsilon'],
-        ['Límites Algebraicos, Radicales y al Infinito', 'Racionalización doble, cambio de variable y órdenes de infinitud.', '\\lim_{x \\to a} \\frac{x^n - a^n}{x - a} = n a^{n-1}'],
-        ['Límites Trigonométricos y Exponenciales Notables', 'Límites fundamentales trigonométricos y exponenciales de la forma 1^∞.', '\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1'],
-        ['Continuidad y Teorema del Valor Intermedio (TVI)', 'Tipos de discontinuidad, prolongación continua y existencia de raíces reales.', 'f(a)\\cdot f(b) < 0 \\implies \\exists c\\in(a,b): f(c)=0'],
-        ['La Derivada por Definición y Recta Tangente', 'Interpretación geométrica y física, derivabilidad implica continuidad.', 'f\'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h}'],
-        ['Reglas de Derivación y Orden Superior', 'Derivada de productos, cocientes, funciones trigonométricas y n-ésima derivada.', '\\left(\\frac{u}{v}\\right)\' = \\frac{u\'v - uv\'}{v^2}'],
-        ['Regla de la Cadena y Derivación Implícita', 'Derivación de funciones compuestas, curvas implícitas y derivación logarítmica.', '\\frac{dy}{dx} = \\frac{dy}{du}\\cdot\\frac{du}{dx}'],
-        ['Repaso Intensivo — Examen Parcial', 'Solución paso a paso de exámenes parciales de Cálculo I.', 'y - y_0 = f\'(x_0)(x - x_0)'],
-        ['Derivada de la Función Inversa y Trigonométricas Inversas', 'Teorema de la función inversa y derivadas de arcsin, arctan, ln y exponenciales.', '(f^{-1})\'(b) = \\frac{1}{f\'(f^{-1}(b))}'],
-        ['Razones de Cambio Relacionadas', 'Modelamiento de tasas respecto al tiempo en conos, escaleras, sombras y fluidos.', '\\frac{dV}{dt} = \\frac{dV}{dh}\\cdot\\frac{dh}{dt}'],
-        ['Aproximación Lineal y Diferenciales', 'Linealización local y estimación de propagación de errores en mediciones.', '\\Delta y \\approx dy = f\'(x)\\,dx'],
-        ['Teorema de Rolle y Teorema del Valor Medio (Lagrange)', 'Extremos absolutos en intervalos cerrados (Weierstrass) y consecuencias del TVM.', 'f\'(c) = \\frac{f(b) - f(a)}{b - a}'],
-        ['Regla de L’Hôpital y Formas Indeterminadas', 'Evaluación de formas 0/0, ∞/∞, 0·∞, ∞−∞, 0^0 y 1^∞.', '\\lim_{x\\to a}\\frac{f(x)}{g(x)} = \\lim_{x\\to a}\\frac{f\'(x)}{g\'(x)}'],
-        ['Monotonía, Concavidad y Trazado Completo de Curvas', 'Criterio de primera y segunda derivada, puntos de inflexión y gráfica detallada.', 'f\'\'(x) > 0 \\implies f \\text{ es cóncava hacia arriba}'],
-        ['Problemas de Optimización Aplicada', 'Maximización de utilidades, volúmenes y minimización de costos y distancias.', 'f\'(x^*) = 0,\\; f\'\'(x^*) > 0 \\implies \\text{mínimo}'],
-        ['Repaso Intensivo — Examen Final', 'Simulacro integral de Cálculo Diferencial con problemas de nivel avanzado.', 'P_n(x) = \\sum_{k=0}^n \\frac{f^{(k)}(a)}{k!}(x-a)^k']
-      ], '9vKqVkMQHKk')
-    },
-    {
-      id: 'calculo-2',
-      code: 'MAT-202',
-      name: 'Cálculo II',
-      teacher: 'Mg. Víctor Castro',
-      schedule: 'Mié y Vie • 8:00 p.m.',
-      level: '3.er Ciclo • Cálculo Integral (Gratuito)',
-      accent: 'from-emerald-600 to-cyan-700',
-      description: 'Cálculo integral y aplicaciones geométricas/físicas: métodos de integración, Teorema Fundamental del Cálculo, integrales impropias, áreas, volúmenes y coordenadas polares.',
-      exams: [
-        { id: 'ex-c2-1', title: 'PC1 Resuelta — Métodos de Integración', url: '' },
-        { id: 'ex-c2-2', title: 'Examen Parcial Resuelto — TFC e Integrales Definidas', url: '' },
-        { id: 'ex-c2-3', title: 'Examen Final Resuelto — Volúmenes, Polares e Impropias', url: '' }
-      ],
-      weeks: buildWeeksFromTopics([
-        ['Antiderivadas e Integral Indefinida', 'Primitivas inmediatas, linealidad de la integral y problemas de valor inicial.', '\\int f\'(x)\\,dx = f(x) + C'],
-        ['Integración por Sustitución Algebraica', 'Cambio de variable e integrales que conducen a logaritmos y arcotangentes.', '\\int f(g(x))g\'(x)\\,dx = \\int f(u)\\,du'],
-        ['Integración por Partes y Fórmulas de Reducción', 'Método ILATE, integración tabular e integrales cíclicas.', '\\int u\\,dv = u\\,v - \\int v\\,du'],
-        ['Integrales de Potencias Trigonométricas', 'Potencias de seno, coseno, tangente, secante y productos de ángulos distintos.', '\\sin^2 x = \\frac{1 - \\cos(2x)}{2}'],
-        ['Sustitución Trigonométrica', 'Eliminación de radicales √(a²−x²), √(a²+x²) y √(x²−a²) mediante triángulos.', 'x = a\\tan\\theta \\implies dx = a\\sec^2\\theta\\,d\\theta'],
-        ['Descomposición en Fracciones Parciales', 'Factores lineales simples/repetidos y factores cuadráticos irreducibles.', '\\frac{P(x)}{(x-a)(x^2+bx+c)} = \\frac{A}{x-a} + \\frac{Bx+C}{x^2+bx+c}'],
-        ['Sumas de Riemann e Integral Definida', 'Particiones, sumatorias notables, propiedades de simetría y acotación.', '\\int_a^b f(x)\\,dx = \\lim_{n\\to\\infty}\\sum_{i=1}^n f(x_i^*)\\Delta x'],
-        ['Repaso Intensivo — Examen Parcial', 'Resolución completa de parciales pasados (Técnicas + Sumas de Riemann).', '\\frac{d}{dx}\\int_{g(x)}^{h(x)} f(t)\\,dt = f(h(x))h\'(x)-f(g(x))g\'(x)'],
-        ['Primero y Segundo Teorema Fundamental del Cálculo', 'Derivación bajo signo integral (Leibniz), regla de Barrow y valor promedio.', '\\int_a^b f(x)\\,dx = F(b) - F(a)'],
-        ['Integrales Impropias de Primera y Segunda Especie', 'Intervalos infinitos, asíntotas verticales y criterios de convergencia (p-integrales).', '\\int_1^{\\infty} \\frac{1}{x^p}\\,dx \\text{ converge } \\iff p > 1'],
-        ['Funciones Especiales Gamma y Beta', 'Propiedades recursivas y evaluación rápida de integrales impropias trigonométricas.', '\\Gamma(n+1) = n\\,\\Gamma(n),\\; B(m,n)=\\frac{\\Gamma(m)\\Gamma(n)}{\\Gamma(m+n)}'],
-        ['Área de Regiones Planas en Coordenadas Cartesianas', 'Integración respecto a x y respecto a y entre curvas que se intersecan.', 'A = \\int_a^b |f(x) - g(x)|\\,dx'],
-        ['Volúmenes de Sólidos de Revolución: Discos, Arandelas y Capas', 'Rotación alrededor de ejes coordenados o rectas paralelas + Teorema de Pappus.', 'V = 2\\pi \\int_a^b r(x)\\,h(x)\\,dx'],
-        ['Longitud de Arco y Área de Superficie de Revolución', 'Cálculo diferencial de arco ds en curvas cartesianas y paramétricas.', 'L = \\int_a^b \\sqrt{1 + [f\'(x)]^2}\\,dx'],
-        ['Coordenadas Polares: Gráficas, Áreas y Longitud', 'Cardioides, rosas, lemniscatas e intersecciones en coordenadas polares.', 'A = \\frac{1}{2}\\int_{\\alpha}^{\\beta} [r(\\theta)]^2\\,d\\theta'],
-        ['Repaso Intensivo — Examen Final', 'Simulacro integral de Cálculo II con solucionario completo.', 'V = \\pi \\int_a^b \\left([R(x)]^2 - [r(x)]^2\\right)dx']
-      ], 'rfG8ce4nNh0')
-    }
-  ];
-
-  const sampleStudents = [
-    { id: 'st-1', name: 'Quispe Huamán, Alejandro', code: '20251042', uni: 'UNI', courses: ['mat-basica', 'calculo-1', 'calculo-2'] },
-    { id: 'st-2', name: 'Rojas Mendoza, Valeria', code: '20252118', uni: 'PUCP', courses: ['mat-basica', 'fund-calculo', 'calculo-1'] },
-    { id: 'st-3', name: 'Paredes Silva, Mateo', code: '20250891', uni: 'UNMSM', courses: ['mat-basica', 'fund-calculo', 'calculo-1', 'calculo-2'] },
-    { id: 'st-4', name: 'Fernández Castro, Luciana', code: '20253304', uni: 'UPC', courses: ['fund-calculo', 'calculo-1'] },
-    { id: 'st-5', name: 'Salazar Torres, Sebastián', code: '20251975', uni: 'UTEC', courses: ['calculo-1', 'calculo-2'] },
-    { id: 'st-6', name: 'Delgado Vargas, Camila', code: '20254120', uni: 'ULima', courses: ['mat-basica', 'fund-calculo'] }
-  ];
-
-  // Asistencia precargada realista para Semanas 1..5
-  const attendance = {};
-  courses.forEach(c => {
-    attendance[c.id] = {};
-    for (let w = 1; w <= 5; w++) {
-      attendance[c.id][w] = {};
-      sampleStudents
-        .filter(s => s.courses.includes(c.id))
-        .forEach((s, idx) => {
-          const pattern = (w + idx) % 7 === 0 ? 'T' : ((w + idx) % 11 === 0 ? 'F' : 'P');
-          attendance[c.id][w][s.id] = pattern;
-        });
-    }
-  });
-
-  return {
-    courses,
-    students: sampleStudents,
-    attendance,
-    sessionDates: {},
-    completedWeeks: {},
-    studentNotes: {}
-  };
-}
-
-// ============================================================================
-// ESTADO DE LA APLICACIÓN + PERSISTENCIA LOCAL
+// MITAGI v2.0 — Controlador Principal (Portada, Estudiante, Admin, FLIP & UX)
 // ============================================================================
 let db = loadAcademyState();
 
 const uiState = {
   view: 'landing',
+  studentTab: 'classroom',
+  studentId: db.students[0]?.id || '',
   classroomCourseId: db.courses[0]?.id || '',
-  classroomWeek: 1,
+  classroomWeekIdx: 0,
   teacherLoggedIn: false,
-  teacherTab: 'weeks',
+  teacherTab: 'courses',
   editorCourseId: db.courses[0]?.id || '',
-  editorWeek: 1,
+  editorWeekIdx: 0,
+  gradeCourseId: db.courses[0]?.id || '',
   attCourseId: db.courses[0]?.id || '',
-  attWeek: 1
+  attWeekIdx: 0,
+  heroFormulaIdx: 0
 };
+
+const HERO_FORMULAS = [
+  "\\int_a^b f'(x)\\,dx = f(b) - f(a) \\quad\\cdot\\quad \\lim_{x\\to 0}\\frac{\\sin x}{x}=1",
+  '\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6} \\quad\\cdot\\quad e^{i\\pi} + 1 = 0',
+  '\\text{Proy}_{\\vec{v}}\\vec{u} = \\left(\\frac{\\vec{u}\\cdot\\vec{v}}{\\|\\vec{v}\\|^2}\\right)\\vec{v}',
+  'f\'(c) = \\frac{f(b)-f(a)}{b-a} \\quad\\cdot\\quad \\det(A - \\lambda I) = 0'
+];
 
 function loadAcademyState() {
   try {
@@ -228,6 +32,9 @@ function loadAcademyState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.courses) && parsed.courses.length) {
+        if (!parsed.grades) parsed.grades = {};
+        if (!parsed.notices) parsed.notices = [];
+        if (!parsed.reportConfig) parsed.reportConfig = getInitialSeedData().reportConfig;
         return parsed;
       }
     }
@@ -239,16 +46,8 @@ function saveAcademyState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch {
-    showMitagiToast('Aviso: archivo PDF muy grande para caché local, usa link Drive para archivos pesados.');
+    showMitagiToast('Archivo muy pesado para caché local; usa enlace Drive.');
   }
-}
-
-function esc(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function showMitagiToast(msg) {
@@ -260,137 +59,351 @@ function showMitagiToast(msg) {
   showMitagiToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
 }
 
-function renderLatexInto(el, latexStr) {
+function triggerCardReveal(elOrId) {
+  const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
   if (!el) return;
-  const clean = String(latexStr || '').trim();
-  if (!clean) {
-    el.textContent = '—';
+  el.classList.remove('card-reveal-enter');
+  void el.offsetWidth;
+  el.classList.add('card-reveal-enter');
+}
+
+// ==================== TEMA CLARO / OSCURO / AUTO ====================
+const mitagiDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function applyMitagiTheme() {
+  const mode = localStorage.getItem('dc_mitagi_theme') || 'auto';
+  const isDark = mode === 'dark' || (mode === 'auto' && mitagiDarkQuery && mitagiDarkQuery.matches);
+  document.body.classList.toggle('theme-dark', Boolean(isDark));
+  const btn = document.getElementById('mitagiThemeBtn');
+  if (btn) {
+    const icon = mode === 'dark' ? 'fa-moon text-sky-300' : (mode === 'light' ? 'fa-sun text-amber-300' : 'fa-circle-half-stroke text-cyan-300');
+    const lbl = mode === 'dark' ? 'Oscuro' : (mode === 'light' ? 'Claro' : 'Auto');
+    btn.innerHTML = `<i class="fa-solid ${icon}"></i><span class="hidden sm:inline">${lbl}</span>`;
+  }
+}
+
+function cycleMitagiTheme() {
+  const order = ['auto', 'light', 'dark'];
+  const cur = localStorage.getItem('dc_mitagi_theme') || 'auto';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  localStorage.setItem('dc_mitagi_theme', next);
+  applyMitagiTheme();
+  const labels = { auto: 'Tema automático', light: 'Modo claro activado', dark: 'Modo oscuro activado' };
+  showMitagiToast(labels[next]);
+}
+
+if (mitagiDarkQuery && mitagiDarkQuery.addEventListener) {
+  mitagiDarkQuery.addEventListener('change', () => {
+    if ((localStorage.getItem('dc_mitagi_theme') || 'auto') === 'auto') applyMitagiTheme();
+  });
+}
+
+// ==================== MODO ENFOQUE (ANCHO COMPLETO DESKTOP) ====================
+function syncMitagiFocusBtns() {
+  const collapsed = document.body.classList.contains('sidebar-collapsed');
+  document.querySelectorAll('.toggle-focus-btn').forEach(btn => {
+    btn.innerHTML = collapsed
+      ? '<i class="fa-solid fa-compress text-[#1d4ed8]"></i><span>Mostrar menú</span>'
+      : '<i class="fa-solid fa-expand text-[#1d4ed8]"></i><span>Ancho completo</span>';
+  });
+}
+
+function toggleMitagiSidebarFocus() {
+  document.body.classList.toggle('sidebar-collapsed');
+  const collapsed = document.body.classList.contains('sidebar-collapsed');
+  try { localStorage.setItem('dc_mitagi_sidebar_collapsed', collapsed ? '1' : '0'); } catch {}
+  syncMitagiFocusBtns();
+}
+
+// ==================== RECIENTES Y PORTAL FLIP DE VIÑETAS ====================
+const MITAGI_RECENTS_KEY = 'mitagi_recents_v2';
+let lastVignetteTrigger = null;
+let vignetteCloseTimer = null;
+
+function pushMitagiRecent(courseId, weekIdx, label) {
+  if (!courseId || !label) return;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(MITAGI_RECENTS_KEY) || '[]'); } catch {}
+  if (!Array.isArray(list)) list = [];
+  list = list.filter(r => !(r.courseId === courseId && Number(r.weekIdx) === Number(weekIdx)));
+  list.unshift({ courseId, weekIdx: Number(weekIdx) || 0, label: String(label).slice(0, 75) });
+  try { localStorage.setItem(MITAGI_RECENTS_KEY, JSON.stringify(list.slice(0, 4))); } catch {}
+}
+
+function renderMitagiRecents() {
+  const wrap = document.getElementById('mitagiVignetteRecents');
+  const grid = document.getElementById('mitagiVignetteRecentsGrid');
+  if (!wrap || !grid) return;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(MITAGI_RECENTS_KEY) || '[]'); } catch {}
+  if (!Array.isArray(list) || !list.length) {
+    wrap.classList.add('hidden');
+    grid.innerHTML = '';
     return;
   }
-  if (window.katex) {
-    try {
-      window.katex.render(clean, el, { throwOnError: false, displayMode: false });
-      return;
-    } catch {}
-  }
-  el.textContent = clean;
+  grid.innerHTML = list.map(r => `
+    <button type="button" onclick="jumpToCourseWeek('${esc(r.courseId)}', ${Number(r.weekIdx)})" class="dc-recent-chip">
+      <div class="min-w-0">
+        <span class="block font-mono-tech text-[11px] text-sky-300">RECIENTE</span>
+        <span class="block text-sm font-semibold truncate">${esc(r.label)}</span>
+      </div>
+      <i class="fa-solid fa-clock-rotate-left text-xs text-sky-300 shrink-0"></i>
+    </button>
+  `).join('');
+  wrap.classList.remove('hidden');
 }
 
-function extractYoutubeEmbedId(rawUrl) {
-  const s = String(rawUrl || '').trim();
-  if (!s) return '';
-  const patterns = [
-    /[?&]v=([A-Za-z0-9_-]{11})/,
-    /youtu\.be\/([A-Za-z0-9_-]{11})/,
-    /youtube\.com\/embed\/([A-Za-z0-9_-]{11})/,
-    /youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/,
-    /youtube\.com\/live\/([A-Za-z0-9_-]{11})/
-  ];
-  for (const re of patterns) {
-    const m = s.match(re);
-    if (m && m[1]) return m[1];
+function refreshMitagiVignetteCounts() {
+  const totalWeeks = db.courses.reduce((s, c) => s + (c.weeks?.length || 0), 0);
+  const stu = db.students.find(s => s.id === uiState.studentId) || db.students[0];
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+
+  setTxt('vigCountCourses', `${db.courses.length} curso(s) activos`);
+  setTxt('vigCountWeeks', `${totalWeeks} semana(s) disponibles`);
+  if (stu) {
+    const c = db.courses.find(x => stu.courses.includes(x.id)) || db.courses[0];
+    const gSum = c ? computeStudentGradeSummary(c, stu.id) : { average: null };
+    const aSum = c ? computeStudentAttendanceSummary(c, stu.id) : { pct: null };
+    setTxt('vigCountMyAvg', gSum.average !== null ? `${c.code}: Prom. ${gSum.average}` : 'Ver promedios 0–20');
+    setTxt('vigCountMyAtt', aSum.pct !== null ? `${c.code}: ${aSum.pct}% asistencia` : 'Ver historial');
   }
-  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
-  return '';
+  setTxt('vigAdmCourses', `${db.courses.length} curso(s) configurados`);
+  setTxt('vigAdmWeeks', `${totalWeeks} módulo(s) editables`);
+  setTxt('vigAdmGrades', `${db.students.length} alumno(s) en actas`);
+  setTxt('vigAdmAtt', `Mínimo ${db.reportConfig?.minPercent ?? 70}% definido`);
+  setTxt('vigAdmStudents', `${db.students.length} alumnos • ${db.notices.length} avisos`);
 }
 
-// ============================================================================
-// NAVEGACIÓN PRINCIPAL (PORTADA | AULA VIRTUAL | INTRANET DOCENTE)
-// ============================================================================
+function applyPortalClip(portal, triggerEl) {
+  const el = triggerEl && triggerEl.getBoundingClientRect ? triggerEl : null;
+  if (!el) {
+    portal.style.setProperty('--clip-top', '16px');
+    portal.style.setProperty('--clip-right', '16px');
+    portal.style.setProperty('--clip-bottom', '84%');
+    portal.style.setProperty('--clip-left', '16px');
+    portal.style.setProperty('--clip-radius', '14px');
+    return;
+  }
+  const rect = el.getBoundingClientRect();
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  portal.style.setProperty('--clip-top', `${Math.max(0, Math.round(rect.top))}px`);
+  portal.style.setProperty('--clip-right', `${Math.max(0, Math.round(vw - rect.right))}px`);
+  portal.style.setProperty('--clip-bottom', `${Math.max(0, Math.round(vh - rect.bottom))}px`);
+  portal.style.setProperty('--clip-left', `${Math.max(0, Math.round(rect.left))}px`);
+  portal.style.setProperty('--clip-radius', '14px');
+}
+
+function openMitagiVignettes(triggerEl) {
+  const portal = document.getElementById('mitagiVignettePortal');
+  if (!portal) return;
+  if (vignetteCloseTimer) { clearTimeout(vignetteCloseTimer); vignetteCloseTimer = null; }
+  lastVignetteTrigger = triggerEl || lastVignetteTrigger;
+  refreshMitagiVignetteCounts();
+  renderMitagiRecents();
+  const search = document.getElementById('mitagiVignetteSearch');
+  if (search) search.value = '';
+  filterMitagiVignettes('');
+  applyPortalClip(portal, lastVignetteTrigger);
+  portal.classList.remove('is-hidden', 'is-open');
+  document.body.style.overflow = 'hidden';
+  void portal.offsetWidth;
+  requestAnimationFrame(() => portal.classList.add('is-open'));
+  if (window.innerWidth >= 768 && search) setTimeout(() => search.focus(), 180);
+}
+
+function closeMitagiVignettes() {
+  const portal = document.getElementById('mitagiVignettePortal');
+  if (!portal || portal.classList.contains('is-hidden')) return;
+  applyPortalClip(portal, lastVignetteTrigger);
+  portal.classList.remove('is-open');
+  document.body.style.overflow = '';
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  vignetteCloseTimer = setTimeout(() => {
+    portal.classList.add('is-hidden');
+    vignetteCloseTimer = null;
+  }, reduced ? 0 : 360);
+}
+
+function filterMitagiVignettes(rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  document.querySelectorAll('#mitagiVignettePortal .dc-flip-tile').forEach(tile => {
+    if (!q) { tile.style.display = ''; return; }
+    const hay = `${tile.getAttribute('data-vlabel') || ''} ${tile.textContent || ''}`.toLowerCase();
+    tile.style.display = hay.includes(q) ? '' : 'none';
+  });
+
+  const wrap = document.getElementById('mitagiVignetteQuickResults');
+  const grid = document.getElementById('mitagiVignetteQuickGrid');
+  if (!wrap || !grid) return;
+  if (q.length < 2) { wrap.classList.add('hidden'); grid.innerHTML = ''; return; }
+
+  const hits = [];
+  db.courses.forEach(c => {
+    if (`${c.name} ${c.code}`.toLowerCase().includes(q)) {
+      hits.push(`
+        <button type="button" onclick="jumpToCourseWeek('${esc(c.id)}', 0)"
+          class="text-left px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="block font-mono-tech text-[11px] text-sky-300">CURSO · ${esc(c.code)}</span>
+            <span class="block text-sm font-semibold truncate">${esc(c.name)}</span>
+          </div>
+          <i class="fa-solid fa-arrow-right text-xs text-sky-300 shrink-0"></i>
+        </button>`);
+    }
+    (c.weeks || []).forEach((w, idx) => {
+      if (`${w.label} ${w.title}`.toLowerCase().includes(q) && hits.length < 6) {
+        hits.push(`
+          <button type="button" onclick="jumpToCourseWeek('${esc(c.id)}', ${idx})"
+            class="text-left px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="block font-mono-tech text-[11px] text-amber-300">${esc(c.code)} · ${esc(w.label)}</span>
+              <span class="block text-sm font-semibold truncate">${esc(w.title)}</span>
+            </div>
+            <i class="fa-solid fa-arrow-right text-xs text-amber-300 shrink-0"></i>
+          </button>`);
+      }
+    });
+  });
+
+  if (!hits.length) { wrap.classList.add('hidden'); grid.innerHTML = ''; return; }
+  grid.innerHTML = hits.slice(0, 6).join('');
+  wrap.classList.remove('hidden');
+}
+
+function vignetteJump(view, subTab) {
+  closeMitagiVignettes();
+  if (view === 'teacher' && subTab) uiState.teacherTab = subTab;
+  if (view === 'student' && subTab) uiState.studentTab = subTab;
+  switchAppView(view);
+}
+
+function jumpToCourseWeek(courseId, weekIdx) {
+  closeMitagiVignettes();
+  enterCourseClassroom(courseId, weekIdx);
+}
+
+// ==================== NAVEGACIÓN PRINCIPAL ====================
 function switchAppView(view) {
   uiState.view = view;
   document.getElementById('viewLanding').classList.toggle('hidden', view !== 'landing');
-  document.getElementById('viewClassroom').classList.toggle('hidden', view !== 'classroom');
+  document.getElementById('viewStudent').classList.toggle('hidden', view !== 'student');
   document.getElementById('viewTeacher').classList.toggle('hidden', view !== 'teacher');
 
-  const mapping = [
-    ['navBtnLanding', view === 'landing'],
-    ['navBtnClassroom', view === 'classroom'],
-    ['navBtnTeacher', view === 'teacher']
-  ];
-  mapping.forEach(([id, active]) => {
+  [['navBtnLanding', 'landing'], ['navBtnStudent', 'student'], ['navBtnTeacher', 'teacher']].forEach(([id, v]) => {
     const btn = document.getElementById(id);
     if (!btn) return;
-    btn.classList.toggle('active', active);
-    btn.classList.toggle('text-slate-300', !active);
+    btn.classList.toggle('active', view === v);
+    btn.classList.toggle('text-slate-200', view !== v);
   });
 
   if (view === 'landing') renderPublicLanding();
-  if (view === 'classroom') renderClassroomView();
+  if (view === 'student') renderStudentPortal();
   if (view === 'teacher') renderTeacherPortal();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function enterCourseClassroom(courseId, weekNum = 1) {
-  if (courseId) uiState.classroomCourseId = courseId;
-  else if (!db.courses.some(c => c.id === uiState.classroomCourseId)) {
-    uiState.classroomCourseId = db.courses[0]?.id || '';
-  }
-  uiState.classroomWeek = weekNum || 1;
-  switchAppView('classroom');
+function renderAllActiveViews() {
+  if (uiState.view === 'landing') renderPublicLanding();
+  if (uiState.view === 'student') renderStudentPortal();
+  if (uiState.view === 'teacher') renderTeacherPortal();
 }
 
-// ============================================================================
-// VISTA 1: PORTADA PÚBLICA Y MODAL DE INSCRIPCIÓN GRATUITA
-// ============================================================================
+function enterCourseClassroom(courseId, weekIdx = 0) {
+  if (courseId && db.courses.some(c => c.id === courseId)) {
+    uiState.classroomCourseId = courseId;
+  } else if (!db.courses.some(c => c.id === uiState.classroomCourseId)) {
+    uiState.classroomCourseId = db.courses[0]?.id || '';
+  }
+  uiState.classroomWeekIdx = Number(weekIdx) || 0;
+  uiState.studentTab = 'classroom';
+  switchAppView('student');
+}
+
+// ==================== VISTA 1: PORTADA PÚBLICA ====================
+function cycleHeroFormula() {
+  uiState.heroFormulaIdx = (uiState.heroFormulaIdx + 1) % HERO_FORMULAS.length;
+  renderLatexInto(document.getElementById('heroMathPreview'), HERO_FORMULAS[uiState.heroFormulaIdx]);
+}
+
 function renderPublicLanding() {
   document.getElementById('brandTitleNav').textContent = CONFIG.nombreAcademia;
   document.getElementById('brandSubNav').textContent = CONFIG.subtitulo;
   document.getElementById('topCycleBanner').textContent = CONFIG.cicloBanner;
-  document.getElementById('footerBrandName').textContent = `${CONFIG.nombreAcademia} — Academia de ${CONFIG.subtitulo}`;
+  document.getElementById('footerBrandName').textContent = `${CONFIG.nombreAcademia} — ${CONFIG.subtitulo}`;
 
-  const totalCourses = db.courses.length;
-  const totalWeeks = db.courses.reduce((acc, c) => acc + (c.weeks?.length || 16), 0);
-  document.getElementById('statCoursesCount').textContent = String(totalCourses);
+  const totalWeeks = db.courses.reduce((s, c) => s + (c.weeks?.length || 0), 0);
+  document.getElementById('statCoursesCount').textContent = String(db.courses.length);
   document.getElementById('statTopicsCount').textContent = String(totalWeeks);
+  document.getElementById('statStudentsCount').textContent = String(db.students.length);
 
-  renderLatexInto(
-    document.getElementById('heroMathPreview'),
-    '\\int_a^b f\'(x)\\,dx = f(b) - f(a) \\quad\\cdot\\quad \\lim_{x\\to 0}\\frac{\\sin x}{x}=1'
-  );
+  renderLatexInto(document.getElementById('heroMathPreview'), HERO_FORMULAS[uiState.heroFormulaIdx]);
+
+  const routeEl = document.getElementById('heroRouteList');
+  if (routeEl) {
+    routeEl.innerHTML = db.courses.slice(0, 3).map((c, idx) => `
+      <div class="py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 font-bold flex items-center justify-center tabular-nums shrink-0">0${idx + 1}</span>
+          <div class="min-w-0">
+            <p class="font-bold text-white truncate">${esc(c.name)}</p>
+            <p class="text-xs text-slate-300 truncate">${esc(c.level || '')}</p>
+          </div>
+        </div>
+        <span class="text-emerald-300 font-bold text-xs tabular-nums shrink-0">${c.weeks?.length || 0} sem.</span>
+      </div>
+    `).join('');
+  }
+
+  const q = (document.getElementById('publicCourseSearch')?.value || '').trim().toLowerCase();
+  const visible = q
+    ? db.courses.filter(c => `${c.name} ${c.code} ${c.description}`.toLowerCase().includes(q))
+    : db.courses;
 
   const grid = document.getElementById('publicCoursesGrid');
   if (!grid) return;
+  if (!visible.length) {
+    grid.innerHTML = '<div class="col-span-full mitagi-card p-8 text-center text-sm text-slate-600">No se encontraron cursos con ese filtro.</div>';
+    return;
+  }
 
-  grid.innerHTML = db.courses.map(c => {
-    const publishedCount = (c.weeks || []).filter(w => w.status !== 'upcoming').length;
-    const videoCount = (c.weeks || []).filter(w => Boolean(extractYoutubeEmbedId(w.youtubeUrl))).length;
-    const sampleTopics = (c.weeks || []).slice(0, 4).map(w => `S${w.weekNumber}: ${w.title}`);
+  grid.innerHTML = visible.map(c => {
+    const wkCount = (c.weeks || []).length;
+    const vidCount = (c.weeks || []).filter(w => Boolean(extractYoutubeEmbedId(w.youtubeUrl))).length;
+    const evalCount = (c.evalSchema || []).length;
+    const sampleTopics = (c.weeks || []).slice(0, 3).map(w => `${w.label}: ${w.title}`);
 
+    const headerBg = c.accent && c.accent.startsWith('bg-') ? c.accent : 'bg-[#0a1628]';
     return `
-      <article class="mitagi-card rounded-3xl overflow-hidden flex flex-col justify-between">
+      <article class="mitagi-card overflow-hidden flex flex-col justify-between">
         <div>
-          <div class="p-6 bg-gradient-to-r ${esc(c.accent || 'from-blue-600 to-cyan-700')} text-white space-y-2">
+          <div class="p-6 ${esc(headerBg)} text-white space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="px-2.5 py-0.5 rounded-lg bg-black/25 font-mono text-[11px] font-bold">${esc(c.code)}</span>
-              <span class="px-3 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-extrabold uppercase">Acceso 100% Gratuito</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-white/15 font-mono-tech text-xs font-bold">${esc(c.code)}</span>
+              <span class="px-3 py-0.5 rounded-full bg-emerald-700 text-white text-xs font-bold">${wkCount} ${esc(c.weekPrefix || 'Semanas')}</span>
             </div>
-            <h3 class="font-math-display font-bold text-2xl leading-tight">${esc(c.name)}</h3>
-            <p class="text-xs text-white/85 font-medium">${esc(c.level || 'Ciclo Universitario')}</p>
+            <h3 class="font-display font-bold text-2xl leading-tight">${esc(c.name)}</h3>
+            <p class="text-xs text-slate-200 font-medium">${esc(c.level || 'Ciclo Universitario')}</p>
           </div>
 
           <div class="p-6 space-y-4">
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${esc(c.description)}</p>
-
-            <div class="flex flex-wrap gap-2 text-[11px] font-bold text-slate-700">
-              <span class="px-2.5 py-1 rounded-xl bg-slate-100"><i class="fa-solid fa-calendar-week text-blue-600 mr-1"></i>${publishedCount} / 16 semanas activas</span>
-              <span class="px-2.5 py-1 rounded-xl bg-slate-100"><i class="fa-brands fa-youtube text-red-600 mr-1"></i>${videoCount} clases en video</span>
-              <span class="px-2.5 py-1 rounded-xl bg-slate-100"><i class="fa-solid fa-user-tie text-indigo-600 mr-1"></i>${esc(c.teacher || 'Docente MITAGI')}</span>
+            <p class="text-sm text-slate-600 leading-relaxed">${esc(c.description)}</p>
+            <div class="flex flex-wrap gap-3 text-xs font-bold text-slate-700">
+              <span><i class="fa-brands fa-youtube text-red-600 mr-1"></i>${vidCount} videos</span>
+              <span><i class="fa-solid fa-award text-[#1d4ed8] mr-1"></i>${evalCount} evaluaciones</span>
+              <span><i class="fa-solid fa-user-tie text-slate-700 mr-1"></i>${esc(c.teacher || 'Docente MITAGI')}</span>
             </div>
-
-            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Primeros temas del sílabo:</span>
+            <div class="pt-3 border-t border-slate-200 space-y-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600 block">Primeros módulos:</span>
               ${sampleTopics.map(t => `<p class="text-xs text-slate-700 truncate">• ${esc(t)}</p>`).join('')}
             </div>
           </div>
         </div>
-
         <div class="px-6 pb-6 flex flex-wrap items-center justify-between gap-3">
-          <span class="text-xs text-slate-500 font-semibold"><i class="fa-regular fa-clock mr-1"></i>${esc(c.schedule || 'Acceso 24/7')}</span>
-          <button type="button" onclick="enterCourseClassroom('${esc(c.id)}', 1)"
-            class="px-5 py-2.5 rounded-full bg-slate-900 hover:bg-blue-700 text-white text-xs font-extrabold inline-flex items-center gap-2 transition shadow-md">
-            <span>Entrar Gratis (16 Semanas)</span>
-            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+          <span class="text-xs text-slate-600 font-semibold"><i class="fa-regular fa-clock mr-1"></i>${esc(c.schedule || 'Acceso 24/7')}</span>
+          <button type="button" onclick="enterCourseClassroom('${esc(c.id)}', 0)"
+            class="px-5 py-2.5 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white text-xs font-bold inline-flex items-center gap-2 transition">
+            <span>Entrar al Curso</span><i class="fa-solid fa-arrow-right text-xs"></i>
           </button>
         </div>
       </article>
@@ -400,343 +413,357 @@ function renderPublicLanding() {
 
 function openFreeSignupModal() {
   const sel = document.getElementById('pubRegCourse');
-  if (sel) {
-    sel.innerHTML = db.courses.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.code)})</option>`).join('');
-  }
-  document.getElementById('freeSignupModal').classList.remove('hidden');
+  if (sel) sel.innerHTML = db.courses.map(c => `<option value="${esc(c.id)}">${esc(c.code)} — ${esc(c.name)}</option>`).join('');
+  document.getElementById('freeSignupModal')?.classList.remove('hidden');
 }
 
 function closeFreeSignupModal() {
-  document.getElementById('freeSignupModal').classList.add('hidden');
+  document.getElementById('freeSignupModal')?.classList.add('hidden');
 }
 
 function submitPublicFreeSignup() {
   const name = document.getElementById('pubRegName').value.trim();
   const uni = document.getElementById('pubRegUni').value.trim();
-  const courseId = document.getElementById('pubRegCourse').value;
-  if (!name || !courseId) return;
+  const phone = document.getElementById('pubRegPhone').value.trim();
+  const courseId = document.getElementById('pubRegCourse').value || db.courses[0]?.id;
+  if (!name) return;
 
-  const codeGenerated = '2026' + String(Math.floor(1000 + Math.random() * 9000));
-  db.students.push({
-    id: 'st-' + Date.now(),
+  const newStu = {
+    id: makeId('st'),
     name,
-    code: codeGenerated,
-    uni: uni || 'Universidad',
-    courses: [courseId]
-  });
+    code: String(Math.floor(20260000 + Math.random() * 8999)),
+    uni: uni || 'Por definir',
+    phone,
+    courses: courseId ? [courseId] : []
+  };
+  db.students.unshift(newStu);
+  uiState.studentId = newStu.id;
   saveAcademyState();
   closeFreeSignupModal();
   document.getElementById('pubRegName').value = '';
   document.getElementById('pubRegUni').value = '';
   document.getElementById('pubRegPhone').value = '';
-  showMitagiToast(`¡Inscrito gratis! Ya figuras en el padrón del curso (${codeGenerated}).`);
-  enterCourseClassroom(courseId, 1);
+  showMitagiToast(`¡Bienvenido ${name}! Ya estás registrado en el portal.`);
+  enterCourseClassroom(courseId, 0);
 }
 
-// ============================================================================
-// VISTA 2: AULA VIRTUAL DEL ESTUDIANTE (16 SEMANAS + YOUTUBE + PDFs)
-// ============================================================================
-function getActiveClassroomCourse() {
-  return db.courses.find(c => c.id === uiState.classroomCourseId) || db.courses[0] || null;
+// ==================== VISTA 2: PORTAL DEL ESTUDIANTE ====================
+function renderStudentPortal() {
+  const sel = document.getElementById('studentProfileSelect');
+  if (sel) {
+    sel.innerHTML = db.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.code)})</option>`).join('');
+    if (!db.students.some(s => s.id === uiState.studentId)) uiState.studentId = db.students[0]?.id || '';
+    sel.value = uiState.studentId;
+  }
+  const activeStu = db.students.find(s => s.id === uiState.studentId);
+  const sideName = document.getElementById('sidebarStudentName');
+  if (sideName) sideName.textContent = activeStu ? activeStu.name : 'Estudiante';
+
+  switchStudentSubTab(uiState.studentTab || 'classroom');
 }
 
-function renderClassroomView() {
-  const course = getActiveClassroomCourse();
-  if (!course) return;
-  uiState.classroomCourseId = course.id;
+function onStudentProfileChange(stuId) {
+  uiState.studentId = stuId;
+  renderStudentPortal();
+}
 
-  // Píldoras de cursos
+function switchStudentSubTab(tab) {
+  uiState.studentTab = tab;
+  ['classroom', 'grades', 'attendance', 'notices'].forEach(k => {
+    document.getElementById(`stTab${k[0].toUpperCase() + k.slice(1)}`)?.classList.toggle('hidden', k !== tab);
+    document.getElementById(`stNav${k[0].toUpperCase() + k.slice(1)}`)?.classList.toggle('is-active', k === tab);
+  });
+  if (tab === 'classroom') renderStudentClassroom();
+  if (tab === 'grades') renderStudentGradesTab();
+  if (tab === 'attendance') renderStudentAttendanceTab();
+  if (tab === 'notices') renderStudentNoticesTab();
+}
+
+function renderStudentClassroom() {
+  if (!db.courses.length) return;
+  if (!db.courses.some(c => c.id === uiState.classroomCourseId)) uiState.classroomCourseId = db.courses[0].id;
+  const course = db.courses.find(c => c.id === uiState.classroomCourseId) || db.courses[0];
+  const weeks = course.weeks || [];
+  if (uiState.classroomWeekIdx >= weeks.length) uiState.classroomWeekIdx = Math.max(0, weeks.length - 1);
+
   const pillsEl = document.getElementById('classroomCoursePills');
-  pillsEl.innerHTML = db.courses.map(c => {
-    const active = c.id === course.id;
-    return `
-      <button type="button" onclick="selectClassroomCourse('${esc(c.id)}')"
-        class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${active ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
-        ${esc(c.name)}
-      </button>
-    `;
-  }).join('');
+  if (pillsEl) {
+    pillsEl.innerHTML = db.courses.map(c => {
+      const act = c.id === course.id;
+      return `<button type="button" onclick="selectClassroomCourse('${esc(c.id)}')"
+        class="px-3.5 py-1.5 rounded-full text-xs font-bold transition ${act ? 'bg-[#1d4ed8] text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'}">
+        ${esc(c.code)} • ${esc(c.name)}
+      </button>`;
+    }).join('');
+  }
 
-  document.getElementById('sidebarCourseName').textContent = `${course.name} (${course.code})`;
-  document.getElementById('sidebarTeacherInfo').textContent = `${course.teacher || 'Docente MITAGI'} • ${course.schedule || 'Acceso libre'}`;
+  document.getElementById('sidebarCourseName').textContent = course.name;
+  document.getElementById('sidebarTeacherInfo').textContent = `${course.teacher || 'Docente MITAGI'} • ${course.schedule || ''}`;
+  document.getElementById('sidebarWeekCountBadge').textContent = `${weeks.length} temas`;
 
-  // Progreso del estudiante
-  const doneMap = db.completedWeeks[course.id] || {};
-  const doneCount = Object.values(doneMap).filter(Boolean).length;
-  const pct = Math.round((doneCount / 16) * 100);
-  document.getElementById('studentProgressLabel').textContent = `${doneCount} / 16 semanas (${pct}%)`;
+  const doneIds = db.completedWeeks[course.id] || [];
+  const pct = weeks.length ? Math.round((doneIds.length / weeks.length) * 100) : 0;
+  document.getElementById('studentProgressLabel').textContent = `${doneIds.length} / ${weeks.length} (${pct}%)`;
   document.getElementById('studentProgressBar').style.width = `${pct}%`;
 
-  // Lista lateral de las 16 semanas
-  const listEl = document.getElementById('weeksSidebarList');
-  listEl.innerHTML = (course.weeks || []).map(w => {
-    const isAct = w.weekNumber === uiState.classroomWeek;
-    const isDone = Boolean(doneMap[w.weekNumber]);
-    const hasVid = Boolean(extractYoutubeEmbedId(w.youtubeUrl));
-    const isExamWeek = w.weekNumber === 8 || w.weekNumber === 16;
-
-    return `
-      <button type="button" onclick="selectClassroomWeek(${w.weekNumber})"
-        class="week-item-btn ${isAct ? 'active' : ''} w-full text-left p-3 rounded-2xl flex items-start justify-between gap-2.5">
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider ${isExamWeek ? 'text-amber-500' : 'week-sub-muted text-blue-600'}">
-              Semana ${w.weekNumber}${w.weekNumber === 8 ? ' • Parcial' : (w.weekNumber === 16 ? ' • Final' : '')}
-            </span>
-            ${hasVid ? '<i class="fa-brands fa-youtube text-red-500 text-[11px]" title="Con video de YouTube"></i>' : ''}
+  const sideList = document.getElementById('weeksSidebarList');
+  if (sideList) {
+    sideList.innerHTML = weeks.map((w, idx) => {
+      const act = idx === uiState.classroomWeekIdx;
+      const done = doneIds.includes(w.id);
+      return `
+        <button type="button" onclick="selectClassroomWeek(${idx})"
+          class="week-item-btn w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 ${act ? 'active' : ''}">
+          <div class="min-w-0">
+            <span class="block font-mono-tech text-[11px] font-bold ${act ? 'week-sub-muted' : 'text-[#1d4ed8]'}">${esc(w.label)}</span>
+            <span class="block text-xs font-semibold truncate">${esc(w.title)}</span>
           </div>
-          <p class="text-xs font-bold leading-snug mt-0.5 line-clamp-2">${esc(w.title)}</p>
-        </div>
-        <span class="shrink-0 mt-1 text-sm ${isDone ? 'text-emerald-400' : 'opacity-30'}">
-          <i class="fa-solid fa-circle-check"></i>
-        </span>
-      </button>
-    `;
-  }).join('');
+          ${done ? '<i class="fa-solid fa-circle-check text-emerald-500 text-xs shrink-0"></i>' : ''}
+        </button>`;
+    }).join('');
+  }
 
-  renderActiveWeekDetail(course);
-  renderClassroomExams(course);
+  const wk = weeks[uiState.classroomWeekIdx];
+  if (!wk) return;
+  pushMitagiRecent(course.id, uiState.classroomWeekIdx, `${course.code} • ${wk.label}: ${wk.title}`);
+
+  document.getElementById('activeWeekBadge').textContent = wk.label;
+  document.getElementById('activeWeekStatusChip').textContent =
+    wk.status === 'upcoming' ? 'Próximamente' : (wk.status === 'draft' ? 'Borrador' : 'Publicado');
+  document.getElementById('activeWeekTitle').textContent = wk.title;
+  document.getElementById('activeWeekSummary').textContent = wk.summary || 'Sin resumen registrado.';
+  renderLatexInto(document.getElementById('activeWeekFormula'), wk.formula);
+
+  const isDone = doneIds.includes(wk.id);
+  const btnDone = document.getElementById('btnToggleWeekDone');
+  if (btnDone) {
+    btnDone.className = isDone
+      ? 'px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5 transition'
+      : 'px-4 py-2 rounded-full border border-slate-300 hover:border-emerald-600 text-xs font-bold inline-flex items-center gap-1.5 transition';
+    btnDone.innerHTML = isDone
+      ? '<i class="fa-solid fa-circle-check"></i><span>Completada</span>'
+      : '<i class="fa-regular fa-circle-check"></i><span>Marcar completada</span>';
+  }
+
+  const ytId = extractYoutubeEmbedId(wk.youtubeUrl);
+  const vidBox = document.getElementById('activeVideoContainer');
+  if (vidBox) {
+    vidBox.innerHTML = ytId
+      ? `<iframe src="https://www.youtube.com/embed/${esc(ytId)}?rel=0" title="${esc(wk.title)}" allowfullscreen loading="lazy"></iframe>`
+      : `<div class="yt-placeholder flex flex-col items-center justify-center text-slate-300 p-6 text-center space-y-2">
+           <i class="fa-brands fa-youtube text-4xl text-red-500/80"></i>
+           <p class="text-xs font-semibold">Clase pendiente de enlace YouTube. El docente puede agregarlo desde Intranet Admin.</p>
+         </div>`;
+  }
+
+  const matGrid = document.getElementById('activeWeekMaterialsGrid');
+  if (matGrid) {
+    const resList = Array.isArray(wk.resources) ? wk.resources : [];
+    matGrid.innerHTML = resList.length
+      ? resList.map(r => `
+          <button type="button" onclick="openResourceItem('${esc(course.id)}', '${esc(wk.id)}', '${esc(r.id)}')"
+            class="text-left p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 transition flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="block text-[11px] font-bold text-[#1d4ed8]">${esc(r.kind || 'Material')}</span>
+              <span class="block text-xs font-semibold text-slate-900 truncate">${esc(r.title)}</span>
+            </div>
+            <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-500 shrink-0"></i>
+          </button>`).join('')
+      : '<p class="col-span-full text-xs text-slate-500">Sin materiales adjuntos en esta semana.</p>';
+  }
+
+  const examsEl = document.getElementById('courseExamsList');
+  if (examsEl) {
+    examsEl.innerHTML = (course.exams || []).length
+      ? course.exams.map(ex => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <span class="font-semibold truncate">${esc(ex.title)}</span>
+            ${ex.url
+              ? `<a href="${esc(ex.url)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-full bg-[#1d4ed8] text-white text-[11px] font-bold shrink-0">Abrir</a>`
+              : `<span class="text-[11px] text-slate-500 shrink-0">En preparación</span>`}
+          </div>`).join('')
+      : '<p class="text-xs text-slate-500">Sin exámenes publicados aún.</p>';
+  }
+
+  const noteKey = `${course.id}:${wk.id}`;
+  const noteArea = document.getElementById('studentWeekNotes');
+  if (noteArea) noteArea.value = (db.studentNotes || {})[noteKey] || '';
 }
 
 function selectClassroomCourse(courseId) {
   uiState.classroomCourseId = courseId;
-  uiState.classroomWeek = 1;
-  renderClassroomView();
+  uiState.classroomWeekIdx = 0;
+  renderStudentClassroom();
+  triggerCardReveal('studentWeekDetailCol');
 }
 
-function selectClassroomWeek(weekNumber) {
-  uiState.classroomWeek = weekNumber;
-  renderClassroomView();
+function selectClassroomWeek(idx) {
+  uiState.classroomWeekIdx = idx;
+  renderStudentClassroom();
+  triggerCardReveal('studentWeekDetailCol');
 }
 
 function stepWeek(delta) {
-  const next = Math.min(16, Math.max(1, uiState.classroomWeek + delta));
+  const course = db.courses.find(c => c.id === uiState.classroomCourseId);
+  if (!course) return;
+  const next = Math.max(0, Math.min((course.weeks?.length || 1) - 1, uiState.classroomWeekIdx + delta));
   selectClassroomWeek(next);
 }
 
-function renderActiveWeekDetail(course) {
-  const week = (course.weeks || []).find(w => w.weekNumber === uiState.classroomWeek) || course.weeks[0];
-  if (!week) return;
-
-  document.getElementById('activeWeekBadge').textContent = `Semana ${week.weekNumber} de 16`;
-  const chip = document.getElementById('activeWeekStatusChip');
-  if (week.status === 'upcoming') {
-    chip.textContent = '⏳ En preparación por el docente';
-    chip.className = 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold';
-  } else {
-    chip.textContent = '✅ Clase Gratuita Habilitada';
-    chip.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold';
-  }
-
-  document.getElementById('activeWeekTitle').textContent = week.title;
-  document.getElementById('activeWeekSummary').textContent = week.summary || 'Revisa el video explicativo y resuelve la guía práctica de esta semana.';
-  renderLatexInto(document.getElementById('activeWeekFormula'), week.formula);
-
-  // Botón completada
-  const isDone = Boolean((db.completedWeeks[course.id] || {})[week.weekNumber]);
-  const doneBtn = document.getElementById('btnToggleWeekDone');
-  doneBtn.className = isDone
-    ? 'px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition'
-    : 'px-4 py-2 rounded-full border border-slate-200 hover:border-emerald-500 text-slate-700 text-xs font-extrabold inline-flex items-center gap-1.5 transition';
-  doneBtn.innerHTML = isDone
-    ? '<i class="fa-solid fa-circle-check"></i><span>Semana completada</span>'
-    : '<i class="fa-regular fa-circle-check"></i><span>Marcar completada</span>';
-
-  // Video YouTube
-  const ytId = extractYoutubeEmbedId(week.youtubeUrl);
-  const videoBox = document.getElementById('activeVideoContainer');
-  if (ytId) {
-    videoBox.innerHTML = `
-      <iframe
-        src="https://www.youtube.com/embed/${ytId}?rel=0"
-        title="${esc(week.title)}"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        allowfullscreen>
-      </iframe>
-    `;
-  } else {
-    videoBox.innerHTML = `
-      <div class="yt-placeholder flex flex-col items-center justify-center text-center p-6 text-white bg-gradient-to-br from-[#071124] to-[#132a52]">
-        <div class="w-14 h-14 rounded-2xl bg-white/10 text-cyan-300 flex items-center justify-center text-2xl mb-3">
-          <i class="fa-brands fa-youtube"></i>
-        </div>
-        <p class="font-bold text-sm sm:text-base">Video de la Semana ${week.weekNumber} listo para vincular</p>
-        <p class="text-xs text-slate-300 max-w-md mt-1">El docente puede pegar el link de su clase de YouTube desde la pestaña <strong>Intranet Docente → 16 Semanas &amp; Material</strong>.</p>
-      </div>
-    `;
-  }
-
-  // Tarjetas de PDFs / Materiales
-  const matGrid = document.getElementById('activeWeekMaterialsGrid');
-  const materials = [
-    { key: 'theory', label: 'Teoría & Diapositivas', sub: week.pdfTheory ? 'PDF del docente listo' : 'Ficha teórica imprimible', icon: 'fa-book-open', color: 'text-blue-600 bg-blue-50', url: week.pdfTheory },
-    { key: 'practice', label: 'Separata de Problemas', sub: week.pdfPractice ? 'PDF del docente listo' : 'Ejercicios propuestos PDF', icon: 'fa-file-pen', color: 'text-indigo-600 bg-indigo-50', url: week.pdfPractice },
-    { key: 'solution', label: 'Solucionario Paso a Paso', sub: week.pdfSolution ? 'PDF del docente listo' : 'Desarrollo de referencia', icon: 'fa-file-circle-check', color: 'text-emerald-600 bg-emerald-50', url: week.pdfSolution }
-  ];
-
-  matGrid.innerHTML = materials.map(m => `
-    <button type="button" onclick="openOrGenerateWeekMaterial('${esc(course.id)}', ${week.weekNumber}, '${m.key}')"
-      class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 bg-white text-left flex items-center gap-3 transition group">
-      <div class="w-10 h-10 rounded-xl ${m.color} flex items-center justify-center text-base shrink-0 group-hover:scale-105 transition">
-        <i class="fa-solid ${m.icon}"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <span class="text-xs font-extrabold text-slate-900 block truncate">${m.label}</span>
-        <span class="text-[11px] text-slate-500 block truncate">${m.sub}</span>
-      </div>
-      <i class="fa-solid fa-download text-slate-400 group-hover:text-blue-600 text-xs"></i>
-    </button>
-  `).join('');
-
-  // Apuntes personales de esta semana
-  const noteKey = `${course.id}_W${week.weekNumber}`;
-  document.getElementById('studentWeekNotes').value = db.studentNotes[noteKey] || '';
-}
-
-function openOrGenerateWeekMaterial(courseId, weekNum, type) {
-  const course = db.courses.find(c => c.id === courseId);
-  const week = course?.weeks?.find(w => w.weekNumber === weekNum);
-  if (!course || !week) return;
-
-  const directUrl = type === 'theory' ? week.pdfTheory : (type === 'practice' ? week.pdfPractice : week.pdfSolution);
-  if (directUrl && directUrl.trim()) {
-    const win = window.open(directUrl.trim(), '_blank');
-    if (!win) window.location.href = directUrl.trim();
-    return;
-  }
-
-  // Si aún no hay PDF externo cargado, genera una hoja académica imprimible en vivo
-  const docTitle = type === 'theory'
-    ? 'Resumen Teórico y Propiedades'
-    : (type === 'practice' ? 'Separata de Problemas Propuestos' : 'Solucionario Guía Paso a Paso');
-
-  const htmlSheet = `<!DOCTYPE html>
-  <html lang="es"><head><meta charset="UTF-8"><title>MITAGI - ${esc(course.name)} - Semana ${week.weekNumber}</title>
-  <style>
-    body { font-family: 'DM Sans', system-ui, sans-serif; max-width: 780px; margin: 36px auto; color: #0f172a; line-height: 1.6; padding: 0 20px; }
-    .head { border-bottom: 3px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: bold; }
-    .box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin: 16px 0; }
-    .btn { background: #0f172a; color: #fff; border: 0; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; }
-    @media print { .no-print { display: none; } }
-  </style></head><body>
-    <div class="no-print" style="text-align:right;margin-bottom:14px;">
-      <button class="btn" onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button>
-    </div>
-    <div class="head">
-      <div>
-        <strong style="font-size:20px;">MITAGI • Academia de Matemáticas Universitarias</strong><br>
-        <span style="color:#475569;font-size:13px;">Curso Gratuito: ${esc(course.name)} (${esc(course.code)}) — ${esc(course.teacher)}</span>
-      </div>
-      <span class="badge">Semana ${week.weekNumber} de 16</span>
-    </div>
-    <h1 style="font-size:22px;margin-bottom:4px;">${docTitle}: ${esc(week.title)}</h1>
-    <p>${esc(week.summary)}</p>
-    <div class="box">
-      <strong>Expresión / Propiedad Central (LaTeX):</strong><br>
-      <code style="font-size:15px;color:#1d4ed8;">${esc(week.formula)}</code>
-    </div>
-    <h3>Ejercicios Tipo Examen Universitario</h3>
-    <ol>
-      <li>Demuestre analíticamente la propiedad fundamental estudiada en <em>${esc(week.title)}</em> justificando cada axioma o teorema empleado.</li>
-      <li>Determine el conjunto de valores o condiciones de existencia para el problema modelo desarrollado en la clase en video de la Semana ${week.weekNumber}.</li>
-      <li>Problema reto nivel Práctica Calificada / Examen Parcial aplicado a ciencias e ingeniería.</li>
-    </ol>
-    <p style="margin-top:36px;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:10px;">
-      Material académico gratuito generado en MITAGI. El docente puede reemplazar esta ficha subiendo su propio PDF desde la Intranet Docente.
-    </p>
-  </body></html>`;
-
-  const blob = new Blob([htmlSheet], { type: 'text/html;charset=utf-8' });
-  const blobUrl = URL.createObjectURL(blob);
-  window.open(blobUrl, '_blank');
-}
-
 function toggleCurrentWeekCompleted() {
-  const course = getActiveClassroomCourse();
-  if (!course) return;
-  if (!db.completedWeeks[course.id]) db.completedWeeks[course.id] = {};
-  const cur = Boolean(db.completedWeeks[course.id][uiState.classroomWeek]);
-  db.completedWeeks[course.id][uiState.classroomWeek] = !cur;
+  const course = db.courses.find(c => c.id === uiState.classroomCourseId);
+  const wk = course?.weeks?.[uiState.classroomWeekIdx];
+  if (!course || !wk) return;
+  const list = db.completedWeeks[course.id] || [];
+  if (list.includes(wk.id)) db.completedWeeks[course.id] = list.filter(id => id !== wk.id);
+  else db.completedWeeks[course.id] = [...list, wk.id];
   saveAcademyState();
-  renderClassroomView();
-  showMitagiToast(!cur ? `¡Semana ${uiState.classroomWeek} marcada como completada!` : `Semana ${uiState.classroomWeek} desmarcada.`);
+  renderStudentClassroom();
 }
 
 function saveStudentWeekNote() {
-  const course = getActiveClassroomCourse();
-  if (!course) return;
-  const key = `${course.id}_W${uiState.classroomWeek}`;
-  db.studentNotes[key] = document.getElementById('studentWeekNotes').value;
+  const course = db.courses.find(c => c.id === uiState.classroomCourseId);
+  const wk = course?.weeks?.[uiState.classroomWeekIdx];
+  if (!course || !wk) return;
+  db.studentNotes[`${course.id}:${wk.id}`] = document.getElementById('studentWeekNotes').value;
   saveAcademyState();
-  const hint = document.getElementById('studentNotesSavedHint');
-  if (hint) hint.textContent = '✓ Guardado';
 }
 
-function renderClassroomExams(course) {
-  const box = document.getElementById('courseExamsList');
-  if (!box) return;
-  const exams = course.exams || [];
-  if (!exams.length) {
-    box.innerHTML = '<p class="text-xs text-slate-400">El docente aún no ha publicado exámenes pasados en este curso.</p>';
+function openResourceItem(courseId, weekId, resId) {
+  const c = db.courses.find(x => x.id === courseId);
+  const w = c?.weeks?.find(x => x.id === weekId);
+  const r = w?.resources?.find(x => x.id === resId);
+  if (!r) return;
+  if (r.url) {
+    window.open(r.url, '_blank', 'noopener');
     return;
   }
-  box.innerHTML = exams.map(ex => `
-    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <i class="fa-solid fa-file-pdf text-rose-500"></i>
-        <span class="text-xs font-bold text-slate-800 truncate">${esc(ex.title)}</span>
-      </div>
-      <button type="button" onclick="openExamResource('${esc(course.id)}', '${esc(ex.id)}')"
-        class="px-3 py-1 rounded-full bg-white border border-slate-200 hover:border-blue-500 text-[11px] font-extrabold text-blue-700 shrink-0">
-        Abrir
-      </button>
-    </div>
-  `).join('');
-}
-
-function openExamResource(courseId, examId) {
-  const course = db.courses.find(c => c.id === courseId);
-  const ex = (course?.exams || []).find(e => e.id === examId);
-  if (!ex) return;
-  if (ex.url && ex.url.trim()) {
-    window.open(ex.url.trim(), '_blank');
-  } else {
-    openOrGenerateWeekMaterial(courseId, 8, 'practice');
-  }
+  showMitagiToast(`"${r.title}" aún no tiene archivo subido. Agrégalo en Intranet Admin.`);
 }
 
 function askTeacherAboutTopic() {
-  const course = getActiveClassroomCourse();
-  const week = course?.weeks?.find(w => w.weekNumber === uiState.classroomWeek);
-  if (!course || !week) return;
-  const msg = `Hola profesor de MITAGI, tengo una consulta sobre *${course.name}* — *Semana ${week.weekNumber}: ${week.title}*.`;
-  window.open(`https://wa.me/${CONFIG.whatsappDocente}?text=${encodeURIComponent(msg)}`, '_blank');
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const w = c?.weeks?.[uiState.classroomWeekIdx];
+  const txt = encodeURIComponent(`Hola profesor MITAGI, tengo una duda sobre ${c?.name || ''} (${w?.label || ''}: ${w?.title || ''}).`);
+  window.open(`https://wa.me/${CONFIG.whatsappDocente}?text=${txt}`, '_blank', 'noopener');
 }
 
-// ============================================================================
-// VISTA 3: INTRANET DOCENTE (LOGIN + 16 SEMANAS + ASISTENCIA EXCEL + CURSOS)
-// ============================================================================
+function renderStudentGradesTab() {
+  const box = document.getElementById('studentGradesBoleta');
+  const stu = db.students.find(s => s.id === uiState.studentId);
+  if (!box || !stu) return;
+  const enrolled = db.courses.filter(c => (stu.courses || []).includes(c.id));
+
+  box.innerHTML = `
+    <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b-2 border-slate-900">
+      <div>
+        <span class="font-mono-tech text-[11px] font-bold text-[#1d4ed8]">MITAGI • BOLETA DE CALIFICACIONES</span>
+        <h3 class="font-display text-xl font-bold text-slate-900">${esc(stu.name)}</h3>
+        <p class="text-xs text-slate-600">Código: ${esc(stu.code || '—')} · Universidad: ${esc(stu.uni || '—')}</p>
+      </div>
+      <span class="font-mono-tech text-xs text-slate-600">Escala Vigesimal 0–20</span>
+    </div>
+    ${enrolled.map(c => {
+      const sum = computeStudentGradeSummary(c, stu.id);
+      const entry = ((db.grades[c.id] || {})[stu.id]) || { scores: {}, note: '' };
+      const badge = sum.status === 'Aprobado' ? 'bg-emerald-100 text-emerald-800'
+        : sum.status === 'En riesgo' ? 'bg-amber-100 text-amber-800'
+        : sum.status === 'Desaprobado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+      return `
+        <div class="p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-mono-tech text-[11px] font-bold text-[#1d4ed8]">${esc(c.code)}</span>
+              <h4 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h4>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono-tech text-lg font-bold text-slate-900">${sum.average === null ? '—' : sum.average}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badge}">${esc(sum.status)}</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${(c.evalSchema || []).map(ev => `
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="block text-[11px] text-slate-600">${esc(ev.name)} (${ev.weight}%)</span>
+                <strong class="font-mono-tech text-base text-slate-900">${entry.scores?.[ev.id] ?? '—'}</strong>
+              </div>`).join('')}
+          </div>
+          ${sum.note ? `<p class="text-xs text-slate-600">Observación docente: <strong>${esc(sum.note)}</strong></p>` : ''}
+        </div>`;
+    }).join('') || '<p class="text-sm text-slate-500">Este estudiante aún no está inscrito en ningún curso.</p>'}
+  `;
+}
+
+function renderStudentAttendanceTab() {
+  const box = document.getElementById('studentAttendanceCards');
+  const stu = db.students.find(s => s.id === uiState.studentId);
+  if (!box || !stu) return;
+  const enrolled = db.courses.filter(c => (stu.courses || []).includes(c.id));
+
+  box.innerHTML = enrolled.map(c => {
+    const s = computeStudentAttendanceSummary(c, stu.id);
+    const badge = s.status === 'Habilitado' ? 'bg-emerald-100 text-emerald-800'
+      : s.status === 'En riesgo' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+    return `
+      <div class="mitagi-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-mono-tech text-[11px] font-bold text-[#1d4ed8]">${esc(c.code)}</span>
+            <h3 class="font-display font-bold text-lg text-slate-900">${esc(c.name)}</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono-tech text-xl font-bold">${s.pct === null ? '—' : `${s.pct}%`}</span>
+            <span class="px-3 py-0.5 rounded-full text-[11px] font-bold ${badge}">${esc(s.status)}</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          ${(c.weeks || []).map(w => {
+            const v = ((db.attendance[c.id] || {})[w.id] || {})[stu.id] || '—';
+            const cls = v === 'P' ? 'bg-emerald-100 text-emerald-800'
+              : v === 'T' ? 'bg-amber-100 text-amber-800'
+              : v === 'J' ? 'bg-sky-100 text-sky-800'
+              : v === 'F' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600';
+            return `<span class="px-2.5 py-1 rounded-lg text-[11px] font-mono-tech font-bold ${cls}">${esc(w.label)}: ${esc(v)}</span>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('') || '<p class="text-sm text-slate-500">Sin cursos asignados.</p>';
+}
+
+function renderStudentNoticesTab() {
+  const box = document.getElementById('studentNoticesList');
+  if (!box) return;
+  box.innerHTML = (db.notices || []).map(n => `
+    <article class="mitagi-card p-5 space-y-2">
+      <div class="flex items-center justify-between text-[11px] font-mono-tech text-slate-500">
+        <span class="text-[#1d4ed8] font-bold">${esc(n.courseName || 'MITAGI')}</span>
+        <span>${esc(n.date || '')}</span>
+      </div>
+      <h3 class="font-display font-bold text-base text-slate-900">${esc(n.title)}</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">${esc(n.body)}</p>
+    </article>`).join('') || '<p class="text-xs text-slate-500">No hay avisos publicados.</p>';
+}
+
+// ==================== VISTA 3: INTRANET ADMIN & DOCENTE ====================
 function renderTeacherPortal() {
   document.getElementById('teacherLoginCard').classList.toggle('hidden', uiState.teacherLoggedIn);
   document.getElementById('teacherWorkspace').classList.toggle('hidden', !uiState.teacherLoggedIn);
-  if (uiState.teacherLoggedIn) {
-    switchTeacherTab(uiState.teacherTab);
-  }
+  if (uiState.teacherLoggedIn) switchTeacherTab(uiState.teacherTab || 'courses');
 }
 
 function submitTeacherLogin() {
-  const pass = document.getElementById('tLoginPass').value.trim();
-  const errEl = document.getElementById('tLoginError');
-  if (pass !== CONFIG.claveDocente && pass !== '123456') {
-    errEl.textContent = `Clave incorrecta. Para esta maqueta usa: ${CONFIG.claveDocente}`;
-    errEl.classList.remove('hidden');
-    return;
+  const u = document.getElementById('tLoginUser').value.trim();
+  const p = document.getElementById('tLoginPass').value.trim();
+  const err = document.getElementById('tLoginError');
+  if (u === CONFIG.usuarioDocente && p === CONFIG.claveDocente) {
+    err.classList.add('hidden');
+    uiState.teacherLoggedIn = true;
+    renderTeacherPortal();
+    showMitagiToast('Bienvenido a la Intranet Admin MITAGI.');
+  } else {
+    err.textContent = 'Credenciales inválidas. Usa docente@mitagi.edu.pe / MITAGI2026.';
+    err.classList.remove('hidden');
   }
-  errEl.classList.add('hidden');
-  uiState.teacherLoggedIn = true;
-  renderTeacherPortal();
-  showMitagiToast('Bienvenido al Panel Docente de MITAGI');
 }
 
 function logoutTeacher() {
@@ -746,553 +773,53 @@ function logoutTeacher() {
 
 function switchTeacherTab(tab) {
   uiState.teacherTab = tab;
-  document.getElementById('teacherTabWeeks').classList.toggle('hidden', tab !== 'weeks');
-  document.getElementById('teacherTabAttendance').classList.toggle('hidden', tab !== 'attendance');
-  document.getElementById('teacherTabCourses').classList.toggle('hidden', tab !== 'courses');
-
-  const tabs = [
-    ['tTabBtnWeeks', tab === 'weeks'],
-    ['tTabBtnAttendance', tab === 'attendance'],
-    ['tTabBtnCourses', tab === 'courses']
-  ];
-  tabs.forEach(([id, active]) => {
-    const b = document.getElementById(id);
-    if (!b) return;
-    b.className = active
-      ? 'px-3.5 py-2 rounded-xl bg-white text-slate-900 transition font-extrabold'
-      : 'px-3.5 py-2 rounded-xl text-slate-200 hover:bg-white/10 transition font-extrabold';
+  const map = {
+    courses: ['Courses', 'Creador de Cursos Personalizados'],
+    weeks: ['Weeks', 'Constructor de Semanas & Materiales'],
+    grades: ['Grades', 'Sistema de Notas (0–20)'],
+    attendance: ['Attendance', 'Asistencia & Reporte Configurable'],
+    admin: ['Admin', 'Alumnado, Avisos & Respaldo JSON']
+  };
+  Object.keys(map).forEach(k => {
+    const [suffix] = map[k];
+    document.getElementById(`teacherTab${suffix}`)?.classList.toggle('hidden', k !== tab);
+    document.getElementById(`tTabBtn${suffix}`)?.classList.toggle('is-active', k === tab);
   });
+  const titleEl = document.getElementById('adminCurrentSectionTitle');
+  if (titleEl && map[tab]) titleEl.textContent = map[tab][1];
 
-  if (tab === 'weeks') renderTeacherWeeksEditor();
-  if (tab === 'attendance') renderTeacherAttendance();
   if (tab === 'courses') renderTeacherCoursesManager();
+  if (tab === 'weeks') renderTeacherWeeksEditor();
+  if (tab === 'grades') renderTeacherGradesTab();
+  if (tab === 'attendance') renderTeacherAttendanceTab();
+  if (tab === 'admin') renderAdminNoticesManager();
 }
 
-// -------------------- SUB-TAB 1: EDITOR DE 16 SEMANAS Y MATERIALES --------------------
-function renderTeacherWeeksEditor() {
-  if (!db.courses.length) return;
-  if (!db.courses.some(c => c.id === uiState.editorCourseId)) {
-    uiState.editorCourseId = db.courses[0].id;
-  }
-
-  const sel = document.getElementById('tEditorCourseSelect');
-  sel.innerHTML = db.courses.map(c =>
-    `<option value="${esc(c.id)}" ${c.id === uiState.editorCourseId ? 'selected' : ''}>[${esc(c.code)}] ${esc(c.name)}</option>`
-  ).join('');
-
-  const course = db.courses.find(c => c.id === uiState.editorCourseId);
-  if (!course) return;
-
-  const wGrid = document.getElementById('tEditorWeeksGrid');
-  wGrid.innerHTML = (course.weeks || []).map(w => {
-    const active = w.weekNumber === uiState.editorWeek;
-    const hasYt = Boolean(extractYoutubeEmbedId(w.youtubeUrl));
-    const hasPdf = Boolean(w.pdfTheory || w.pdfPractice || w.pdfSolution);
-    return `
-      <button type="button" onclick="selectTeacherWeekToEdit(${w.weekNumber})"
-        class="p-2.5 rounded-xl border text-center transition ${active ? 'bg-slate-900 text-white border-slate-900 shadow-md' : 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-800'}">
-        <span class="text-xs font-extrabold block">S${w.weekNumber}</span>
-        <div class="flex items-center justify-center gap-1 mt-1 text-[9px]">
-          <i class="fa-brands fa-youtube ${hasYt ? 'text-red-500' : 'opacity-25'}"></i>
-          <i class="fa-solid fa-file-pdf ${hasPdf ? 'text-blue-500' : 'opacity-25'}"></i>
-        </div>
-      </button>
-    `;
-  }).join('');
-
-  loadWeekIntoTeacherForm(course, uiState.editorWeek);
-  renderTeacherExamsManageList(course);
-}
-
-function onTeacherEditorCourseChange() {
-  uiState.editorCourseId = document.getElementById('tEditorCourseSelect').value;
-  uiState.editorWeek = 1;
-  renderTeacherWeeksEditor();
-}
-
-function selectTeacherWeekToEdit(weekNum) {
-  uiState.editorWeek = weekNum;
-  renderTeacherWeeksEditor();
-}
-
-function loadWeekIntoTeacherForm(course, weekNum) {
-  const w = (course.weeks || []).find(x => x.weekNumber === weekNum);
-  if (!w) return;
-  document.getElementById('tFormWeekChip').textContent = `${course.name} • Semana ${w.weekNumber} de 16`;
-  document.getElementById('twTitle').value = w.title || '';
-  document.getElementById('twStatus').value = w.status || 'published';
-  document.getElementById('twSummary').value = w.summary || '';
-  document.getElementById('twYoutubeUrl').value = w.youtubeUrl || '';
-  document.getElementById('twFormula').value = w.formula || '';
-  document.getElementById('twPdfTheory').value = w.pdfTheory || '';
-  document.getElementById('twPdfPractice').value = w.pdfPractice || '';
-  document.getElementById('twPdfSolution').value = w.pdfSolution || '';
-
-  updateTeacherYoutubePreview();
-  updateTeacherFormulaPreview();
-}
-
-function updateTeacherYoutubePreview() {
-  const url = document.getElementById('twYoutubeUrl').value.trim();
-  const info = document.getElementById('twYoutubePreviewInfo');
-  const id = extractYoutubeEmbedId(url);
-  if (!url) {
-    info.innerHTML = '<span class="text-slate-500">Sin enlace de YouTube aún (se mostrará aviso en el aula).</span>';
-  } else if (id) {
-    info.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Video detectado correctamente (ID: <code>${id}</code>) — listo para reproducirse en el Aula Virtual.</span>`;
-  } else {
-    info.innerHTML = '<span class="text-amber-700 font-bold">Verifica el link: pega una dirección válida de YouTube (ej. youtube.com/watch?v=... o youtu.be/...).</span>';
-  }
-}
-
-function insertLatexSnippet(snippet) {
-  const input = document.getElementById('twFormula');
-  input.value = snippet;
-  updateTeacherFormulaPreview();
-}
-
-function updateTeacherFormulaPreview() {
-  const val = document.getElementById('twFormula').value;
-  renderLatexInto(document.getElementById('twFormulaLivePreview'), val);
-}
-
-function handleLocalPdfUpload(event, targetInputId) {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  if (file.size > 2.5 * 1024 * 1024) {
-    // Para PDFs mayores a 2.5MB usamos Blob URL de sesión y avisamos
-    const tempUrl = URL.createObjectURL(file);
-    document.getElementById(targetInputId).value = tempUrl;
-    showMitagiToast(`PDF "${file.name}" cargado para esta sesión.`);
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = () => {
-    document.getElementById(targetInputId).value = String(reader.result || '');
-    showMitagiToast(`PDF "${file.name}" adjuntado correctamente.`);
-  };
-  reader.readAsDataURL(file);
-}
-
-function saveTeacherWeekChanges() {
-  const course = db.courses.find(c => c.id === uiState.editorCourseId);
-  const w = (course?.weeks || []).find(x => x.weekNumber === uiState.editorWeek);
-  if (!course || !w) return;
-
-  w.title = document.getElementById('twTitle').value.trim() || `Tema Semana ${w.weekNumber}`;
-  w.status = document.getElementById('twStatus').value;
-  w.summary = document.getElementById('twSummary').value.trim();
-  w.youtubeUrl = document.getElementById('twYoutubeUrl').value.trim();
-  w.formula = document.getElementById('twFormula').value.trim();
-  w.pdfTheory = document.getElementById('twPdfTheory').value.trim();
-  w.pdfPractice = document.getElementById('twPdfPractice').value.trim();
-  w.pdfSolution = document.getElementById('twPdfSolution').value.trim();
-
-  saveAcademyState();
-  renderTeacherWeeksEditor();
-  showMitagiToast(`¡Guardado! Semana ${w.weekNumber} de ${course.name} actualizada.`);
-}
-
-function previewEditedWeekInClassroom() {
-  saveTeacherWeekChanges();
-  enterCourseClassroom(uiState.editorCourseId, uiState.editorWeek);
-}
-
-function renderTeacherExamsManageList(course) {
-  const list = document.getElementById('tEditorExamsManageList');
-  const exams = course.exams || [];
-  list.innerHTML = exams.map(ex => `
-    <div class="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]">
-      <span class="font-semibold text-slate-700 truncate">${esc(ex.title)}</span>
-      <button type="button" onclick="deleteExamFromCourse('${esc(ex.id)}')" class="text-rose-600 hover:text-rose-800 font-bold shrink-0">
-        <i class="fa-solid fa-trash"></i>
-      </button>
-    </div>
-  `).join('');
-}
-
-function addExamToCurrentCourse() {
-  const course = db.courses.find(c => c.id === uiState.editorCourseId);
-  if (!course) return;
-  const title = document.getElementById('newExamTitleInput').value.trim();
-  const url = document.getElementById('newExamUrlInput').value.trim();
-  if (!title) {
-    showMitagiToast('Escribe el título de la práctica o examen.');
-    return;
-  }
-  if (!Array.isArray(course.exams)) course.exams = [];
-  course.exams.push({ id: 'ex-' + Date.now(), title, url });
-  document.getElementById('newExamTitleInput').value = '';
-  document.getElementById('newExamUrlInput').value = '';
-  saveAcademyState();
-  renderTeacherExamsManageList(course);
-  showMitagiToast('Examen agregado al curso.');
-}
-
-function deleteExamFromCourse(examId) {
-  const course = db.courses.find(c => c.id === uiState.editorCourseId);
-  if (!course) return;
-  course.exams = (course.exams || []).filter(e => e.id !== examId);
-  saveAcademyState();
-  renderTeacherExamsManageList(course);
-}
-
-// -------------------- SUB-TAB 2: ASISTENCIA + EXPORTACIÓN EXCEL (.XLS) --------------------
-function renderTeacherAttendance() {
-  if (!db.courses.length) return;
-  if (!db.courses.some(c => c.id === uiState.attCourseId)) {
-    uiState.attCourseId = db.courses[0].id;
-  }
-
-  const cSel = document.getElementById('attCourseSelect');
-  cSel.innerHTML = db.courses.map(c =>
-    `<option value="${esc(c.id)}" ${c.id === uiState.attCourseId ? 'selected' : ''}>[${esc(c.code)}] ${esc(c.name)}</option>`
-  ).join('');
-
-  const course = db.courses.find(c => c.id === uiState.attCourseId);
-  const wSel = document.getElementById('attWeekSelect');
-  wSel.innerHTML = (course?.weeks || []).map(w =>
-    `<option value="${w.weekNumber}" ${w.weekNumber === uiState.attWeek ? 'selected' : ''}>Semana ${w.weekNumber}: ${esc(w.title.slice(0, 34))}</option>`
-  ).join('');
-
-  const dateKey = `${uiState.attCourseId}_W${uiState.attWeek}`;
-  const dateInput = document.getElementById('attDateInput');
-  dateInput.value = db.sessionDates[dateKey] || new Date().toISOString().slice(0, 10);
-
-  renderAttendanceRosterTable();
-}
-
-function onAttendanceFilterChange() {
-  uiState.attCourseId = document.getElementById('attCourseSelect').value;
-  uiState.attWeek = Number(document.getElementById('attWeekSelect').value) || 1;
-  renderTeacherAttendance();
-}
-
-function saveAttendanceSessionDate() {
-  const dateKey = `${uiState.attCourseId}_W${uiState.attWeek}`;
-  db.sessionDates[dateKey] = document.getElementById('attDateInput').value;
-  saveAcademyState();
-}
-
-function getCourseRosterStudents(courseId) {
-  return db.students.filter(s => (s.courses || []).includes(courseId));
-}
-
-function computeStudentCourseStats(courseId, studentId) {
-  const courseAtt = db.attendance[courseId] || {};
-  let P = 0, T = 0, J = 0, F = 0, recorded = 0;
-  for (let w = 1; w <= 16; w++) {
-    const val = courseAtt[w]?.[studentId];
-    if (!val) continue;
-    recorded++;
-    if (val === 'P') P++;
-    else if (val === 'T') T++;
-    else if (val === 'J') J++;
-    else if (val === 'F') F++;
-  }
-  // P y J cuentan 100%, T cuenta 0.5 para porcentaje efectivo
-  const effective = P + J + T * 0.5;
-  const pct = recorded > 0 ? Math.round((effective / recorded) * 100) : 100;
-  return { P, T, J, F, recorded, pct };
-}
-
-function renderAttendanceRosterTable() {
-  const courseId = uiState.attCourseId;
-  const weekNum = uiState.attWeek;
-  const students = getCourseRosterStudents(courseId);
-  const weekRecords = db.attendance[courseId]?.[weekNum] || {};
-
-  let cP = 0, cT = 0, cJ = 0, cF = 0;
-  students.forEach(s => {
-    const st = weekRecords[s.id];
-    if (st === 'P') cP++;
-    else if (st === 'T') cT++;
-    else if (st === 'J') cJ++;
-    else if (st === 'F') cF++;
-  });
-
-  document.getElementById('attSummaryKpis').innerHTML = `
-    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-      <span class="text-[10px] font-bold uppercase text-slate-400 block">Matriculados</span>
-      <span class="text-lg font-extrabold text-slate-900">${students.length}</span>
-    </div>
-    <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
-      <span class="text-[10px] font-bold uppercase text-emerald-700 block">Presentes (P)</span>
-      <span class="text-lg font-extrabold text-emerald-800">${cP}</span>
-    </div>
-    <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
-      <span class="text-[10px] font-bold uppercase text-amber-700 block">Tardanzas (T)</span>
-      <span class="text-lg font-extrabold text-amber-800">${cT}</span>
-    </div>
-    <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200">
-      <span class="text-[10px] font-bold uppercase text-sky-700 block">Justificados (J)</span>
-      <span class="text-lg font-extrabold text-sky-800">${cJ}</span>
-    </div>
-    <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200">
-      <span class="text-[10px] font-bold uppercase text-rose-700 block">Faltas (F)</span>
-      <span class="text-lg font-extrabold text-rose-800">${cF}</span>
-    </div>
-  `;
-
-  const tbody = document.getElementById('attendanceTableBody');
-  if (!students.length) {
-    tbody.innerHTML = `
-      <tr><td colspan="6" class="py-8 text-center text-slate-400 font-semibold">
-        No hay estudiantes registrados en este curso. Usa el botón "+ Alumno" para inscribir.
-      </td></tr>
-    `;
-    return;
-  }
-
-  tbody.innerHTML = students.map((s, idx) => {
-    const cur = weekRecords[s.id] || '';
-    const stats = computeStudentCourseStats(courseId, s.id);
-    const lowAlert = stats.recorded > 0 && stats.pct < 70;
-
-    return `
-      <tr class="hover:bg-slate-50/80 transition">
-        <td class="py-3 px-4 font-mono text-slate-400 font-bold">${idx + 1}</td>
-        <td class="py-3 px-4 font-bold text-slate-900">${esc(s.name)}</td>
-        <td class="py-3 px-4">
-          <span class="font-mono text-[11px] text-slate-600">${esc(s.code || 'S/C')}</span>
-          <span class="ml-1.5 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-extrabold">${esc(s.uni || 'UNIV')}</span>
-        </td>
-        <td class="py-3 px-4">
-          <div class="flex items-center justify-center gap-1.5">
-            ${['P', 'T', 'J', 'F'].map(mark => `
-              <button type="button" onclick="setStudentAttendance('${esc(s.id)}', '${mark}')"
-                class="att-pill ${cur === mark ? `active-${mark}` : ''}"
-                title="${mark === 'P' ? 'Presente' : mark === 'T' ? 'Tardanza' : mark === 'J' ? 'Justificado' : 'Falta'}">
-                ${mark}
-              </button>
-            `).join('')}
-          </div>
-        </td>
-        <td class="py-3 px-4 text-center">
-          <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${lowAlert ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">
-            ${stats.pct}% (${stats.P}P / ${stats.F}F)
-          </span>
-        </td>
-        <td class="py-3 px-4 text-right">
-          <button type="button" onclick="removeStudentFromCourse('${esc(s.id)}')" title="Retirar del curso"
-            class="text-slate-400 hover:text-rose-600 px-2 py-1">
-            <i class="fa-solid fa-user-minus"></i>
-          </button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-function setStudentAttendance(studentId, status) {
-  const cId = uiState.attCourseId;
-  const w = uiState.attWeek;
-  if (!db.attendance[cId]) db.attendance[cId] = {};
-  if (!db.attendance[cId][w]) db.attendance[cId][w] = {};
-  db.attendance[cId][w][studentId] = status;
-  saveAcademyState();
-  renderAttendanceRosterTable();
-}
-
-function markAllStudentsAttendance(status) {
-  const cId = uiState.attCourseId;
-  const w = uiState.attWeek;
-  if (!db.attendance[cId]) db.attendance[cId] = {};
-  if (!db.attendance[cId][w]) db.attendance[cId][w] = {};
-  getCourseRosterStudents(cId).forEach(s => {
-    db.attendance[cId][w][s.id] = status;
-  });
-  saveAcademyState();
-  renderAttendanceRosterTable();
-  showMitagiToast(`Semana ${w}: todos marcados como Presente (P).`);
-}
-
-function toggleAddStudentBox() {
-  document.getElementById('addStudentInlineForm').classList.toggle('hidden');
-}
-
-function submitNewStudentRoster() {
-  const name = document.getElementById('nsName').value.trim();
-  const code = document.getElementById('nsCode').value.trim() || ('2026' + Math.floor(1000 + Math.random() * 9000));
-  const uni = document.getElementById('nsUni').value.trim() || 'UNIV';
-  if (!name) return;
-
-  db.students.push({
-    id: 'st-' + Date.now(),
-    name,
-    code,
-    uni,
-    courses: [uiState.attCourseId]
-  });
-  document.getElementById('nsName').value = '';
-  document.getElementById('nsCode').value = '';
-  document.getElementById('nsUni').value = '';
-  document.getElementById('addStudentInlineForm').classList.add('hidden');
-  saveAcademyState();
-  renderAttendanceRosterTable();
-  showMitagiToast(`Estudiante ${name} agregado al registro.`);
-}
-
-function removeStudentFromCourse(studentId) {
-  const st = db.students.find(s => s.id === studentId);
-  if (!st) return;
-  if (!confirm(`¿Retirar a ${st.name} de este curso?`)) return;
-  st.courses = (st.courses || []).filter(c => c !== uiState.attCourseId);
-  saveAcademyState();
-  renderAttendanceRosterTable();
-}
-
-// Exporta Matriz Completa de 16 Semanas en formato Excel (.xls con colores y tildes UTF-8)
-function exportAttendanceExcel() {
-  const course = db.courses.find(c => c.id === uiState.attCourseId);
-  if (!course) return;
-  const students = getCourseRosterStudents(course.id);
-  const courseAtt = db.attendance[course.id] || {};
-
-  const cellColor = (v) => {
-    if (v === 'P') return 'background:#dcfce7;color:#166534;font-weight:bold;';
-    if (v === 'T') return 'background:#fef3c7;color:#92400e;font-weight:bold;';
-    if (v === 'J') return 'background:#e0f2fe;color:#075985;font-weight:bold;';
-    if (v === 'F') return 'background:#fee2e2;color:#991b1b;font-weight:bold;';
-    return 'color:#94a3b8;';
-  };
-
-  let weekHeaders = '';
-  for (let w = 1; w <= 16; w++) {
-    weekHeaders += `<th style="background:#0f172a;color:#ffffff;padding:6px;border:1px solid #334155;">S${w}</th>`;
-  }
-
-  const rowsHtml = students.map((s, idx) => {
-    const stats = computeStudentCourseStats(course.id, s.id);
-    let weekCells = '';
-    for (let w = 1; w <= 16; w++) {
-      const val = courseAtt[w]?.[s.id] || '-';
-      weekCells += `<td style="text-align:center;border:1px solid #cbd5e1;padding:5px;${cellColor(val)}">${val}</td>`;
-    }
-    const pctStyle = stats.pct < 70
-      ? 'background:#fee2e2;color:#991b1b;font-weight:bold;'
-      : 'background:#ecfdf5;color:#065f46;font-weight:bold;';
-
-    return `
-      <tr>
-        <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${idx + 1}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px;font-weight:bold;">${esc(s.name)}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${esc(s.code)}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${esc(s.uni)}</td>
-        ${weekCells}
-        <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${stats.P}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${stats.T}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${stats.J}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${stats.F}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;${pctStyle}">${stats.pct}%</td>
-      </tr>
-    `;
-  }).join('');
-
-  const excelDoc = `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
-    <head><meta charset="UTF-8"></head>
-    <body>
-      <table>
-        <tr>
-          <td colspan="25" style="font-size:16px;font-weight:bold;background:#071124;color:#ffffff;padding:10px;">
-            MITAGI — REGISTRO OFICIAL DE ASISTENCIA UNIVERSITARIA (16 SEMANAS)
-          </td>
-        </tr>
-        <tr>
-          <td colspan="25" style="font-size:12px;background:#e2e8f0;padding:6px;">
-            <strong>Curso:</strong> ${esc(course.name)} (${esc(course.code)}) &nbsp;|&nbsp;
-            <strong>Docente:</strong> ${esc(course.teacher)} &nbsp;|&nbsp;
-            <strong>Fecha exportación:</strong> ${new Date().toLocaleDateString('es-PE')}
-          </td>
-        </tr>
-        <tr>
-          <th style="background:#0f172a;color:#ffffff;padding:6px;border:1px solid #334155;">N°</th>
-          <th style="background:#0f172a;color:#ffffff;padding:6px;border:1px solid #334155;">Apellidos y Nombres</th>
-          <th style="background:#0f172a;color:#ffffff;padding:6px;border:1px solid #334155;">Código</th>
-          <th style="background:#0f172a;color:#ffffff;padding:6px;border:1px solid #334155;">Universidad</th>
-          ${weekHeaders}
-          <th style="background:#065f46;color:#ffffff;padding:6px;border:1px solid #334155;">Total P</th>
-          <th style="background:#92400e;color:#ffffff;padding:6px;border:1px solid #334155;">Total T</th>
-          <th style="background:#075985;color:#ffffff;padding:6px;border:1px solid #334155;">Total J</th>
-          <th style="background:#991b1b;color:#ffffff;padding:6px;border:1px solid #334155;">Total F</th>
-          <th style="background:#1d4ed8;color:#ffffff;padding:6px;border:1px solid #334155;">% Asist.</th>
-        </tr>
-        ${rowsHtml}
-      </table>
-    </body></html>
-  `;
-
-  const blob = new Blob(['\ufeff', excelDoc], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `Asistencia_MITAGI_${course.code}_16_Semanas.xls`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  showMitagiToast('¡Archivo Excel (.xls) descargado con las 16 semanas!');
-}
-
-function exportCurrentWeekCsv() {
-  const course = db.courses.find(c => c.id === uiState.attCourseId);
-  if (!course) return;
-  const w = uiState.attWeek;
-  const students = getCourseRosterStudents(course.id);
-  const weekAtt = db.attendance[course.id]?.[w] || {};
-
-  const lines = [
-    ['N', 'Estudiante', 'Codigo', 'Universidad', `Semana_${w}`, 'Porcentaje_Ciclo'].join(',')
-  ];
-  students.forEach((s, i) => {
-    const st = computeStudentCourseStats(course.id, s.id);
-    const safeName = `"${String(s.name).replace(/"/g, '""')}"`;
-    lines.push([i + 1, safeName, s.code, s.uni, weekAtt[s.id] || 'Sin marcar', `${st.pct}%`].join(','));
-  });
-
-  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `Asistencia_${course.code}_Semana_${w}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  showMitagiToast(`CSV de la Semana ${w} descargado.`);
-}
-
-// -------------------- SUB-TAB 3: CREAR, MODIFICAR O QUITAR CURSOS --------------------
+// --- TAB 1: CREADOR DE CURSOS ---
 function renderTeacherCoursesManager() {
   const list = document.getElementById('teacherCoursesManageList');
+  if (!list) return;
   list.innerHTML = db.courses.map(c => `
-    <div class="mitagi-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="space-y-1 min-w-0 flex-1">
+    <div class="mitagi-card p-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-mono text-[11px] font-bold">${esc(c.code)}</span>
-          <h4 class="font-bold text-sm sm:text-base text-slate-900 truncate">${esc(c.name)}</h4>
-          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Gratuito • 16 sem.</span>
+          <span class="px-2 py-0.5 rounded bg-[#0a1628] text-white font-mono-tech text-[11px] font-bold">${esc(c.code)}</span>
+          <span class="text-xs font-bold text-[#1d4ed8]">${c.weeks?.length || 0} ${esc(c.weekPrefix || 'Semanas')}</span>
         </div>
-        <p class="text-xs text-slate-500 truncate">${esc(c.teacher)} • ${esc(c.schedule)}</p>
+        <h4 class="font-display font-bold text-base text-slate-900 mt-1">${esc(c.name)}</h4>
+        <p class="text-xs text-slate-600 truncate">${esc(c.teacher)} • ${esc(c.schedule)}</p>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="openCourseInWeekEditor('${esc(c.id)}')"
-          class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold">
-          Editar 16 Temas
-        </button>
-        <button type="button" onclick="loadCourseIntoEditForm('${esc(c.id)}')"
-          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-          Modificar
-        </button>
-        <button type="button" onclick="deleteCourseById('${esc(c.id)}')"
-          class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
-          Quitar
-        </button>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="openCourseInWeekEditor('${esc(c.id)}')" class="px-3 py-1.5 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Semanas</button>
+        <button type="button" onclick="loadCourseIntoEditForm('${esc(c.id)}')" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Editar</button>
+        <button type="button" onclick="deleteCourseById('${esc(c.id)}')" class="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Quitar</button>
       </div>
-    </div>
-  `).join('');
+    </div>`).join('');
 }
 
 function openCourseInWeekEditor(courseId) {
   uiState.editorCourseId = courseId;
-  uiState.editorWeek = 1;
+  uiState.editorWeekIdx = 0;
   switchTeacherTab('weeks');
 }
 
@@ -1304,10 +831,12 @@ function loadCourseIntoEditForm(courseId) {
   document.getElementById('cfCode').value = c.code;
   document.getElementById('cfTeacher').value = c.teacher || '';
   document.getElementById('cfSchedule').value = c.schedule || '';
+  document.getElementById('cfWeekCount').value = c.weeks?.length || 16;
+  document.getElementById('cfWeekPrefix').value = c.weekPrefix || 'Semana';
+  document.getElementById('cfAccent').value = c.accent || 'from-blue-700 to-blue-900';
   document.getElementById('cfLevel').value = c.level || '';
   document.getElementById('cfDesc').value = c.description || '';
-  document.getElementById('courseFormBadge').textContent = `Editando ${c.code}`;
-  document.getElementById('courseFormHeading').textContent = `Modificar: ${c.name}`;
+  document.getElementById('courseFormBadge').textContent = 'Editando Curso';
 }
 
 function resetCourseForm() {
@@ -1316,69 +845,51 @@ function resetCourseForm() {
   document.getElementById('cfCode').value = '';
   document.getElementById('cfTeacher').value = '';
   document.getElementById('cfSchedule').value = '';
+  document.getElementById('cfWeekCount').value = '12';
   document.getElementById('cfLevel').value = '';
   document.getElementById('cfDesc').value = '';
-  document.getElementById('courseFormBadge').textContent = 'Nuevo Curso Gratuito';
-  document.getElementById('courseFormHeading').textContent = 'Crear o Editar Curso';
+  document.getElementById('courseFormBadge').textContent = 'Nuevo Curso';
 }
 
 function saveCourseFromForm() {
   const editId = document.getElementById('cfEditId').value.trim();
   const name = document.getElementById('cfName').value.trim();
   const code = document.getElementById('cfCode').value.trim().toUpperCase();
-  const teacher = document.getElementById('cfTeacher').value.trim() || 'Mg. Docente MITAGI';
-  const schedule = document.getElementById('cfSchedule').value.trim() || 'Acceso Libre 24/7';
-  const level = document.getElementById('cfLevel').value.trim() || 'Universitario • Acceso Gratuito';
-  const description = document.getElementById('cfDesc').value.trim() || 'Curso universitario gratuito estructurado en 16 semanas completas.';
-
+  const teacher = document.getElementById('cfTeacher').value.trim() || 'Docente MITAGI';
+  const schedule = document.getElementById('cfSchedule').value.trim() || 'Horario abierto';
+  const weekCount = Math.max(1, Math.min(36, Number(document.getElementById('cfWeekCount').value || 12)));
+  const weekPrefix = document.getElementById('cfWeekPrefix').value || 'Semana';
+  const accent = document.getElementById('cfAccent').value || 'from-blue-700 to-blue-900';
+  const level = document.getElementById('cfLevel').value.trim() || 'Ciclo Universitario';
+  const description = document.getElementById('cfDesc').value.trim() || 'Curso con módulos personalizados.';
   if (!name || !code) return;
 
   if (editId) {
     const c = db.courses.find(x => x.id === editId);
     if (c) {
-      c.name = name;
-      c.code = code;
-      c.teacher = teacher;
-      c.schedule = schedule;
-      c.level = level;
-      c.description = description;
+      Object.assign(c, { name, code, teacher, schedule, weekPrefix, accent, level, description });
+      showMitagiToast(`Curso "${name}" actualizado.`);
     }
-    showMitagiToast(`Curso "${name}" actualizado.`);
   } else {
-    const newId = 'curso-' + Date.now();
-    const defaultWeeks = Array.from({ length: 16 }, (_, idx) => {
-      const n = idx + 1;
-      const defaultTitle = n === 8
-        ? 'Repaso Intensivo — Examen Parcial'
-        : (n === 16 ? 'Repaso Intensivo — Examen Final' : `Tema Universitario — Semana ${n}`);
-      return {
-        weekNumber: n,
-        title: defaultTitle,
-        summary: `Contenido teórico y práctico correspondiente a la Semana ${n} del curso ${name}.`,
-        formula: 'f(x) = \\sum_{n=0}^{\\infty} a_n x^n',
-        youtubeUrl: '',
-        pdfTheory: '',
-        pdfPractice: '',
-        pdfSolution: '',
-        status: 'published'
-      };
-    });
-
+    const weeks = Array.from({ length: weekCount }, (_, i) => ({
+      id: makeId(`wk${i + 1}`),
+      weekNumber: i + 1,
+      label: `${weekPrefix} ${i + 1}`,
+      title: `Tema de ${weekPrefix} ${i + 1}`,
+      summary: 'Descripción y objetivos de esta sesión.',
+      formula: 'f(x) = \\text{Por definir}',
+      youtubeUrl: '',
+      resources: [{ id: makeId('res'), kind: 'Teoría PDF', title: `Material_${i + 1}.pdf`, url: '' }],
+      status: 'published'
+    }));
+    const newId = makeId('crs');
     db.courses.push({
-      id: newId,
-      code,
-      name,
-      teacher,
-      schedule,
-      level,
-      accent: 'from-blue-600 to-indigo-700',
-      description,
-      exams: [],
-      weeks: defaultWeeks
+      id: newId, code, name, teacher, schedule, level, accent, weekPrefix,
+      passingGrade: 11, evalSchema: defaultEvalSchema(), description, exams: [], weeks
     });
-    showMitagiToast(`¡Curso gratuito "${name}" creado con sus 16 semanas!`);
+    uiState.editorCourseId = newId;
+    showMitagiToast(`Curso "${name}" creado con ${weekCount} ${weekPrefix.toLowerCase()}(s).`);
   }
-
   saveAcademyState();
   resetCourseForm();
   renderTeacherCoursesManager();
@@ -1386,32 +897,685 @@ function saveCourseFromForm() {
 
 function deleteCourseById(courseId) {
   if (db.courses.length <= 1) {
-    showMitagiToast('Debe quedar al menos un curso activo en la plataforma.');
+    showMitagiToast('Debe existir al menos un curso en la plataforma.');
     return;
   }
-  const c = db.courses.find(x => x.id === courseId);
-  if (!c) return;
-  if (!confirm(`¿Seguro que deseas quitar el curso "${c.name}" y sus 16 semanas?`)) return;
-  db.courses = db.courses.filter(x => x.id !== courseId);
+  db.courses = db.courses.filter(c => c.id !== courseId);
   saveAcademyState();
   renderTeacherCoursesManager();
-  showMitagiToast(`Curso "${c.name}" eliminado.`);
+  showMitagiToast('Curso eliminado.');
+}
+
+// --- TAB 2: SEMANAS PERSONALIZADAS ---
+function renderTeacherWeeksEditor() {
+  const sel = document.getElementById('tEditorCourseSelect');
+  if (!sel || !db.courses.length) return;
+  if (!db.courses.some(c => c.id === uiState.editorCourseId)) uiState.editorCourseId = db.courses[0].id;
+  sel.innerHTML = db.courses.map(c => `<option value="${esc(c.id)}">${esc(c.code)} — ${esc(c.name)} (${c.weeks.length})</option>`).join('');
+  sel.value = uiState.editorCourseId;
+
+  const course = db.courses.find(c => c.id === uiState.editorCourseId);
+  const weeks = course?.weeks || [];
+  if (uiState.editorWeekIdx >= weeks.length) uiState.editorWeekIdx = Math.max(0, weeks.length - 1);
+
+  const list = document.getElementById('tEditorWeeksList');
+  if (list) {
+    list.innerHTML = weeks.map((w, idx) => {
+      const act = idx === uiState.editorWeekIdx;
+      return `
+        <button type="button" onclick="selectTeacherWeekToEdit(${idx})"
+          class="w-full text-left px-3 py-2 rounded-xl border text-xs transition flex items-center justify-between gap-2 ${act ? 'bg-[#0a1628] text-white border-[#0a1628]' : 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-800'}">
+          <span class="truncate"><strong>${esc(w.label)}:</strong> ${esc(w.title)}</span>
+          <span class="font-mono-tech text-[11px] shrink-0">${w.resources?.length || 0} adj.</span>
+        </button>`;
+    }).join('');
+  }
+
+  renderTeacherExamsManageList(course);
+  loadWeekIntoTeacherForm(course, uiState.editorWeekIdx);
+}
+
+function onTeacherEditorCourseChange() {
+  uiState.editorCourseId = document.getElementById('tEditorCourseSelect').value;
+  uiState.editorWeekIdx = 0;
+  renderTeacherWeeksEditor();
+}
+
+function selectTeacherWeekToEdit(idx) {
+  uiState.editorWeekIdx = idx;
+  renderTeacherWeeksEditor();
+}
+
+function loadWeekIntoTeacherForm(course, idx) {
+  const wk = course?.weeks?.[idx];
+  if (!wk) return;
+  document.getElementById('tFormWeekChip').textContent = `${course.code} • ${wk.label}`;
+  document.getElementById('twLabel').value = wk.label || '';
+  document.getElementById('twTitle').value = wk.title || '';
+  document.getElementById('twStatus').value = wk.status || 'published';
+  document.getElementById('twSummary').value = wk.summary || '';
+  document.getElementById('twYoutubeUrl').value = wk.youtubeUrl || '';
+  document.getElementById('twFormula').value = wk.formula || '';
+  updateTeacherYoutubePreview();
+  updateTeacherFormulaPreview();
+  renderWeekResourcesEditor(wk.resources || []);
+}
+
+function renderWeekResourcesEditor(resources) {
+  const box = document.getElementById('twResourcesList');
+  if (!box) return;
+  box.innerHTML = resources.map((r, idx) => `
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-white border border-slate-200">
+      <input type="text" value="${esc(r.kind || 'Material')}" placeholder="Tipo (PDF / Drive)"
+        onchange="updateWeekResourceField(${idx}, 'kind', this.value)"
+        class="sm:col-span-3 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold">
+      <input type="text" value="${esc(r.title || '')}" placeholder="Título visible"
+        onchange="updateWeekResourceField(${idx}, 'title', this.value)"
+        class="sm:col-span-4 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs">
+      <input type="text" value="${esc(r.url || '')}" placeholder="URL Drive / PDF..."
+        onchange="updateWeekResourceField(${idx}, 'url', this.value)"
+        class="sm:col-span-3 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-mono">
+      <div class="sm:col-span-2 flex items-center justify-end gap-1">
+        <label class="px-2 py-1.5 rounded-lg bg-blue-50 text-[#1d4ed8] text-[11px] font-bold cursor-pointer" title="Subir PDF local">
+          <i class="fa-solid fa-upload"></i>
+          <input type="file" accept=".pdf" class="hidden" onchange="uploadWeekResourcePdf(event, ${idx})">
+        </label>
+        <button type="button" onclick="removeWeekResourceRow(${idx})" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>
+    </div>`).join('') || '<p class="text-xs text-slate-500">Sin materiales aún. Pulsa "+ Añadir Material / Link".</p>';
+}
+
+function updateWeekResourceField(idx, field, val) {
+  const wk = db.courses.find(c => c.id === uiState.editorCourseId)?.weeks?.[uiState.editorWeekIdx];
+  if (!wk || !wk.resources[idx]) return;
+  wk.resources[idx][field] = val;
+  saveAcademyState();
+}
+
+function addWeekResourceRow() {
+  const wk = db.courses.find(c => c.id === uiState.editorCourseId)?.weeks?.[uiState.editorWeekIdx];
+  if (!wk) return;
+  if (!Array.isArray(wk.resources)) wk.resources = [];
+  wk.resources.push({ id: makeId('res'), kind: 'Guía PDF', title: 'Nuevo material', url: '' });
+  saveAcademyState();
+  renderWeekResourcesEditor(wk.resources);
+}
+
+function removeWeekResourceRow(idx) {
+  const wk = db.courses.find(c => c.id === uiState.editorCourseId)?.weeks?.[uiState.editorWeekIdx];
+  if (!wk) return;
+  wk.resources.splice(idx, 1);
+  saveAcademyState();
+  renderWeekResourcesEditor(wk.resources);
+}
+
+function uploadWeekResourcePdf(event, idx) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const wk = db.courses.find(c => c.id === uiState.editorCourseId)?.weeks?.[uiState.editorWeekIdx];
+    if (!wk || !wk.resources[idx]) return;
+    wk.resources[idx].title = file.name;
+    wk.resources[idx].url = String(reader.result || '');
+    saveAcademyState();
+    renderWeekResourcesEditor(wk.resources);
+    showMitagiToast(`PDF "${file.name}" cargado.`);
+  };
+  reader.readAsDataURL(file);
+}
+
+function addCustomWeekToCourse() {
+  const course = db.courses.find(c => c.id === uiState.editorCourseId);
+  if (!course) return;
+  const num = course.weeks.length + 1;
+  course.weeks.push({
+    id: makeId(`wk${num}`),
+    weekNumber: num,
+    label: `${course.weekPrefix || 'Semana'} ${num}`,
+    title: `Sesión Personalizada ${num}`,
+    summary: 'Contenido personalizado agregado por el administrador.',
+    formula: '',
+    youtubeUrl: '',
+    resources: [],
+    status: 'published'
+  });
+  uiState.editorWeekIdx = course.weeks.length - 1;
+  saveAcademyState();
+  renderTeacherWeeksEditor();
+  showMitagiToast('Nueva semana personalizada añadida.');
+}
+
+function moveEditedWeek(delta) {
+  const course = db.courses.find(c => c.id === uiState.editorCourseId);
+  if (!course) return;
+  const i = uiState.editorWeekIdx;
+  const j = i + delta;
+  if (j < 0 || j >= course.weeks.length) return;
+  const [item] = course.weeks.splice(i, 1);
+  course.weeks.splice(j, 0, item);
+  course.weeks.forEach((w, idx) => { w.weekNumber = idx + 1; });
+  uiState.editorWeekIdx = j;
+  saveAcademyState();
+  renderTeacherWeeksEditor();
+}
+
+function duplicateEditedWeek() {
+  const course = db.courses.find(c => c.id === uiState.editorCourseId);
+  const wk = course?.weeks?.[uiState.editorWeekIdx];
+  if (!wk) return;
+  const copy = JSON.parse(JSON.stringify(wk));
+  copy.id = makeId('wk');
+  copy.label = `${wk.label} (Copia)`;
+  course.weeks.splice(uiState.editorWeekIdx + 1, 0, copy);
+  course.weeks.forEach((w, idx) => { w.weekNumber = idx + 1; });
+  uiState.editorWeekIdx++;
+  saveAcademyState();
+  renderTeacherWeeksEditor();
+  showMitagiToast('Semana duplicada.');
+}
+
+function deleteEditedWeek() {
+  const course = db.courses.find(c => c.id === uiState.editorCourseId);
+  if (!course || course.weeks.length <= 1) {
+    showMitagiToast('El curso debe tener al menos una semana.');
+    return;
+  }
+  course.weeks.splice(uiState.editorWeekIdx, 1);
+  course.weeks.forEach((w, idx) => { w.weekNumber = idx + 1; });
+  uiState.editorWeekIdx = Math.max(0, uiState.editorWeekIdx - 1);
+  saveAcademyState();
+  renderTeacherWeeksEditor();
+  showMitagiToast('Semana eliminada.');
+}
+
+function saveTeacherWeekChanges() {
+  const course = db.courses.find(c => c.id === uiState.editorCourseId);
+  const wk = course?.weeks?.[uiState.editorWeekIdx];
+  if (!wk) return;
+  wk.label = document.getElementById('twLabel').value.trim() || wk.label;
+  wk.title = document.getElementById('twTitle').value.trim() || wk.title;
+  wk.status = document.getElementById('twStatus').value || 'published';
+  wk.summary = document.getElementById('twSummary').value.trim();
+  wk.youtubeUrl = document.getElementById('twYoutubeUrl').value.trim();
+  wk.formula = document.getElementById('twFormula').value.trim();
+  saveAcademyState();
+  renderTeacherWeeksEditor();
+  showMitagiToast(`Cambios guardados en ${wk.label}.`);
+}
+
+function previewEditedWeekInClassroom() {
+  saveTeacherWeekChanges();
+  enterCourseClassroom(uiState.editorCourseId, uiState.editorWeekIdx);
+}
+
+function updateTeacherYoutubePreview() {
+  const ytId = extractYoutubeEmbedId(document.getElementById('twYoutubeUrl').value);
+  const info = document.getElementById('twYoutubePreviewInfo');
+  if (info) info.textContent = ytId ? `Video válido detectado (ID: ${ytId})` : 'Sin video configurado aún.';
+}
+
+function insertLatexSnippet(snippet) {
+  const inp = document.getElementById('twFormula');
+  if (!inp) return;
+  inp.value = snippet;
+  updateTeacherFormulaPreview();
+}
+
+function updateTeacherFormulaPreview() {
+  renderLatexInto(document.getElementById('twFormulaLivePreview'), document.getElementById('twFormula').value);
+}
+
+function renderTeacherExamsManageList(course) {
+  const el = document.getElementById('tEditorExamsManageList');
+  if (!el || !course) return;
+  el.innerHTML = (course.exams || []).map(ex => `
+    <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
+      <span class="truncate font-semibold">${esc(ex.title)}</span>
+      <button type="button" onclick="deleteExamFromCourse('${esc(ex.id)}')" class="text-rose-600 font-bold">✕</button>
+    </div>`).join('');
+}
+
+function addExamToCurrentCourse() {
+  const course = db.courses.find(c => c.id === uiState.editorCourseId);
+  const title = document.getElementById('newExamTitleInput').value.trim();
+  const url = document.getElementById('newExamUrlInput').value.trim();
+  if (!course || !title) return;
+  course.exams.push({ id: makeId('ex'), title, url });
+  document.getElementById('newExamTitleInput').value = '';
+  document.getElementById('newExamUrlInput').value = '';
+  saveAcademyState();
+  renderTeacherExamsManageList(course);
+}
+
+function deleteExamFromCourse(examId) {
+  const course = db.courses.find(c => c.id === uiState.editorCourseId);
+  if (!course) return;
+  course.exams = course.exams.filter(e => e.id !== examId);
+  saveAcademyState();
+  renderTeacherExamsManageList(course);
+}
+
+// --- TAB 3: SISTEMA DE NOTAS (0-20) ---
+function renderTeacherGradesTab() {
+  const sel = document.getElementById('gradeCourseSelect');
+  if (!sel || !db.courses.length) return;
+  if (!db.courses.some(c => c.id === uiState.gradeCourseId)) uiState.gradeCourseId = db.courses[0].id;
+  sel.innerHTML = db.courses.map(c => `<option value="${esc(c.id)}">${esc(c.code)} — ${esc(c.name)}</option>`).join('');
+  sel.value = uiState.gradeCourseId;
+
+  const course = db.courses.find(c => c.id === uiState.gradeCourseId);
+  if (!course.evalSchema) course.evalSchema = defaultEvalSchema();
+  document.getElementById('gradePassingInput').value = course.passingGrade ?? 11;
+
+  const totalW = course.evalSchema.reduce((s, e) => s + Number(e.weight || 0), 0);
+  const sumBadge = document.getElementById('evalWeightSumBadge');
+  if (sumBadge) {
+    sumBadge.textContent = `${totalW}%`;
+    sumBadge.className = totalW === 100
+      ? 'font-mono-tech px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'
+      : 'font-mono-tech px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+  }
+
+  document.getElementById('evalSchemaList').innerHTML = course.evalSchema.map((ev, idx) => `
+    <div class="flex items-center gap-1.5 p-2 rounded-xl bg-white border border-slate-200">
+      <input type="text" value="${esc(ev.name)}" onchange="updateCourseEval(${idx}, 'name', this.value)"
+        class="flex-1 min-w-0 rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold">
+      <input type="number" min="0" max="100" value="${ev.weight}" onchange="updateCourseEval(${idx}, 'weight', this.value)"
+        class="w-14 rounded-lg border border-slate-200 px-1.5 py-1 text-xs font-mono text-center">%
+      <button type="button" onclick="removeCourseEval(${idx})" class="text-rose-600 px-1.5 font-bold text-xs">✕</button>
+    </div>`).join('');
+
+  const roster = getCourseRosterStudents(course.id);
+  const schema = course.evalSchema;
+  let sumAvg = 0, gradedCnt = 0, passedCnt = 0;
+
+  document.getElementById('gradeTableHead').innerHTML = `
+    <tr class="bg-[#0a1628] text-white text-[11px] uppercase tracking-wider">
+      <th class="py-2.5 px-3">#</th>
+      <th class="py-2.5 px-3">Estudiante</th>
+      ${schema.map(ev => `<th class="py-2.5 px-2 text-center">${esc(ev.name)} (${ev.weight}%)</th>`).join('')}
+      <th class="py-2.5 px-3 text-center">Promedio</th>
+      <th class="py-2.5 px-3 text-center">Estado</th>
+      <th class="py-2.5 px-3">Observación</th>
+    </tr>`;
+
+  document.getElementById('gradeTableBody').innerHTML = roster.map((stu, i) => {
+    const entry = ((db.grades[course.id] || {})[stu.id]) || { scores: {}, note: '' };
+    const sum = computeStudentGradeSummary(course, stu.id);
+    if (sum.average !== null) {
+      sumAvg += sum.average;
+      gradedCnt++;
+      if (sum.status === 'Aprobado') passedCnt++;
+    }
+    const badge = sum.status === 'Aprobado' ? 'bg-emerald-100 text-emerald-800'
+      : sum.status === 'En riesgo' ? 'bg-amber-100 text-amber-800'
+      : sum.status === 'Desaprobado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+    return `
+      <tr>
+        <td class="py-2 px-3 font-mono-tech text-slate-500">${i + 1}</td>
+        <td class="py-2 px-3 font-bold">${esc(stu.name)}</td>
+        ${schema.map(ev => `
+          <td class="py-1.5 px-2 text-center">
+            <input type="number" min="0" max="20" step="0.5" value="${entry.scores?.[ev.id] ?? ''}"
+              onchange="setStudentGradeScore('${esc(stu.id)}', '${esc(ev.id)}', this.value)"
+              class="w-16 rounded-lg border border-slate-200 px-2 py-1 text-xs font-mono text-center">
+          </td>`).join('')}
+        <td class="py-2 px-3 text-center font-mono-tech font-bold text-sm">${sum.average === null ? '—' : sum.average}</td>
+        <td class="py-2 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badge}">${esc(sum.status)}</span></td>
+        <td class="py-1.5 px-3">
+          <input type="text" value="${esc(entry.note || '')}" placeholder="Comentario..."
+            onchange="setStudentGradeNote('${esc(stu.id)}', this.value)"
+            class="w-full rounded-lg border border-slate-200 px-2.5 py-1 text-xs">
+        </td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="12" class="py-6 text-center text-slate-500">Sin alumnos inscritos en este curso.</td></tr>';
+
+  const avgSalon = gradedCnt ? (sumAvg / gradedCnt).toFixed(2) : '—';
+  const passPct = gradedCnt ? Math.round((passedCnt / gradedCnt) * 100) : 0;
+  document.getElementById('gradeCourseKpis').innerHTML = `
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-[11px] text-slate-500">Alumnos</span><strong class="font-mono-tech text-lg">${roster.length}</strong></div>
+    <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><span class="block text-[11px] text-blue-800">Promedio Salón</span><strong class="font-mono-tech text-lg text-blue-900">${avgSalon}</strong></div>
+    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-[11px] text-emerald-800">Aprobados</span><strong class="font-mono-tech text-lg text-emerald-900">${passedCnt} (${passPct}%)</strong></div>
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-[11px] text-amber-800">Nota Mínima</span><strong class="font-mono-tech text-lg text-amber-900">${course.passingGrade ?? 11}</strong></div>
+  `;
+}
+
+function onGradeCourseChange(id) { uiState.gradeCourseId = id; renderTeacherGradesTab(); }
+
+function updateCoursePassingGrade(val) {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c) return;
+  c.passingGrade = Math.max(1, Math.min(20, Number(val || 11)));
+  saveAcademyState();
+  renderTeacherGradesTab();
+}
+
+function addCourseEvaluation() {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c) return;
+  c.evalSchema.push({ id: makeId('ev'), name: `Eval ${c.evalSchema.length + 1}`, weight: 10 });
+  saveAcademyState();
+  renderTeacherGradesTab();
+}
+
+function updateCourseEval(idx, field, val) {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c || !c.evalSchema[idx]) return;
+  c.evalSchema[idx][field] = field === 'weight' ? Math.max(0, Math.min(100, Number(val || 0))) : val.trim();
+  saveAcademyState();
+  renderTeacherGradesTab();
+}
+
+function removeCourseEval(idx) {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c || c.evalSchema.length <= 1) return;
+  c.evalSchema.splice(idx, 1);
+  saveAcademyState();
+  renderTeacherGradesTab();
+}
+
+function setStudentGradeScore(stuId, evalId, val) {
+  const cId = uiState.gradeCourseId;
+  if (!db.grades[cId]) db.grades[cId] = {};
+  if (!db.grades[cId][stuId]) db.grades[cId][stuId] = { scores: {}, note: '' };
+  if (val === '') delete db.grades[cId][stuId].scores[evalId];
+  else db.grades[cId][stuId].scores[evalId] = Math.max(0, Math.min(20, Number(val)));
+  saveAcademyState();
+  renderTeacherGradesTab();
+}
+
+function setStudentGradeNote(stuId, val) {
+  const cId = uiState.gradeCourseId;
+  if (!db.grades[cId]) db.grades[cId] = {};
+  if (!db.grades[cId][stuId]) db.grades[cId][stuId] = { scores: {}, note: '' };
+  db.grades[cId][stuId].note = val.trim();
+  saveAcademyState();
+}
+
+// --- TAB 4: ASISTENCIA + REPORTE CONFIGURABLE ---
+function renderTeacherAttendanceTab() {
+  const cSel = document.getElementById('attCourseSelect');
+  const wSel = document.getElementById('attWeekSelect');
+  if (!cSel || !wSel || !db.courses.length) return;
+  if (!db.courses.some(c => c.id === uiState.attCourseId)) uiState.attCourseId = db.courses[0].id;
+  cSel.innerHTML = db.courses.map(c => `<option value="${esc(c.id)}">${esc(c.code)} — ${esc(c.name)}</option>`).join('');
+  cSel.value = uiState.attCourseId;
+
+  const course = db.courses.find(c => c.id === uiState.attCourseId);
+  const weeks = course?.weeks || [];
+  if (uiState.attWeekIdx >= weeks.length) uiState.attWeekIdx = Math.max(0, weeks.length - 1);
+  wSel.innerHTML = weeks.map((w, idx) => `<option value="${idx}">${esc(w.label)} — ${esc(w.title)}</option>`).join('');
+  wSel.value = String(uiState.attWeekIdx);
+
+  const wk = weeks[uiState.attWeekIdx];
+  const dateInp = document.getElementById('attDateInput');
+  if (dateInp && wk) dateInp.value = (db.sessionDates || {})[`${course.id}:${wk.id}`] || '';
+
+  const fromSel = document.getElementById('repWeekFrom');
+  const toSel = document.getElementById('repWeekTo');
+  if (fromSel && toSel && weeks.length) {
+    const opts = weeks.map((w, idx) => `<option value="${idx}">${esc(w.label)}</option>`).join('');
+    fromSel.innerHTML = opts;
+    toSel.innerHTML = opts;
+    if (Number(toSel.value || 0) === 0 || Number(toSel.value) >= weeks.length) toSel.value = String(weeks.length - 1);
+  }
+
+  syncReportConfigInputs();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+function syncReportConfigInputs() {
+  const cfg = db.reportConfig || {};
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+  setVal('repWeightP', cfg.weights?.P ?? 100);
+  setVal('repWeightT', cfg.weights?.T ?? 75);
+  setVal('repWeightJ', cfg.weights?.J ?? 100);
+  setVal('repWeightF', cfg.weights?.F ?? 0);
+  setVal('repMinPercent', cfg.minPercent ?? 70);
+  setVal('repTitleInput', cfg.title || 'Reporte Oficial de Asistencia');
+  setVal('repCycleInput', cfg.cycle || '');
+  setVal('repSignerInput', cfg.signer || '');
+  setChk('repColCode', cfg.cols?.code ?? true);
+  setChk('repColUni', cfg.cols?.uni ?? true);
+  setChk('repColWeekly', cfg.cols?.weekly ?? true);
+  setChk('repColTotals', cfg.cols?.totals ?? true);
+  setChk('repColPercent', cfg.cols?.percent ?? true);
+  setChk('repColStatus', cfg.cols?.status ?? true);
+}
+
+function updateReportConfigFromUI() {
+  const num = (id, def) => {
+    const v = Number(document.getElementById(id)?.value);
+    return Number.isNaN(v) ? def : Math.max(0, Math.min(100, v));
+  };
+  db.reportConfig = {
+    weights: {
+      P: num('repWeightP', 100),
+      T: num('repWeightT', 75),
+      J: num('repWeightJ', 100),
+      F: num('repWeightF', 0)
+    },
+    minPercent: num('repMinPercent', 70),
+    title: document.getElementById('repTitleInput')?.value || 'Reporte Oficial de Asistencia',
+    cycle: document.getElementById('repCycleInput')?.value || '',
+    signer: document.getElementById('repSignerInput')?.value || '',
+    footerNote: db.reportConfig?.footerNote || 'Documento generado desde la Intranet Académica MITAGI.',
+    cols: {
+      code: Boolean(document.getElementById('repColCode')?.checked),
+      uni: Boolean(document.getElementById('repColUni')?.checked),
+      weekly: Boolean(document.getElementById('repColWeekly')?.checked),
+      totals: Boolean(document.getElementById('repColTotals')?.checked),
+      percent: Boolean(document.getElementById('repColPercent')?.checked),
+      status: Boolean(document.getElementById('repColStatus')?.checked)
+    }
+  };
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+function onAttendanceFilterChange() {
+  uiState.attCourseId = document.getElementById('attCourseSelect').value;
+  uiState.attWeekIdx = Number(document.getElementById('attWeekSelect').value || 0);
+  renderTeacherAttendanceTab();
+}
+
+function saveAttendanceSessionDate() {
+  const c = db.courses.find(x => x.id === uiState.attCourseId);
+  const wk = c?.weeks?.[uiState.attWeekIdx];
+  if (!c || !wk) return;
+  db.sessionDates[`${c.id}:${wk.id}`] = document.getElementById('attDateInput').value;
+  saveAcademyState();
+}
+
+function renderAttendanceRosterTable() {
+  const course = db.courses.find(c => c.id === uiState.attCourseId);
+  const wk = course?.weeks?.[uiState.attWeekIdx];
+  if (!course || !wk) return;
+  const roster = getCourseRosterStudents(course.id);
+  const weekMap = (db.attendance[course.id] || {})[wk.id] || {};
+  let cntP = 0, cntT = 0, cntJ = 0, cntF = 0;
+
+  document.getElementById('attendanceTableBody').innerHTML = roster.map((stu, idx) => {
+    const cur = weekMap[stu.id] || '';
+    if (cur === 'P') cntP++; else if (cur === 'T') cntT++; else if (cur === 'J') cntJ++; else if (cur === 'F') cntF++;
+    const stats = computeStudentAttendanceSummary(course, stu.id);
+    return `
+      <tr>
+        <td class="py-2.5 px-3 font-mono-tech text-slate-500">${idx + 1}</td>
+        <td class="py-2.5 px-3 font-bold">${esc(stu.name)}</td>
+        <td class="py-2.5 px-3 font-mono-tech text-slate-600">${esc(stu.code || '—')} · ${esc(stu.uni || '')}</td>
+        <td class="py-2 px-3 text-center">
+          <div class="inline-flex gap-1">
+            ${['P', 'T', 'J', 'F'].map(s => `
+              <button type="button" onclick="setStudentAttendance('${esc(stu.id)}', '${s}')"
+                class="att-pill ${cur === s ? `active-${s}` : ''}">${s}</button>`).join('')}
+          </div>
+        </td>
+        <td class="py-2.5 px-3 text-center font-mono-tech font-bold">${stats.pct === null ? '—' : `${stats.pct}%`}</td>
+        <td class="py-2.5 px-3 text-right">
+          <button type="button" onclick="removeStudentFromCourse('${esc(stu.id)}')" class="text-rose-600 text-xs font-bold">Quitar</button>
+        </td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+
+  document.getElementById('attSummaryKpis').innerHTML = `
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-[11px] text-slate-500">Total</span><strong class="font-mono-tech text-base">${roster.length}</strong></div>
+    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-[11px] text-emerald-800">Presentes (P)</span><strong class="font-mono-tech text-base text-emerald-800">${cntP}</strong></div>
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-[11px] text-amber-800">Tardanzas (T)</span><strong class="font-mono-tech text-base text-amber-800">${cntT}</strong></div>
+    <div class="p-3 rounded-xl bg-sky-50 border border-sky-200"><span class="block text-[11px] text-sky-800">Justificados (J)</span><strong class="font-mono-tech text-base text-sky-800">${cntJ}</strong></div>
+    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><span class="block text-[11px] text-rose-800">Faltas (F)</span><strong class="font-mono-tech text-base text-rose-800">${cntF}</strong></div>
+  `;
+}
+
+function setStudentAttendance(stuId, status) {
+  const c = db.courses.find(x => x.id === uiState.attCourseId);
+  const wk = c?.weeks?.[uiState.attWeekIdx];
+  if (!c || !wk) return;
+  if (!db.attendance[c.id]) db.attendance[c.id] = {};
+  if (!db.attendance[c.id][wk.id]) db.attendance[c.id][wk.id] = {};
+  db.attendance[c.id][wk.id][stuId] = status;
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+function markAllStudentsAttendance(status) {
+  const c = db.courses.find(x => x.id === uiState.attCourseId);
+  const wk = c?.weeks?.[uiState.attWeekIdx];
+  if (!c || !wk) return;
+  if (!db.attendance[c.id]) db.attendance[c.id] = {};
+  if (!db.attendance[c.id][wk.id]) db.attendance[c.id][wk.id] = {};
+  getCourseRosterStudents(c.id).forEach(s => { db.attendance[c.id][wk.id][s.id] = status; });
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+function toggleAddStudentBox() {
+  document.getElementById('addStudentInlineForm')?.classList.toggle('hidden');
+}
+
+function submitNewStudentRoster() {
+  const name = document.getElementById('nsName').value.trim();
+  const code = document.getElementById('nsCode').value.trim() || String(Math.floor(20260000 + Math.random() * 8999));
+  const uni = document.getElementById('nsUni').value.trim() || 'Por definir';
+  if (!name) return;
+  db.students.unshift({ id: makeId('st'), name, code, uni, courses: [uiState.attCourseId] });
+  document.getElementById('nsName').value = '';
+  document.getElementById('nsCode').value = '';
+  document.getElementById('nsUni').value = '';
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+  showMitagiToast(`Alumno "${name}" inscrito.`);
+}
+
+function removeStudentFromCourse(stuId) {
+  const s = db.students.find(x => x.id === stuId);
+  if (!s) return;
+  s.courses = (s.courses || []).filter(c => c !== uiState.attCourseId);
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+// --- TAB 5: AVISOS Y RESPALDO ---
+function renderAdminNoticesManager() {
+  const el = document.getElementById('adminNoticesManageList');
+  if (!el) return;
+  el.innerHTML = (db.notices || []).map(n => `
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-2 text-xs">
+      <div><strong>${esc(n.title)}</strong> <span class="text-slate-500">(${esc(n.courseName)})</span><p class="text-slate-600 mt-0.5">${esc(n.body)}</p></div>
+      <button type="button" onclick="deleteAdminNotice('${esc(n.id)}')" class="text-rose-600 font-bold">✕</button>
+    </div>`).join('');
+}
+
+function addAdminNotice() {
+  const title = document.getElementById('noticeTitleInput').value.trim();
+  const courseName = document.getElementById('noticeCourseInput').value.trim() || 'Todos los cursos';
+  const body = document.getElementById('noticeBodyInput').value.trim();
+  if (!title || !body) return;
+  db.notices.unshift({ id: makeId('nt'), title, courseName, date: new Date().toISOString().slice(0, 10), body });
+  document.getElementById('noticeTitleInput').value = '';
+  document.getElementById('noticeCourseInput').value = '';
+  document.getElementById('noticeBodyInput').value = '';
+  saveAcademyState();
+  renderAdminNoticesManager();
+  showMitagiToast('Aviso publicado.');
+}
+
+function deleteAdminNotice(id) {
+  db.notices = (db.notices || []).filter(n => n.id !== id);
+  saveAcademyState();
+  renderAdminNoticesManager();
 }
 
 function resetDemoAcademyData() {
-  if (!confirm('¿Restaurar los 4 cursos iniciales (Matemática Básica, Fundamentos de Cálculo, Cálculo I y Cálculo II) y asistencias de ejemplo?')) return;
-  localStorage.removeItem(STORAGE_KEY);
   db = getInitialSeedData();
-  uiState.classroomCourseId = db.courses[0].id;
-  uiState.editorCourseId = db.courses[0].id;
-  uiState.attCourseId = db.courses[0].id;
-  renderTeacherPortal();
-  showMitagiToast('Datos iniciales de MITAGI restaurados.');
+  saveAcademyState();
+  renderAllActiveViews();
+  showMitagiToast('Datos demo MITAGI v2.0 restaurados.');
 }
 
-// ============================================================================
-// ARRANQUE INICIAL
-// ============================================================================
-document.addEventListener('DOMContentLoaded', () => {
-  renderPublicLanding();
+// ==================== ATAJOS DE TECLADO (⌘K, ESC, g + letra) ====================
+let awaitingGShortcut = false;
+let gShortcutTimer = null;
+
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const portal = document.getElementById('mitagiVignettePortal');
+    if (portal && !portal.classList.contains('is-hidden')) closeMitagiVignettes();
+    else openMitagiVignettes(document.querySelector('header button[onclick*="openMitagiVignettes"]'));
+    return;
+  }
+  if (e.key === 'Escape') {
+    closeMitagiVignettes();
+    closeFreeSignupModal();
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+
+  const k = (e.key || '').toLowerCase();
+  if (!awaitingGShortcut) {
+    if (k === 'g') {
+      awaitingGShortcut = true;
+      clearTimeout(gShortcutTimer);
+      gShortcutTimer = setTimeout(() => { awaitingGShortcut = false; }, 900);
+    }
+    return;
+  }
+  awaitingGShortcut = false;
+  clearTimeout(gShortcutTimer);
+  const map = {
+    i: ['landing'],
+    a: ['student', 'classroom'],
+    n: ['student', 'grades'],
+    s: ['student', 'attendance'],
+    c: ['teacher', 'courses'],
+    w: ['teacher', 'weeks'],
+    r: ['teacher', 'attendance']
+  };
+  if (map[k]) {
+    e.preventDefault();
+    vignetteJump(map[k][0], map[k][1]);
+  }
 });
+
+// ==================== INICIALIZACIÓN ====================
+try {
+  if (localStorage.getItem('dc_mitagi_sidebar_collapsed') === '1') {
+    document.body.classList.add('sidebar-collapsed');
+  }
+} catch {}
+applyMitagiTheme();
+syncMitagiFocusBtns();
+renderPublicLanding();
