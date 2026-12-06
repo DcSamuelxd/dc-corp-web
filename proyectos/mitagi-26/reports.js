@@ -1,5 +1,5 @@
 // ============================================================================
-// MITAGI v2.0 — Generador de Reportes Configurables, Excel, PNG, PDF y Respaldo
+// MITAGI v3.0 — Reportes Oficiales por Universidad (Logo + Excel + PNG + PDF)
 // ============================================================================
 
 function getReportRangeSlice(course) {
@@ -31,9 +31,11 @@ function renderAdminAttendanceReportPreview() {
   if (!container) return;
   const course = db.courses.find(c => c.id === uiState.attCourseId) || db.courses[0];
   if (!course) {
-    container.innerHTML = '<p class="text-xs text-slate-500">Crea al menos un curso para previsualizar el reporte.</p>';
+    container.innerHTML = '<p class="text-xs text-slate-600">Crea un curso para previsualizar el reporte.</p>';
     return;
   }
+
+  const uniMeta = UNIVERSITIES[course.university] || UNIVERSITIES.UNMSM;
   const cfg = db.reportConfig || {};
   const cols = cfg.cols || {};
   const { fromIdx, toIdx, slice } = getReportRangeSlice(course);
@@ -60,48 +62,50 @@ function renderAdminAttendanceReportPreview() {
       : '';
 
     const statusBadge = stats.status === 'Habilitado'
-      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Habilitado</span>'
+      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Habilitado</span>'
       : stats.status === 'En riesgo'
-        ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">En riesgo</span>'
-        : '<span class="text-slate-400 text-[11px]">Sin registro</span>';
+        ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">En riesgo</span>'
+        : '<span class="text-slate-500 text-xs">Sin registro</span>';
 
     return `
       <tr>
-        <td class="py-1.5 px-2 border border-slate-200 text-slate-500 font-mono-tech">${idx + 1}</td>
+        <td class="py-1.5 px-2 border border-slate-200 text-slate-600 font-mono-tech">${idx + 1}</td>
         <td class="py-1.5 px-2.5 border border-slate-200 font-semibold">${esc(stu.name)}</td>
         ${cols.code ? `<td class="py-1.5 px-2 border border-slate-200 font-mono-tech">${esc(stu.code || '—')}</td>` : ''}
-        ${cols.uni ? `<td class="py-1.5 px-2 border border-slate-200">${esc(stu.uni || '—')}</td>` : ''}
+        ${cols.uni ? `<td class="py-1.5 px-2 border border-slate-200 font-bold">${esc(stu.uni || '—')}</td>` : ''}
         ${weekCells}
         ${cols.totals ? `<td class="py-1.5 px-2 border border-slate-200 text-center font-mono-tech">${stats.P}/${stats.T}/${stats.J}/${stats.F}</td>` : ''}
         ${cols.percent ? `<td class="py-1.5 px-2 border border-slate-200 text-center font-mono-tech font-bold">${stats.pct === null ? '—' : `${stats.pct}%`}</td>` : ''}
         ${cols.status ? `<td class="py-1.5 px-2 border border-slate-200 text-center">${statusBadge}</td>` : ''}
-      </tr>
-    `;
+      </tr>`;
   }).join('');
 
   container.innerHTML = `
     <div class="space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b-2 border-slate-900">
-        <div>
-          <span class="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-blue-700">${esc(CONFIG.nombreAcademia)} • ${esc(cfg.cycle || '')}</span>
-          <h4 class="font-display text-lg font-bold text-slate-900">${esc(cfg.title || 'Reporte Oficial de Asistencia')}</h4>
-          <p class="text-xs text-slate-600">${esc(course.code)} — ${esc(course.name)} • Rango: ${esc(slice[0]?.label || '—')} a ${esc(slice[slice.length - 1]?.label || '—')}</p>
+        <div class="flex items-center gap-3">
+          ${getUniLogoSvg(course.university, 44)}
+          <div>
+            <span class="font-mono-tech text-xs font-bold uppercase tracking-wider text-blue-700">${esc(uniMeta.fullName)} · ${esc(cfg.cycle || '')}</span>
+            <h4 class="font-display text-lg font-bold text-slate-900">${esc(cfg.title || 'Reporte Oficial de Asistencia')}</h4>
+            <p class="text-xs text-slate-600">${esc(course.code)} — ${esc(course.name)} (${esc(course.section || '')}) · ${esc(slice[0]?.label || '—')} a ${esc(slice[slice.length - 1]?.label || '—')}</p>
+          </div>
         </div>
-        <div class="text-right text-[11px] font-mono-tech text-slate-600">
+        <div class="text-right text-xs font-mono-tech text-slate-600">
           <p>Emitido: ${esc(dateStr)}</p>
-          <p>Mínimo requerido: <strong>${Number(cfg.minPercent ?? 70)}%</strong></p>
-          <p>Regla: P=${cfg.weights?.P ?? 100}% · T=${cfg.weights?.T ?? 75}% · J=${cfg.weights?.J ?? 100}% · F=${cfg.weights?.F ?? 0}%</p>
+          <p>Mínimo: <strong>${Number(cfg.minPercent ?? 70)}%</strong></p>
+          <p>P=${cfg.weights?.P ?? 100}% · T=${cfg.weights?.T ?? 75}% · J=${cfg.weights?.J ?? 100}% · F=${cfg.weights?.F ?? 0}%</p>
         </div>
       </div>
 
       <div class="grid grid-cols-3 gap-2.5 text-center text-xs">
-        <div class="p-2.5 rounded-xl bg-slate-100"><span class="block text-[11px] text-slate-600">Matriculados</span><strong class="font-mono-tech text-base">${roster.length}</strong></div>
-        <div class="p-2.5 rounded-xl bg-emerald-50"><span class="block text-[11px] text-emerald-800">Habilitados</span><strong class="font-mono-tech text-base text-emerald-800">${okCount}</strong></div>
-        <div class="p-2.5 rounded-xl bg-rose-50"><span class="block text-[11px] text-rose-800">En riesgo</span><strong class="font-mono-tech text-base text-rose-800">${riskCount}</strong></div>
+        <div class="p-2.5 rounded-xl bg-slate-100"><span class="block text-xs text-slate-600">Matriculados</span><strong class="font-mono-tech text-base">${roster.length}</strong></div>
+        <div class="p-2.5 rounded-xl bg-emerald-50"><span class="block text-xs text-emerald-800">Habilitados</span><strong class="font-mono-tech text-base text-emerald-800">${okCount}</strong></div>
+        <div class="p-2.5 rounded-xl bg-rose-50"><span class="block text-xs text-rose-800">En riesgo</span><strong class="font-mono-tech text-base text-rose-800">${riskCount}</strong></div>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-[11px]">
+        <table class="w-full border-collapse text-xs">
           <thead>
             <tr class="bg-slate-900 text-white">
               <th class="py-2 px-2 border border-slate-700">#</th>
@@ -120,12 +124,11 @@ function renderAdminAttendanceReportPreview() {
         </table>
       </div>
 
-      <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+      <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
         <span>${esc(cfg.footerNote || '')}</span>
-        <span class="font-semibold text-slate-900">${esc(cfg.signer || '')}</span>
+        <span class="font-semibold text-slate-900">${esc(cfg.signer || CONFIG.docentePrincipal)}</span>
       </div>
-    </div>
-  `;
+    </div>`;
 }
 
 function exportAdminAttendanceExcel() {
@@ -137,8 +140,8 @@ function exportAdminAttendanceExcel() {
   const roster = getCourseRosterStudents(course.id);
 
   let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>`;
-  html += `<h3>${esc(CONFIG.nombreAcademia)} — ${esc(cfg.title || 'Reporte de Asistencia')}</h3>`;
-  html += `<p>${esc(course.code)} ${esc(course.name)} | ${esc(cfg.cycle || '')} | Mínimo: ${Number(cfg.minPercent ?? 70)}%</p>`;
+  html += `<h3>${esc(course.university)} — ${esc(cfg.title || 'Reporte de Asistencia')}</h3>`;
+  html += `<p>${esc(course.code)} ${esc(course.name)} | Docente: ${esc(course.teacher)} | ${esc(cfg.cycle || '')}</p>`;
   html += `<table border="1" cellspacing="0" cellpadding="5"><thead><tr style="background:#0a1628;color:#ffffff;">`;
   html += `<th>#</th><th>Estudiante</th>`;
   if (cols.code) html += `<th>Código</th>`;
@@ -154,20 +157,15 @@ function exportAdminAttendanceExcel() {
     html += `<tr><td>${i + 1}</td><td>${esc(stu.name)}</td>`;
     if (cols.code) html += `<td>${esc(stu.code || '')}</td>`;
     if (cols.uni) html += `<td>${esc(stu.uni || '')}</td>`;
-    if (cols.weekly) {
-      slice.forEach(w => {
-        const v = ((db.attendance[course.id] || {})[w.id] || {})[stu.id] || '-';
-        html += `<td align="center">${esc(v)}</td>`;
-      });
-    }
+    if (cols.weekly) slice.forEach(w => { html += `<td align="center">${esc(((db.attendance[course.id] || {})[w.id] || {})[stu.id] || '-')}</td>`; });
     if (cols.totals) html += `<td align="center">${s.P}</td><td align="center">${s.T}</td><td align="center">${s.J}</td><td align="center">${s.F}</td>`;
     if (cols.percent) html += `<td align="center">${s.pct === null ? '-' : `${s.pct}%`}</td>`;
     if (cols.status) html += `<td align="center">${esc(s.status)}</td>`;
     html += `</tr>`;
   });
 
-  html += `</tbody></table><p>${esc(cfg.signer || '')} — ${esc(cfg.footerNote || '')}</p></body></html>`;
-  downloadBlobFile('\ufeff' + html, 'application/vnd.ms-excel;charset=utf-8;', `MITAGI_Asistencia_${course.code}.xls`);
+  html += `</tbody></table><p>${esc(cfg.signer || '')}</p></body></html>`;
+  downloadBlobFile('\ufeff' + html, 'application/vnd.ms-excel;charset=utf-8;', `MITAGI_${course.university}_Asistencia_${course.code}.xls`);
   showMitagiToast('Reporte Excel de asistencia descargado.');
 }
 
@@ -180,52 +178,45 @@ function exportAdminAttendanceCsv() {
   const lines = [header.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')];
   roster.forEach((stu, idx) => {
     const s = computeStudentAttendanceSummary(course, stu.id, fromIdx, toIdx);
-    const vals = [
-      idx + 1, stu.name, stu.code || '', stu.uni || '',
-      ...slice.map(w => ((db.attendance[course.id] || {})[w.id] || {})[stu.id] || '-'),
-      s.P, s.T, s.J, s.F, s.pct === null ? '-' : `${s.pct}%`, s.status
-    ];
+    const vals = [idx + 1, stu.name, stu.code || '', stu.uni || '', ...slice.map(w => ((db.attendance[course.id] || {})[w.id] || {})[stu.id] || '-'), s.P, s.T, s.J, s.F, s.pct === null ? '-' : `${s.pct}%`, s.status];
     lines.push(vals.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
   });
-  downloadBlobFile('\ufeff' + lines.join('\n'), 'text/csv;charset=utf-8;', `MITAGI_Asistencia_${course.code}.csv`);
+  downloadBlobFile('\ufeff' + lines.join('\n'), 'text/csv;charset=utf-8;', `MITAGI_${course.university}_Asistencia_${course.code}.csv`);
   showMitagiToast('CSV de asistencia descargado.');
 }
 
-function exportCourseGradesExcel(courseId) {
-  const course = db.courses.find(c => c.id === (courseId || uiState.gradeCourseId)) || db.courses[0];
+function exportCourseGradesExcel() {
+  const course = db.courses.find(c => c.id === uiState.gradeCourseId) || db.courses[0];
   if (!course) return;
-  const schema = course.evalSchema || [];
+  const practices = course.practices || [];
   const roster = getCourseRosterStudents(course.id);
   let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>`;
-  html += `<h3>${esc(CONFIG.nombreAcademia)} — Acta de Notas (${esc(course.code)} ${esc(course.name)})</h3>`;
+  html += `<h3>${esc(course.university)} — Acta de Notas (${esc(course.code)} ${esc(course.name)})</h3>`;
+  html += `<p>Docente: ${esc(course.teacher)} | Fórmula: 40% Prácticas + 30% Parcial + 30% Final (Sustitutorio reemplaza menor examen)</p>`;
   html += `<table border="1" cellspacing="0" cellpadding="5"><thead><tr style="background:#0a1628;color:#ffffff;">`;
   html += `<th>#</th><th>Estudiante</th><th>Código</th>`;
-  schema.forEach(ev => { html += `<th>${esc(ev.name)} (${ev.weight}%)</th>`; });
-  html += `<th>Promedio (0-20)</th><th>Estado</th><th>Observación</th></tr></thead><tbody>`;
+  practices.forEach(p => { html += `<th>${esc(p.name)}</th>`; });
+  html += `<th>Prom. Prácticas (40%)</th><th>Parcial (30%)</th><th>Final (30%)</th><th>Sustitutorio</th><th>Reemplazo</th><th>Promedio Final</th><th>Estado</th><th>Observación</th></tr></thead><tbody>`;
 
   roster.forEach((stu, i) => {
-    const entry = ((db.grades[course.id] || {})[stu.id]) || { scores: {}, note: '' };
-    const sum = computeStudentGradeSummary(course, stu.id);
+    const entry = ((db.grades[course.id] || {})[stu.id]) || { practices: {}, ep: '', ef: '', sust: '', note: '' };
+    const sum = computeUniversityGrade(course, stu.id);
     html += `<tr><td>${i + 1}</td><td>${esc(stu.name)}</td><td>${esc(stu.code || '')}</td>`;
-    schema.forEach(ev => {
-      const sc = entry.scores?.[ev.id];
-      html += `<td align="center">${sc === undefined || sc === '' ? '-' : sc}</td>`;
-    });
-    html += `<td align="center"><b>${sum.average === null ? '-' : sum.average}</b></td><td align="center">${esc(sum.status)}</td><td>${esc(sum.note || '')}</td></tr>`;
+    practices.forEach(p => { html += `<td align="center">${entry.practices?.[p.id] ?? '-'}</td>`; });
+    html += `<td align="center">${sum.pp ?? '-'}</td><td align="center">${sum.ep ?? '-'}</td><td align="center">${sum.ef ?? '-'}</td><td align="center">${sum.sust ?? '-'}</td>`;
+    html += `<td align="center">${sum.sustReplaced === 'ep' ? 'Reemplazó Parcial' : (sum.sustReplaced === 'ef' ? 'Reemplazó Final' : '—')}</td>`;
+    html += `<td align="center"><b>${sum.average ?? '-'}</b></td><td align="center">${esc(sum.status)}</td><td>${esc(sum.note || '')}</td></tr>`;
   });
 
   html += `</tbody></table></body></html>`;
-  downloadBlobFile('\ufeff' + html, 'application/vnd.ms-excel;charset=utf-8;', `MITAGI_Notas_${course.code}.xls`);
-  showMitagiToast('Acta de notas en Excel descargada.');
+  downloadBlobFile('\ufeff' + html, 'application/vnd.ms-excel;charset=utf-8;', `MITAGI_${course.university}_Notas_${course.code}.xls`);
+  showMitagiToast('Acta de notas Excel descargada.');
 }
 
 async function exportReportElementPng(elId, filename) {
   const el = document.getElementById(elId);
   if (!el) return;
-  if (!window.html2canvas) {
-    showMitagiToast('html2canvas no está disponible aún, usa Imprimir / PDF.');
-    return;
-  }
+  if (!window.html2canvas) { showMitagiToast('Usa Imprimir / PDF.'); return; }
   showMitagiToast('Generando imagen PNG...');
   try {
     const canvas = await window.html2canvas(el, { backgroundColor: '#ffffff', scale: 2, useCORS: true });
@@ -239,13 +230,10 @@ async function exportReportElementPng(elId, filename) {
   }
 }
 
-function printMitagiReport() {
-  window.print();
-}
+function printMitagiReport() { window.print(); }
 
 function exportMitagiBackupJson() {
-  const payload = JSON.stringify(db, null, 2);
-  downloadBlobFile(payload, 'application/json;charset=utf-8;', `MITAGI_Respaldo_${new Date().toISOString().slice(0, 10)}.json`);
+  downloadBlobFile(JSON.stringify(db, null, 2), 'application/json;charset=utf-8;', `MITAGI_Respaldo_${new Date().toISOString().slice(0, 10)}.json`);
   showMitagiToast('Respaldo JSON exportado.');
 }
 
@@ -257,16 +245,13 @@ function importMitagiBackupJson(event) {
     try {
       const parsed = JSON.parse(String(reader.result || '{}'));
       if (!Array.isArray(parsed.courses) || !Array.isArray(parsed.students)) {
-        showMitagiToast('Archivo JSON inválido: faltan cursos o alumnos.');
-        return;
+        showMitagiToast('JSON inválido.'); return;
       }
       db = parsed;
       saveAcademyState();
-      renderAllActiveViews();
-      showMitagiToast('Base de datos MITAGI restaurada correctamente.');
-    } catch {
-      showMitagiToast('No se pudo leer el archivo JSON.');
-    }
+      renderAuthenticatedShell();
+      showMitagiToast('Base de datos restaurada.');
+    } catch { showMitagiToast('Error leyendo el archivo JSON.'); }
   };
   reader.readAsText(file);
   event.target.value = '';
