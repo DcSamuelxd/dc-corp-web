@@ -26,6 +26,32 @@
   const btnDeviceDesktop = document.getElementById('btnDeviceDesktop');
   const btnDeviceTablet = document.getElementById('btnDeviceTablet');
   const btnDeviceMobile = document.getElementById('btnDeviceMobile');
+  const btnToggleGuide = document.getElementById('btnToggleGuide');
+
+  let guideEnabled = true;
+  try {
+    guideEnabled = localStorage.getItem('dc_showroom_guide') !== '0';
+  } catch {}
+
+  function syncGuideToggleBtn() {
+    if (!btnToggleGuide) return;
+    btnToggleGuide.innerHTML = guideEnabled
+      ? '<i class="fa-solid fa-circle-info"></i><span>Guía: ON</span>'
+      : '<i class="fa-regular fa-circle-question"></i><span>Guía: OFF</span>';
+    btnToggleGuide.className = guideEnabled
+      ? 'portal-btn px-3 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 text-[11px] font-bold inline-flex items-center gap-1.5'
+      : 'portal-btn px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 text-[11px] font-bold inline-flex items-center gap-1.5';
+  }
+
+  btnToggleGuide?.addEventListener('click', () => {
+    guideEnabled = !guideEnabled;
+    try { localStorage.setItem('dc_showroom_guide', guideEnabled ? '1' : '0'); } catch {}
+    syncGuideToggleBtn();
+    try {
+      pvIframe.contentWindow?.postMessage({ type: 'MITAGI_GUIDE_TOGGLE', enabled: guideEnabled }, '*');
+    } catch {}
+  });
+  syncGuideToggleBtn();
 
   const feedbackModal = document.getElementById('feedbackModal');
   const fbModalForm = document.getElementById('fbModalForm');
@@ -136,8 +162,10 @@
       pvMigratedBox.classList.add('hidden');
       pvFrameContainer.classList.remove('hidden');
       setDeviceMode('desktop');
-      pvIframe.src = proj.previewPath;
-      btnOpenFullscreen.href = proj.previewPath;
+      const sep = proj.previewPath.includes('?') ? '&' : '?';
+      const bustedUrl = `${proj.previewPath}${sep}v=${encodeURIComponent(proj.version || '1')}-${Date.now()}&guide=${guideEnabled ? '1' : '0'}`;
+      pvIframe.src = bustedUrl;
+      btnOpenFullscreen.href = bustedUrl;
     }
 
     gateView.classList.add('hidden');

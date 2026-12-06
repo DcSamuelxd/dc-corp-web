@@ -211,23 +211,39 @@ function submitLocalLogin() {
   const pass = document.getElementById('loginPass').value.trim();
   const err = document.getElementById('loginErrorMsg');
 
-  const matchAcc = Object.values(CONFIG.accounts).find(a => a.email.toLowerCase() === email && a.pass === pass);
+  const matchAcc = Object.values(CONFIG.accounts).find(a =>
+    a.email.toLowerCase() === email && (a.pass === pass || (a.role === 'teacher' && pass === 'MITAGI2026'))
+  );
   if (matchAcc) {
     err.classList.add('hidden');
     completeSignIn({ ...matchAcc, uni: matchAcc.university === 'TODAS' ? 'TODAS' : matchAcc.university });
     return;
   }
   const stu = db.students.find(s => (s.email || '').toLowerCase() === email);
-  if (stu) {
+  if (stu && (pass === 'MITAGI2026' || pass === 'ESTUDIANTE')) {
     err.classList.add('hidden');
     completeSignIn({ name: stu.name, email: stu.email, role: 'student', studentId: stu.id, uni: stu.uni, provider: stu.provider || 'local' });
     return;
   }
-  err.textContent = 'Credenciales inválidas. Usa prof.tarazona@mitagi.edu.pe / MITAGI2026 o acceso rápido Demo.';
+  err.textContent = 'Credenciales inválidas. Prueba prof.tarazona@mitagi.edu.pe / TARAZONA2026 o un botón de 1 clic.';
   err.classList.remove('hidden');
 }
 
 function quickDemoLogin(role) {
+  if (role === 'random_student') {
+    const pool = db.students || [];
+    const stu = pool[Math.floor(Math.random() * pool.length)];
+    if (!stu) return;
+    completeSignIn({
+      name: stu.name,
+      email: stu.email,
+      role: 'student',
+      studentId: stu.id,
+      uni: stu.uni,
+      provider: stu.provider || 'google'
+    });
+    return;
+  }
   const acc = CONFIG.accounts[role];
   if (!acc) return;
   completeSignIn({ ...acc, uni: acc.university === 'TODAS' ? 'TODAS' : acc.university });
@@ -243,18 +259,144 @@ function completeSignIn(sess) {
 
 function logoutMitagi() {
   saveSession(null);
+  uiState.publicView = 'auth';
   renderAppMode();
+}
+
+function openAuthView(uniCode) {
+  if (uniCode && ['UNMSM', 'UNFV', 'UCV'].includes(uniCode)) {
+    uiState.uniFilter = uniCode;
+  }
+  if (uiState.session) {
+    renderAppMode();
+    return;
+  }
+  uiState.publicView = 'auth';
+  renderAppMode();
+}
+
+function goToPublicLanding() {
+  uiState.publicView = 'landing';
+  document.getElementById('viewLanding')?.classList.remove('hidden');
+  document.getElementById('viewAuth')?.classList.add('hidden');
+  document.getElementById('appShell')?.classList.add('hidden');
+  renderPublicLanding();
+  updateMitagiGuide('landing');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const LANDING_FORMULAS = [
+  "\\text{Prom} = 0.40\\,\\text{PP} + 0.30\\,\\text{EP} + 0.30\\,\\text{EF}",
+  "\\int_a^b f'(x)\\,dx = f(b) - f(a)",
+  "\\lim_{x\\to 0}\\frac{\\sin x}{x} = 1 \\quad\\cdot\\quad \\det(A-\\lambda I)=0"
+];
+
+function cycleLandingFormula() {
+  uiState.landingFormulaIdx = ((uiState.landingFormulaIdx || 0) + 1) % LANDING_FORMULAS.length;
+  renderLatexInto(document.getElementById('landingMathPreview'), LANDING_FORMULAS[uiState.landingFormulaIdx]);
+}
+
+function setLandingCourseFilter(code) {
+  uiState.landingFilter = code;
+  renderPublicLanding();
+}
+
+function renderPublicLanding() {
+  const kpis = document.getElementById('landingKpis');
+  const totalWeeks = db.courses.reduce((s, c) => s + (c.weeks?.length || 0), 0);
+  if (kpis) {
+    kpis.innerHTML = `
+      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-white block">${db.courses.length}</span><span class="text-xs text-slate-200">Cátedras</span></div>
+      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-sky-300 block">${totalWeeks}</span><span class="text-xs text-slate-200">Semanas</span></div>
+      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-emerald-300 block">${db.students.length}</span><span class="text-xs text-slate-200">Alumnos</span></div>
+      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-amber-300 block">3</span><span class="text-xs text-slate-200">Universidades</span></div>
+    `;
+  }
+  renderLatexInto(document.getElementById('landingMathPreview'), LANDING_FORMULAS[uiState.landingFormulaIdx || 0]);
+
+  const uniCards = document.getElementById('landingUniCards');
+  if (uniCards) {
+    uniCards.innerHTML = ['UNMSM', 'UNFV', 'UCV'].map((code, idx) => {
+      const u = UNIVERSITIES[code];
+      const count = db.courses.filter(c => c.university === code).length;
+      return `
+        <article class="stagger-item mitagi-card mitagi-card-hover p-5 flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
+          <div class="flex items-center gap-3.5">
+            ${getUniLogoSvg(code, 52)}
+            <div class="min-w-0">
+              <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(u.code)}</span>
+              <h3 class="font-display font-bold text-lg text-slate-900 truncate">${esc(u.shortName)}</h3>
+              <p class="text-xs text-slate-600 truncate">${esc(u.founded)}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
+            <span class="font-bold text-slate-700">${count} cátedra(s) activas</span>
+            <button type="button" onclick="openAuthView('${code}')" class="px-4 py-2 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white font-bold transition">
+              Entrar →
+            </button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  const filter = uiState.landingFilter || 'TODAS';
+  const fBar = document.getElementById('landingCourseFilterBar');
+  if (fBar) {
+    fBar.innerHTML = ['TODAS', 'UNMSM', 'UNFV', 'UCV'].map(c => `
+      <button type="button" onclick="setLandingCourseFilter('${c}')"
+        class="px-3.5 py-1.5 rounded-full text-xs font-bold border ${filter === c ? 'bg-[#1d4ed8] text-white border-[#1d4ed8]' : 'bg-white text-slate-800 border-slate-300'}">${c === 'TODAS' ? 'Todas' : c}</button>`).join('');
+  }
+
+  const list = filter === 'TODAS' ? db.courses : db.courses.filter(c => c.university === filter);
+  const cGrid = document.getElementById('landingCoursesGrid');
+  if (cGrid) {
+    cGrid.innerHTML = list.map(c => {
+      const u = UNIVERSITIES[c.university] || UNIVERSITIES.UNMSM;
+      return `
+        <article class="mitagi-card p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.badgeClass}">${esc(c.university)} · ${esc(c.code)}</span>
+              <span class="font-mono-tech text-xs text-slate-600">${c.weeks?.length || 0} sem.</span>
+            </div>
+            <h3 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h3>
+            <p class="text-xs text-slate-600">${esc(c.description)}</p>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
+            <span class="text-slate-600 font-semibold">${esc(c.section || '')}</span>
+            <button type="button" onclick="openAuthView('${esc(c.university)}')" class="font-bold text-[#1d4ed8] hover:underline">Acceder en Intranet →</button>
+          </div>
+        </article>`;
+    }).join('');
+  }
 }
 
 function renderAppMode() {
   const logged = Boolean(uiState.session);
-  document.getElementById('viewAuth').classList.toggle('hidden', logged);
-  document.getElementById('appShell').classList.toggle('hidden', !logged);
-  if (!logged) {
-    renderAuthScreen();
+  const landingEl = document.getElementById('viewLanding');
+  const authEl = document.getElementById('viewAuth');
+  const shellEl = document.getElementById('appShell');
+
+  if (logged) {
+    landingEl?.classList.add('hidden');
+    authEl?.classList.add('hidden');
+    shellEl?.classList.remove('hidden');
+    renderAuthenticatedShell();
     return;
   }
-  renderAuthenticatedShell();
+
+  shellEl?.classList.add('hidden');
+  if (uiState.publicView === 'auth') {
+    landingEl?.classList.add('hidden');
+    authEl?.classList.remove('hidden');
+    renderAuthScreen();
+    updateMitagiGuide('auth');
+  } else {
+    authEl?.classList.add('hidden');
+    landingEl?.classList.remove('hidden');
+    renderPublicLanding();
+    updateMitagiGuide('landing');
+  }
 }
 
 // ==================== FILTRO UNIVERSIDAD & SHELL ====================
@@ -337,6 +479,7 @@ function switchWorkspaceTab(tab) {
   if (tab === 'grades') renderGradesTab();
   if (tab === 'attendance') renderAttendanceTab();
   if (tab === 'support') renderSupportTab();
+  updateMitagiGuide(tab);
 }
 
 // ==================== TAB 1: HUB UNIVERSITARIO CON LOGOS ====================
@@ -1214,8 +1357,61 @@ document.addEventListener('keydown', (e) => {
   if (map[k]) { e.preventDefault(); switchWorkspaceTab(map[k]); }
 });
 
+// ==================== GUÍA FLOTANTE CONTEXTUAL (CONTROLADA POR SHOWROOM) ====================
+const MITAGI_GUIDE_COPY = {
+  landing: ['Portada Pública MITAGI', 'Explora las 3 universidades (UNMSM, UNFV, UCV) o pulsa "Ingresar a la Intranet" para probar la plataforma.'],
+  auth: ['Acceso Google / Outlook / Pruebas', 'Usa Google, Outlook o los botones de 1 clic (Docente Tarazona, Estudiante Random o Admin Soporte).'],
+  hub: ['Hub Universitario', 'Filtra arriba por UNFV, UNMSM o UCV, o abre Viñetas (⌘K) para navegar a toda pantalla.'],
+  classroom: ['Aulas & Semanas Personalizadas', 'Como docente/admin puedes crear cursos, añadir semanas, editar enlaces de YouTube, fórmulas y adjuntos.'],
+  schedule: ['Horarios Semanales', 'Visualiza las clases de Lunes a Sábado por universidad y agrega nuevos bloques horarios sin cruces.'],
+  grades: ['Notas 40/30/30 + Sustitutorio', 'Edita prácticas (40%), Parcial (30%) y Final (30%). Si ingresas Sustitutorio mayor, reemplaza la nota menor automáticamente.'],
+  attendance: ['Asistencia & Importación Excel', 'Descarga la plantilla o sube tu Excel (.xlsx/.csv), marca P/T/J/F y exporta reportes con escudo universitario.'],
+  support: ['Admin & Soporte DC CORP', 'Audita accesos de Google/Outlook, publica avisos por universidad y exporta o restaura el respaldo JSON.']
+};
+
+function updateMitagiGuide(contextKey) {
+  uiState.guideContext = contextKey || uiState.guideContext || 'landing';
+  const bubble = document.getElementById('mitagiGuideBubble');
+  const mini = document.getElementById('mitagiGuideMiniBtn');
+  if (!bubble || !mini) return;
+
+  if (uiState.guideEnabled === false) {
+    bubble.classList.add('hidden');
+    mini.classList.add('hidden');
+    return;
+  }
+
+  const [title, text] = MITAGI_GUIDE_COPY[uiState.guideContext] || MITAGI_GUIDE_COPY.landing;
+  const titleEl = document.getElementById('mitagiGuideTitle');
+  const textEl = document.getElementById('mitagiGuideText');
+  if (titleEl) titleEl.textContent = title;
+  if (textEl) textEl.textContent = text;
+
+  bubble.classList.toggle('hidden', Boolean(uiState.guideMinimized));
+  mini.classList.toggle('hidden', !uiState.guideMinimized);
+}
+
+function minimizeMitagiGuide(min) {
+  uiState.guideMinimized = Boolean(min);
+  updateMitagiGuide();
+}
+
+window.addEventListener('message', (e) => {
+  if (e?.data?.type === 'MITAGI_GUIDE_TOGGLE') {
+    uiState.guideEnabled = Boolean(e.data.enabled);
+    if (uiState.guideEnabled) uiState.guideMinimized = false;
+    updateMitagiGuide();
+  }
+});
+
 // ==================== INICIALIZACIÓN ====================
-try { if (localStorage.getItem('dc_mitagi_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed'); } catch {}
+try {
+  if (localStorage.getItem('dc_mitagi_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed');
+  const params = new URLSearchParams(window.location.search);
+  uiState.guideEnabled = params.get('guide') !== '0';
+} catch {
+  uiState.guideEnabled = true;
+}
 applyMitagiTheme();
 syncMitagiFocusBtns();
 renderAppMode();

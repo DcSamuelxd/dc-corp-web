@@ -10,7 +10,7 @@ const CONFIG = {
   accounts: {
     teacher: {
       email: 'prof.tarazona@mitagi.edu.pe',
-      pass: 'MITAGI2026',
+      pass: 'TARAZONA2026',
       name: 'Mg. Miguel Ángel Tarazona Giraldo',
       role: 'teacher',
       provider: 'local',
@@ -26,7 +26,7 @@ const CONFIG = {
     },
     student: {
       email: 'a.quispe@unmsm.edu.pe',
-      pass: 'ESTUDIANTE',
+      pass: 'MITAGI2026',
       name: 'Quispe Huamán, Alejandro',
       role: 'student',
       studentId: 'st-1',
@@ -79,29 +79,15 @@ const UNIVERSITIES = {
 
 function getUniLogoSvg(code, size = 40) {
   const s = Number(size) || 40;
-  if (code === 'UNMSM') {
-    return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo UNMSM">
-      <path d="M24 3L42 10V23C42 34.5 34.2 42.3 24 45C13.8 42.3 6 34.5 6 23V10L24 3Z" fill="#7F1D1D" stroke="#F59E0B" stroke-width="2.2"/>
-      <path d="M24 8L37 13V23C37 31.3 31.4 37.3 24 39.6C16.6 37.3 11 31.3 11 23V13L24 8Z" fill="#991B1B" stroke="#FCD34D" stroke-width="1" stroke-opacity="0.6"/>
-      <circle cx="24" cy="21" r="6" fill="#F59E0B"/>
-      <path d="M16 32H32" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/>
-      <text x="24" y="23.5" text-anchor="middle" fill="#450A0A" font-family="Sora, sans-serif" font-size="7" font-weight="800">SM</text>
-    </svg>`;
-  }
-  if (code === 'UNFV') {
-    return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo UNFV">
-      <rect x="4" y="4" width="40" height="40" rx="12" fill="#0F172A" stroke="#EA580C" stroke-width="2.2"/>
-      <path d="M12 16H36L31 35H17L12 16Z" fill="#C2410C"/>
-      <path d="M18 19L24 31L30 19" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="24" cy="12" r="2.2" fill="#FB923C"/>
-    </svg>`;
-  }
-  return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo UCV">
-    <path d="M24 4L42 12V24C42 35 34.4 42.2 24 45C13.6 42.2 6 35 6 24V12L24 4Z" fill="#1E3A8A" stroke="#60A5FA" stroke-width="2"/>
-    <path d="M15 17C15 17 20 14 24 14C28 14 33 17 33 17V30C33 30 28 28 24 28C20 28 15 30 15 30V17Z" fill="#FFFFFF" fill-opacity="0.95"/>
-    <path d="M24 14V28" stroke="#DC2626" stroke-width="2.2"/>
-    <circle cx="24" cy="35" r="2.5" fill="#EF4444"/>
-  </svg>`;
+  const map = {
+    UNMSM: { src: './assets/logo-unmsm.svg', alt: 'Logo oficial UNMSM' },
+    UNFV: { src: './assets/logo-unfv.png', alt: 'Logo oficial UNFV' },
+    UCV: { src: './assets/logo-ucv.png', alt: 'Logo oficial UCV' }
+  };
+  const info = map[code] || map.UNMSM;
+  return `<img src="${info.src}" alt="${info.alt}" width="${s}" height="${s}" style="width:${s}px;height:${s}px"
+    class="object-contain bg-white rounded-xl p-1 border border-slate-200/80 shrink-0"
+    onerror="this.onerror=null;this.style.display='none';">`;
 }
 
 function makeId(prefix) {
