@@ -494,3 +494,81 @@ body.theme-dark .att-pill {
     animation: none !important;
   }
 }
+
+/* Temas por Universidad para el Portal FLIP */
+.dc-flip-portal[data-uni="UNMSM"] {
+  background-color: #2b090c;
+}
+.dc-flip-portal[data-uni="UNFV"] {
+  background-color: #241106;
+}
+.dc-flip-portal[data-uni="UCV"] {
+  background-color: #09183f;
+}
+
+/* Modo Oscuro: superficies tintadas (KPIs, columnas PP / Sustitutorio, chips) */
+body.theme-dark .aurora-canvas .bg-blue-50,
+body.theme-dark .bg-blue-50 {
+  background-color: rgba(29, 78, 216, 0.2) !important;
+  color: #dbeafe !important;
+}
+body.theme-dark .bg-blue-50\/60 {
+  background-color: rgba(29, 78, 216, 0.16) !important;
+  color: #93c5fd !important;
+}
+body.theme-dark .border-blue-200 {
+  border-color: rgba(96, 165, 250, 0.32) !important;
+}
+body.theme-dark .text-blue-900,
+body.theme-dark .text-blue-800 {
+  color: #93c5fd !important;
+}
+
+body.theme-dark .bg-emerald-50 {
+  background-color: rgba(4, 120, 87, 0.22) !important;
+  color: #d1fae5 !important;
+}
+body.theme-dark .border-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.32) !important;
+}
+body.theme-dark .text-emerald-900,
+body.theme-dark .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+
+body.theme-dark .bg-amber-50,
+body.theme-dark .bg-amber-50\/50 {
+  background-color: rgba(180, 83, 9, 0.22) !important;
+  color: #fef3c7 !important;
+}
+body.theme-dark .border-amber-200,
+body.theme-dark .border-amber-300 {
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+body.theme-dark .text-amber-900,
+body.theme-dark .text-amber-800 {
+  color: #fcd34d !important;
+}
+
+body.theme-dark .bg-rose-50 {
+  background-color: rgba(190, 18, 60, 0.22) !important;
+  color: #ffe4e6 !important;
+}
+body.theme-dark .border-rose-200 {
+  border-color: rgba(251, 113, 133, 0.35) !important;
+}
+body.theme-dark .text-rose-800,
+body.theme-dark .text-rose-700 {
+  color: #fda4af !important;
+}
+
+body.theme-dark .bg-sky-50 {
+  background-color: rgba(3, 105, 161, 0.22) !important;
+  color: #e0f2fe !important;
+}
+body.theme-dark .border-sky-200 {
+  border-color: rgba(56, 189, 248, 0.32) !important;
+}
+body.theme-dark .text-sky-800 {
+  color: #7dd3fc !important;
+}

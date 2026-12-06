@@ -402,9 +402,13 @@ function renderAppMode() {
 // ==================== FILTRO UNIVERSIDAD & SHELL ====================
 function getFilteredCourses() {
   let list = db.courses || [];
-  if (uiState.session?.role === 'student' && uiState.session.studentId) {
+  if (uiState.session?.role === 'student') {
     const stu = db.students.find(s => s.id === uiState.session.studentId);
-    if (stu) list = list.filter(c => stu.courses.includes(c.id) || c.university === stu.uni);
+    const stuUni = stu?.uni || uiState.session.uni;
+    if (stu) {
+      return list.filter(c => c.university === stuUni && stu.courses.includes(c.id));
+    }
+    return stuUni ? list.filter(c => c.university === stuUni) : list;
   }
   if (uiState.uniFilter !== 'TODAS') {
     list = list.filter(c => c.university === uiState.uniFilter);
@@ -413,6 +417,7 @@ function getFilteredCourses() {
 }
 
 function setGlobalUniFilter(uniCode) {
+  if (uiState.session?.role === 'student') return;
   uiState.uniFilter = uniCode;
   const avail = getFilteredCourses();
   if (avail.length && !avail.some(c => c.id === uiState.classroomCourseId)) uiState.classroomCourseId = avail[0].id;
@@ -422,25 +427,39 @@ function setGlobalUniFilter(uniCode) {
 }
 
 function renderUniFilterBars() {
+  const isStudent = uiState.session?.role === 'student';
+  const bar = document.getElementById('globalUniFilterBar');
+  const mobBar = document.getElementById('hubMobileUniFilter');
+  if (isStudent) {
+    bar?.classList.add('hidden');
+    mobBar?.classList.add('hidden');
+    return;
+  }
+
   const options = [
     { code: 'TODAS', label: 'Todas' },
     { code: 'UNMSM', label: 'UNMSM' },
     { code: 'UNFV', label: 'UNFV' },
     { code: 'UCV', label: 'UCV' }
   ];
-  const htmlDesktop = options.map(o => {
-    const act = uiState.uniFilter === o.code;
-    return `<button type="button" onclick="setGlobalUniFilter('${o.code}')"
-      class="px-3 py-1 rounded-full transition ${act ? 'bg-[#1d4ed8] text-white' : 'text-slate-200 hover:bg-white/10'}">${o.label}</button>`;
-  }).join('');
-  const bar = document.getElementById('globalUniFilterBar');
-  if (bar) bar.innerHTML = htmlDesktop;
+  const clickFn = (code) => code === 'TODAS'
+    ? `setGlobalUniFilter('TODAS')`
+    : `openUniFlipPortal('${code}', this)`;
 
-  const mobBar = document.getElementById('hubMobileUniFilter');
+  if (bar) {
+    bar.classList.remove('hidden');
+    bar.innerHTML = options.map(o => {
+      const act = uiState.uniFilter === o.code;
+      return `<button type="button" onclick="${clickFn(o.code)}"
+        class="px-3 py-1 rounded-full transition ${act ? 'bg-[#1d4ed8] text-white' : 'text-slate-200 hover:bg-white/10'}">${o.label}</button>`;
+    }).join('');
+  }
+
   if (mobBar) {
+    mobBar.classList.remove('hidden');
     mobBar.innerHTML = options.map(o => {
       const act = uiState.uniFilter === o.code;
-      return `<button type="button" onclick="setGlobalUniFilter('${o.code}')"
+      return `<button type="button" onclick="${clickFn(o.code)}"
         class="px-3 py-1 rounded-full text-xs font-bold border ${act ? 'bg-[#1d4ed8] text-white border-[#1d4ed8]' : 'bg-white text-slate-800 border-slate-300'}">${o.label}</button>`;
     }).join('');
   }
@@ -485,6 +504,7 @@ function switchWorkspaceTab(tab) {
 // ==================== TAB 1: HUB UNIVERSITARIO CON LOGOS ====================
 function renderHubTab() {
   const s = uiState.session;
+  const isStudent = s.role === 'student';
   document.getElementById('hubRoleBanner').textContent =
     s.role === 'teacher' ? 'VISTA DOCENTE · CÁTEDRAS UNFV / UNMSM / UCV'
     : s.role === 'admin' ? 'VISTA ADMIN SOPORTE · DC CORP'
@@ -493,53 +513,98 @@ function renderHubTab() {
 
   const cardsBox = document.getElementById('hubUniversityCards');
   if (cardsBox) {
-    cardsBox.innerHTML = ['UNMSM', 'UNFV', 'UCV'].map((code, idx) => {
-      const u = UNIVERSITIES[code];
-      const uCourses = db.courses.filter(c => c.university === code);
-      const uStudents = db.students.filter(st => st.uni === code);
-      const active = uiState.uniFilter === code;
+    if (isStudent) {
+      const stu = db.students.find(x => x.id === s.studentId);
+      const myUni = stu?.uni || s.uni || 'UNMSM';
+      const u = UNIVERSITIES[myUni] || UNIVERSITIES.UNMSM;
+      const myCourses = getFilteredCourses();
 
-      return `
-        <article class="stagger-item mitagi-card mitagi-card-hover overflow-hidden flex flex-col justify-between ${active ? 'ring-2 ring-[#1d4ed8]' : ''}" style="--stagger-i:${idx}">
-          <div class="p-5 ${u.headerBg} text-white flex items-center gap-3.5">
-            ${getUniLogoSvg(code, 48)}
-            <div class="min-w-0">
-              <span class="font-mono-tech text-xs font-bold opacity-90">${esc(u.code)}</span>
-              <h3 class="font-display font-bold text-lg leading-tight truncate">${esc(u.shortName)}</h3>
-              <p class="text-xs text-white/85 truncate">${esc(u.founded)}</p>
+      cardsBox.className = 'space-y-5';
+      cardsBox.innerHTML = `
+        <div class="mitagi-card overflow-hidden">
+          <div class="p-6 ${u.headerBg} text-white flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              ${getUniLogoSvg(myUni, 56)}
+              <div>
+                <span class="font-mono-tech text-xs font-bold opacity-90">${esc(u.code)} · ${esc(stu?.code || '')}</span>
+                <h2 class="font-display text-xl sm:text-2xl font-bold">${esc(u.fullName)}</h2>
+                <p class="text-xs text-white/85">${esc(u.founded)} • Solo tus cursos matriculados</p>
+              </div>
             </div>
           </div>
-          <div class="p-5 space-y-4">
-            <div class="grid grid-cols-2 gap-3 text-xs">
-              <div><span class="block text-slate-500">Cursos</span><strong class="font-mono-tech text-lg text-slate-900">${uCourses.length}</strong></div>
-              <div><span class="block text-slate-500">Alumnos</span><strong class="font-mono-tech text-lg text-slate-900">${uStudents.length}</strong></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${myCourses.map((c, idx) => {
+            const gSum = computeUniversityGrade(c, stu?.id);
+            const aSum = computeStudentAttendanceSummary(c, stu?.id);
+            return `
+              <article class="stagger-item mitagi-card mitagi-card-hover p-5 flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.badgeClass}">${esc(c.code)}</span>
+                    <span class="font-mono-tech text-xs text-slate-600">${c.weeks?.length || 0} sem.</span>
+                  </div>
+                  <h3 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h3>
+                  <p class="text-xs text-slate-600">Prom: <strong>${gSum.average ?? '—'}</strong> · Asist: <strong>${aSum.pct === null ? '—' : `${aSum.pct}%`}</strong></p>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
+                  <button type="button" onclick="uniFlipJump('${esc(c.id)}','classroom')" class="px-4 py-2 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white font-bold transition">Ir al Aula →</button>
+                  <button type="button" onclick="uniFlipJump('${esc(c.id)}','grades')" class="font-bold text-[#1d4ed8] hover:underline">Mis Notas</button>
+                </div>
+              </article>`;
+          }).join('')}
+        </div>`;
+    } else {
+      cardsBox.className = 'grid grid-cols-1 md:grid-cols-3 gap-5';
+      cardsBox.innerHTML = ['UNMSM', 'UNFV', 'UCV'].map((code, idx) => {
+        const u = UNIVERSITIES[code];
+        const uCourses = db.courses.filter(c => c.university === code);
+        const uStudents = db.students.filter(st => st.uni === code);
+        const active = uiState.uniFilter === code;
+
+        return `
+          <article class="stagger-item mitagi-card mitagi-card-hover overflow-hidden flex flex-col justify-between ${active ? 'ring-2 ring-[#1d4ed8]' : ''}" style="--stagger-i:${idx}">
+            <div class="p-5 ${u.headerBg} text-white flex items-center gap-3.5">
+              ${getUniLogoSvg(code, 48)}
+              <div class="min-w-0">
+                <span class="font-mono-tech text-xs font-bold opacity-90">${esc(u.code)}</span>
+                <h3 class="font-display font-bold text-lg leading-tight truncate">${esc(u.shortName)}</h3>
+                <p class="text-xs text-white/85 truncate">${esc(u.founded)}</p>
+              </div>
             </div>
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
-              <button type="button" onclick="enterUniversityHub('${code}', 'classroom')" class="px-4 py-2 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white text-xs font-bold transition">
-                Ver Aulas →
-              </button>
-              <button type="button" onclick="enterUniversityHub('${code}', 'grades')" class="text-xs font-bold text-[#1d4ed8] hover:underline">
-                Notas
-              </button>
+            <div class="p-5 space-y-4">
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div><span class="block text-slate-500">Cursos</span><strong class="font-mono-tech text-lg text-slate-900">${uCourses.length}</strong></div>
+                <div><span class="block text-slate-500">Alumnos</span><strong class="font-mono-tech text-lg text-slate-900">${uStudents.length}</strong></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                <button type="button" onclick="openUniFlipPortal('${code}', this)" class="px-4 py-2 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white text-xs font-bold transition">
+                  Desplegar ${code} →
+                </button>
+                <button type="button" onclick="enterUniversityHub('${code}', 'grades')" class="text-xs font-bold text-[#1d4ed8] hover:underline">
+                  Notas
+                </button>
+              </div>
             </div>
-          </div>
-        </article>`;
-    }).join('');
+          </article>`;
+      }).join('');
+    }
   }
 
   const courses = getFilteredCourses();
   const totalWeeks = courses.reduce((sum, c) => sum + (c.weeks?.length || 0), 0);
-  const stuCount = uiState.uniFilter === 'TODAS' ? db.students.length : db.students.filter(st => st.uni === uiState.uniFilter).length;
+  const stuCount = isStudent ? 1 : (uiState.uniFilter === 'TODAS' ? db.students.length : db.students.filter(st => st.uni === uiState.uniFilter).length);
   const totalSlots = courses.reduce((sum, c) => sum + (c.scheduleSlots?.length || 0), 0);
 
   document.getElementById('hubKpisRow').innerHTML = `
     <div class="mitagi-card p-4"><span class="text-xs text-slate-600 block">Cursos Activos</span><strong class="font-display text-2xl font-bold">${courses.length}</strong></div>
     <div class="mitagi-card p-4"><span class="text-xs text-slate-600 block">Semanas / Sesiones</span><strong class="font-display text-2xl font-bold text-[#1d4ed8]">${totalWeeks}</strong></div>
-    <div class="mitagi-card p-4"><span class="text-xs text-slate-600 block">Estudiantes</span><strong class="font-display text-2xl font-bold text-emerald-700">${stuCount}</strong></div>
+    <div class="mitagi-card p-4"><span class="text-xs text-slate-600 block">${isStudent ? 'Tu Perfil' : 'Estudiantes'}</span><strong class="font-display text-2xl font-bold text-emerald-700">${isStudent ? esc(s.uni || 'Activo') : stuCount}</strong></div>
     <div class="mitagi-card p-4"><span class="text-xs text-slate-600 block">Bloques Horarios</span><strong class="font-display text-2xl font-bold">${totalSlots}</strong></div>
   `;
 
-  const notices = (db.notices || []).filter(n => uiState.uniFilter === 'TODAS' || n.university === 'TODAS' || n.university === uiState.uniFilter);
+  const targetUni = isStudent ? (s.uni || 'UNMSM') : uiState.uniFilter;
+  const notices = (db.notices || []).filter(n => targetUni === 'TODAS' || n.university === 'TODAS' || n.university === targetUni);
   document.getElementById('hubNoticesGrid').innerHTML = notices.map(n => `
     <article class="mitagi-card p-4 space-y-1.5">
       <div class="flex items-center justify-between text-xs font-mono-tech">
@@ -563,26 +628,86 @@ function enterUniversityHub(uniCode, tab) {
   renderAuthenticatedShell();
 }
 
+// ==================== HELPER: TABLERO AGRUPADO DE AULAS (2 PASOS) ====================
+function renderGroupedCourseCards(containerId, selectFnName, mode) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  const courses = getFilteredCourses();
+  if (!courses.length) {
+    box.innerHTML = '<div class="mitagi-card p-6 text-xs text-slate-600">No hay cursos disponibles en este filtro.</div>';
+    return;
+  }
+
+  const order = ['UNMSM', 'UNFV', 'UCV'];
+  const groups = order.filter(u => courses.some(c => c.university === u));
+
+  box.innerHTML = groups.map(uCode => {
+    const u = UNIVERSITIES[uCode];
+    const uCourses = courses.filter(c => c.university === uCode);
+    return `
+      <div class="space-y-3">
+        <div class="flex items-center gap-2.5">
+          ${getUniLogoSvg(uCode, 32)}
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900">${esc(u.code)} — ${esc(u.shortName)}</h3>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${uCourses.map((c, idx) => {
+            const roster = getCourseRosterStudents(c.id);
+            const meta = mode === 'grades'
+              ? `${roster.length} alumno(s) • 40/30/30 + Sust.`
+              : mode === 'attendance'
+                ? `${roster.length} alumno(s) • ${c.weeks?.length || 0} ses.`
+                : `${c.weeks?.length || 0} semanas • ${c.section || ''}`;
+            return `
+              <button type="button" onclick="${selectFnName}('${esc(c.id)}')"
+                class="stagger-item mitagi-card mitagi-card-hover p-5 text-left flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.badgeClass}">${esc(c.code)}</span>
+                    <span class="font-mono-tech text-xs text-slate-500">${esc(c.section || '')}</span>
+                  </div>
+                  <h4 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h4>
+                  <p class="text-xs text-slate-600">${esc(meta)}</p>
+                </div>
+                <span class="text-xs font-bold text-[#1d4ed8] inline-flex items-center gap-1.5">
+                  <span>Abrir aula</span><i class="fa-solid fa-arrow-right"></i>
+                </span>
+              </button>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
 // ==================== TAB 2: AULAS, CURSOS & SEMANAS ====================
 function renderClassroomTab() {
   const courses = getFilteredCourses();
   if (!courses.length) return;
   if (!courses.some(c => c.id === uiState.classroomCourseId)) uiState.classroomCourseId = courses[0].id;
+
+  const picker = document.getElementById('classroomPickerView');
+  const workspace = document.getElementById('classroomWorkspaceView');
+  document.getElementById('classroomManageBtns')?.classList.toggle('hidden', !isStaffRole());
+  document.getElementById('btnAddWeekInsideWorkspace')?.classList.toggle('hidden', !isStaffRole());
+
+  if (!uiState.classroomSelected) {
+    picker?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    renderGroupedCourseCards('classroomGroupedCards', 'selectClassroomCourse', 'classroom');
+    return;
+  }
+
+  picker?.classList.add('hidden');
+  workspace?.classList.remove('hidden');
+
   const course = courses.find(c => c.id === uiState.classroomCourseId) || courses[0];
   const weeks = course.weeks || [];
   if (uiState.classroomWeekIdx >= weeks.length) uiState.classroomWeekIdx = Math.max(0, weeks.length - 1);
 
-  document.getElementById('classroomManageBtns')?.classList.toggle('hidden', !isStaffRole());
   document.getElementById('teacherInlineWeekForm')?.classList.toggle('hidden', !isStaffRole());
   document.getElementById('btnDeleteActiveWeek')?.classList.toggle('hidden', !isStaffRole());
-
-  document.getElementById('classroomCoursePills').innerHTML = courses.map(c => {
-    const act = c.id === course.id;
-    return `<button type="button" onclick="selectClassroomCourse('${esc(c.id)}')"
-      class="px-3.5 py-1.5 rounded-full text-xs font-bold transition ${act ? 'bg-[#1d4ed8] text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'}">
-      [${esc(c.university)}] ${esc(c.code)} · ${esc(c.name)}
-    </button>`;
-  }).join('');
 
   document.getElementById('classroomUniLogo').innerHTML = getUniLogoSvg(course.university, 36);
   document.getElementById('sidebarCourseName').textContent = `${course.code} · ${course.name}`;
@@ -641,7 +766,17 @@ function renderClassroomTab() {
     </button>`).join('') || '<p class="col-span-full text-xs text-slate-500">Sin materiales adjuntos.</p>';
 }
 
-function selectClassroomCourse(id) { uiState.classroomCourseId = id; uiState.classroomWeekIdx = 0; renderClassroomTab(); triggerCardReveal('classroomDetailCol'); }
+function selectClassroomCourse(id) {
+  uiState.classroomCourseId = id;
+  uiState.classroomWeekIdx = 0;
+  uiState.classroomSelected = true;
+  renderClassroomTab();
+  triggerCardReveal('classroomWorkspaceView');
+}
+function backToClassroomPicker() {
+  uiState.classroomSelected = false;
+  renderClassroomTab();
+}
 function selectClassroomWeek(idx) { uiState.classroomWeekIdx = idx; renderClassroomTab(); triggerCardReveal('classroomDetailCol'); }
 function toggleCourseCreatorDrawer() { document.getElementById('courseCreatorDrawer')?.classList.toggle('hidden'); }
 
@@ -832,13 +967,24 @@ function renderGradesTab() {
 
 function renderTeacherGradesPanel() {
   const courses = getFilteredCourses();
-  const sel = document.getElementById('gradeCourseSelect');
-  if (!sel || !courses.length) return;
+  if (!courses.length) return;
   if (!courses.some(c => c.id === uiState.gradeCourseId)) uiState.gradeCourseId = courses[0].id;
-  sel.innerHTML = courses.map(c => `<option value="${esc(c.id)}">[${esc(c.university)}] ${esc(c.code)} — ${esc(c.name)}</option>`).join('');
-  sel.value = uiState.gradeCourseId;
+
+  const picker = document.getElementById('gradePickerView');
+  const workspace = document.getElementById('gradeWorkspaceView');
+  if (!uiState.gradeSelected) {
+    picker?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    renderGroupedCourseCards('gradeGroupedCards', 'selectGradeCourseCard', 'grades');
+    return;
+  }
+
+  picker?.classList.add('hidden');
+  workspace?.classList.remove('hidden');
 
   const course = courses.find(c => c.id === uiState.gradeCourseId);
+  const titleEl = document.getElementById('gradeActiveCourseTitle');
+  if (titleEl && course) titleEl.textContent = `[${course.university}] ${course.code} — ${course.name}`;
   const practices = course.practices || defaultPractices();
   const roster = getCourseRosterStudents(course.id);
 
@@ -913,6 +1059,16 @@ function renderTeacherGradesPanel() {
   `;
 }
 
+function selectGradeCourseCard(id) {
+  uiState.gradeCourseId = id;
+  uiState.gradeSelected = true;
+  renderTeacherGradesPanel();
+  triggerCardReveal('gradeWorkspaceView');
+}
+function backToGradePicker() {
+  uiState.gradeSelected = false;
+  renderTeacherGradesPanel();
+}
 function onGradeCourseChange(id) { uiState.gradeCourseId = id; renderTeacherGradesPanel(); }
 
 function ensureGradeEntry(cId, stuId) {
@@ -1008,14 +1164,25 @@ function renderAttendanceTab() {
 
 function renderTeacherAttendancePanel() {
   const courses = getFilteredCourses();
-  const cSel = document.getElementById('attCourseSelect');
   const wSel = document.getElementById('attWeekSelect');
-  if (!cSel || !wSel || !courses.length) return;
+  if (!wSel || !courses.length) return;
   if (!courses.some(c => c.id === uiState.attCourseId)) uiState.attCourseId = courses[0].id;
-  cSel.innerHTML = courses.map(c => `<option value="${esc(c.id)}">[${esc(c.university)}] ${esc(c.code)} — ${esc(c.name)}</option>`).join('');
-  cSel.value = uiState.attCourseId;
+
+  const picker = document.getElementById('attPickerView');
+  const workspace = document.getElementById('attWorkspaceView');
+  if (!uiState.attSelected) {
+    picker?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    renderGroupedCourseCards('attGroupedCards', 'selectAttCourseCard', 'attendance');
+    return;
+  }
+
+  picker?.classList.add('hidden');
+  workspace?.classList.remove('hidden');
 
   const course = courses.find(c => c.id === uiState.attCourseId);
+  const titleEl = document.getElementById('attActiveCourseTitle');
+  if (titleEl && course) titleEl.textContent = `[${course.university}] ${course.code} — ${course.name}`;
   const weeks = course.weeks || [];
   if (uiState.attWeekIdx >= weeks.length) uiState.attWeekIdx = Math.max(0, weeks.length - 1);
   wSel.innerHTML = weeks.map((w, idx) => `<option value="${idx}">${esc(w.label)} — ${esc(w.title)}</option>`).join('');
@@ -1082,8 +1249,18 @@ function updateReportConfigFromUI() {
   renderAdminAttendanceReportPreview();
 }
 
+function selectAttCourseCard(id) {
+  uiState.attCourseId = id;
+  uiState.attWeekIdx = 0;
+  uiState.attSelected = true;
+  renderTeacherAttendancePanel();
+  triggerCardReveal('attWorkspaceView');
+}
+function backToAttPicker() {
+  uiState.attSelected = false;
+  renderTeacherAttendancePanel();
+}
 function onAttendanceFilterChange() {
-  uiState.attCourseId = document.getElementById('attCourseSelect').value;
   uiState.attWeekIdx = Number(document.getElementById('attWeekSelect').value || 0);
   renderTeacherAttendancePanel();
 }
@@ -1264,12 +1441,16 @@ function openMitagiVignettes(triggerEl) {
 
   const uniBar = document.getElementById('vignetteUniBar');
   if (uniBar) {
-    uniBar.innerHTML = ['TODAS', 'UNMSM', 'UNFV', 'UCV'].map(code => `
-      <button type="button" onclick="vignetteSelectUni('${code}')"
-        class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold flex items-center gap-2">
-        ${code === 'TODAS' ? '<i class="fa-solid fa-layer-group text-sky-300"></i>' : getUniLogoSvg(code, 22)}
-        <span>${code === 'TODAS' ? 'Todas' : code}</span>
-      </button>`).join('');
+    const isStu = uiState.session?.role === 'student';
+    uniBar.parentElement?.classList.toggle('hidden', isStu);
+    if (!isStu) {
+      uniBar.innerHTML = ['TODAS', 'UNMSM', 'UNFV', 'UCV'].map(code => `
+        <button type="button" onclick="${code === 'TODAS' ? `vignetteSelectUni('TODAS')` : `closeMitagiVignettes(); openUniFlipPortal('${code}', this)`}"
+          class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold flex items-center gap-2">
+          ${code === 'TODAS' ? '<i class="fa-solid fa-layer-group text-sky-300"></i>' : getUniLogoSvg(code, 22)}
+          <span>${code === 'TODAS' ? 'Todas' : code}</span>
+        </button>`).join('');
+    }
   }
 
   let recents = [];
@@ -1322,7 +1503,7 @@ function filterMitagiVignettes(rawQuery) {
   const grid = document.getElementById('mitagiVignetteQuickGrid');
   if (!wrap || !grid) return;
   if (q.length < 2) { wrap.classList.add('hidden'); grid.innerHTML = ''; return; }
-  const hits = db.courses.filter(c => `${c.name} ${c.code} ${c.university}`.toLowerCase().includes(q)).slice(0, 6);
+  const hits = getFilteredCourses().filter(c => `${c.name} ${c.code} ${c.university}`.toLowerCase().includes(q)).slice(0, 6);
   if (!hits.length) { wrap.classList.add('hidden'); grid.innerHTML = ''; return; }
   grid.innerHTML = hits.map(c => `<button type="button" onclick="jumpCourseWeek('${esc(c.id)}',0)" class="text-left px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold">${esc(c.university)} · ${esc(c.code)} — ${esc(c.name)}</button>`).join('');
   wrap.classList.remove('hidden');
@@ -1330,7 +1511,97 @@ function filterMitagiVignettes(rawQuery) {
 
 function vignetteJumpTab(tab) { closeMitagiVignettes(); switchWorkspaceTab(tab); }
 function vignetteSelectUni(code) { closeMitagiVignettes(); setGlobalUniFilter(code); }
-function jumpCourseWeek(cId, wIdx) { closeMitagiVignettes(); uiState.classroomCourseId = cId; uiState.classroomWeekIdx = wIdx; switchWorkspaceTab('classroom'); }
+function jumpCourseWeek(cId, wIdx) {
+  closeMitagiVignettes();
+  uiState.classroomCourseId = cId;
+  uiState.classroomWeekIdx = wIdx;
+  uiState.classroomSelected = true;
+  switchWorkspaceTab('classroom');
+}
+
+// ==================== PORTAL FLIP POR UNIVERSIDAD (UNMSM / UNFV / UCV) ====================
+let activeUniFlipCode = 'UNMSM';
+let lastUniFlipTrigger = null;
+let uniFlipTimer = null;
+
+function openUniFlipPortal(uniCode, triggerEl) {
+  if (uiState.session?.role === 'student') return;
+  const portal = document.getElementById('uniFlipPortal');
+  const u = UNIVERSITIES[uniCode];
+  if (!portal || !u) return;
+  if (uniFlipTimer) { clearTimeout(uniFlipTimer); uniFlipTimer = null; }
+
+  activeUniFlipCode = uniCode;
+  lastUniFlipTrigger = triggerEl || lastUniFlipTrigger;
+  portal.setAttribute('data-uni', uniCode);
+
+  document.getElementById('uniFlipLogo').innerHTML = getUniLogoSvg(uniCode, 44);
+  document.getElementById('uniFlipTitle').textContent = `${u.code} — ${u.fullName}`;
+  document.getElementById('uniFlipSub').textContent = `${u.founded} · Cátedras de ${CONFIG.docentePrincipal}`;
+
+  const uCourses = db.courses.filter(c => c.university === uniCode);
+  const uStudents = db.students.filter(s => s.uni === uniCode);
+  const totalWeeks = uCourses.reduce((s, c) => s + (c.weeks?.length || 0), 0);
+
+  document.getElementById('uniFlipKpis').innerHTML = `
+    <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15"><span class="text-xs text-white/80 block">Cátedras</span><strong class="font-display text-2xl font-bold text-white">${uCourses.length}</strong></div>
+    <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15"><span class="text-xs text-white/80 block">Semanas</span><strong class="font-display text-2xl font-bold text-sky-300">${totalWeeks}</strong></div>
+    <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15"><span class="text-xs text-white/80 block">Estudiantes</span><strong class="font-display text-2xl font-bold text-emerald-300">${uStudents.length}</strong></div>
+    <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15"><span class="text-xs text-white/80 block">Evaluación</span><strong class="font-display text-2xl font-bold text-amber-300">40/30/30</strong></div>
+  `;
+
+  document.getElementById('uniFlipCoursesGrid').innerHTML = uCourses.map(c => {
+    const roster = getCourseRosterStudents(c.id);
+    return `
+      <div class="p-5 rounded-2xl bg-white/10 border border-white/15 flex flex-col justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech text-xs font-bold text-sky-300">${esc(c.code)} · ${esc(c.section || '')}</span>
+            <span class="text-xs text-white/80">${roster.length} alumnos</span>
+          </div>
+          <h3 class="font-display font-bold text-lg text-white">${esc(c.name)}</h3>
+          <p class="text-xs text-white/80">${esc(c.description)}</p>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-white/10 text-xs font-bold">
+          <button type="button" onclick="uniFlipJump('${esc(c.id)}','classroom')" class="px-3.5 py-1.5 rounded-full bg-white text-slate-900">Aulas (${c.weeks?.length || 0})</button>
+          <button type="button" onclick="uniFlipJump('${esc(c.id)}','grades')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white">Notas</button>
+          <button type="button" onclick="uniFlipJump('${esc(c.id)}','attendance')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white">Asistencia</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  applyPortalClip(portal, lastUniFlipTrigger);
+  portal.classList.remove('is-hidden', 'is-open');
+  document.body.style.overflow = 'hidden';
+  void portal.offsetWidth;
+  requestAnimationFrame(() => portal.classList.add('is-open'));
+}
+
+function closeUniFlipPortal() {
+  const portal = document.getElementById('uniFlipPortal');
+  if (!portal || portal.classList.contains('is-hidden')) return;
+  applyPortalClip(portal, lastUniFlipTrigger);
+  portal.classList.remove('is-open');
+  document.body.style.overflow = '';
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  uniFlipTimer = setTimeout(() => { portal.classList.add('is-hidden'); uniFlipTimer = null; }, reduced ? 0 : 360);
+}
+
+function applyUniFilterFromPortal() {
+  closeUniFlipPortal();
+  setGlobalUniFilter(activeUniFlipCode);
+}
+
+function uniFlipJump(courseId, tab) {
+  closeUniFlipPortal();
+  const c = db.courses.find(x => x.id === courseId);
+  if (c && uiState.session?.role !== 'student') uiState.uniFilter = c.university;
+  if (tab === 'classroom') { uiState.classroomCourseId = courseId; uiState.classroomWeekIdx = 0; uiState.classroomSelected = true; }
+  if (tab === 'grades') { uiState.gradeCourseId = courseId; uiState.gradeSelected = true; }
+  if (tab === 'attendance') { uiState.attCourseId = courseId; uiState.attWeekIdx = 0; uiState.attSelected = true; }
+  uiState.tab = tab;
+  renderAuthenticatedShell();
+}
 
 let awaitingG = false;
 let gTimer = null;
@@ -1343,7 +1614,7 @@ document.addEventListener('keydown', (e) => {
     else openMitagiVignettes(document.querySelector('header button[onclick*="openMitagiVignettes"]'));
     return;
   }
-  if (e.key === 'Escape') { closeMitagiVignettes(); closeOAuthModal(); return; }
+  if (e.key === 'Escape') { closeMitagiVignettes(); closeUniFlipPortal(); closeOAuthModal(); return; }
   if (!uiState.session || e.metaKey || e.ctrlKey || e.altKey) return;
   const tag = e.target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
