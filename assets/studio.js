@@ -7,7 +7,7 @@ const DIVISION_ORDER = ['web', 'ti', 'datos', 'academia'];
 const DIVISION_META = {
   web: { code: '01', name: 'Desarrollo Web & Tiendas WA' },
   ti: { code: '02', name: 'Ingeniería TI, Redes & CCTV' },
-  datos: { code: '03', name: 'Estadística, Datos & Tesis' },
+  datos: { code: '03', name: 'Asesoría Académica & Tesis' },
   academia: { code: '04', name: 'Academia Matemática & Sol Music' }
 };
 
@@ -420,13 +420,13 @@ const serviceOptionsMap = {
       'PC Elite Alta Tasa de FPS (Core i7 / Ryzen 7 + RTX)'
     ]
   },
-  'Asesoría en Proyectos de Estadística': {
-    scaleLabel: '02 · ALCANCE ESTADÍSTICO / CLASES',
+  'Asesoría Académica': {
+    scaleLabel: '02 · ALCANCE DE ASESORÍA ACADÉMICA',
     options: [
-      'Procesamiento descriptivo + Tablas APA y gráficos (SPSS / Excel)',
-      'Prueba de hipótesis, normalidad y correlación (Tesis / Artículo)',
-      'Modelos avanzados (Regresión, ANOVA, R / Python) + Interpretación',
-      'Clases Particulares (Matemática o Academia Musical Sol Music)'
+      'Asesoría integral de Tesis / Trabajo de Investigación (Estructura + APA 7)',
+      'Procesamiento de resultados, tablas y gráficos (Excel / SPSS / R / Python)',
+      'Revisión de avances, redacción de capítulos y preparación de sustentación',
+      'Refuerzo y nivelación en cursos universitarios o escolares (Mate / Sol Music)'
     ]
   }
 };
