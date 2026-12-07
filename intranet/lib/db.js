@@ -342,8 +342,20 @@ db.serialize(() => {
     status TEXT NOT NULL DEFAULT 'En progreso',
     progress_pct INTEGER NOT NULL DEFAULT 25,
     due_date TEXT DEFAULT '',
+    project_url TEXT DEFAULT '',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+  db.run(`ALTER TABLE academic_advisories ADD COLUMN project_url TEXT DEFAULT ''`, () => {});
+
+  db.run(`CREATE TABLE IF NOT EXISTS advisory_files (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    advisory_id INTEGER NOT NULL,
+    category TEXT NOT NULL DEFAULT 'delivered',
+    file_name TEXT NOT NULL,
+    original_name TEXT NOT NULL,
+    file_size INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
 
   // --- Control de Mensualidades e Ingresos Academia ---

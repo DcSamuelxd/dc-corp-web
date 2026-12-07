@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AUREA">
   <meta name="application-name" content="AUREA">
-  <title>Avance de Asesoría Académica — AUREA · DC CORP</title>
+  <title>Avance de Proyecto — AUREA · DC CORP</title>
   <link rel="apple-touch-icon" sizes="180x180" href="/intranet/img/aurea-icon-180.png?v=20261207-12">
   <link rel="icon" type="image/png" sizes="180x180" href="/intranet/img/aurea-icon-180.png?v=20261207-12">
   <link rel="icon" type="image/svg+xml" href="/intranet/img/aurea-logo.svg">
@@ -20,81 +20,199 @@
 </head>
 <body class="page-admin min-h-screen antialiased text-[#0b1120]">
   <header class="sticky top-0 z-40 apple-nav text-white border-b border-white/10">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
         <img src="/intranet/img/aurea-logo.svg" alt="AUREA" class="w-8 h-8 rounded-lg border border-white/15 shrink-0">
         <div class="min-w-0">
-          <span class="font-display text-sm font-extrabold text-white block truncate">AUREA · Avance Académico</span>
+          <span class="font-display text-sm font-extrabold text-white block truncate">AUREA · Portal de Avance</span>
           <span class="font-mono-tech text-[10px] text-[#93c5fd] block truncate">DC CORP · SEGUIMIENTO EN VIVO</span>
         </div>
       </div>
-      <a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20estoy%20revisando%20mi%20avance%20en%20AUREA." target="_blank" rel="noopener noreferrer" class="btn-interactive px-3.5 py-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0">
-        <i class="fa-brands fa-whatsapp"></i>
-        <span>Consultar por WhatsApp</span>
-      </a>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="avThemeToggle" type="button" class="btn-interactive inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white" title="Cambiar modo claro/oscuro">
+          <i id="avThemeIcon" class="fa-solid fa-moon text-xs"></i>
+          <span class="hidden sm:inline" id="avThemeLabel">Oscuro</span>
+        </button>
+        <a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20estoy%20revisando%20el%20avance%20de%20mi%20proyecto%20en%20AUREA." target="_blank" rel="noopener noreferrer" class="btn-interactive px-3.5 py-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5">
+          <i class="fa-brands fa-whatsapp"></i>
+          <span class="hidden sm:inline">Consultar DC CORP</span>
+          <span class="sm:hidden">WhatsApp</span>
+        </a>
+      </div>
     </div>
   </header>
 
   <main class="aurora-canvas min-h-screen py-8 px-4 sm:px-6">
-    <div id="advPublicContainer" class="max-w-4xl mx-auto space-y-5">
+    <div id="advPublicContainer" class="max-w-5xl mx-auto space-y-6">
       <div class="glass-card rounded-2xl p-8 text-center text-sm text-[#475569] border border-[#d2dce8]">
-        Cargando avance de tu asesoría académica...
+        Cargando avance de tu proyecto...
       </div>
     </div>
   </main>
 
   <script>
     (function () {
+      const themeBtn = document.getElementById('avThemeToggle');
+      themeBtn?.addEventListener('click', () => {
+        const dark = !document.body.classList.contains('theme-dark');
+        document.body.classList.toggle('theme-dark', dark);
+        document.getElementById('avThemeIcon').className = dark ? 'fa-solid fa-sun text-xs text-amber-300' : 'fa-solid fa-moon text-xs';
+        document.getElementById('avThemeLabel').textContent = dark ? 'Claro' : 'Oscuro';
+      });
+
       function esc(str) {
         return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function fmtBytes(bytes) {
+        const b = Number(bytes || 0);
+        if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(1) + ' MB';
+        if (b >= 1024) return Math.round(b / 1024) + ' KB';
+        return b + ' B';
       }
       function linkify(text) {
         const safe = esc(text || 'Aún sin registrar.');
         return safe.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-[#0062d6] underline font-semibold break-all">$1</a>').replace(/\n/g, '<br>');
       }
+      function isImgFile(name) {
+        return /\.(jpg|jpeg|png|webp|gif)$/i.test(name || '');
+      }
+      function fileIcon(name) {
+        const n = (name || '').toLowerCase();
+        if (n.endsWith('.pdf')) return 'fa-file-pdf text-rose-600';
+        if (n.endsWith('.doc') || n.endsWith('.docx')) return 'fa-file-word text-blue-600';
+        if (n.endsWith('.xls') || n.endsWith('.xlsx')) return 'fa-file-excel text-emerald-600';
+        if (n.endsWith('.zip') || n.endsWith('.rar')) return 'fa-file-zipper text-amber-600';
+        if (n.endsWith('.mp4') || n.endsWith('.mov') || n.endsWith('.webm')) return 'fa-file-video text-indigo-600';
+        return 'fa-file-lines text-[#0062d6]';
+      }
+
       const token = window.location.pathname.split('/').filter(Boolean).pop();
       const box = document.getElementById('advPublicContainer');
+
       fetch('/intranet/api/public/advisory/' + encodeURIComponent(token))
         .then(r => { if (!r.ok) throw new Error('No encontrado'); return r.json(); })
         .then(d => {
           const pct = Math.max(0, Math.min(100, Number(d.progress_pct || 0)));
+          const isFinished = d.status === 'Culminado' || d.status === 'Entregado' || pct >= 100;
           const badgeMap = {
             'Pendiente': 'bg-slate-100 text-slate-700',
             'En progreso': 'bg-sky-100 text-sky-800',
             'Listo para entregar': 'bg-amber-100 text-amber-800',
+            'Culminado': 'bg-emerald-100 text-emerald-800',
             'Entregado': 'bg-emerald-100 text-emerald-800'
           };
           const badgeCls = badgeMap[d.status] || 'bg-sky-100 text-sky-800';
+
+          const stepIdx = isFinished ? 4 : (d.status === 'Listo para entregar' ? 3 : (pct >= 20 ? 2 : 1));
+          const steps = [
+            { n: 1, title: 'Recepción' },
+            { n: 2, title: 'En progreso' },
+            { n: 3, title: 'Revisión final' },
+            { n: 4, title: 'Culminado' }
+          ];
+          const stepperHtml = steps.map(s => {
+            const done = stepIdx >= s.n;
+            const dotCls = done
+              ? (isFinished ? 'bg-[#059669] text-white' : 'bg-[#0062d6] text-white')
+              : 'bg-[#e2e8f0] text-[#64748b]';
+            return (
+              '<div class="flex items-center gap-2">' +
+                '<span class="w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 ' + dotCls + '">' + (done ? '✓' : s.n) + '</span>' +
+                '<span class="text-xs font-bold ' + (done ? 'text-[#0b1120]' : 'text-[#64748b]') + '">' + s.title + '</span>' +
+              '</div>'
+            );
+          }).join('');
+
+          const readyFiles = Array.isArray(d.ready_files) ? d.ready_files : [];
+          const deliveredFiles = Array.isArray(d.delivered_files) ? d.delivered_files : [];
+
+          const readyCardsHtml = readyFiles.length
+            ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">' + readyFiles.map(f => {
+                const preview = isImgFile(f.original_name)
+                  ? '<img src="' + esc(f.url) + '" alt="" class="w-full h-36 object-cover rounded-xl border border-[#d2dce8]">'
+                  : '<div class="w-full h-24 rounded-xl bg-[#f8fafd] border border-[#e2e8f0] flex items-center justify-center text-3xl"><i class="fa-solid ' + fileIcon(f.original_name) + '"></i></div>';
+                return (
+                  '<div class="p-3 rounded-xl bg-[#f8fafd] border border-[#d2dce8] flex flex-col justify-between gap-2.5">' +
+                    preview +
+                    '<div>' +
+                      '<span class="text-xs font-bold text-[#0b1120] block truncate" title="' + esc(f.original_name) + '">' + esc(f.original_name) + '</span>' +
+                      '<span class="font-mono-tech text-[10px] text-[#475569]">' + fmtBytes(f.file_size) + '</span>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-2">' +
+                      '<a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1.5 rounded-lg bg-[#0b1120] hover:bg-[#0062d6] text-white text-[11px] font-bold">Ver</a>' +
+                      '<a href="' + esc(f.url) + '?download=1" class="flex-1 text-center py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold">Descargar</a>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join('') + '</div>'
+            : '';
+
+          const deliveredListHtml = deliveredFiles.length
+            ? '<div class="space-y-1.5 pt-2 border-t border-[#e2e8f0]">' + deliveredFiles.map(f => (
+                '<a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-[#f8fafd] border border-[#e2e8f0] text-xs hover:border-[#0062d6]">' +
+                  '<span class="font-semibold text-[#0b1120] truncate"><i class="fa-solid ' + fileIcon(f.original_name) + ' mr-1.5"></i>' + esc(f.original_name) + '</span>' +
+                  '<span class="font-mono-tech text-[10px] text-[#475569] shrink-0">' + fmtBytes(f.file_size) + '</span>' +
+                '</a>'
+              )).join('') + '</div>'
+            : '';
+
           box.innerHTML =
-            '<section class="glass-card rounded-2xl p-6 border border-[#d2dce8] space-y-4">' +
-              '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                '<span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">CLIENTES / GRUPO: ' + esc(d.client_name) + '</span>' +
-                '<span class="px-3 py-1 rounded-full text-xs font-bold ' + badgeCls + '">' + esc(d.status) + '</span>' +
-              '</div>' +
-              '<h1 class="demo-h1 font-display font-extrabold text-[#0b1120]">' + esc(d.topic) + '</h1>' +
-              '<div class="space-y-1.5">' +
-                '<div class="flex items-center justify-between text-xs font-bold text-[#0b1120]">' +
-                  '<span>Progreso general</span>' +
-                  '<span class="font-mono-tech tabular-nums">' + pct + '%</span>' +
+            (isFinished
+              ? '<section class="rounded-2xl bg-[#059669] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+                  '<div class="space-y-1">' +
+                    '<span class="font-mono-tech text-[11px] font-bold tracking-wider text-emerald-100 block">ENTREGA COMPLETADA AL 100%</span>' +
+                    '<h2 class="demo-h2 font-display font-extrabold text-white">¡Proyecto Culminado!</h2>' +
+                    '<p class="text-xs sm:text-sm text-emerald-50">Tu trabajo y materiales finales ya están disponibles abajo para revisar y descargar.</p>' +
+                  '</div>' +
+                  (d.project_url ? '<a href="' + esc(d.project_url) + '" target="_blank" rel="noopener noreferrer" class="btn-interactive px-5 py-3 rounded-full bg-white text-[#065f46] text-xs font-extrabold inline-flex items-center gap-2 shrink-0"><span>Abrir Proyecto en Vivo</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>' : '') +
+                '</section>'
+              : '') +
+
+            '<section class="glass-card rounded-2xl p-6 sm:p-8 border border-[#d2dce8] space-y-6">' +
+              '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">' +
+                '<div class="space-y-1.5">' +
+                  '<span class="font-mono-tech text-[11px] font-semibold text-[#0062d6] block">CLIENTE / GRUPO: ' + esc(d.client_name) + '</span>' +
+                  '<h1 class="demo-h1 font-display font-extrabold text-[#0b1120]">' + esc(d.topic) + '</h1>' +
+                  (d.due_date ? '<p class="text-xs text-[#475569]">Fecha estimada de entrega: <strong class="text-[#0b1120]">' + esc(d.due_date) + '</strong></p>' : '') +
                 '</div>' +
-                '<div class="w-full h-3 rounded-full bg-[#e2e8f0] overflow-hidden">' +
-                  '<div class="h-full bg-[#0062d6] transition-all" style="width:' + pct + '%"></div>' +
+                '<div class="flex flex-col sm:items-end gap-2 shrink-0">' +
+                  '<span class="px-3 py-1 rounded-full text-xs font-bold ' + badgeCls + '">' + esc(d.status) + '</span>' +
+                  '<span class="font-display text-3xl sm:text-4xl font-extrabold ' + (isFinished ? 'text-[#059669]' : 'text-[#0062d6]') + ' tabular-nums">' + pct + '%</span>' +
                 '</div>' +
-                (d.due_date ? '<p class="text-[11px] text-[#475569]">Fecha estimada: <strong>' + esc(d.due_date) + '</strong></p>' : '') +
               '</div>' +
+
+              '<div class="w-full h-3.5 rounded-full bg-[#e2e8f0] overflow-hidden">' +
+                '<div class="h-full transition-all ' + (isFinished ? 'bg-[#059669]' : 'bg-[#0062d6]') + '" style="width:' + pct + '%"></div>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[#e2e8f0]">' + stepperHtml + '</div>' +
+
+              (d.project_url && !isFinished
+                ? '<div class="pt-2"><a href="' + esc(d.project_url) + '" target="_blank" rel="noopener noreferrer" class="btn-interactive inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-bold"><span>Abrir Avance del Proyecto</span><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i></a></div>'
+                : '') +
             '</section>' +
-            '<div class="grid grid-cols-1 md:grid-cols-3 gap-4">' +
-              '<section class="glass-card rounded-2xl p-5 border border-[#d2dce8] space-y-2">' +
-                '<span class="font-mono-tech text-[11px] font-bold text-[#0062d6] block">01 · MATERIAL ENTREGADO</span>' +
+
+            '<section class="glass-card rounded-2xl p-6 border border-[#d2dce8] space-y-4">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div>' +
+                  '<span class="font-mono-tech text-[11px] font-bold text-[#059669] block">ENTREGABLES FINALES</span>' +
+                  '<h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Material finalizado y listo para descargar</h2>' +
+                '</div>' +
+                '<span class="font-mono-tech text-xs font-bold text-[#475569]">' + readyFiles.length + ' archivo(s)</span>' +
+              '</div>' +
+              '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.ready_material || (readyFiles.length ? 'Revisa o descarga tus archivos finales a continuación:' : 'En preparación. Pronto verás aquí los enlaces y archivos terminados.')) + '</div>' +
+              readyCardsHtml +
+            '</section>' +
+
+            '<div class="grid grid-cols-1 md:grid-cols-2 gap-5">' +
+              '<section class="glass-card rounded-2xl p-6 border border-[#d2dce8] space-y-3">' +
+                '<span class="font-mono-tech text-[11px] font-bold text-[#0062d6] block">01 · MATERIAL ENTREGADO POR EL CLIENTE</span>' +
                 '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.delivered_material) + '</div>' +
+                deliveredListHtml +
               '</section>' +
-              '<section class="glass-card rounded-2xl p-5 border border-[#d2dce8] space-y-2">' +
-                '<span class="font-mono-tech text-[11px] font-bold text-[#d97706] block">02 · REQUERIMIENTO PEDIDO</span>' +
+              '<section class="glass-card rounded-2xl p-6 border border-[#d2dce8] space-y-3">' +
+                '<span class="font-mono-tech text-[11px] font-bold text-[#d97706] block">02 · REQUERIMIENTOS ACORDADOS</span>' +
                 '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.requirements) + '</div>' +
-              '</section>' +
-              '<section class="glass-card rounded-2xl p-5 border border-[#d2dce8] space-y-2">' +
-                '<span class="font-mono-tech text-[11px] font-bold text-[#059669] block">03 · MATERIAL LISTO PARA ENTREGAR</span>' +
-                '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.ready_material) + '</div>' +
               '</section>' +
             '</div>';
         })

@@ -11,12 +11,14 @@ const uploadsDir = path.join(rootDir, 'uploads');
 const avatarsDir = path.join(uploadsDir, 'avatars');
 const tiDir = path.join(uploadsDir, 'ti');
 const waStickersDir = path.join(uploadsDir, 'wa-stickers');
+const advisoriesDir = path.join(uploadsDir, 'advisories');
 
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 if (!fs.existsSync(avatarsDir)) fs.mkdirSync(avatarsDir, { recursive: true });
 if (!fs.existsSync(tiDir)) fs.mkdirSync(tiDir, { recursive: true });
 if (!fs.existsSync(waStickersDir)) fs.mkdirSync(waStickersDir, { recursive: true });
+if (!fs.existsSync(advisoriesDir)) fs.mkdirSync(advisoriesDir, { recursive: true });
 
 function loadJwtSecret() {
   if (process.env.JWT_SECRET && process.env.JWT_SECRET.length >= 16) {
@@ -112,6 +114,27 @@ const uploadSticker = multer({
   }
 });
 
+const advisoryStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, advisoriesDir),
+  filename: (req, file, cb) => {
+    const safeName = Date.now() + '-' + Math.round(Math.random() * 1e6) + '-' + (file.originalname || 'archivo').replace(/[^a-zA-Z0-9._-]/g, '_');
+    cb(null, safeName);
+  }
+});
+const uploadAdvisory = multer({
+  storage: advisoryStorage,
+  limits: { fileSize: 100 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = [
+      '.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg',
+      '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+      '.zip', '.rar', '.tex', '.txt', '.csv', '.mp4', '.mov', '.webm'
+    ];
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    cb(null, allowed.includes(ext));
+  }
+});
+
 module.exports = {
   PORT,
   JWT_SECRET,
@@ -121,8 +144,10 @@ module.exports = {
   avatarsDir,
   tiDir,
   waStickersDir,
+  advisoriesDir,
   upload,
   uploadAvatar,
   uploadTi,
-  uploadSticker
+  uploadSticker,
+  uploadAdvisory
 };

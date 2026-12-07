@@ -1,6 +1,9 @@
 const express = require('express');
 const crypto = require('crypto');
+const path = require('path');
+const fs = require('fs');
 const { db } = require('../lib/db');
+const { advisoriesDir, uploadAdvisory } = require('../lib/config');
 const { authMiddleware, adminOnly } = require('../lib/auth');
 
 const router = express.Router();
@@ -26,10 +29,32 @@ function dbRun(sql, params = []) {
   });
 }
 
+async function attachAdvisoryFiles(rows) {
+  if (!rows || !rows.length) return [];
+  const ids = rows.map(r => r.id);
+  const placeholders = ids.map(() => '?').join(',');
+  const files = await dbAll(
+    `SELECT * FROM advisory_files WHERE advisory_id IN (${placeholders}) ORDER BY id ASC`,
+    ids
+  );
+  const map = {};
+  files.forEach(f => {
+    if (!map[f.advisory_id]) map[f.advisory_id] = { delivered: [], ready: [] };
+    if (f.category === 'ready') map[f.advisory_id].ready.push(f);
+    else map[f.advisory_id].delivered.push(f);
+  });
+  return rows.map(r => ({
+    ...r,
+    delivered_files: map[r.id] ? map[r.id].delivered : [],
+    ready_files: map[r.id] ? map[r.id].ready : []
+  }));
+}
+
 router.get('/intranet/api/advisories', authMiddleware, adminOnly, async (req, res) => {
   try {
     const rows = await dbAll(`SELECT * FROM academic_advisories ORDER BY updated_at DESC, id DESC`);
-    res.json(rows);
+    const enriched = await attachAdvisoryFiles(rows);
+    res.json(enriched);
   } catch {
     res.status(500).json({ error: 'No se pudieron cargar las asesorías académicas' });
   }
@@ -47,8 +72,8 @@ router.post('/intranet/api/advisories', authMiddleware, adminOnly, async (req, r
       `INSERT INTO academic_advisories (
         access_token, client_name, client_phone, topic,
         delivered_material, requirements, ready_material,
-        status, progress_pct, due_date
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        status, progress_pct, due_date, project_url
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         token,
         String(b.client_name).trim(),
@@ -59,11 +84,13 @@ router.post('/intranet/api/advisories', authMiddleware, adminOnly, async (req, r
         String(b.ready_material || '').trim(),
         String(b.status || 'En progreso').trim(),
         pct,
-        String(b.due_date || '').trim()
+        String(b.due_date || '').trim(),
+        String(b.project_url || '').trim()
       ]
     );
     const created = await dbGet(`SELECT * FROM academic_advisories WHERE id = ?`, [result.lastID]);
-    res.json(created);
+    const [enriched] = await attachAdvisoryFiles([created]);
+    res.json(enriched);
   } catch {
     res.status(500).json({ error: 'No se pudo registrar la asesoría' });
   }
@@ -80,7 +107,7 @@ router.put('/intranet/api/advisories/:id', authMiddleware, adminOnly, async (req
       `UPDATE academic_advisories SET
         client_name = ?, client_phone = ?, topic = ?,
         delivered_material = ?, requirements = ?, ready_material = ?,
-        status = ?, progress_pct = ?, due_date = ?, updated_at = CURRENT_TIMESTAMP
+        status = ?, progress_pct = ?, due_date = ?, project_url = ?, updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
       [
         String(b.client_name).trim(),
@@ -92,20 +119,67 @@ router.put('/intranet/api/advisories/:id', authMiddleware, adminOnly, async (req
         String(b.status || 'En progreso').trim(),
         pct,
         String(b.due_date || '').trim(),
+        String(b.project_url || '').trim(),
         Number(req.params.id)
       ]
     );
     const updated = await dbGet(`SELECT * FROM academic_advisories WHERE id = ?`, [Number(req.params.id)]);
     if (!updated) return res.status(404).json({ error: 'Asesoría no encontrada' });
-    res.json(updated);
+    const [enriched] = await attachAdvisoryFiles([updated]);
+    res.json(enriched);
   } catch {
     res.status(500).json({ error: 'No se pudo actualizar la asesoría' });
   }
 });
 
+router.post('/intranet/api/advisories/:id/files', authMiddleware, adminOnly, uploadAdvisory.array('files', 15), async (req, res) => {
+  try {
+    const advId = Number(req.params.id);
+    const adv = await dbGet(`SELECT id FROM academic_advisories WHERE id = ?`, [advId]);
+    if (!adv) return res.status(404).json({ error: 'Asesoría no encontrada' });
+
+    const category = req.body && req.body.category === 'ready' ? 'ready' : 'delivered';
+    const uploaded = Array.isArray(req.files) ? req.files : [];
+    const inserted = [];
+    for (const f of uploaded) {
+      const r = await dbRun(
+        `INSERT INTO advisory_files (advisory_id, category, file_name, original_name, file_size) VALUES (?, ?, ?, ?, ?)`,
+        [advId, category, f.filename, f.originalname || f.filename, Number(f.size || 0)]
+      );
+      const row = await dbGet(`SELECT * FROM advisory_files WHERE id = ?`, [r.lastID]);
+      if (row) inserted.push(row);
+    }
+    await dbRun(`UPDATE academic_advisories SET updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [advId]);
+    res.json(inserted);
+  } catch {
+    res.status(500).json({ error: 'No se pudieron subir los archivos' });
+  }
+});
+
+router.delete('/intranet/api/advisories/:id/files/:fileId', authMiddleware, adminOnly, async (req, res) => {
+  try {
+    const advId = Number(req.params.id);
+    const fileId = Number(req.params.fileId);
+    const row = await dbGet(`SELECT * FROM advisory_files WHERE id = ? AND advisory_id = ?`, [fileId, advId]);
+    if (!row) return res.status(404).json({ error: 'Archivo no encontrado' });
+
+    const fullPath = path.join(advisoriesDir, row.file_name);
+    fs.unlink(fullPath, () => {});
+    await dbRun(`DELETE FROM advisory_files WHERE id = ?`, [fileId]);
+    await dbRun(`UPDATE academic_advisories SET updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [advId]);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'No se pudo eliminar el archivo' });
+  }
+});
+
 router.delete('/intranet/api/advisories/:id', authMiddleware, adminOnly, async (req, res) => {
   try {
-    await dbRun(`DELETE FROM academic_advisories WHERE id = ?`, [Number(req.params.id)]);
+    const advId = Number(req.params.id);
+    const files = await dbAll(`SELECT file_name FROM advisory_files WHERE advisory_id = ?`, [advId]);
+    files.forEach(f => fs.unlink(path.join(advisoriesDir, f.file_name), () => {}));
+    await dbRun(`DELETE FROM advisory_files WHERE advisory_id = ?`, [advId]);
+    await dbRun(`DELETE FROM academic_advisories WHERE id = ?`, [advId]);
     res.json({ ok: true });
   } catch {
     res.status(500).json({ error: 'No se pudo eliminar la asesoría' });
@@ -114,15 +188,62 @@ router.delete('/intranet/api/advisories/:id', authMiddleware, adminOnly, async (
 
 router.get('/intranet/api/public/advisory/:token', async (req, res) => {
   try {
+    const token = String(req.params.token || '').trim();
     const row = await dbGet(
-      `SELECT topic, client_name, delivered_material, requirements, ready_material, status, progress_pct, due_date, updated_at
+      `SELECT id, topic, client_name, delivered_material, requirements, ready_material, status, progress_pct, due_date, project_url, updated_at
        FROM academic_advisories WHERE access_token = ?`,
-      [String(req.params.token || '').trim()]
+      [token]
     );
     if (!row) return res.status(404).json({ error: 'Enlace de avance no encontrado' });
-    res.json(row);
+    const files = await dbAll(`SELECT id, category, original_name, file_size FROM advisory_files WHERE advisory_id = ? ORDER BY id ASC`, [row.id]);
+    const mapFile = f => ({
+      id: f.id,
+      original_name: f.original_name,
+      file_size: f.file_size,
+      url: `/intranet/api/public/advisory/${encodeURIComponent(token)}/file/${f.id}`
+    });
+    res.json({
+      topic: row.topic,
+      client_name: row.client_name,
+      delivered_material: row.delivered_material,
+      requirements: row.requirements,
+      ready_material: row.ready_material,
+      status: row.status,
+      progress_pct: row.progress_pct,
+      due_date: row.due_date,
+      project_url: row.project_url || '',
+      updated_at: row.updated_at,
+      delivered_files: files.filter(f => f.category !== 'ready').map(mapFile),
+      ready_files: files.filter(f => f.category === 'ready').map(mapFile)
+    });
   } catch {
     res.status(500).json({ error: 'No se pudo consultar el avance' });
+  }
+});
+
+router.get('/intranet/api/public/advisory/:token/file/:fileId', async (req, res) => {
+  try {
+    const token = String(req.params.token || '').trim();
+    const fileId = Number(req.params.fileId);
+    const adv = await dbGet(`SELECT id FROM academic_advisories WHERE access_token = ?`, [token]);
+    if (!adv) return res.status(404).send('No encontrado');
+
+    const fileRow = await dbGet(`SELECT * FROM advisory_files WHERE id = ? AND advisory_id = ?`, [fileId, adv.id]);
+    if (!fileRow) return res.status(404).send('Archivo no encontrado');
+
+    const fullPath = path.join(advisoriesDir, fileRow.file_name);
+    if (!fs.existsSync(fullPath)) return res.status(404).send('Archivo no disponible');
+
+    const forceDownload = req.query.download === '1';
+    const ext = path.extname(fileRow.original_name || '').toLowerCase();
+    const inlineExts = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.mp4', '.mov', '.webm', '.txt'];
+    if (forceDownload || !inlineExts.includes(ext)) {
+      return res.download(fullPath, fileRow.original_name);
+    }
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(fileRow.original_name)}"`);
+    return res.sendFile(fullPath);
+  } catch {
+    res.status(500).send('Error al servir archivo');
   }
 });
 

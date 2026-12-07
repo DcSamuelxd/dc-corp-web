@@ -821,6 +821,7 @@
             <option value="Pendiente">Pendiente</option>
             <option value="En progreso">En progreso</option>
             <option value="Listo para entregar">Listo para entregar</option>
+            <option value="Culminado">Culminado</option>
             <option value="Entregado">Entregado</option>
           </select>
           <button type="button" onclick="openAdvisoryModal()" class="btn-interactive px-4 py-2 rounded-xl bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-bold">
@@ -1907,6 +1908,7 @@
               <option value="Pendiente">Pendiente</option>
               <option value="En progreso">En progreso</option>
               <option value="Listo para entregar">Listo para entregar</option>
+              <option value="Culminado">Culminado (100%)</option>
               <option value="Entregado">Entregado</option>
             </select>
           </div>
@@ -1920,16 +1922,43 @@
           </div>
         </div>
         <div>
-          <label class="block text-[11px] font-semibold text-[#424245] mb-1">Material entregado (por el cliente)</label>
+          <label class="block text-[11px] font-semibold text-[#424245] mb-1">Enlace del trabajo / proyecto (URL en vivo)</label>
+          <input id="advProjectUrlInput" type="url" placeholder="https://... (ej. maqueta web, Drive o carpeta final)" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs font-semibold">
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[11px] font-semibold text-[#424245]">Material entregado (por el cliente)</label>
+            <label class="cursor-pointer px-2.5 py-1 rounded-full bg-[#e0f2fe] hover:bg-[#bae6fd] text-[#0369a1] text-[11px] font-bold">
+              <i class="fa-solid fa-paperclip mr-1"></i>Adjuntar archivos
+              <input id="advDeliveredFilesInput" type="file" multiple class="hidden" onchange="handleAdvisoryFilePick('delivered', this)">
+            </label>
+          </div>
           <textarea id="advDeliveredInput" rows="2" placeholder="Ej. Informe Word 22 secciones, logo borrador..." class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs"></textarea>
+          <div id="advDeliveredFilesList" class="space-y-1"></div>
         </div>
         <div>
           <label class="block text-[11px] font-semibold text-[#424245] mb-1">Requerimiento que se está pidiendo</label>
           <textarea id="advReqInput" rows="2" placeholder="Ej. Web maqueta con SSL, 3 posts IG/FB, QR feria y LaTeX..." class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs"></textarea>
         </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-[#424245] mb-1">Material ya listo para entregar (links Drive, web, PDF)</label>
-          <textarea id="advReadyInput" rows="2" placeholder="Ej. https://... (enlaces de entrega o archivos listos)" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs"></textarea>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[11px] font-semibold text-[#424245]">Material ya listo para entregar (archivos finales / links)</label>
+            <label class="cursor-pointer px-2.5 py-1 rounded-full bg-[#dcfce7] hover:bg-[#bbf7d0] text-[#166534] text-[11px] font-bold">
+              <i class="fa-solid fa-cloud-arrow-up mr-1"></i>Subir entregables
+              <input id="advReadyFilesInput" type="file" multiple class="hidden" onchange="handleAdvisoryFilePick('ready', this)">
+            </label>
+          </div>
+          <textarea id="advReadyInput" rows="2" placeholder="Ej. https://... o notas de los archivos finales adjuntos" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs"></textarea>
+          <div id="advReadyFilesList" class="space-y-1"></div>
+        </div>
+        <div id="advUploadProgressWrap" class="hidden space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-bold text-[#0b1120]">
+            <span>Subiendo archivos adjuntos...</span>
+            <span id="advUploadPercent" class="font-mono-tech tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[#e2e8f0] overflow-hidden">
+            <div id="advUploadBar" class="h-full bg-[#0062d6] transition-all w-0"></div>
+          </div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeAdvisoryModal()" class="px-4 py-2 rounded-xl bg-white border border-[#d2dce8] text-xs font-bold text-[#475569]">Cancelar</button>
@@ -1946,7 +1975,7 @@
   <script src="/intranet/js/admin-attendance.js?v=20261205-07"></script>
   <script src="/intranet/js/admin-users.js?v=20261205-06"></script>
   <script src="/intranet/js/admin-materials.js?v=20261207-08"></script>
-  <script src="/intranet/js/admin-advisories.js?v=20261207-14"></script>
+  <script src="/intranet/js/admin-advisories.js?v=20261207-16"></script>
   <script src="/intranet/js/wa-floating.js?v=20261205-06"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->
