@@ -11,12 +11,12 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/intranet/img/aurea-icon-180.png",
+      "src": "/intranet/img/aurea-icon-180.png?v=20261207-12",
       "sizes": "180x180",
       "type": "image/png"
     },
     {
-      "src": "/intranet/img/aurea-icon-512.png",
+      "src": "/intranet/img/aurea-icon-512.png?v=20261207-12",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
