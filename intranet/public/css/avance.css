@@ -1,0 +1,267 @@
+/* ==========================================================================
+   AUREA · Portal Público de Avance & Entrega (Swiss-Editorial Delivery Dossier)
+   ========================================================================== */
+:root {
+  --av-bg: #edf2f8;
+  --av-surface: #ffffff;
+  --av-surface-subtle: #f6f9fd;
+  --av-ink: #0b1120;
+  --av-muted: #475569;
+  --av-rule: #d2dce8;
+  --av-accent: #0062d6;
+  --av-emerald: #059669;
+  --av-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.theme-dark {
+  --av-bg: #070d19;
+  --av-surface: #0f172a;
+  --av-surface-subtle: #131f36;
+  --av-ink: #f1f5f9;
+  --av-muted: #94a3b8;
+  --av-rule: rgba(255, 255, 255, 0.12);
+}
+
+body.av-page {
+  background-color: var(--av-bg);
+  color: var(--av-ink);
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: background-color 220ms var(--av-ease), color 220ms var(--av-ease);
+}
+
+.av-canvas {
+  background:
+    radial-gradient(960px 440px at 85% -10%, rgba(0, 98, 214, 0.08), transparent 65%),
+    radial-gradient(720px 380px at 10% 105%, rgba(5, 150, 105, 0.06), transparent 65%),
+    var(--av-bg);
+}
+
+/* Masthead translúcido */
+.av-nav {
+  background-color: rgba(11, 17, 32, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+/* Hero Arquitectónico Oscuro */
+.av-hero-stage {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(640px 420px at 92% 15%, rgba(56, 189, 248, 0.16), transparent 62%),
+    radial-gradient(480px 320px at 8% 90%, rgba(16, 185, 129, 0.12), transparent 65%),
+    #0b1120;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 22px;
+}
+
+.av-hero-title {
+  font-family: 'Sora', 'DM Sans', sans-serif;
+  font-size: clamp(1.75rem, 3.6vw, 2.95rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.av-section-title {
+  font-family: 'Sora', 'DM Sans', sans-serif;
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: var(--av-ink);
+}
+
+/* Anillo Radial SVG de Progreso */
+.av-ring-wrap {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.av-ring-svg {
+  transform: rotate(-90deg);
+  width: 148px;
+  height: 148px;
+}
+
+.av-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 10;
+}
+
+.av-ring-fill {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 820ms var(--av-ease), stroke 300ms var(--av-ease);
+}
+
+.av-ring-fill.is-done {
+  stroke: #34d399;
+}
+
+.av-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Hoja Editorial */
+.av-sheet {
+  background-color: var(--av-surface);
+  border: 1px solid var(--av-rule);
+  border-radius: 20px;
+}
+
+/* Rail de Hitos (4 Etapas) */
+.av-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .av-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.av-step-node {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background-color: var(--av-surface-subtle);
+  border: 1px solid var(--av-rule);
+}
+
+.av-step-node.is-current {
+  border-color: var(--av-accent);
+}
+
+.av-step-node.is-complete {
+  border-color: rgba(5, 150, 105, 0.35);
+}
+
+/* Tarjeta de Entregable */
+.av-deliverable-card {
+  background-color: var(--av-surface-subtle);
+  border: 1px solid var(--av-rule);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 180ms var(--av-ease), border-color 180ms var(--av-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .av-deliverable-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--av-accent);
+  }
+}
+
+.av-preview-frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background-color: var(--av-bg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.av-preview-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 260ms var(--av-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .av-deliverable-card:hover .av-preview-frame img {
+    transform: scale(1.03);
+  }
+}
+
+/* Filas planas de expediente (sin tarjetas anidadas) */
+.av-dossier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--av-rule);
+  color: var(--av-ink);
+  transition: color 140ms var(--av-ease);
+}
+
+.av-dossier-row:last-child {
+  border-bottom: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .av-dossier-row:hover {
+    color: var(--av-accent);
+  }
+}
+
+/* Lightbox de Imagen */
+.av-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: rgba(7, 13, 25, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.av-lightbox.hidden {
+  display: none;
+}
+
+.av-lightbox-img {
+  max-width: min(92vw, 1100px);
+  max-height: 82vh;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  object-fit: contain;
+}
+
+.av-muted {
+  color: var(--av-muted);
+}
+
+.av-ink {
+  color: var(--av-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-ring-fill,
+  .av-deliverable-card,
+  .av-preview-frame img,
+  body.av-page {
+    transition: none !important;
+    transform: none !important;
+  }
+}

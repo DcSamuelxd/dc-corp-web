@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AUREA">
   <meta name="application-name" content="AUREA">
-  <title>Avance de Proyecto — AUREA · DC CORP</title>
+  <title>Expediente de Avance — AUREA · DC CORP</title>
   <link rel="apple-touch-icon" sizes="180x180" href="/intranet/img/aurea-icon-180.png?v=20261207-12">
   <link rel="icon" type="image/png" sizes="180x180" href="/intranet/img/aurea-icon-180.png?v=20261207-12">
   <link rel="icon" type="image/svg+xml" href="/intranet/img/aurea-logo.svg">
@@ -17,24 +17,28 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="/intranet/css/styles.css?v=20261207-11">
+  <link rel="stylesheet" href="/intranet/css/avance.css?v=20261207-17">
 </head>
-<body class="page-admin min-h-screen antialiased text-[#0b1120]">
-  <header class="sticky top-0 z-40 apple-nav text-white border-b border-white/10">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <img src="/intranet/img/aurea-logo.svg" alt="AUREA" class="w-8 h-8 rounded-lg border border-white/15 shrink-0">
+<body class="av-page min-h-screen antialiased">
+
+  <!-- ==================== MASTHEAD ==================== -->
+  <header class="sticky top-0 z-40 av-nav text-white">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="/intranet/img/aurea-logo.svg" alt="AUREA" class="w-9 h-9 rounded-lg border border-white/15 shrink-0">
         <div class="min-w-0">
-          <span class="font-display text-sm font-extrabold text-white block truncate">AUREA · Portal de Avance</span>
-          <span class="font-mono-tech text-[10px] text-[#93c5fd] block truncate">DC CORP · SEGUIMIENTO EN VIVO</span>
+          <span class="font-display text-sm font-extrabold tracking-tight text-white block truncate">AUREA · Expediente de Entrega</span>
+          <span class="font-mono-tech text-[10px] text-[#93c5fd] block truncate">DC CORP · SEGUIMIENTO EN TIEMPO REAL</span>
         </div>
       </div>
+
       <div class="flex items-center gap-2 shrink-0">
         <button id="avThemeToggle" type="button" class="btn-interactive inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white" title="Cambiar modo claro/oscuro">
           <i id="avThemeIcon" class="fa-solid fa-moon text-xs"></i>
           <span class="hidden sm:inline" id="avThemeLabel">Oscuro</span>
         </button>
-        <a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20estoy%20revisando%20el%20avance%20de%20mi%20proyecto%20en%20AUREA." target="_blank" rel="noopener noreferrer" class="btn-interactive px-3.5 py-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5">
-          <i class="fa-brands fa-whatsapp"></i>
+        <a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20estoy%20revisando%20el%20expediente%20de%20avance%20de%20mi%20proyecto%20en%20AUREA." target="_blank" rel="noopener noreferrer" class="btn-interactive px-4 py-2 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5">
+          <i class="fa-brands fa-whatsapp text-sm"></i>
           <span class="hidden sm:inline">Consultar DC CORP</span>
           <span class="sm:hidden">WhatsApp</span>
         </a>
@@ -42,23 +46,63 @@
     </div>
   </header>
 
-  <main class="aurora-canvas min-h-screen py-8 px-4 sm:px-6">
+  <main class="av-canvas min-h-screen py-8 sm:py-10 px-4 sm:px-6">
     <div id="advPublicContainer" class="max-w-5xl mx-auto space-y-6">
-      <div class="glass-card rounded-2xl p-8 text-center text-sm text-[#475569] border border-[#d2dce8]">
-        Cargando avance de tu proyecto...
+      <div class="av-sheet p-10 text-center text-sm av-muted">
+        Cargando expediente de tu proyecto...
       </div>
     </div>
+
+    <!-- Colofón -->
+    <footer class="max-w-5xl mx-auto pt-10 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs av-muted">
+      <span>© 2026 <strong class="av-ink">DC CORP</strong> · AUREA Plataforma Académica &amp; TI</span>
+      <a href="/" class="font-semibold hover:underline av-ink">www.dccorp.lat</a>
+    </footer>
   </main>
+
+  <!-- ==================== LIGHTBOX DE IMAGEN ==================== -->
+  <div id="avLightbox" class="av-lightbox hidden" role="dialog" aria-modal="true" aria-label="Vista previa de imagen">
+    <div class="relative flex flex-col items-center gap-3">
+      <button id="avLightboxClose" type="button" class="self-end w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white text-sm font-bold flex items-center justify-center" aria-label="Cerrar vista previa">✕</button>
+      <div id="avLightboxMedia"></div>
+      <span id="avLightboxCaption" class="text-xs font-semibold text-slate-200"></span>
+    </div>
+  </div>
 
   <script>
     (function () {
-      const themeBtn = document.getElementById('avThemeToggle');
-      themeBtn?.addEventListener('click', () => {
-        const dark = !document.body.classList.contains('theme-dark');
+      const THEME_KEY = 'aurea_avance_dark';
+      function applyTheme(dark) {
         document.body.classList.toggle('theme-dark', dark);
         document.getElementById('avThemeIcon').className = dark ? 'fa-solid fa-sun text-xs text-amber-300' : 'fa-solid fa-moon text-xs';
         document.getElementById('avThemeLabel').textContent = dark ? 'Claro' : 'Oscuro';
+        try { localStorage.setItem(THEME_KEY, dark ? '1' : '0'); } catch {}
+      }
+      try {
+        if (localStorage.getItem(THEME_KEY) === '1') applyTheme(true);
+      } catch {}
+
+      document.getElementById('avThemeToggle')?.addEventListener('click', () => {
+        applyTheme(!document.body.classList.contains('theme-dark'));
       });
+
+      const lb = document.getElementById('avLightbox');
+      const lbMedia = document.getElementById('avLightboxMedia');
+      const lbCap = document.getElementById('avLightboxCaption');
+      function closeLightbox() {
+        lb.classList.add('hidden');
+        if (lbMedia) lbMedia.innerHTML = '';
+      }
+      window.openAvLightbox = function (url, caption) {
+        if (lbMedia) {
+          lbMedia.innerHTML = '<img src="' + esc(url) + '" alt="' + esc(caption || '') + '" class="av-lightbox-img">';
+        }
+        lbCap.textContent = caption || '';
+        lb.classList.remove('hidden');
+      };
+      document.getElementById('avLightboxClose')?.addEventListener('click', closeLightbox);
+      lb?.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
 
       function esc(str) {
         return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -74,16 +118,17 @@
         return safe.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-[#0062d6] underline font-semibold break-all">$1</a>').replace(/\n/g, '<br>');
       }
       function isImgFile(name) {
-        return /\.(jpg|jpeg|png|webp|gif)$/i.test(name || '');
+        return /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(name || '');
       }
-      function fileIcon(name) {
+      function fileMeta(name) {
         const n = (name || '').toLowerCase();
-        if (n.endsWith('.pdf')) return 'fa-file-pdf text-rose-600';
-        if (n.endsWith('.doc') || n.endsWith('.docx')) return 'fa-file-word text-blue-600';
-        if (n.endsWith('.xls') || n.endsWith('.xlsx')) return 'fa-file-excel text-emerald-600';
-        if (n.endsWith('.zip') || n.endsWith('.rar')) return 'fa-file-zipper text-amber-600';
-        if (n.endsWith('.mp4') || n.endsWith('.mov') || n.endsWith('.webm')) return 'fa-file-video text-indigo-600';
-        return 'fa-file-lines text-[#0062d6]';
+        if (n.endsWith('.pdf')) return { icon: 'fa-file-pdf text-rose-500', label: 'PDF' };
+        if (n.endsWith('.doc') || n.endsWith('.docx')) return { icon: 'fa-file-word text-blue-500', label: 'WORD' };
+        if (n.endsWith('.xls') || n.endsWith('.xlsx')) return { icon: 'fa-file-excel text-emerald-500', label: 'EXCEL' };
+        if (n.endsWith('.zip') || n.endsWith('.rar')) return { icon: 'fa-file-zipper text-amber-500', label: 'ARCHIVO ZIP' };
+        if (n.endsWith('.tex')) return { icon: 'fa-code text-teal-500', label: 'LATEX' };
+        if (n.endsWith('.mp4') || n.endsWith('.mov') || n.endsWith('.webm')) return { icon: 'fa-file-video text-indigo-500', label: 'VIDEO' };
+        return { icon: 'fa-file-lines text-[#0062d6]', label: 'DOCUMENTO' };
       }
 
       const token = window.location.pathname.split('/').filter(Boolean).pop();
@@ -94,130 +139,156 @@
         .then(d => {
           const pct = Math.max(0, Math.min(100, Number(d.progress_pct || 0)));
           const isFinished = d.status === 'Culminado' || d.status === 'Entregado' || pct >= 100;
-          const badgeMap = {
-            'Pendiente': 'bg-slate-100 text-slate-700',
-            'En progreso': 'bg-sky-100 text-sky-800',
-            'Listo para entregar': 'bg-amber-100 text-amber-800',
-            'Culminado': 'bg-emerald-100 text-emerald-800',
-            'Entregado': 'bg-emerald-100 text-emerald-800'
-          };
-          const badgeCls = badgeMap[d.status] || 'bg-sky-100 text-sky-800';
+          const circ = 2 * Math.PI * 62; // ~389.56
+          const offset = circ * (1 - pct / 100);
+
+          const readyFiles = Array.isArray(d.ready_files) ? d.ready_files : [];
+          const deliveredFiles = Array.isArray(d.delivered_files) ? d.delivered_files : [];
+
+          const statusPillCls = isFinished
+            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+            : (d.status === 'Listo para entregar'
+                ? 'bg-amber-500/20 text-amber-200 border border-amber-400/35'
+                : 'bg-sky-500/20 text-sky-200 border border-sky-400/35');
 
           const stepIdx = isFinished ? 4 : (d.status === 'Listo para entregar' ? 3 : (pct >= 20 ? 2 : 1));
           const steps = [
             { n: 1, title: 'Recepción' },
-            { n: 2, title: 'En progreso' },
+            { n: 2, title: 'En desarrollo' },
             { n: 3, title: 'Revisión final' },
             { n: 4, title: 'Culminado' }
           ];
           const stepperHtml = steps.map(s => {
             const done = stepIdx >= s.n;
-            const dotCls = done
+            const current = stepIdx === s.n && !isFinished;
+            const nodeCls = done ? (isFinished ? 'is-complete' : (current ? 'is-current' : '')) : '';
+            const badgeCls = done
               ? (isFinished ? 'bg-[#059669] text-white' : 'bg-[#0062d6] text-white')
-              : 'bg-[#e2e8f0] text-[#64748b]';
+              : 'bg-slate-200 text-slate-600';
             return (
-              '<div class="flex items-center gap-2">' +
-                '<span class="w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 ' + dotCls + '">' + (done ? '✓' : s.n) + '</span>' +
-                '<span class="text-xs font-bold ' + (done ? 'text-[#0b1120]' : 'text-[#64748b]') + '">' + s.title + '</span>' +
+              '<div class="av-step-node ' + nodeCls + '">' +
+                '<span class="w-7 h-7 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ' + badgeCls + '">' + (done ? '✓' : s.n) + '</span>' +
+                '<div class="min-w-0">' +
+                  '<span class="font-mono-tech text-[10px] av-muted block">ETAPA 0' + s.n + '</span>' +
+                  '<span class="text-xs font-bold av-ink block truncate">' + s.title + '</span>' +
+                '</div>' +
               '</div>'
             );
           }).join('');
 
-          const readyFiles = Array.isArray(d.ready_files) ? d.ready_files : [];
-          const deliveredFiles = Array.isArray(d.delivered_files) ? d.delivered_files : [];
-
           const readyCardsHtml = readyFiles.length
-            ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">' + readyFiles.map(f => {
-                const preview = isImgFile(f.original_name)
-                  ? '<img src="' + esc(f.url) + '" alt="" class="w-full h-36 object-cover rounded-xl border border-[#d2dce8]">'
-                  : '<div class="w-full h-24 rounded-xl bg-[#f8fafd] border border-[#e2e8f0] flex items-center justify-center text-3xl"><i class="fa-solid ' + fileIcon(f.original_name) + '"></i></div>';
+            ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-3">' + readyFiles.map(f => {
+                const isImg = isImgFile(f.original_name);
+                const meta = fileMeta(f.original_name);
+                const preview = isImg
+                  ? '<button type="button" onclick="openAvLightbox(\'' + esc(f.url) + '\', \'' + esc(f.original_name) + '\')" class="av-preview-frame w-full cursor-zoom-in" aria-label="Ampliar ' + esc(f.original_name) + '"><img src="' + esc(f.url) + '" alt="' + esc(f.original_name) + '"></button>'
+                  : '<div class="av-preview-frame flex-col gap-1.5"><i class="fa-solid ' + meta.icon + ' text-4xl"></i><span class="font-mono-tech text-[10px] font-bold av-muted">' + meta.label + '</span></div>';
                 return (
-                  '<div class="p-3 rounded-xl bg-[#f8fafd] border border-[#d2dce8] flex flex-col justify-between gap-2.5">' +
+                  '<article class="av-deliverable-card">' +
                     preview +
-                    '<div>' +
-                      '<span class="text-xs font-bold text-[#0b1120] block truncate" title="' + esc(f.original_name) + '">' + esc(f.original_name) + '</span>' +
-                      '<span class="font-mono-tech text-[10px] text-[#475569]">' + fmtBytes(f.file_size) + '</span>' +
+                    '<div class="p-4 space-y-3">' +
+                      '<div>' +
+                        '<span class="text-xs font-bold av-ink block truncate" title="' + esc(f.original_name) + '">' + esc(f.original_name) + '</span>' +
+                        '<span class="font-mono-tech text-[10px] av-muted">' + fmtBytes(f.file_size) + '</span>' +
+                      '</div>' +
+                      '<div class="flex items-center gap-2">' +
+                        '<a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2 rounded-xl bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-bold transition">Ver</a>' +
+                        '<a href="' + esc(f.url) + '?download=1" class="flex-1 text-center py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition">Descargar</a>' +
+                      '</div>' +
                     '</div>' +
-                    '<div class="flex items-center gap-2">' +
-                      '<a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1.5 rounded-lg bg-[#0b1120] hover:bg-[#0062d6] text-white text-[11px] font-bold">Ver</a>' +
-                      '<a href="' + esc(f.url) + '?download=1" class="flex-1 text-center py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold">Descargar</a>' +
-                    '</div>' +
-                  '</div>'
+                  '</article>'
                 );
               }).join('') + '</div>'
             : '';
 
           const deliveredListHtml = deliveredFiles.length
-            ? '<div class="space-y-1.5 pt-2 border-t border-[#e2e8f0]">' + deliveredFiles.map(f => (
-                '<a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-[#f8fafd] border border-[#e2e8f0] text-xs hover:border-[#0062d6]">' +
-                  '<span class="font-semibold text-[#0b1120] truncate"><i class="fa-solid ' + fileIcon(f.original_name) + ' mr-1.5"></i>' + esc(f.original_name) + '</span>' +
-                  '<span class="font-mono-tech text-[10px] text-[#475569] shrink-0">' + fmtBytes(f.file_size) + '</span>' +
-                '</a>'
-              )).join('') + '</div>'
+            ? '<div class="pt-3 border-t border-[var(--av-rule)]">' + deliveredFiles.map(f => {
+                const meta = fileMeta(f.original_name);
+                return (
+                  '<a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer" class="av-dossier-row text-xs">' +
+                    '<span class="font-semibold truncate"><i class="fa-solid ' + meta.icon + ' mr-2"></i>' + esc(f.original_name) + '</span>' +
+                    '<span class="font-mono-tech text-[10px] av-muted shrink-0">' + fmtBytes(f.file_size) + ' ↗</span>' +
+                  '</a>'
+                );
+              }).join('') + '</div>'
             : '';
 
           box.innerHTML =
+            '<section class="av-hero-stage p-6 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-8">' +
+              '<div class="space-y-4 max-w-2xl">' +
+                '<div class="flex flex-wrap items-center gap-2.5">' +
+                  '<span class="px-3 py-1 rounded-full text-[11px] font-bold ' + statusPillCls + '">' + esc(d.status).toUpperCase() + '</span>' +
+                  '<span class="font-mono-tech text-[11px] text-slate-300">CLIENTE: ' + esc(d.client_name) + '</span>' +
+                '</div>' +
+                '<h1 class="av-hero-title">' + esc(d.topic) + '</h1>' +
+                '<p class="text-xs sm:text-sm text-slate-300">' +
+                  (d.due_date ? 'Entrega programada: <strong class="text-white">' + esc(d.due_date) + '</strong> · ' : '') +
+                  '<strong class="text-white">' + readyFiles.length + '</strong> entregable(s) listo(s) · <strong class="text-white">' + deliveredFiles.length + '</strong> archivo(s) recibido(s)' +
+                '</p>' +
+                '<div class="flex flex-wrap items-center gap-3 pt-1">' +
+                  (d.project_url
+                    ? '<a href="' + esc(d.project_url) + '" target="_blank" rel="noopener noreferrer" class="btn-interactive px-6 py-3 rounded-full bg-[#0062d6] hover:bg-[#1d78f0] text-white text-xs font-extrabold inline-flex items-center gap-2"><span>Abrir Proyecto en Vivo</span><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i></a>'
+                    : '') +
+                  '<a href="#entregables" class="btn-interactive px-5 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold inline-flex items-center gap-2"><span>Ver entregables</span><i class="fa-solid fa-arrow-down text-[10px]"></i></a>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="av-ring-wrap self-start md:self-center">' +
+                '<svg class="av-ring-svg" viewBox="0 0 148 148" aria-hidden="true">' +
+                  '<circle class="av-ring-track" cx="74" cy="74" r="62"></circle>' +
+                  '<circle id="avRingFill" class="av-ring-fill ' + (isFinished ? 'is-done' : '') + '" cx="74" cy="74" r="62" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + circ.toFixed(2) + '"></circle>' +
+                '</svg>' +
+                '<div class="av-ring-center">' +
+                  '<span class="font-display text-3xl font-extrabold text-white tabular-nums">' + pct + '%</span>' +
+                  '<span class="font-mono-tech text-[10px] text-slate-300 tracking-wider">' + (isFinished ? 'CULMINADO' : 'AVANCE') + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="av-stepper" aria-label="Etapas del proyecto">' + stepperHtml + '</section>' +
+
             (isFinished
               ? '<section class="rounded-2xl bg-[#059669] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
                   '<div class="space-y-1">' +
                     '<span class="font-mono-tech text-[11px] font-bold tracking-wider text-emerald-100 block">ENTREGA COMPLETADA AL 100%</span>' +
-                    '<h2 class="demo-h2 font-display font-extrabold text-white">¡Proyecto Culminado!</h2>' +
-                    '<p class="text-xs sm:text-sm text-emerald-50">Tu trabajo y materiales finales ya están disponibles abajo para revisar y descargar.</p>' +
+                    '<h2 class="av-section-title !text-white">¡Proyecto Culminado!</h2>' +
+                    '<p class="text-xs sm:text-sm text-emerald-50">Todos tus archivos y enlaces finales ya están disponibles para revisar y descargar.</p>' +
                   '</div>' +
-                  (d.project_url ? '<a href="' + esc(d.project_url) + '" target="_blank" rel="noopener noreferrer" class="btn-interactive px-5 py-3 rounded-full bg-white text-[#065f46] text-xs font-extrabold inline-flex items-center gap-2 shrink-0"><span>Abrir Proyecto en Vivo</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>' : '') +
+                  (d.project_url ? '<a href="' + esc(d.project_url) + '" target="_blank" rel="noopener noreferrer" class="btn-interactive px-5 py-3 rounded-full bg-white text-[#065f46] text-xs font-extrabold inline-flex items-center gap-2 shrink-0"><span>Ver Trabajo Final</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>' : '') +
                 '</section>'
               : '') +
 
-            '<section class="glass-card rounded-2xl p-6 sm:p-8 border border-[#d2dce8] space-y-6">' +
-              '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">' +
-                '<div class="space-y-1.5">' +
-                  '<span class="font-mono-tech text-[11px] font-semibold text-[#0062d6] block">CLIENTE / GRUPO: ' + esc(d.client_name) + '</span>' +
-                  '<h1 class="demo-h1 font-display font-extrabold text-[#0b1120]">' + esc(d.topic) + '</h1>' +
-                  (d.due_date ? '<p class="text-xs text-[#475569]">Fecha estimada de entrega: <strong class="text-[#0b1120]">' + esc(d.due_date) + '</strong></p>' : '') +
-                '</div>' +
-                '<div class="flex flex-col sm:items-end gap-2 shrink-0">' +
-                  '<span class="px-3 py-1 rounded-full text-xs font-bold ' + badgeCls + '">' + esc(d.status) + '</span>' +
-                  '<span class="font-display text-3xl sm:text-4xl font-extrabold ' + (isFinished ? 'text-[#059669]' : 'text-[#0062d6]') + ' tabular-nums">' + pct + '%</span>' +
-                '</div>' +
-              '</div>' +
-
-              '<div class="w-full h-3.5 rounded-full bg-[#e2e8f0] overflow-hidden">' +
-                '<div class="h-full transition-all ' + (isFinished ? 'bg-[#059669]' : 'bg-[#0062d6]') + '" style="width:' + pct + '%"></div>' +
-              '</div>' +
-
-              '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[#e2e8f0]">' + stepperHtml + '</div>' +
-
-              (d.project_url && !isFinished
-                ? '<div class="pt-2"><a href="' + esc(d.project_url) + '" target="_blank" rel="noopener noreferrer" class="btn-interactive inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-bold"><span>Abrir Avance del Proyecto</span><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i></a></div>'
-                : '') +
-            '</section>' +
-
-            '<section class="glass-card rounded-2xl p-6 border border-[#d2dce8] space-y-4">' +
-              '<div class="flex items-center justify-between gap-2">' +
+            '<section id="entregables" class="av-sheet p-6 sm:p-8 space-y-4">' +
+              '<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[var(--av-rule)]">' +
                 '<div>' +
                   '<span class="font-mono-tech text-[11px] font-bold text-[#059669] block">ENTREGABLES FINALES</span>' +
-                  '<h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Material finalizado y listo para descargar</h2>' +
+                  '<h2 class="av-section-title">Material finalizado</h2>' +
                 '</div>' +
-                '<span class="font-mono-tech text-xs font-bold text-[#475569]">' + readyFiles.length + ' archivo(s)</span>' +
+                '<span class="font-mono-tech text-xs font-bold av-muted">' + readyFiles.length + ' archivo(s) adjunto(s)</span>' +
               '</div>' +
-              '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.ready_material || (readyFiles.length ? 'Revisa o descarga tus archivos finales a continuación:' : 'En preparación. Pronto verás aquí los enlaces y archivos terminados.')) + '</div>' +
+              '<div class="text-xs sm:text-sm av-muted leading-relaxed">' + linkify(d.ready_material || (readyFiles.length ? 'Revisa o descarga tus archivos finales a continuación:' : 'En preparación. Pronto verás aquí los enlaces y archivos terminados.')) + '</div>' +
               readyCardsHtml +
             '</section>' +
 
             '<div class="grid grid-cols-1 md:grid-cols-2 gap-5">' +
-              '<section class="glass-card rounded-2xl p-6 border border-[#d2dce8] space-y-3">' +
-                '<span class="font-mono-tech text-[11px] font-bold text-[#0062d6] block">01 · MATERIAL ENTREGADO POR EL CLIENTE</span>' +
-                '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.delivered_material) + '</div>' +
+              '<section class="av-sheet p-6 space-y-3">' +
+                '<span class="font-mono-tech text-[11px] font-bold text-[#0062d6] block">01 · MATERIAL RECIBIDO DEL CLIENTE</span>' +
+                '<div class="text-xs sm:text-sm av-muted leading-relaxed">' + linkify(d.delivered_material) + '</div>' +
                 deliveredListHtml +
               '</section>' +
-              '<section class="glass-card rounded-2xl p-6 border border-[#d2dce8] space-y-3">' +
-                '<span class="font-mono-tech text-[11px] font-bold text-[#d97706] block">02 · REQUERIMIENTOS ACORDADOS</span>' +
-                '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.requirements) + '</div>' +
+              '<section class="av-sheet p-6 space-y-3">' +
+                '<span class="font-mono-tech text-[11px] font-bold text-[#d97706] block">02 · REQUERIMIENTOS &amp; ALCANCE</span>' +
+                '<div class="text-xs sm:text-sm av-muted leading-relaxed">' + linkify(d.requirements) + '</div>' +
               '</section>' +
             '</div>';
+
+          requestAnimationFrame(() => {
+            const ring = document.getElementById('avRingFill');
+            if (ring) ring.style.strokeDashoffset = offset.toFixed(2);
+          });
         })
         .catch(() => {
-          box.innerHTML = '<div class="glass-card rounded-2xl p-8 text-center text-sm text-rose-700 border border-rose-200">Este enlace de avance no existe o fue retirado.</div>';
+          box.innerHTML = '<div class="av-sheet p-8 text-center text-sm text-rose-600">Este enlace de avance no existe o fue retirado.</div>';
         });
     })();
   </script>
