@@ -424,7 +424,9 @@ router.post('/intranet/api/student/materials/:id/submission', authMiddleware, up
           const stmt = db.prepare(`INSERT INTO submission_files (submission_id, file_name, original_name, file_type) VALUES (?, ?, ?, ?)`);
           const filesPayload = uploaded.map((f, idx) => {
             const ext = path.extname(f.originalname || '').toLowerCase();
-            const fType = ext === '.pdf' ? 'pdf' : 'image';
+            const fType = ext === '.pdf'
+              ? 'pdf'
+              : (['.mp4', '.mov', '.webm', '.m4v'].includes(ext) ? 'video' : 'image');
             stmt.run(subId, f.filename, f.originalname, fType);
             return { id: idx + 1, submission_id: subId, file_name: f.filename, original_name: f.originalname, file_type: fType };
           });

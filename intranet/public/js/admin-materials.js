@@ -390,6 +390,18 @@ function renderSubmissionsAdmin(mat, opts = {}) {
               const fUrl = `/intranet/api/files/${sf.file_name}?token=${token}`;
               const cleanN = cleanDisplayName(sf.original_name || `Evidencia ${idx + 1}`);
               const isPdf = sf.file_type === 'pdf' || /\.pdf$/i.test(cleanN);
+              const isVideo = sf.file_type === 'video' || /\.(mp4|mov|webm|m4v)$/i.test(cleanN);
+              if (isVideo) {
+                return `
+                  <div class="w-full sm:w-[270px] rounded-xl bg-[#f8fafd] border border-[#d2dce8] p-2 space-y-1.5">
+                    <video src="${fUrl}" controls playsinline preload="metadata" class="w-full aspect-video rounded-lg bg-black"></video>
+                    <div class="flex items-center justify-between gap-2 px-1">
+                      <span class="text-xs font-semibold text-[#0b1120] truncate">${escapeHtml(cleanN)}</span>
+                      <a href="${fUrl}" download="${escapeHtml(cleanN)}" class="text-[11px] font-bold text-[#0058c4] shrink-0">Descargar</a>
+                    </div>
+                  </div>
+                `;
+              }
               if (isPdf) {
                 return `
                   <button type="button" onclick="openSubmissionStudio(${mat.id}, ${sb.id}, ${idx}, false)"

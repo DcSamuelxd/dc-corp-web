@@ -749,73 +749,306 @@ function getStudentGradeInfo(rawScore) {
   return { letter: 'C', label: 'Deficiente / En inicio', cls: 'bg-red-600 text-white', trophy: false };
 }
 
-async function uploadResolution(materialId) {
-  const inp = document.getElementById(`resFile-${materialId}`);
-  const statusEl = document.getElementById(`resStatus-${materialId}`);
-  if (!inp || !inp.files || !inp.files.length) {
-    alert('Selecciona al menos un archivo o imagen (máximo 8)');
+const pendingResolutionFiles = {};
+const pendingResolutionUrls = {};
+const activeResolutionUploads = {};
+let recTargetMaterialId = null;
+let recMediaStream = null;
+let recMediaRecorder = null;
+let recChunks = [];
+let recTimerInterval = null;
+let recStartTime = 0;
+let recRecordedBlob = null;
+
+function formatBytesHuman(bytes) {
+  if (!bytes) return '0 KB';
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function isVideoFileObj(file) {
+  const n = (file?.name || '').toLowerCase();
+  const t = (file?.type || '').toLowerCase();
+  return t.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/.test(n);
+}
+
+function isImageFileObj(file) {
+  const n = (file?.name || '').toLowerCase();
+  const t = (file?.type || '').toLowerCase();
+  return t.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)$/.test(n);
+}
+
+function revokePendingUrls(materialId) {
+  (pendingResolutionUrls[materialId] || []).forEach(u => { try { URL.revokeObjectURL(u); } catch {} });
+  pendingResolutionUrls[materialId] = [];
+}
+
+function addFilesToResolutionQueue(materialId, newFiles) {
+  if (!pendingResolutionFiles[materialId]) pendingResolutionFiles[materialId] = [];
+  const queue = pendingResolutionFiles[materialId];
+  let added = 0;
+  for (const f of newFiles) {
+    if (queue.length >= 8) {
+      showToast('Máximo 8 archivos por entrega', 'error');
+      break;
+    }
+    queue.push(f);
+    added++;
+  }
+  if (added) renderResolutionQueuePreview(materialId);
+}
+
+function removePendingResolutionFile(materialId, idx) {
+  const queue = pendingResolutionFiles[materialId];
+  if (!queue) return;
+  queue.splice(idx, 1);
+  renderResolutionQueuePreview(materialId);
+}
+
+function clearPendingResolutionFiles(materialId) {
+  pendingResolutionFiles[materialId] = [];
+  renderResolutionQueuePreview(materialId);
+}
+
+function renderResolutionQueuePreview(materialId) {
+  const previewEl = document.getElementById(`resSelectedPreview-${materialId}`);
+  const btn = document.getElementById(`resSubmitBtn-${materialId}`);
+  if (!previewEl) return;
+
+  revokePendingUrls(materialId);
+  const files = pendingResolutionFiles[materialId] || [];
+  if (!files.length) {
+    previewEl.classList.add('hidden');
+    previewEl.innerHTML = '';
+    if (btn) btn.classList.remove('ring-2', 'ring-[#0071e3]/30');
     return;
   }
-  if (inp.files.length > 8) {
-    showToast('Puedes subir un máximo de 8 archivos por entrega', "error");
+
+  const urls = [];
+  const cards = files.map((f, idx) => {
+    const isVid = isVideoFileObj(f);
+    const isImg = isImageFileObj(f);
+    const sizeStr = formatBytesHuman(f.size);
+    const safeName = (f.name || 'archivo').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    let thumbHtml = '';
+    if (isImg) {
+      const objUrl = URL.createObjectURL(f);
+      urls.push(objUrl);
+      thumbHtml = `<img src="${objUrl}" alt="${safeName}" onclick="openImageModal('${objUrl}', '${safeName}')"
+        class="w-12 h-12 rounded-lg object-cover border border-black/10 cursor-pointer shrink-0">`;
+    } else if (isVid) {
+      const objUrl = URL.createObjectURL(f);
+      urls.push(objUrl);
+      thumbHtml = `<video src="${objUrl}" muted playsinline preload="metadata"
+        class="w-12 h-12 rounded-lg object-cover bg-black border border-black/10 shrink-0"></video>`;
+    } else {
+      thumbHtml = `<div class="w-12 h-12 rounded-lg bg-red-500/10 text-red-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-file-pdf text-base"></i></div>`;
+    }
+
+    return `
+      <div class="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-white border border-[#0071e3]/20 text-xs">
+        <div class="flex items-center gap-2.5 min-w-0">
+          ${thumbHtml}
+          <div class="min-w-0">
+            <span class="block truncate font-semibold text-[#1d1d1f]">${safeName}</span>
+            <span class="block text-[11px] text-[#6e6e73]">${isVid ? 'Video' : (isImg ? 'Imagen' : 'PDF')} · ${sizeStr}</span>
+          </div>
+        </div>
+        <button type="button" onclick="removePendingResolutionFile(${materialId}, ${idx})"
+          title="Quitar archivo" aria-label="Quitar archivo"
+          class="w-7 h-7 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 transition">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  pendingResolutionUrls[materialId] = urls;
+  const clearBtn = files.length > 1
+    ? `<div class="flex items-center justify-between text-[11px] px-1 pt-0.5"><span class="font-semibold text-[#475569]">${files.length} archivo(s) listos</span><button type="button" onclick="clearPendingResolutionFiles(${materialId})" class="font-bold text-rose-600 hover:underline">Limpiar todo</button></div>`
+    : '';
+  previewEl.innerHTML = clearBtn + cards;
+  previewEl.classList.remove('hidden');
+  if (btn) btn.classList.add('ring-2', 'ring-[#0071e3]/30');
+}
+
+function onResolutionFilesSelected(materialId, inputId) {
+  const inp = document.getElementById(inputId || `resFile-${materialId}`);
+  if (!inp || !inp.files || !inp.files.length) return;
+  addFilesToResolutionQueue(materialId, Array.from(inp.files));
+  inp.value = '';
+}
+
+function cancelResolutionUpload(materialId) {
+  const xhr = activeResolutionUploads[materialId];
+  if (xhr) {
+    xhr.abort();
+    delete activeResolutionUploads[materialId];
+  }
+}
+
+function uploadResolution(materialId) {
+  const files = pendingResolutionFiles[materialId] || [];
+  const statusEl = document.getElementById(`resStatus-${materialId}`);
+  const submitBtn = document.getElementById(`resSubmitBtn-${materialId}`);
+  const progWrap = document.getElementById(`resUploadProgressWrap-${materialId}`);
+  const progBar = document.getElementById(`resUploadProgressBar-${materialId}`);
+  const progText = document.getElementById(`resUploadProgressText-${materialId}`);
+
+  if (!files.length) {
+    showToast('Adjunta al menos un archivo, foto o video (máximo 8)', 'error');
     return;
   }
 
   const fd = new FormData();
-  Array.from(inp.files).forEach(file => fd.append('resolutions', file));
+  files.forEach(file => fd.append('resolutions', file));
 
-  if (statusEl) statusEl.innerText = 'Subiendo archivos...';
-  const res = await fetch(`/intranet/api/student/materials/${materialId}/submission`, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${token}` },
-    body: fd
-  });
+  if (submitBtn) submitBtn.disabled = true;
+  if (progWrap) progWrap.classList.remove('hidden');
+  if (progBar) progBar.style.width = '0%';
+  if (progText) progText.innerText = 'Iniciando subida... 0%';
+  if (statusEl) statusEl.innerText = '';
 
-  if (res.ok) {
-    showToast('Resolución enviada correctamente', "success");
-    loadStudentPortal(activeGroupId);
-  } else {
-    const d = await res.json();
-    showToast(d.error || 'Error subiendo resolución', "error");
-    if (statusEl) statusEl.innerText = '';
+  const xhr = new XMLHttpRequest();
+  activeResolutionUploads[materialId] = xhr;
+
+  xhr.upload.onprogress = (e) => {
+    if (!e.lengthComputable) return;
+    const pct = Math.min(99, Math.round((e.loaded / e.total) * 100));
+    if (progBar) progBar.style.width = `${pct}%`;
+    if (progText) progText.innerText = `Subiendo ${pct}% · ${formatBytesHuman(e.loaded)} / ${formatBytesHuman(e.total)}`;
+  };
+
+  xhr.onload = () => {
+    delete activeResolutionUploads[materialId];
+    if (submitBtn) submitBtn.disabled = false;
+    if (xhr.status >= 200 && xhr.status < 300) {
+      if (progBar) progBar.style.width = '100%';
+      if (progText) progText.innerText = '100% · ¡Enviado!';
+      pendingResolutionFiles[materialId] = [];
+      revokePendingUrls(materialId);
+      showToast('Resolución enviada correctamente', 'success');
+      loadStudentPortal(activeGroupId);
+    } else {
+      if (progWrap) progWrap.classList.add('hidden');
+      let errMsg = 'Error subiendo resolución';
+      try { errMsg = JSON.parse(xhr.responseText || '{}').error || errMsg; } catch {}
+      showToast(errMsg, 'error');
+    }
+  };
+
+  xhr.onerror = () => {
+    delete activeResolutionUploads[materialId];
+    if (submitBtn) submitBtn.disabled = false;
+    if (progWrap) progWrap.classList.add('hidden');
+    showToast('Error de red al subir los archivos', 'error');
+  };
+
+  xhr.onabort = () => {
+    delete activeResolutionUploads[materialId];
+    if (submitBtn) submitBtn.disabled = false;
+    if (progWrap) progWrap.classList.add('hidden');
+    showToast('Subida cancelada', 'info');
+  };
+
+  xhr.open('POST', `/intranet/api/student/materials/${materialId}/submission`);
+  xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+  xhr.send(fd);
+}
+
+async function openVideoRecorderModal(materialId) {
+  recTargetMaterialId = materialId;
+  recRecordedBlob = null;
+  const modal = document.getElementById('studentVideoRecorderModal');
+  if (!modal || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    document.getElementById(`resCamVideo-${materialId}`)?.click();
+    return;
+  }
+
+  try {
+    recMediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true });
+    const prev = document.getElementById('recVideoPreview');
+    if (prev) {
+      prev.srcObject = recMediaStream;
+      prev.controls = false;
+      prev.muted = true;
+      prev.play().catch(() => {});
+    }
+    document.getElementById('btnRecStart')?.classList.remove('hidden');
+    document.getElementById('btnRecStop')?.classList.add('hidden');
+    document.getElementById('btnRecAttach')?.classList.add('hidden');
+    document.getElementById('recVideoTimer')?.classList.add('hidden');
+    document.getElementById('recVideoHint').innerText = 'Presiona Iniciar para grabar tu video de entrega.';
+    modal.classList.remove('hidden');
+  } catch {
+    showToast('Abriendo cámara del dispositivo...', 'info');
+    document.getElementById(`resCamVideo-${materialId}`)?.click();
   }
 }
 
-function onResolutionFilesSelected(materialId) {
-  const inp = document.getElementById(`resFile-${materialId}`);
-  const previewEl = document.getElementById(`resSelectedPreview-${materialId}`);
-  const btn = document.getElementById(`resSubmitBtn-${materialId}`);
-  if (!inp || !previewEl) return;
-
-  const files = Array.from(inp.files || []);
-  if (!files.length) {
-    previewEl.classList.add('hidden');
-    previewEl.innerHTML = '';
-    return;
+function startInAppVideoRecording() {
+  if (!recMediaStream) return;
+  recChunks = [];
+  recRecordedBlob = null;
+  const mime = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+  recMediaRecorder = mime ? new MediaRecorder(recMediaStream, { mimeType: mime }) : new MediaRecorder(recMediaStream);
+  recMediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+  recMediaRecorder.onstop = () => {
+    const type = recMediaRecorder.mimeType || 'video/webm';
+    recRecordedBlob = new Blob(recChunks, { type });
+    const prev = document.getElementById('recVideoPreview');
+    if (prev) {
+      prev.srcObject = null;
+      prev.src = URL.createObjectURL(recRecordedBlob);
+      prev.muted = false;
+      prev.controls = true;
+    }
+    document.getElementById('btnRecAttach')?.classList.remove('hidden');
+    document.getElementById('recVideoHint').innerText = `Video listo (${formatBytesHuman(recRecordedBlob.size)}).`;
+  };
+  recMediaRecorder.start(250);
+  recStartTime = Date.now();
+  const timerEl = document.getElementById('recVideoTimer');
+  if (timerEl) {
+    timerEl.innerText = '00:00';
+    timerEl.classList.remove('hidden');
+    clearInterval(recTimerInterval);
+    recTimerInterval = setInterval(() => {
+      const sec = Math.floor((Date.now() - recStartTime) / 1000);
+      timerEl.innerText = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }, 500);
   }
-  if (files.length > 8) {
-    showToast('Puedes adjuntar un máximo de 8 archivos por entrega', "error");
-    inp.value = '';
-    previewEl.classList.add('hidden');
-    previewEl.innerHTML = '';
-    return;
-  }
+  document.getElementById('btnRecStart')?.classList.add('hidden');
+  document.getElementById('btnRecStop')?.classList.remove('hidden');
+  document.getElementById('btnRecAttach')?.classList.add('hidden');
+}
 
-  previewEl.innerHTML = files.map(f => {
-    const isPdf = (f.name || '').toLowerCase().endsWith('.pdf');
-    const sizeKb = f.size ? `${Math.max(1, Math.round(f.size / 1024))} KB` : '';
-    return `
-      <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#0071e3]/20 text-xs">
-        <div class="flex items-center gap-2 min-w-0">
-          <i class="fa-solid ${isPdf ? 'fa-file-pdf text-red-600' : 'fa-image text-[#0071e3]'} shrink-0"></i>
-          <span class="truncate font-medium text-[#1d1d1f]">${f.name}</span>
-        </div>
-        <span class="text-[10px] text-[#6e6e73] shrink-0">${sizeKb}</span>
-      </div>
-    `;
-  }).join('');
-  previewEl.classList.remove('hidden');
-  if (btn) btn.classList.add('ring-2', 'ring-[#0071e3]/30');
+function stopInAppVideoRecording() {
+  clearInterval(recTimerInterval);
+  if (recMediaRecorder && recMediaRecorder.state !== 'inactive') recMediaRecorder.stop();
+  document.getElementById('btnRecStop')?.classList.add('hidden');
+  document.getElementById('btnRecStart')?.classList.remove('hidden');
+}
+
+function attachRecordedVideo() {
+  if (!recRecordedBlob || !recTargetMaterialId) return;
+  const isMp4 = (recRecordedBlob.type || '').includes('mp4');
+  const file = new File([recRecordedBlob], `video_entrega_${Date.now()}.${isMp4 ? 'mp4' : 'webm'}`, { type: recRecordedBlob.type || 'video/webm' });
+  addFilesToResolutionQueue(recTargetMaterialId, [file]);
+  closeVideoRecorderModal();
+  showToast('Video agregado a tu entrega', 'success');
+}
+
+function closeVideoRecorderModal() {
+  clearInterval(recTimerInterval);
+  if (recMediaRecorder && recMediaRecorder.state !== 'inactive') {
+    try { recMediaRecorder.stop(); } catch {}
+  }
+  if (recMediaStream) {
+    recMediaStream.getTracks().forEach(t => t.stop());
+    recMediaStream = null;
+  }
+  document.getElementById('studentVideoRecorderModal')?.classList.add('hidden');
 }
 
 function renderStudentSubmissionBox(m) {
@@ -918,7 +1151,16 @@ function renderStudentSubmissionBox(m) {
              const fUrl = `/intranet/api/files/${sf.file_name}?token=${token}`;
              const cName = cleanStudentFileName(sf.original_name || `Archivo ${idx + 1}`);
              const isPdf = sf.file_type === 'pdf' || /\.pdf$/i.test(cName);
+             const isVideo = sf.file_type === 'video' || /\.(mp4|mov|webm|m4v)$/i.test(cName);
              const fMarks = sub ? countStudentVisualMarks(sub.annotations_json, sf.file_name) : 0;
+             if (isVideo) {
+               return `
+                 <div class="w-full sm:w-[270px] rounded-xl bg-white border border-black/10 p-2 space-y-1.5">
+                   <video src="${fUrl}" controls playsinline preload="metadata" class="w-full aspect-video rounded-lg bg-black"></video>
+                   <span class="block truncate text-xs font-semibold text-[#1d1d1f]">${cName}</span>
+                 </div>
+               `;
+             }
              if (isPdf) {
                return `
                  <button type="button" onclick="openStudentSubmissionStudio(${m.id}, ${idx}, false)"
@@ -964,20 +1206,39 @@ function renderStudentSubmissionBox(m) {
       ${currentFileHtml}
 
       <div class="space-y-2.5 pt-1">
-        <label for="resFile-${m.id}"
-          class="flex flex-col items-center justify-center gap-1.5 p-4 rounded-2xl border-2 border-dashed border-[#0071e3]/30 bg-[#f5f5f7]/70 hover:bg-[#0071e3]/[0.04] hover:border-[#0071e3]/60 cursor-pointer transition text-center">
-          <span class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-[#0071e3] text-sm">
-            <i class="fa-solid fa-plus"></i>
-          </span>
-          <span class="text-xs font-semibold text-[#1d1d1f]">Agregar archivo o foto de resolución</span>
-          <span class="text-[10px] text-[#6e6e73]">PDF, JPG, PNG o WEBP (hasta 8 archivos)</span>
-          <input type="file" id="resFile-${m.id}" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="onResolutionFilesSelected(${m.id})" class="hidden">
-        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <label for="resFile-${m.id}"
+            class="sm:col-span-2 flex flex-col items-center justify-center gap-1 p-3.5 rounded-2xl border-2 border-dashed border-[#0071e3]/30 bg-[#f5f5f7]/70 hover:bg-[#0071e3]/[0.04] hover:border-[#0071e3]/60 cursor-pointer transition text-center">
+            <span class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-[#0071e3] text-sm">
+              <i class="fa-solid fa-plus"></i>
+            </span>
+            <span class="text-xs font-semibold text-[#1d1d1f]">Adjuntar fotos, PDF o video MP4</span>
+            <span class="text-[11px] text-[#6e6e73]">Hasta 8 archivos (máx. 200 MB)</span>
+            <input type="file" id="resFile-${m.id}" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.mov,.webm,.m4v" onchange="onResolutionFilesSelected(${m.id}, 'resFile-${m.id}')" class="hidden">
+          </label>
+          <button type="button" onclick="openVideoRecorderModal(${m.id})"
+            class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl border border-[#0b242b]/20 bg-[#0b242b] hover:bg-[#113944] text-white transition text-center">
+            <i class="fa-solid fa-video text-base text-[#2dd4bf]"></i>
+            <span class="text-xs font-semibold">Grabar video</span>
+            <span class="text-[11px] text-slate-300">Cámara en vivo</span>
+          </button>
+          <input type="file" id="resCamVideo-${m.id}" accept="video/*" capture="environment" onchange="onResolutionFilesSelected(${m.id}, 'resCamVideo-${m.id}')" class="hidden">
+        </div>
 
         <div id="resSelectedPreview-${m.id}" class="hidden space-y-1.5"></div>
 
+        <div id="resUploadProgressWrap-${m.id}" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span id="resUploadProgressText-${m.id}" class="font-semibold text-[#0058c4]">Subiendo 0%</span>
+            <button type="button" onclick="cancelResolutionUpload(${m.id})" class="font-bold text-rose-700 hover:underline">Cancelar</button>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-white overflow-hidden border border-blue-200">
+            <div id="resUploadProgressBar-${m.id}" class="h-full bg-[#0062d6] transition-all duration-150" style="width:0%"></div>
+          </div>
+        </div>
+
         <button type="button" id="resSubmitBtn-${m.id}" onclick="uploadResolution(${m.id})"
-          class="w-full py-2.5 px-4 rounded-full bg-[#0071e3] hover:bg-[#0077ed] active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-2">
+          class="w-full py-2.5 px-4 rounded-full bg-[#0071e3] hover:bg-[#0077ed] active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-50">
           <i class="fa-solid fa-paper-plane"></i>
           <span>${sub ? 'Volver a entregar tarea' : 'Entregar tarea'}</span>
         </button>
