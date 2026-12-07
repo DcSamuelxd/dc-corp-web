@@ -11,6 +11,7 @@ const tiState = {
   invoices: [],
   nextNumbers: { REC: 'REC-2026-0001', EST: 'EST0001' },
   invoiceItems: [],
+  invoiceCategoryFilter: 'ALL',
   activeTab: 'dashboard',
   isPublicShare: Boolean(shareToken)
 };
@@ -903,19 +904,64 @@ async function deleteEvidence(id) {
 }
 
 // --- FACTURACIÓN / RECIBOS ---
+function filterInvoicesByCategory(cat) {
+  tiState.invoiceCategoryFilter = cat || 'ALL';
+  document.querySelectorAll('.inv-cat-btn').forEach(btn => {
+    const isActive = btn.getAttribute('data-inv-cat') === tiState.invoiceCategoryFilter;
+    btn.className = `inv-cat-btn px-3 py-1.5 rounded-full text-xs font-bold transition ${
+      isActive ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+    }`;
+  });
+  renderInvoices();
+}
+
+function onInvoiceCategoryChange() {
+  if (document.getElementById('invIdInput').value) return;
+  const cat = document.getElementById('invCategoryInput').value;
+  const conceptInput = document.getElementById('invConceptInput');
+  if (!conceptInput) return;
+  if (cat === 'Proyectos de Desarrollo Web') {
+    conceptInput.value = 'Proyecto de Desarrollo Web — DC CORP';
+  } else if (cat === 'Asesorías Académicas') {
+    conceptInput.value = 'Servicio de Asesoría Académica — DC CORP';
+  } else {
+    conceptInput.value = 'Liquidación General de Servicios TI & Redes';
+  }
+}
+
 function renderInvoices() {
   const container = document.getElementById('invoicesList');
   if (!container) return;
-  if (!tiState.invoices.length) {
-    container.innerHTML = `<div class="ti-liquid-card rounded-2xl p-8 text-center text-sm text-slate-500">Aún no has emitido recibos ni cotizaciones.</div>`;
+  const activeCat = tiState.invoiceCategoryFilter || 'ALL';
+  const filtered = activeCat === 'ALL'
+    ? tiState.invoices
+    : tiState.invoices.filter(inv => (inv.service_category || 'Soporte TI & Redes') === activeCat);
+
+  const summaryEl = document.getElementById('invoiceCategorySummary');
+  if (summaryEl) {
+    const sumTotal = filtered.reduce((acc, inv) => acc + Number(inv.total_amount || 0), 0);
+    summaryEl.textContent = `${filtered.length} doc(s) · ${moneyFmt(sumTotal)}`;
+  }
+
+  if (!filtered.length) {
+    container.innerHTML = `<div class="ti-liquid-card rounded-2xl p-8 text-center text-sm text-slate-500">No hay recibos ni cotizaciones en esta categoría.</div>`;
     return;
   }
-  container.innerHTML = tiState.invoices.map(inv => `
+  const catBadgeMap = {
+    'Proyectos de Desarrollo Web': 'bg-indigo-100 text-indigo-800',
+    'Asesorías Académicas': 'bg-teal-100 text-teal-800',
+    'Soporte TI & Redes': 'bg-slate-100 text-slate-700'
+  };
+  container.innerHTML = filtered.map(inv => {
+    const cat = inv.service_category || 'Soporte TI & Redes';
+    const catBadgeCls = catBadgeMap[cat] || 'bg-slate-100 text-slate-700';
+    return `
     <div class="ti-liquid-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-xs font-bold">${escHtml(inv.doc_number)}</span>
           <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">${escHtml(inv.doc_type)}</span>
+          <span class="px-2 py-0.5 rounded-full ${catBadgeCls} text-[11px] font-bold">${escHtml(cat)}</span>
           <span class="text-xs text-slate-500">${escHtml(inv.issue_date)}</span>
         </div>
         <h3 class="text-base font-extrabold text-slate-900">${escHtml(inv.client_name)}</h3>
@@ -934,7 +980,8 @@ function renderInvoices() {
         </div>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 function formatLongSpanishDate(dateObj = new Date()) {
@@ -989,6 +1036,8 @@ function openInvoiceModal(id = null) {
   const inv = id ? tiState.invoices.find(x => Number(x.id) === Number(id)) : null;
   document.getElementById('invoiceModalTitle').textContent = inv ? `Editar ${inv.doc_number}` : 'Nuevo Recibo / Comprobante DC CORP';
   document.getElementById('invIdInput').value = inv ? inv.id : '';
+  const catEl = document.getElementById('invCategoryInput');
+  if (catEl) catEl.value = inv ? (inv.service_category || 'Soporte TI & Redes') : (tiState.invoiceCategoryFilter !== 'ALL' ? tiState.invoiceCategoryFilter : 'Soporte TI & Redes');
   document.getElementById('invDocTypeInput').value = inv ? inv.doc_type : 'RECIBO DE CAJA / EGRESO';
   document.getElementById('invDocNumberInput').value = inv ? inv.doc_number : tiState.nextNumbers.REC;
   document.getElementById('invDateInput').value = inv ? inv.issue_date : formatLongSpanishDate();
@@ -1064,6 +1113,7 @@ async function saveInvoice(e) {
   const id = document.getElementById('invIdInput').value;
   const total = tiState.invoiceItems.reduce((acc, it) => acc + Number(it.subtotal || 0), 0);
   const payload = {
+    service_category: document.getElementById('invCategoryInput') ? document.getElementById('invCategoryInput').value : 'Soporte TI & Redes',
     doc_type: document.getElementById('invDocTypeInput').value,
     doc_number: document.getElementById('invDocNumberInput').value,
     issue_date: document.getElementById('invDateInput').value,

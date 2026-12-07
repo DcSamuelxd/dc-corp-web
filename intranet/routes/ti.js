@@ -422,8 +422,8 @@ router.post('/intranet/api/ti/invoices', authMiddleware, adminOnly, async (req, 
       `INSERT INTO ti_invoices (
         doc_type, doc_number, issue_date, currency, client_id, client_name, client_subtitle, client_location,
         general_concept, concept_subtitle, actas_ref, items_json, total_amount, amount_words,
-        payment_method, warranty_text, conformity_text, sign_client_title, sign_client_sub, sign_vb_title, sign_vb_sub, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        payment_method, warranty_text, conformity_text, sign_client_title, sign_client_sub, sign_vb_title, sign_vb_sub, status, service_category
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         (body.doc_type || 'RECIBO DE CAJA / EGRESO').trim(),
         body.doc_number.trim(),
@@ -446,7 +446,8 @@ router.post('/intranet/api/ti/invoices', authMiddleware, adminOnly, async (req, 
         (body.sign_client_sub || '').trim(),
         (body.sign_vb_title || 'V.° B.° DIRECCIÓN / CONFORMIDAD').trim(),
         (body.sign_vb_sub || '').trim(),
-        (body.status || 'Emitido').trim()
+        (body.status || 'Emitido').trim(),
+        (body.service_category || 'Soporte TI & Redes').trim()
       ]
     );
 
@@ -477,7 +478,7 @@ router.put('/intranet/api/ti/invoices/:id', authMiddleware, adminOnly, async (re
       `UPDATE ti_invoices SET
         doc_type = ?, doc_number = ?, issue_date = ?, currency = ?, client_id = ?, client_name = ?, client_subtitle = ?, client_location = ?,
         general_concept = ?, concept_subtitle = ?, actas_ref = ?, items_json = ?, total_amount = ?, amount_words = ?,
-        payment_method = ?, warranty_text = ?, conformity_text = ?, sign_client_title = ?, sign_client_sub = ?, sign_vb_title = ?, sign_vb_sub = ?, status = ?
+        payment_method = ?, warranty_text = ?, conformity_text = ?, sign_client_title = ?, sign_client_sub = ?, sign_vb_title = ?, sign_vb_sub = ?, status = ?, service_category = ?
        WHERE id = ?`,
       [
         (body.doc_type || 'RECIBO DE CAJA / EGRESO').trim(),
@@ -502,6 +503,7 @@ router.put('/intranet/api/ti/invoices/:id', authMiddleware, adminOnly, async (re
         (body.sign_vb_title || '').trim(),
         (body.sign_vb_sub || '').trim(),
         (body.status || 'Emitido').trim(),
+        (body.service_category || 'Soporte TI & Redes').trim(),
         Number(req.params.id)
       ]
     );

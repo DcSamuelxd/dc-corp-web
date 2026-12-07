@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AUREA">
+  <meta name="application-name" content="AUREA">
+  <title>Avance de Asesoría Académica — AUREA · DC CORP</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/intranet/img/aurea-icon-180.png?v=20261207-12">
+  <link rel="icon" type="image/png" sizes="180x180" href="/intranet/img/aurea-icon-180.png?v=20261207-12">
+  <link rel="icon" type="image/svg+xml" href="/intranet/img/aurea-logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261207-11">
+</head>
+<body class="page-admin min-h-screen antialiased text-[#0b1120]">
+  <header class="sticky top-0 z-40 apple-nav text-white border-b border-white/10">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="/intranet/img/aurea-logo.svg" alt="AUREA" class="w-8 h-8 rounded-lg border border-white/15 shrink-0">
+        <div class="min-w-0">
+          <span class="font-display text-sm font-extrabold text-white block truncate">AUREA · Avance Académico</span>
+          <span class="font-mono-tech text-[10px] text-[#93c5fd] block truncate">DC CORP · SEGUIMIENTO EN VIVO</span>
+        </div>
+      </div>
+      <a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20estoy%20revisando%20mi%20avance%20en%20AUREA." target="_blank" rel="noopener noreferrer" class="btn-interactive px-3.5 py-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0">
+        <i class="fa-brands fa-whatsapp"></i>
+        <span>Consultar por WhatsApp</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="aurora-canvas min-h-screen py-8 px-4 sm:px-6">
+    <div id="advPublicContainer" class="max-w-4xl mx-auto space-y-5">
+      <div class="glass-card rounded-2xl p-8 text-center text-sm text-[#475569] border border-[#d2dce8]">
+        Cargando avance de tu asesoría académica...
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      function esc(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function linkify(text) {
+        const safe = esc(text || 'Aún sin registrar.');
+        return safe.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-[#0062d6] underline font-semibold break-all">$1</a>').replace(/\n/g, '<br>');
+      }
+      const token = window.location.pathname.split('/').filter(Boolean).pop();
+      const box = document.getElementById('advPublicContainer');
+      fetch('/intranet/api/public/advisory/' + encodeURIComponent(token))
+        .then(r => { if (!r.ok) throw new Error('No encontrado'); return r.json(); })
+        .then(d => {
+          const pct = Math.max(0, Math.min(100, Number(d.progress_pct || 0)));
+          const badgeMap = {
+            'Pendiente': 'bg-slate-100 text-slate-700',
+            'En progreso': 'bg-sky-100 text-sky-800',
+            'Listo para entregar': 'bg-amber-100 text-amber-800',
+            'Entregado': 'bg-emerald-100 text-emerald-800'
+          };
+          const badgeCls = badgeMap[d.status] || 'bg-sky-100 text-sky-800';
+          box.innerHTML =
+            '<section class="glass-card rounded-2xl p-6 border border-[#d2dce8] space-y-4">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">CLIENTES / GRUPO: ' + esc(d.client_name) + '</span>' +
+                '<span class="px-3 py-1 rounded-full text-xs font-bold ' + badgeCls + '">' + esc(d.status) + '</span>' +
+              '</div>' +
+              '<h1 class="demo-h1 font-display font-extrabold text-[#0b1120]">' + esc(d.topic) + '</h1>' +
+              '<div class="space-y-1.5">' +
+                '<div class="flex items-center justify-between text-xs font-bold text-[#0b1120]">' +
+                  '<span>Progreso general</span>' +
+                  '<span class="font-mono-tech tabular-nums">' + pct + '%</span>' +
+                '</div>' +
+                '<div class="w-full h-3 rounded-full bg-[#e2e8f0] overflow-hidden">' +
+                  '<div class="h-full bg-[#0062d6] transition-all" style="width:' + pct + '%"></div>' +
+                '</div>' +
+                (d.due_date ? '<p class="text-[11px] text-[#475569]">Fecha estimada: <strong>' + esc(d.due_date) + '</strong></p>' : '') +
+              '</div>' +
+            '</section>' +
+            '<div class="grid grid-cols-1 md:grid-cols-3 gap-4">' +
+              '<section class="glass-card rounded-2xl p-5 border border-[#d2dce8] space-y-2">' +
+                '<span class="font-mono-tech text-[11px] font-bold text-[#0062d6] block">01 · MATERIAL ENTREGADO</span>' +
+                '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.delivered_material) + '</div>' +
+              '</section>' +
+              '<section class="glass-card rounded-2xl p-5 border border-[#d2dce8] space-y-2">' +
+                '<span class="font-mono-tech text-[11px] font-bold text-[#d97706] block">02 · REQUERIMIENTO PEDIDO</span>' +
+                '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.requirements) + '</div>' +
+              '</section>' +
+              '<section class="glass-card rounded-2xl p-5 border border-[#d2dce8] space-y-2">' +
+                '<span class="font-mono-tech text-[11px] font-bold text-[#059669] block">03 · MATERIAL LISTO PARA ENTREGAR</span>' +
+                '<div class="text-xs sm:text-sm text-[#334155] leading-relaxed">' + linkify(d.ready_material) + '</div>' +
+              '</section>' +
+            '</div>';
+        })
+        .catch(() => {
+          box.innerHTML = '<div class="glass-card rounded-2xl p-8 text-center text-sm text-rose-700 border border-rose-200">Este enlace de avance no existe o fue retirado.</div>';
+        });
+    })();
+  </script>
+</body>
+</html>

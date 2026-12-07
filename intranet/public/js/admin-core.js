@@ -137,9 +137,9 @@ function syncAdminUrl(push = true) {
 function applyAdminRouteFromHash(hashStr) {
   const clean = (hashStr || '').replace(/^#/, '');
   const parts = clean.split('/').filter(Boolean);
-  const validTabs = ['asistencia', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes'];
+  const validTabs = ['asistencia', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes', 'asesorias'];
   let tab = validTabs.includes(parts[0]) ? parts[0] : 'asistencia';
-  if (!isAdmin && tab === 'profesores') tab = 'asistencia';
+  if (!isAdmin && (tab === 'profesores' || tab === 'asesorias')) tab = 'asistencia';
   const aulaId = (parts[1] === 'aula' && parts[2]) ? Number(parts[2]) : null;
 
   isApplyingAdminRoute = true;
@@ -175,8 +175,11 @@ function updateSegmentedPill(containerId, activeBtnId, pillSelector = '.segmente
 }
 
 function switchTab(tab, pushHistory = true) {
-  if (!isAdmin && tab === 'profesores') return;
+  if (!isAdmin && (tab === 'profesores' || tab === 'asesorias')) return;
   activeAdminTab = tab;
+  if (tab === 'asesorias' && typeof loadAdvisories === 'function') {
+    loadAdvisories();
+  }
   if (tab === 'mensajes' && typeof refreshCurrentMessagesMode === 'function') {
     refreshCurrentMessagesMode();
   }
@@ -191,7 +194,7 @@ function switchTab(tab, pushHistory = true) {
     const dDot = document.getElementById('drawerUnreadChatDot');
     if (dDot) dDot.classList.add('hidden');
   }
-  ['asistencia', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes'].forEach(t => {
+  ['asistencia', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes', 'asesorias'].forEach(t => {
     const panel = document.getElementById(`panel-${t}`);
     if (panel) {
       if (t === tab) {

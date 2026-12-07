@@ -10,6 +10,7 @@ const materialsRoutes = require('./routes/materials');
 const notificationsRoutes = require('./routes/notifications');
 const messagesRoutes = require('./routes/messages');
 const tiRoutes = require('./routes/ti');
+const advisoriesRoutes = require('./routes/advisories');
 const whatsappRoutes = require('./routes/whatsapp');
 const { router: projectsRoutes } = require('./routes/projects');
 const { startReminderScheduler } = require('./lib/notifications');
@@ -40,6 +41,7 @@ app.use(materialsRoutes);
 app.use(notificationsRoutes);
 app.use(messagesRoutes);
 app.use(tiRoutes);
+app.use(advisoriesRoutes);
 app.use(whatsappRoutes);
 app.use(projectsRoutes);
 
@@ -76,6 +78,10 @@ app.get('/intranet/maquetas', (req, res) => {
 
 app.get('/intranet/demo', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'demo.html'));
+});
+
+app.get('/intranet/avance/:token', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'avance.html'));
 });
 
 app.listen(PORT, '127.0.0.1', () => {

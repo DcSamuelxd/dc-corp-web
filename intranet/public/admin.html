@@ -188,6 +188,18 @@
                 <span id="vigCountMensajes" class="font-mono-tech text-[11px] text-sky-300 mt-1.5 block"></span>
               </div>
             </button>
+
+            <button type="button" id="dtab-asesorias" onclick="mobileDrawerGo('asesorias')" class="admin-only-tab dtab-btn dc-flip-tile" data-vignette-label="asesorias academicas tesis tema material entregado requerimiento avance whatsapp">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-[11px] font-semibold text-[#38bdf8]">08 — ADMIN</span>
+                <i class="fa-solid fa-graduation-cap text-sm text-white/75"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-lg font-bold text-white">Asesorías Académicas</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Tema, material entregado, requerimiento y enlace WA.</p>
+                <span id="vigCountAsesorias" class="font-mono-tech text-[11px] text-sky-300 mt-1.5 block"></span>
+              </div>
+            </button>
           </div>
           <p class="hidden md:block text-[11px] text-slate-400 pt-1">
             Atajos: <span class="dc-kbd">g</span> + <span class="dc-kbd">a</span> asistencia · <span class="dc-kbd">m</span> aulas · <span class="dc-kbd">e</span> entregas · <span class="dc-kbd">g</span> grupos · <span class="dc-kbd">v</span> avisos · <span class="dc-kbd">c</span> mensajes
@@ -306,6 +318,11 @@
                 <i class="fa-regular fa-comments w-4 text-center"></i>
                 <span class="flex-1">Mensajes</span>
                 <span id="staffDmBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">0</span>
+              </button>
+              <button type="button" onclick="switchTab('asesorias')" id="tab-asesorias"
+                class="admin-only-tab tab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left">
+                <i class="fa-solid fa-graduation-cap w-4 text-center"></i>
+                <span class="flex-1">Asesorías Académicas</span>
               </button>
             </div>
           </nav>
@@ -788,6 +805,31 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ==================== PANEL ASESORÍAS ACADÉMICAS (SOLO ADMIN) ==================== -->
+    <section id="panel-asesorias" class="admin-only-tab hidden space-y-5">
+      <div class="glass-bento rounded-2xl p-5 sm:p-6 border border-[#d2dce8] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6] block">GESTIÓN DE TESIS &amp; PROYECTOS</span>
+          <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#0b1120]">Asesorías Académicas</h2>
+          <p class="text-xs text-[#475569] mt-0.5">Registra el tema, material entregado, requerimiento pedido, material listo y comparte el avance en vivo por WhatsApp.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <select id="advStatusFilter" onchange="renderAdvisories()" class="px-3 py-2 rounded-xl border border-[#d2dce8] bg-white text-xs font-bold text-[#0b1120]">
+            <option value="ALL">Todos los estados</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="En progreso">En progreso</option>
+            <option value="Listo para entregar">Listo para entregar</option>
+            <option value="Entregado">Entregado</option>
+          </select>
+          <button type="button" onclick="openAdvisoryModal()" class="btn-interactive px-4 py-2 rounded-xl bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-bold">
+            + Nueva Asesoría
+          </button>
+        </div>
+      </div>
+
+      <div id="advisoriesList" class="space-y-4"></div>
     </section>
 
         </main>
@@ -1831,13 +1873,80 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL ASESORÍA ACADÉMICA ==================== -->
+  <div id="advisoryModal" class="hidden fixed inset-0 z-50 bg-[#071826]/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target===this) closeAdvisoryModal()">
+    <div class="modal-panel-anim rounded-2xl border border-[#d2dce8] shadow-2xl overflow-hidden max-w-2xl w-full my-auto relative">
+      <div class="aurora-sidebar px-6 py-5 text-white border-b border-white/10 relative">
+        <button type="button" onclick="closeAdvisoryModal()" class="btn-interactive absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <span class="font-mono-tech text-[10px] font-semibold text-[#38bdf8] block">ASESORÍA ACADÉMICA · AUREA</span>
+        <h3 id="advModalTitle" class="text-lg font-bold tracking-tight text-white mt-0.5">Nueva Asesoría Académica</h3>
+      </div>
+
+      <form onsubmit="saveAdvisory(event)" class="aurora-canvas p-6 space-y-3.5 max-h-[78vh] overflow-y-auto aurora-scroll">
+        <input type="hidden" id="advIdInput">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-[#424245] mb-1">Cliente / Grupo *</label>
+            <input id="advClientInput" required placeholder="Ej. Grupo EMPRENDE LEGAL (UCV)" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs font-semibold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#424245] mb-1">WhatsApp del cliente</label>
+            <input id="advPhoneInput" placeholder="Ej. 999888777" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs font-semibold">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[#424245] mb-1">Tema / Proyecto *</label>
+          <input id="advTopicInput" required placeholder="Ej. Maquetación LaTeX + Web Maqueta + Branding" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs font-semibold">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-[#424245] mb-1">Estado</label>
+            <select id="advStatusInput" class="w-full bg-white/95 border border-black/10 rounded-xl px-3 py-2 text-xs font-semibold">
+              <option value="Pendiente">Pendiente</option>
+              <option value="En progreso">En progreso</option>
+              <option value="Listo para entregar">Listo para entregar</option>
+              <option value="Entregado">Entregado</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#424245] mb-1">Avance (%)</label>
+            <input id="advProgressInput" type="number" min="0" max="100" value="25" class="w-full bg-white/95 border border-black/10 rounded-xl px-3 py-2 text-xs font-bold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#424245] mb-1">Fecha estimada</label>
+            <input id="advDueInput" placeholder="Ej. 10 de dic. 2026" class="w-full bg-white/95 border border-black/10 rounded-xl px-3 py-2 text-xs font-semibold">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[#424245] mb-1">Material entregado (por el cliente)</label>
+          <textarea id="advDeliveredInput" rows="2" placeholder="Ej. Informe Word 22 secciones, logo borrador..." class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[#424245] mb-1">Requerimiento que se está pidiendo</label>
+          <textarea id="advReqInput" rows="2" placeholder="Ej. Web maqueta con SSL, 3 posts IG/FB, QR feria y LaTeX..." class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[#424245] mb-1">Material ya listo para entregar (links Drive, web, PDF)</label>
+          <textarea id="advReadyInput" rows="2" placeholder="Ej. https://... (enlaces de entrega o archivos listos)" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdvisoryModal()" class="px-4 py-2 rounded-xl bg-white border border-[#d2dce8] text-xs font-bold text-[#475569]">Cancelar</button>
+          <button type="submit" class="btn-interactive px-5 py-2 rounded-xl bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-bold">Guardar Asesoría</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== SCRIPTS ==================== -->
   <script src="/intranet/js/media-viewer.js?v=20261205-06"></script>
   <script src="/intranet/js/dc-ux.js?v=20261207-09"></script>
-  <script src="/intranet/js/admin-core.js?v=20261205-07"></script>
+  <script src="/intranet/js/admin-core.js?v=20261207-14"></script>
   <script src="/intranet/js/admin-attendance.js?v=20261205-07"></script>
   <script src="/intranet/js/admin-users.js?v=20261205-06"></script>
   <script src="/intranet/js/admin-materials.js?v=20261207-08"></script>
+  <script src="/intranet/js/admin-advisories.js?v=20261207-14"></script>
   <script src="/intranet/js/wa-floating.js?v=20261205-06"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->

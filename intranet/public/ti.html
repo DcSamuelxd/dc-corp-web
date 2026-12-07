@@ -288,14 +288,23 @@
 
         <!-- TAB 4: FACTURACIÓN & RECIBOS -->
         <section id="tab-invoices" class="no-print hidden space-y-4">
-          <div class="ti-liquid-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-lg font-extrabold text-slate-900">Comprobantes, Recibos & Cotizaciones</h2>
-              <p class="text-xs text-slate-600">Genera recibos idénticos a tu formato oficial DC CORP e imprímelos o guárdalos en PDF A4.</p>
+          <div class="ti-liquid-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Comprobantes, Recibos &amp; Cotizaciones</h2>
+                <p class="text-xs text-slate-600">Genera recibos y proformas para Soporte TI, Proyectos Web y Asesorías Académicas en PDF A4.</p>
+              </div>
+              <button type="button" onclick="openInvoiceModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                + Nuevo Recibo / Cotización
+              </button>
             </div>
-            <button type="button" onclick="openInvoiceModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
-              + Nuevo Recibo / Cotización
-            </button>
+            <div id="invoiceCategoryFilters" class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onclick="filterInvoicesByCategory('ALL')" data-inv-cat="ALL" class="inv-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white transition">Todas</button>
+              <button type="button" onclick="filterInvoicesByCategory('Soporte TI & Redes')" data-inv-cat="Soporte TI & Redes" class="inv-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Soporte TI &amp; Redes</button>
+              <button type="button" onclick="filterInvoicesByCategory('Proyectos de Desarrollo Web')" data-inv-cat="Proyectos de Desarrollo Web" class="inv-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Proyectos de Desarrollo Web</button>
+              <button type="button" onclick="filterInvoicesByCategory('Asesorías Académicas')" data-inv-cat="Asesorías Académicas" class="inv-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Asesorías Académicas</button>
+              <span id="invoiceCategorySummary" class="ml-auto text-xs font-bold text-emerald-700"></span>
+            </div>
           </div>
 
           <div id="invoicesList" class="space-y-3"></div>
@@ -605,7 +614,15 @@
       </div>
       <form id="invoiceForm" onsubmit="saveInvoice(event)" class="space-y-4">
         <input type="hidden" id="invIdInput">
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Área / Categoría</label>
+            <select id="invCategoryInput" onchange="onInvoiceCategoryChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+              <option value="Soporte TI & Redes">Soporte TI &amp; Redes</option>
+              <option value="Proyectos de Desarrollo Web">Proyectos de Desarrollo Web</option>
+              <option value="Asesorías Académicas">Asesorías Académicas</option>
+            </select>
+          </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Documento</label>
             <select id="invDocTypeInput" onchange="suggestInvNumber()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">

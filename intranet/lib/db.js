@@ -325,7 +325,25 @@ db.serialize(() => {
     sign_vb_title TEXT DEFAULT 'V.° B.° DIRECCIÓN / CONFORMIDAD',
     sign_vb_sub TEXT DEFAULT '',
     status TEXT NOT NULL DEFAULT 'Emitido',
+    service_category TEXT NOT NULL DEFAULT 'Soporte TI & Redes',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+  db.run(`ALTER TABLE ti_invoices ADD COLUMN service_category TEXT NOT NULL DEFAULT 'Soporte TI & Redes'`, () => {});
+
+  db.run(`CREATE TABLE IF NOT EXISTS academic_advisories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    access_token TEXT UNIQUE NOT NULL,
+    client_name TEXT NOT NULL,
+    client_phone TEXT DEFAULT '',
+    topic TEXT NOT NULL,
+    delivered_material TEXT DEFAULT '',
+    requirements TEXT DEFAULT '',
+    ready_material TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'En progreso',
+    progress_pct INTEGER NOT NULL DEFAULT 25,
+    due_date TEXT DEFAULT '',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
 
   // --- Control de Mensualidades e Ingresos Academia ---
