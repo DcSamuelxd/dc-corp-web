@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/assets/studio.css?v=20261205-08">
+  <link rel="stylesheet" href="/assets/studio.css?v=20261207-10">
 </head>
 <body>
 
@@ -40,8 +40,9 @@
           <span>Ver mi Web</span>
           <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
         </a>
-        <a href="/intranet" class="st-btn px-4 py-2 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-bold inline-flex items-center gap-1.5">
-          <span>Intranet</span>
+        <a href="/intranet" class="st-btn px-4 py-2 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-bold inline-flex items-center gap-2">
+          <img src="/intranet/img/aurea-logo.svg" alt="" class="w-4 h-4 rounded-sm">
+          <span>Accede a AUREA</span>
         </a>
         <button id="mobileMenuBtn" type="button" class="st-btn md:hidden w-9 h-9 rounded-full border border-[#d2dce8] text-[#0b1120] flex items-center justify-center" aria-label="Abrir menú">
           <i class="fa-solid fa-bars text-sm" id="menuIcon"></i>
@@ -57,7 +58,7 @@
       <a href="#contacto" class="block px-3 py-2.5 rounded-lg hover:bg-[#e5ecf5] text-[#0b1120]">Contacto Directo</a>
       <div class="pt-2 grid grid-cols-3 gap-2">
         <a href="/proyectos/" class="text-center py-2.5 rounded-lg border border-[#0b1120]/20 text-xs font-bold text-[#0b1120]">Ver mi Web</a>
-        <a href="/intranet" class="text-center py-2.5 rounded-lg bg-[#0b1120] text-white text-xs font-bold">Intranet</a>
+        <a href="/intranet" class="text-center py-2.5 rounded-lg bg-[#0b1120] text-white text-xs font-bold">Accede a AUREA</a>
         <a href="/intranet/ti" class="text-center py-2.5 rounded-lg bg-[#0062d6] text-white text-xs font-bold">Portal TI</a>
       </div>
     </div>
@@ -377,8 +378,8 @@
               <p class="text-sm text-[#c2c9e6]">Clases presenciales y virtuales respaldadas por nuestra propia Intranet de alumnos.</p>
             </div>
             <a href="/intranet" class="st-btn px-5 py-2.5 rounded-full bg-[#93c5fd] text-[#171a38] text-xs font-extrabold inline-flex items-center gap-2 shrink-0">
-              <i class="fa-solid fa-graduation-cap"></i>
-              <span>Entrar a la Intranet</span>
+              <img src="/intranet/img/aurea-logo.svg" alt="" class="w-4 h-4 rounded-sm">
+              <span>Accede a AUREA</span>
             </a>
           </div>
 
@@ -641,6 +642,35 @@
     </div>
   </section>
 
+  <!-- ================= DEMO AUREA + INTRANETS A MEDIDA DC CORP ================= -->
+  <section id="aurea-demo" class="py-14 px-5 sm:px-8 max-w-7xl mx-auto">
+    <div class="bg-[#0b1120] text-white border border-[#1e293b] rounded-2xl p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-8 space-y-4">
+        <div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15">
+          <img src="/intranet/img/aurea-logo.svg" alt="AUREA" class="w-4 h-4 rounded-sm">
+          <span class="font-mono-tech text-[11px] font-semibold tracking-wider text-[#93c5fd]">AUREA · PLATAFORMA ACADÉMICA DC CORP</span>
+        </div>
+        <h2 class="font-studio-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Prueba nuestra intranet en vivo o arma la tuya a medida.
+        </h2>
+        <p class="text-sm text-[#cbd5e1] leading-relaxed max-w-2xl">
+          Explora <strong class="text-white">AUREA</strong> sin iniciar sesión con un usuario genérico de demostración: revisa asistencia, entregas con barra de subida y vista previa, notas 0–20 y modo oscuro. ¿Diriges un colegio, academia, instituto o empresa? En <strong class="text-white">DC CORP</strong> desarrollamos e implementamos tu propia intranet con tu logo, dominio y app instalable en iPhone y Mac.
+        </p>
+      </div>
+      <div class="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
+        <a href="/intranet/demo" class="st-btn w-full px-6 py-3.5 rounded-full bg-[#0062d6] hover:bg-[#1d78f0] text-white text-sm font-bold inline-flex items-center justify-center gap-2.5">
+          <img src="/intranet/img/aurea-logo.svg" alt="" class="w-4 h-4 rounded-sm">
+          <span>Probar AUREA</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </a>
+        <a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20prob%C3%A9%20AUREA%20y%20quiero%20cotizar%20una%20intranet%20a%20medida%20con%20DC%20CORP." target="_blank" rel="noopener noreferrer" class="st-btn w-full px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2">
+          <i class="fa-brands fa-whatsapp text-[#34d399] text-base"></i>
+          <span>Armar mi intranet con DC CORP</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= PIE MONUMENTAL TIPO ESTUDIO ================= -->
   <footer class="pt-14 pb-10 px-5 sm:px-8 max-w-7xl mx-auto space-y-10">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 text-xs text-[#475569]">
@@ -648,7 +678,8 @@
         <a href="#proyectos-vitrina" class="hover:text-[#0062d6]">Proyectos Web</a>
         <a href="#cotizador" class="hover:text-[#0062d6]">Solicitar Brief</a>
         <a href="/proyectos/" class="hover:text-[#0062d6]">Ver mi Web</a>
-        <a href="/intranet" class="hover:text-[#0062d6]">Intranet</a>
+        <a href="/intranet" class="hover:text-[#0062d6]">Accede a AUREA</a>
+        <a href="/intranet/demo" class="hover:text-[#0062d6]">Probar AUREA</a>
         <a href="/intranet/ti" class="hover:text-[#0062d6]">Portal TI</a>
       </div>
       <div class="font-mono-tech">LIMA, PERÚ · +51 992 507 489 · RUC 10609599346</div>

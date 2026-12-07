@@ -174,7 +174,7 @@ a {
 }
 
 .studio-h1-stage {
-  min-height: clamp(8.6rem, 15.5vw, 13.6rem);
+  min-height: clamp(9.8rem, 17.8vw, 15.6rem);
   display: flex;
   align-items: center;
   max-width: 100%;
@@ -199,7 +199,7 @@ a {
 
 .studio-h1.typo-sora {
   font-family: 'Sora', 'DM Sans', sans-serif;
-  font-size: clamp(2.15rem, 4.1vw, 3.85rem);
+  font-size: clamp(2.45rem, 4.7vw, 4.45rem);
   line-height: 1.03;
   letter-spacing: -0.035em;
   font-weight: 800;
@@ -207,7 +207,7 @@ a {
 
 .studio-h1.typo-mono {
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
-  font-size: clamp(1.62rem, 3.05vw, 2.85rem);
+  font-size: clamp(1.85rem, 3.5vw, 3.3rem);
   line-height: 1.12;
   letter-spacing: -0.04em;
   font-weight: 700;
@@ -215,7 +215,7 @@ a {
 
 .studio-h1.typo-serif {
   font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(2.25rem, 4.35vw, 4.1rem);
+  font-size: clamp(2.6rem, 5.0vw, 4.75rem);
   line-height: 1.02;
   letter-spacing: -0.02em;
   font-weight: 700;
@@ -227,7 +227,7 @@ a {
 
 .studio-h1.typo-archivo {
   font-family: 'Archivo', 'DM Sans', sans-serif;
-  font-size: clamp(2.25rem, 4.25vw, 4.0rem);
+  font-size: clamp(2.55rem, 4.85vw, 4.6rem);
   line-height: 1.02;
   letter-spacing: -0.03em;
   font-weight: 800;

@@ -74,6 +74,10 @@ app.get('/intranet/maquetas', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'maquetas.html'));
 });
 
+app.get('/intranet/demo', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'demo.html'));
+});
+
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`Intranet DC CORP corriendo en http://127.0.0.1:${PORT}/intranet`);
 });

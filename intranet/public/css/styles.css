@@ -1657,3 +1657,13 @@ body.theme-dark .aurora-canvas .hover\:bg-slate-50:hover,
 body.theme-dark .aurora-canvas .hover\:bg-slate-100:hover {
   background-color: #1e293b !important;
 }
+
+.demo-h1 {
+  font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+  line-height: 1.2;
+}
+
+.demo-h2 {
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
