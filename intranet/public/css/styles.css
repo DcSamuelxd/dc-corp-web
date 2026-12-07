@@ -1679,3 +1679,33 @@ body.theme-dark .aurora-canvas .hover\:bg-slate-100:hover {
   font-size: 1.15rem;
   line-height: 1.3;
 }
+
+/* Modal Clave y Vinculación Google/Outlook en Modo Oscuro */
+body.theme-dark #passModal .text-\[\#0b1120\] {
+  color: #f1f5f9 !important;
+}
+
+body.theme-dark #passModal .text-\[\#475569\],
+body.theme-dark #passModal .text-\[\#6e6e73\] {
+  color: #a8b6cb !important;
+}
+
+body.theme-dark #passModal input,
+body.theme-dark #passModal select {
+  background-color: #0b1120 !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+body.theme-dark #passModal input::placeholder {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark #passModal .border-black\/10 {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+body.theme-dark #passModal .bg-rose-50 {
+  background-color: rgba(190, 18, 60, 0.25) !important;
+  color: #fda4af !important;
+}
