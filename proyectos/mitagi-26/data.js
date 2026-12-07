@@ -123,6 +123,16 @@ function defaultPractices() {
   ];
 }
 
+function defaultUcvColumns() {
+  return [
+    { key: 'pc', label: 'PC' },
+    { key: 'ex', label: 'Examen' },
+    { key: 't1', label: 'T1' },
+    { key: 't2', label: 'T2' },
+    { key: 't3', label: 'T3' }
+  ];
+}
+
 function getInitialSeedData() {
   const courses = [
     {
@@ -136,7 +146,7 @@ function getInitialSeedData() {
         { id: 'sl-1', day: 'Lunes', start: '08:00', end: '10:00', room: 'Pabellón Ciencias · Aula 204' },
         { id: 'sl-2', day: 'Miércoles', start: '08:00', end: '10:00', room: 'Pabellón Ciencias · Aula 204' }
       ],
-      weekPrefix: 'Semana',
+      weekPrefix: 'Tema',
       passingGrade: 11,
       practices: defaultPractices(),
       description: 'Límites, continuidad, derivadas, teoremas del valor medio y optimización aplicada.',
@@ -148,7 +158,7 @@ function getInitialSeedData() {
         ['Razones de Cambio y Optimización', 'Máximos, mínimos, L’Hôpital y trazado de curvas.', 'f\'(x^*)=0,\\; f\'\'(x^*)>0'],
         ['Repaso Examen Parcial', 'Resolución de exámenes parciales pasados.', 'y-y_0=f\'(x_0)(x-x_0)'],
         ['Integración Inmediata y Cambio de Variable', 'Antiderivadas e introducción al cálculo integral.', '\\int f(g(x))g\'(x)dx']
-      ], '9vKqVkMQHKk')
+      ], '9vKqVkMQHKk', 'Tema')
     },
     {
       id: 'unmsm-alg',
@@ -160,7 +170,7 @@ function getInitialSeedData() {
       scheduleSlots: [
         { id: 'sl-3', day: 'Martes', start: '10:00', end: '12:00', room: 'Lab. Cómputo 03' }
       ],
-      weekPrefix: 'Semana',
+      weekPrefix: 'Tema',
       passingGrade: 11,
       practices: defaultPractices(),
       description: 'Matrices, determinantes, espacios vectoriales, transformaciones lineales y autovalores.',
@@ -170,7 +180,7 @@ function getInitialSeedData() {
         ['Determinantes y Matriz Inversa', 'Cofactores, Sarrus y propiedades matriciales.', 'A^{-1}=\\frac{1}{\\det A}\\text{adj}(A)'],
         ['Espacios Vectoriales y Bases', 'Independencia lineal, dimensión y subespacios.', '\\dim(V)=\\dim(\\ker T)+\\text{ran}(T)'],
         ['Valores y Vectores Propios', 'Polinomio característico y diagonalización.', '\\det(A-\\lambda I)=0']
-      ], 'WUvTyaaNkzM')
+      ], 'WUvTyaaNkzM', 'Tema')
     },
     {
       id: 'unfv-calc2',
@@ -227,7 +237,9 @@ function getInitialSeedData() {
         { id: 'sl-7', day: 'Miércoles', start: '19:00', end: '21:00', room: 'Campus Los Olivos · 402' },
         { id: 'sl-8', day: 'Sábado', start: '09:00', end: '11:00', room: 'Campus Los Olivos · 402' }
       ],
-      weekPrefix: 'Sesión',
+      weekPrefix: 'Tema',
+      evalSystem: 'ucv',
+      ucvColumns: defaultUcvColumns(),
       passingGrade: 11,
       practices: defaultPractices(),
       description: 'Funciones reales, geometría analítica, límites y derivación aplicada a ingeniería.',
@@ -237,7 +249,7 @@ function getInitialSeedData() {
         ['La Recta, Circunferencia y Parábola', 'Ecuaciones canónicas y aplicaciones en planta.', '(x-h)^2=4p(y-k)'],
         ['Límites y Derivadas Básicas', 'Reglas de derivación y aplicaciones prácticas.', 'f\'(x)=\\lim_{h\\to 0}\\frac{f(x+h)-f(x)}{h}'],
         ['Optimización en Ingeniería', 'Problemas de costos mínimos y áreas máximas.', 'C\'(q)=0']
-      ], 'WUvTyaaNkzM')
+      ], 'WUvTyaaNkzM', 'Tema')
     },
     {
       id: 'ucv-est',
@@ -249,7 +261,9 @@ function getInitialSeedData() {
       scheduleSlots: [
         { id: 'sl-9', day: 'Sábado', start: '14:00', end: '16:30', room: 'Virtual Zoom UCV' }
       ],
-      weekPrefix: 'Sesión',
+      weekPrefix: 'Tema',
+      evalSystem: 'ucv',
+      ucvColumns: defaultUcvColumns(),
       passingGrade: 11,
       practices: defaultPractices(),
       description: 'Estadística descriptiva, variables aleatorias, distribución normal e inferencia.',
@@ -258,7 +272,7 @@ function getInitialSeedData() {
         ['Medidas de Tendencia y Dispersión', 'Media, varianza, desviación estándar y cuartiles.', '\\sigma^2 = \\frac{\\sum (x_i-\\bar{x})^2}{n-1}'],
         ['Probabilidad Condicional y Bayes', 'Eventos independientes y teorema de Bayes.', 'P(A|B)=\\frac{P(B|A)P(A)}{P(B)}'],
         ['Distribución Normal y Pruebas de Hipótesis', 'Tipificación Z, intervalos de confianza y t-Student.', 'Z=\\frac{X-\\mu}{\\sigma}']
-      ], '9vKqVkMQHKk')
+      ], '9vKqVkMQHKk', 'Tema')
     }
   ];
 
@@ -297,18 +311,29 @@ function getInitialSeedData() {
     enrolled.forEach((s, idx) => {
       const base = 11 + ((idx * 2) % 7);
       const hasSust = idx === 1 || idx === 2;
-      grades[c.id][s.id] = {
-        practices: {
-          pc1: Math.min(20, base + 2),
-          pc2: Math.min(20, base),
-          pc3: Math.min(20, Math.max(8, base - 1)),
-          pc4: Math.min(20, base + 1)
-        },
-        ep: idx === 1 ? 8 : Math.min(20, base + 1),
-        ef: idx === 2 ? 9 : Math.min(20, base),
-        sust: hasSust ? 15 : null,
-        note: hasSust ? 'Aprobó con Sustitutorio' : (base >= 15 ? 'Excelente desempeño' : '')
-      };
+      grades[c.id][s.id] = c.evalSystem === 'ucv'
+        ? {
+            ucvScores: {
+              pc: Math.min(20, base + 2),
+              ex: Math.min(20, base + 1),
+              t1: Math.min(20, base),
+              t2: Math.min(20, base + 1),
+              t3: Math.min(20, base + 2)
+            },
+            note: base >= 15 ? 'Excelente desempeño' : ''
+          }
+        : {
+            practices: {
+              pc1: Math.min(20, base + 2),
+              pc2: Math.min(20, base),
+              pc3: Math.min(20, Math.max(8, base - 1)),
+              pc4: Math.min(20, base + 1)
+            },
+            ep: idx === 1 ? 8 : Math.min(20, base + 1),
+            ef: idx === 2 ? 9 : Math.min(20, base),
+            sust: hasSust ? 15 : null,
+            note: hasSust ? 'Aprobó con Sustitutorio' : (base >= 15 ? 'Excelente desempeño' : '')
+          };
     });
   });
 
@@ -342,6 +367,48 @@ function getInitialSeedData() {
     { name: 'Salazar Torres, Sebastián', email: '20241975@unfv.edu.pe', role: 'Estudiante', provider: 'Outlook', date: '2026-12-06 10:20' }
   ];
 
+  const generalLibrary = [
+    {
+      id: 'glib-1',
+      topic: 'Cálculo Diferencial e Integral (Formularios & Libros)',
+      description: 'Compendio de tablas de derivadas, integrales inmediatas y solucionarios Stewart / Larson.',
+      driveUrl: 'https://drive.google.com',
+      megaUrl: 'https://mega.nz'
+    },
+    {
+      id: 'glib-2',
+      topic: 'Álgebra Lineal & Matrices',
+      description: 'Guías de espacios vectoriales, autovalores y diagonalización con ejercicios resueltos.',
+      driveUrl: 'https://drive.google.com',
+      megaUrl: 'https://mega.nz'
+    },
+    {
+      id: 'glib-3',
+      topic: 'Estadística Aplicada y Probabilidades',
+      description: 'Tablas estadísticas Z, t-Student, Chi-cuadrado y guías prácticas en R / SPSS.',
+      driveUrl: 'https://drive.google.com',
+      megaUrl: 'https://mega.nz'
+    }
+  ];
+
+  const uniLibrary = {
+    UNMSM: [
+      { id: 'ulib-sm-1', topic: 'Banco de Exámenes UNMSM (Cálculo I y Álgebra)', description: 'Exámenes parciales y finales de ciclos anteriores San Marcos.', driveUrl: 'https://drive.google.com', megaUrl: 'https://mega.nz' }
+    ],
+    UNFV: [
+      { id: 'ulib-fv-1', topic: 'Guías FIEI — Cálculo II y EDO Villarreal', description: 'Prácticas dirigidas y seminarios oficiales UNFV.', driveUrl: 'https://drive.google.com', megaUrl: 'https://mega.nz' }
+    ],
+    UCV: [
+      { id: 'ulib-cv-1', topic: 'Material T1, T2, T3 & Prácticas — UCV', description: 'Rúbricas, modelos de examen y guías semanales Vallejo.', driveUrl: 'https://drive.google.com', megaUrl: 'https://mega.nz' }
+    ]
+  };
+
+  const teacherBoxLatex = [
+    { id: 'box-1', university: 'UNMSM', title: 'Plantillas LaTeX — Exámenes Parciales & Prácticas (.tex)', fileType: 'Paquete .tex', boxUrl: 'https://app.box.com', notes: 'Repositorio privado de fuentes LaTeX para cátedras San Marcos.' },
+    { id: 'box-2', university: 'UNFV', title: 'Guías LaTeX FIEI — Cálculo Integral & Laplace (.tex)', fileType: 'Guía .tex', boxUrl: 'https://app.box.com', notes: 'Archivos fuente Beamer y artículos para Villarreal.' },
+    { id: 'box-3', university: 'UCV', title: 'Rúbricas y Evaluaciones T1-T3 en LaTeX (.tex)', fileType: 'Examen .tex', boxUrl: 'https://app.box.com', notes: 'Evaluaciones editables de Ingeniería y Estadística UCV.' }
+  ];
+
   return {
     courses,
     students,
@@ -349,6 +416,9 @@ function getInitialSeedData() {
     grades,
     notices,
     authLogs,
+    generalLibrary,
+    uniLibrary,
+    teacherBoxLatex,
     sessionDates: {},
     completedWeeks: {},
     studentNotes: {},
@@ -407,6 +477,28 @@ function getCourseRosterStudents(courseId) {
 }
 
 function computeUniversityGrade(course, studentId) {
+  if (course?.evalSystem === 'ucv' || course?.university === 'UCV') {
+    const cols = Array.isArray(course?.ucvColumns) && course.ucvColumns.length ? course.ucvColumns : defaultUcvColumns();
+    const entry = ((db.grades || {})[course?.id] || {})[studentId] || { ucvScores: {}, note: '' };
+    const scores = entry.ucvScores || {};
+    const valid = [];
+    cols.forEach(col => {
+      const v = scores[col.key];
+      if (v !== undefined && v !== null && v !== '' && !Number.isNaN(Number(v))) {
+        valid.push(Number(v));
+      }
+    });
+    if (!valid.length) {
+      return { evalSystem: 'ucv', ucvScores: scores, average: null, status: 'Sin notas', note: entry.note || '' };
+    }
+    const average = Number((valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(2));
+    const passing = Number(course?.passingGrade ?? 11);
+    let status = 'Desaprobado';
+    if (average >= passing) status = 'Aprobado';
+    else if (average >= passing - 1.5) status = 'En riesgo';
+    return { evalSystem: 'ucv', ucvScores: scores, average, status, note: entry.note || '' };
+  }
+
   const practicesList = Array.isArray(course?.practices) ? course.practices : defaultPractices();
   const entry = ((db.grades || {})[course?.id] || {})[studentId] || { practices: {}, ep: null, ef: null, sust: null, note: '' };
   const pScores = entry.practices || {};

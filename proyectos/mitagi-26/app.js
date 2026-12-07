@@ -8,6 +8,7 @@ const SESSION_KEY = 'mitagi_uni_session_v3';
 const uiState = {
   session: loadSession(),
   uniFilter: 'TODAS',
+  teacherUniTab: 'UNFV',
   tab: 'hub',
   classroomCourseId: db.courses[0]?.id || '',
   classroomWeekIdx: 0,
@@ -24,10 +25,14 @@ function loadAcademyState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.courses) && parsed.courses.length) {
+        const seed = getInitialSeedData();
         if (!parsed.grades) parsed.grades = {};
         if (!parsed.notices) parsed.notices = [];
         if (!parsed.authLogs) parsed.authLogs = [];
-        if (!parsed.reportConfig) parsed.reportConfig = getInitialSeedData().reportConfig;
+        if (!parsed.reportConfig) parsed.reportConfig = seed.reportConfig;
+        if (!Array.isArray(parsed.generalLibrary)) parsed.generalLibrary = seed.generalLibrary;
+        if (!parsed.uniLibrary) parsed.uniLibrary = seed.uniLibrary;
+        if (!Array.isArray(parsed.teacherBoxLatex)) parsed.teacherBoxLatex = seed.teacherBoxLatex;
         return parsed;
       }
     }
@@ -77,35 +82,66 @@ function triggerCardReveal(elOrId) {
   el.classList.add('card-reveal-enter');
 }
 
-// ==================== TEMA & MODO ENFOQUE ====================
-const mitagiDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+// ==================== PALETA INTERACTIVA POR MOMENTO DEL DÍA ====================
+function getHourDayPhase() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 9) return 'amanecer';
+  if (h >= 9 && h < 17) return 'dia';
+  if (h >= 17 && h < 20) return 'atardecer';
+  return 'noche';
+}
 
 function applyMitagiTheme() {
-  const mode = localStorage.getItem('dc_mitagi_theme') || 'auto';
-  const isDark = mode === 'dark' || (mode === 'auto' && mitagiDarkQuery && mitagiDarkQuery.matches);
-  document.body.classList.toggle('theme-dark', Boolean(isDark));
-  const btn = document.getElementById('mitagiThemeBtn');
-  if (btn) {
-    const icon = mode === 'dark' ? 'fa-moon text-sky-300' : (mode === 'light' ? 'fa-sun text-amber-300' : 'fa-circle-half-stroke text-sky-300');
-    const lbl = mode === 'dark' ? 'Oscuro' : (mode === 'light' ? 'Claro' : 'Auto');
-    btn.innerHTML = `<i class="fa-solid ${icon}"></i><span class="hidden sm:inline">${lbl}</span>`;
-  }
+  const pref = localStorage.getItem('mitagi_day_phase') || 'auto';
+  const activePhase = pref === 'auto' ? getHourDayPhase() : pref;
+  document.body.setAttribute('data-day-phase', activePhase);
+  document.body.classList.toggle('theme-dark', activePhase === 'noche');
+
+  const labels = {
+    auto: `Auto (${activePhase[0].toUpperCase() + activePhase.slice(1)})`,
+    amanecer: 'Amanecer',
+    dia: 'Día',
+    atardecer: 'Atardecer',
+    noche: 'Noche'
+  };
+  document.querySelectorAll('.day-phase-label').forEach(el => {
+    el.textContent = labels[pref] || 'Paleta';
+  });
+  document.querySelectorAll('.day-phase-opt').forEach(btn => {
+    const isSel = btn.getAttribute('data-phase-opt') === pref;
+    btn.classList.toggle('ring-2', isSel);
+    btn.classList.toggle('ring-[#1d4ed8]', isSel);
+  });
+}
+
+function setDayPhase(phase) {
+  localStorage.setItem('mitagi_day_phase', phase);
+  applyMitagiTheme();
+  closeDayPalettePopover();
+  const names = { auto: 'Automático según la hora', amanecer: 'Paleta Amanecer', dia: 'Paleta Día', atardecer: 'Paleta Atardecer', noche: 'Paleta Noche' };
+  showMitagiToast(names[phase] || 'Paleta actualizada');
+}
+
+function toggleDayPalettePopover(e) {
+  if (e) e.stopPropagation();
+  const pop = document.getElementById('dayPalettePopover');
+  if (pop) pop.classList.toggle('hidden');
+}
+
+function closeDayPalettePopover() {
+  document.getElementById('dayPalettePopover')?.classList.add('hidden');
 }
 
 function cycleMitagiTheme() {
-  const order = ['auto', 'light', 'dark'];
-  const cur = localStorage.getItem('dc_mitagi_theme') || 'auto';
-  const next = order[(order.indexOf(cur) + 1) % order.length];
-  localStorage.setItem('dc_mitagi_theme', next);
-  applyMitagiTheme();
-  showMitagiToast({ auto: 'Tema automático', light: 'Modo claro', dark: 'Modo oscuro' }[next]);
+  toggleDayPalettePopover();
 }
 
-if (mitagiDarkQuery && mitagiDarkQuery.addEventListener) {
-  mitagiDarkQuery.addEventListener('change', () => {
-    if ((localStorage.getItem('dc_mitagi_theme') || 'auto') === 'auto') applyMitagiTheme();
-  });
-}
+document.addEventListener('click', (e) => {
+  const pop = document.getElementById('dayPalettePopover');
+  if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('[onclick*="toggleDayPalettePopover"]')) {
+    closeDayPalettePopover();
+  }
+});
 
 function syncMitagiFocusBtns() {
   const collapsed = document.body.classList.contains('sidebar-collapsed');
@@ -485,7 +521,7 @@ function renderAuthenticatedShell() {
 
 function switchWorkspaceTab(tab) {
   uiState.tab = tab;
-  const tabs = ['hub', 'classroom', 'schedule', 'grades', 'attendance', 'support'];
+  const tabs = ['hub', 'classroom', 'schedule', 'grades', 'attendance', 'library', 'support'];
   tabs.forEach(t => {
     const cap = t[0].toUpperCase() + t.slice(1);
     document.getElementById(`tab${cap}`)?.classList.toggle('hidden', t !== tab);
@@ -497,6 +533,7 @@ function switchWorkspaceTab(tab) {
   if (tab === 'schedule') renderScheduleTab();
   if (tab === 'grades') renderGradesTab();
   if (tab === 'attendance') renderAttendanceTab();
+  if (tab === 'library') renderLibraryTab();
   if (tab === 'support') renderSupportTab();
   updateMitagiGuide(tab);
 }
@@ -629,16 +666,56 @@ function enterUniversityHub(uniCode, tab) {
 }
 
 // ==================== HELPER: TABLERO AGRUPADO DE AULAS (2 PASOS) ====================
-function renderGroupedCourseCards(containerId, selectFnName, mode) {
+function getUnitLabel(uni, plural = false) {
+  if (uni === 'UNFV') return plural ? 'Semanas / Temas' : 'Semana / Tema';
+  return plural ? 'Temas' : 'Tema';
+}
+
+function selectTeacherUniTab(uniCode, idx) {
+  uiState.teacherUniTab = uniCode;
+  const bar = document.getElementById('teacherUniTabsBar');
+  if (bar) {
+    bar.setAttribute('data-active-idx', String(idx));
+    bar.querySelectorAll('.uni-tab-btn').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-unitab') === uniCode);
+    });
+  }
+  const ncUni = document.getElementById('ncUni');
+  if (ncUni) {
+    ncUni.value = uniCode;
+    onCourseCreatorUniChange();
+  }
+  renderClassroomTab();
+  triggerCardReveal('classroomGroupedCards');
+}
+
+function onCourseCreatorUniChange() {
+  const uni = document.getElementById('ncUni')?.value || 'UNFV';
+  const lbl = document.getElementById('ncUnitsLabel');
+  const codeInp = document.getElementById('ncCode');
+  const hint = document.getElementById('ncEvalHint');
+  if (lbl) lbl.textContent = `${getUnitLabel(uni, true)} iniciales`;
+  if (codeInp && !codeInp.value.trim()) {
+    codeInp.placeholder = uni === 'UNFV' ? 'FI-205' : (uni === 'UCV' ? 'UCV-205' : 'MAT-205');
+  }
+  if (hint) {
+    hint.textContent = uni === 'UCV' ? 'Evaluación: PC · Examen · T1 · T2 · T3' : 'Evaluación: 40/30/30 + Sustitutorio';
+  }
+}
+
+function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOverride = null) {
   const box = document.getElementById(containerId);
   if (!box) return;
-  const courses = getFilteredCourses();
+  let courses = getFilteredCourses();
+  if (filterUniOverride && isStaffRole()) {
+    courses = courses.filter(c => c.university === filterUniOverride);
+  }
   if (!courses.length) {
-    box.innerHTML = '<div class="mitagi-card p-6 text-xs text-slate-600">No hay cursos disponibles en este filtro.</div>';
+    box.innerHTML = '<div class="mitagi-card p-6 text-xs text-slate-600">No hay cursos registrados en esta universidad. Usa <strong>+ Crear Curso</strong> para agregar uno.</div>';
     return;
   }
 
-  const order = ['UNMSM', 'UNFV', 'UCV'];
+  const order = ['UNFV', 'UNMSM', 'UCV'];
   const groups = order.filter(u => courses.some(c => c.university === u));
 
   box.innerHTML = groups.map(uCode => {
@@ -655,11 +732,12 @@ function renderGroupedCourseCards(containerId, selectFnName, mode) {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           ${uCourses.map((c, idx) => {
             const roster = getCourseRosterStudents(c.id);
+            const unitTxt = getUnitLabel(uCode, true).toLowerCase();
             const meta = mode === 'grades'
-              ? `${roster.length} alumno(s) • 40/30/30 + Sust.`
+              ? (c.university === 'UCV' ? `${roster.length} alumno(s) • PC · Examen · T1-T3` : `${roster.length} alumno(s) • 40/30/30 + Sust.`)
               : mode === 'attendance'
                 ? `${roster.length} alumno(s) • ${c.weeks?.length || 0} ses.`
-                : `${c.weeks?.length || 0} semanas • ${c.section || ''}`;
+                : `${c.weeks?.length || 0} ${unitTxt} • ${c.section || ''}`;
             return `
               <button type="button" onclick="${selectFnName}('${esc(c.id)}')"
                 class="stagger-item mitagi-card mitagi-card-hover p-5 text-left flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
@@ -681,7 +759,7 @@ function renderGroupedCourseCards(containerId, selectFnName, mode) {
   }).join('');
 }
 
-// ==================== TAB 2: AULAS, CURSOS & SEMANAS ====================
+// ==================== TAB 2: AULAS, CURSOS & TEMAS ====================
 function renderClassroomTab() {
   const courses = getFilteredCourses();
   if (!courses.length) return;
@@ -691,11 +769,12 @@ function renderClassroomTab() {
   const workspace = document.getElementById('classroomWorkspaceView');
   document.getElementById('classroomManageBtns')?.classList.toggle('hidden', !isStaffRole());
   document.getElementById('btnAddWeekInsideWorkspace')?.classList.toggle('hidden', !isStaffRole());
+  document.getElementById('teacherUniTabsWrap')?.classList.toggle('hidden', !isStaffRole());
 
   if (!uiState.classroomSelected) {
     picker?.classList.remove('hidden');
     workspace?.classList.add('hidden');
-    renderGroupedCourseCards('classroomGroupedCards', 'selectClassroomCourse', 'classroom');
+    renderGroupedCourseCards('classroomGroupedCards', 'selectClassroomCourse', 'classroom', isStaffRole() ? uiState.teacherUniTab : null);
     return;
   }
 
@@ -705,6 +784,12 @@ function renderClassroomTab() {
   const course = courses.find(c => c.id === uiState.classroomCourseId) || courses[0];
   const weeks = course.weeks || [];
   if (uiState.classroomWeekIdx >= weeks.length) uiState.classroomWeekIdx = Math.max(0, weeks.length - 1);
+
+  const unitLabel = getUnitLabel(course.university, false);
+  const addBtn = document.getElementById('btnAddWeekInsideWorkspace');
+  if (addBtn) addBtn.textContent = `+ Añadir ${unitLabel}`;
+  const delBtn = document.getElementById('btnDeleteActiveWeek');
+  if (delBtn) delBtn.textContent = `Eliminar ${unitLabel}`;
 
   document.getElementById('teacherInlineWeekForm')?.classList.toggle('hidden', !isStaffRole());
   document.getElementById('btnDeleteActiveWeek')?.classList.toggle('hidden', !isStaffRole());
@@ -788,6 +873,7 @@ function saveNewCourseFromDrawer() {
   const count = Math.max(1, Math.min(32, Number(document.getElementById('ncWeeks').value || 16)));
   if (!code || !name) return;
 
+  const unitPrefix = university === 'UNFV' ? 'Semana' : 'Tema';
   const newId = makeId('crs');
   db.courses.push({
     id: newId,
@@ -797,34 +883,38 @@ function saveNewCourseFromDrawer() {
     name,
     teacher: CONFIG.docentePrincipal,
     scheduleSlots: [],
-    weekPrefix: 'Semana',
+    weekPrefix: unitPrefix,
+    evalSystem: university === 'UCV' ? 'ucv' : 'standard',
+    ucvColumns: university === 'UCV' ? defaultUcvColumns() : undefined,
     passingGrade: 11,
     practices: defaultPractices(),
     description: `Curso de ${name} — ${university}.`,
     exams: [],
     weeks: Array.from({ length: count }, (_, i) => ({
-      id: makeId(`wk${i + 1}`), weekNumber: i + 1, label: `Semana ${i + 1}`,
-      title: `Tema de Semana ${i + 1}`, summary: 'Sesión universitaria.', formula: '', youtubeUrl: '', resources: [], status: 'published'
+      id: makeId(`wk${i + 1}`), weekNumber: i + 1, label: `${unitPrefix} ${i + 1}`,
+      title: university === 'UNFV' ? `Tema de Semana ${i + 1}` : `Tema ${i + 1}`,
+      summary: 'Sesión universitaria.', formula: '', youtubeUrl: '', resources: [], status: 'published'
     }))
   });
   saveAcademyState();
   toggleCourseCreatorDrawer();
-  uiState.uniFilter = university;
+  uiState.teacherUniTab = university;
   uiState.classroomCourseId = newId;
   uiState.classroomWeekIdx = 0;
   renderAuthenticatedShell();
-  showMitagiToast(`Curso ${code} (${university}) creado con ${count} semanas.`);
+  showMitagiToast(`Curso ${code} (${university}) creado con ${count} ${getUnitLabel(university, true).toLowerCase()}.`);
 }
 
 function addCustomWeekToActiveCourse() {
   const c = db.courses.find(x => x.id === uiState.classroomCourseId);
   if (!c) return;
   const n = c.weeks.length + 1;
-  c.weeks.push({ id: makeId(`wk${n}`), weekNumber: n, label: `${c.weekPrefix || 'Semana'} ${n}`, title: `Sesión ${n}`, summary: 'Contenido de sesión.', formula: '', youtubeUrl: '', resources: [], status: 'published' });
+  const prefix = c.university === 'UNFV' ? 'Semana' : (c.weekPrefix || 'Tema');
+  c.weeks.push({ id: makeId(`wk${n}`), weekNumber: n, label: `${prefix} ${n}`, title: `${getUnitLabel(c.university, false)} ${n}`, summary: 'Contenido de sesión.', formula: '', youtubeUrl: '', resources: [], status: 'published' });
   uiState.classroomWeekIdx = c.weeks.length - 1;
   saveAcademyState();
   renderClassroomTab();
-  showMitagiToast('Semana añadida.');
+  showMitagiToast(`${getUnitLabel(c.university, false)} añadido.`);
 }
 
 function saveInlineWeekEdit() {
@@ -985,8 +1075,60 @@ function renderTeacherGradesPanel() {
   const course = courses.find(c => c.id === uiState.gradeCourseId);
   const titleEl = document.getElementById('gradeActiveCourseTitle');
   if (titleEl && course) titleEl.textContent = `[${course.university}] ${course.code} — ${course.name}`;
-  const practices = course.practices || defaultPractices();
+  const isUcv = course?.evalSystem === 'ucv' || course?.university === 'UCV';
+  document.getElementById('stdGradeActions')?.classList.toggle('hidden', isUcv);
+  document.getElementById('ucvGradeActions')?.classList.toggle('hidden', !isUcv);
+
   const roster = getCourseRosterStudents(course.id);
+  let sumAvg = 0, gradedCnt = 0, passedCnt = 0, sustCnt = 0;
+
+  if (isUcv) {
+    if (!Array.isArray(course.ucvColumns) || !course.ucvColumns.length) {
+      course.ucvColumns = defaultUcvColumns();
+    }
+    const cols = course.ucvColumns;
+    document.getElementById('gradeTableHead').innerHTML = `
+      <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
+        <th class="py-2.5 px-3">#</th>
+        <th class="py-2.5 px-3">Estudiante</th>
+        ${cols.map(col => `<th class="py-2.5 px-2 text-center">${esc(col.label)}</th>`).join('')}
+        <th class="py-2.5 px-3 text-center">Prom. Final</th>
+        <th class="py-2.5 px-3 text-center">Estado</th>
+      </tr>`;
+
+    document.getElementById('gradeTableBody').innerHTML = roster.map((stu, i) => {
+      const entry = ((db.grades[course.id] || {})[stu.id]) || { ucvScores: {}, note: '' };
+      const sum = computeUniversityGrade(course, stu.id);
+      if (sum.average !== null) { sumAvg += sum.average; gradedCnt++; if (sum.status === 'Aprobado') passedCnt++; }
+      const badge = sum.status === 'Aprobado' ? 'bg-emerald-100 text-emerald-800'
+        : sum.status === 'En riesgo' ? 'bg-amber-100 text-amber-800'
+        : sum.status === 'Desaprobado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+
+      return `
+        <tr>
+          <td class="py-2 px-3 font-mono-tech text-slate-500">${i + 1}</td>
+          <td class="py-2 px-3 font-bold">${esc(stu.name)}<span class="block text-xs font-normal text-slate-500">${esc(stu.code)}</span></td>
+          ${cols.map(col => `
+            <td class="py-1.5 px-1.5 text-center">
+              <input type="number" min="0" max="20" step="0.5" value="${entry.ucvScores?.[col.key] ?? ''}"
+                onchange="setUcvScore('${esc(stu.id)}', '${esc(col.key)}', this.value)"
+                class="w-16 rounded-lg border border-slate-300 px-1.5 py-1 text-xs font-mono text-center">
+            </td>`).join('')}
+          <td class="py-2 px-3 text-center font-mono-tech font-bold text-sm">${sum.average ?? '—'}</td>
+          <td class="py-2 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(sum.status)}</span></td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="12" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+
+    document.getElementById('gradeCourseKpis').innerHTML = `
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-xs text-slate-600">Alumnos UCV</span><strong class="font-mono-tech text-lg">${roster.length}</strong></div>
+      <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><span class="block text-xs text-blue-800">Promedio Salón</span><strong class="font-mono-tech text-lg text-blue-900">${gradedCnt ? (sumAvg / gradedCnt).toFixed(2) : '—'}</strong></div>
+      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-xs text-emerald-800">Aprobados</span><strong class="font-mono-tech text-lg text-emerald-900">${passedCnt} (${gradedCnt ? Math.round((passedCnt / gradedCnt) * 100) : 0}%)</strong></div>
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Evaluaciones</span><strong class="font-mono-tech text-lg text-amber-900">${cols.length} columnas</strong></div>
+    `;
+    return;
+  }
+
+  const practices = course.practices || defaultPractices();
 
   document.getElementById('gradeTableHead').innerHTML = `
     <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
@@ -1000,8 +1142,6 @@ function renderTeacherGradesPanel() {
       <th class="py-2.5 px-3 text-center">Prom. Final</th>
       <th class="py-2.5 px-3 text-center">Estado</th>
     </tr>`;
-
-  let sumAvg = 0, gradedCnt = 0, passedCnt = 0, sustCnt = 0;
 
   document.getElementById('gradeTableBody').innerHTML = roster.map((stu, i) => {
     const entry = ((db.grades[course.id] || {})[stu.id]) || { practices: {}, ep: '', ef: '', sust: '', note: '' };
@@ -1111,6 +1251,50 @@ function removePracticeColumn() {
   renderTeacherGradesPanel();
 }
 
+function setUcvScore(stuId, colKey, val) {
+  const entry = ensureGradeEntry(uiState.gradeCourseId, stuId);
+  if (!entry.ucvScores) entry.ucvScores = {};
+  if (val === '') delete entry.ucvScores[colKey];
+  else entry.ucvScores[colKey] = Math.max(0, Math.min(20, Number(val)));
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
+function addUcvColumn() {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c) return;
+  if (!Array.isArray(c.ucvColumns)) c.ucvColumns = defaultUcvColumns();
+  const nextNum = c.ucvColumns.length + 1;
+  const label = prompt('Nombre de la nueva evaluación UCV (ej. T4, PC2, Exposición):', `T${nextNum - 2}`);
+  if (!label || !label.trim()) return;
+  c.ucvColumns.push({ key: makeId('ucv'), label: label.trim() });
+  saveAcademyState();
+  renderTeacherGradesPanel();
+  showMitagiToast(`Evaluación "${label.trim()}" añadida.`);
+}
+
+function renameUcvColumn() {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c || !Array.isArray(c.ucvColumns) || !c.ucvColumns.length) return;
+  const listStr = c.ucvColumns.map((col, idx) => `${idx + 1}. ${col.label}`).join('\n');
+  const idxStr = prompt(`¿Qué número de columna deseas renombrar?\n${listStr}`, String(c.ucvColumns.length));
+  const idx = Number(idxStr) - 1;
+  if (Number.isNaN(idx) || idx < 0 || idx >= c.ucvColumns.length) return;
+  const newName = prompt('Nuevo nombre para la columna:', c.ucvColumns[idx].label);
+  if (!newName || !newName.trim()) return;
+  c.ucvColumns[idx].label = newName.trim();
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
+function removeUcvColumn() {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c || !Array.isArray(c.ucvColumns) || c.ucvColumns.length <= 1) return;
+  c.ucvColumns.pop();
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
 function renderStudentGradesBoleta() {
   const box = document.getElementById('studentGradesBoleta');
   const stu = db.students.find(s => s.id === uiState.session?.studentId) || db.students[0];
@@ -1127,13 +1311,29 @@ function renderStudentGradesBoleta() {
           <p class="text-xs text-slate-600">Código: ${esc(stu.code)} · Docente: ${esc(CONFIG.docentePrincipal)}</p>
         </div>
       </div>
-      <span class="font-mono-tech text-xs text-slate-600">40% PP + 30% EP + 30% EF</span>
+      <span class="font-mono-tech text-xs text-slate-600">${stu.uni === 'UCV' ? 'Evaluación UCV (PC · Examen · T1–T3)' : '40% PP + 30% EP + 30% EF'}</span>
     </div>
     ${enrolled.map(c => {
       const sum = computeUniversityGrade(c, stu.id);
       const badge = sum.status === 'Aprobado' ? 'bg-emerald-100 text-emerald-800'
         : sum.status === 'En riesgo' ? 'bg-amber-100 text-amber-800'
         : sum.status === 'Desaprobado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+
+      const detailGrid = sum.evalSystem === 'ucv'
+        ? `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+            ${(c.ucvColumns || defaultUcvColumns()).map(col => `
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="block text-slate-600">${esc(col.label)}</span>
+                <strong class="font-mono-tech text-base">${sum.ucvScores?.[col.key] ?? '—'}</strong>
+              </div>`).join('')}
+          </div>`
+        : `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Prácticas (40%)</span><strong class="font-mono-tech text-base">${sum.pp ?? '—'}</strong></div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Parcial (30%)</span><strong class="font-mono-tech text-base">${sum.epEff ?? '—'}</strong>${sum.sustReplaced === 'ep' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Final (30%)</span><strong class="font-mono-tech text-base">${sum.efEff ?? '—'}</strong>${sum.sustReplaced === 'ef' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
+            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200"><span class="block text-amber-800">Sustitutorio</span><strong class="font-mono-tech text-base">${sum.sust ?? '—'}</strong></div>
+          </div>`;
+
       return `
         <div class="p-4 rounded-xl border border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1143,12 +1343,7 @@ function renderStudentGradesBoleta() {
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(sum.status)}</span>
             </div>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Prácticas (40%)</span><strong class="font-mono-tech text-base">${sum.pp ?? '—'}</strong></div>
-            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Parcial (30%)</span><strong class="font-mono-tech text-base">${sum.epEff ?? '—'}</strong>${sum.sustReplaced === 'ep' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
-            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Final (30%)</span><strong class="font-mono-tech text-base">${sum.efEff ?? '—'}</strong>${sum.sustReplaced === 'ef' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
-            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200"><span class="block text-amber-800">Sustitutorio</span><strong class="font-mono-tech text-base">${sum.sust ?? '—'}</strong></div>
-          </div>
+          ${detailGrid}
         </div>`;
     }).join('')}`;
 }
@@ -1624,19 +1819,167 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   awaitingG = false; clearTimeout(gTimer);
-  const map = { h: 'hub', a: 'classroom', o: 'schedule', n: 'grades', s: 'attendance', d: 'support' };
+  const map = { h: 'hub', a: 'classroom', o: 'schedule', n: 'grades', s: 'attendance', b: 'library', d: 'support' };
   if (map[k]) { e.preventDefault(); switchWorkspaceTab(map[k]); }
 });
+
+// ==================== TAB 5B: BIBLIOTECA VIRTUAL (DRIVE / MEGA / BOX LATEX) ====================
+function toggleLibraryForm(formId) {
+  document.getElementById(formId)?.classList.toggle('hidden');
+}
+
+function renderLibraryTab() {
+  const staff = isStaffRole();
+  document.getElementById('btnToggleGeneralLibForm')?.classList.toggle('hidden', !staff);
+  document.getElementById('btnToggleUniLibForm')?.classList.toggle('hidden', !staff);
+  document.getElementById('uniLibSelector')?.classList.toggle('hidden', !staff);
+  document.getElementById('teacherBoxLatexSection')?.classList.toggle('hidden', !staff);
+
+  const generalList = Array.isArray(db.generalLibrary) ? db.generalLibrary : [];
+  const genGrid = document.getElementById('generalLibraryGrid');
+  if (genGrid) {
+    genGrid.innerHTML = generalList.map(item => `
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="font-display font-bold text-sm text-slate-900">${esc(item.topic)}</h4>
+            ${staff ? `<button type="button" onclick="deleteGeneralLibraryItem('${esc(item.id)}')" class="text-xs text-rose-600 font-bold" title="Quitar">✕</button>` : ''}
+          </div>
+          <p class="text-xs text-slate-600">${esc(item.description || '')}</p>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 text-xs font-bold">
+          ${item.driveUrl ? `<a href="${esc(item.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#1d4ed8] text-white inline-flex items-center gap-1.5"><i class="fa-brands fa-google-drive"></i><span>Drive</span></a>` : ''}
+          ${item.megaUrl ? `<a href="${esc(item.megaUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white inline-flex items-center gap-1.5"><i class="fa-solid fa-cloud-arrow-down"></i><span>MEGA</span></a>` : ''}
+        </div>
+      </div>`).join('') || '<p class="col-span-full text-xs text-slate-500">Sin temas en Biblioteca General.</p>';
+  }
+
+  const stu = db.students.find(x => x.id === uiState.session?.studentId);
+  const activeUni = staff
+    ? (document.getElementById('uniLibSelector')?.value || 'UNFV')
+    : (stu?.uni || uiState.session?.uni || 'UNMSM');
+
+  const uniItems = (db.uniLibrary && Array.isArray(db.uniLibrary[activeUni])) ? db.uniLibrary[activeUni] : [];
+  const uniGrid = document.getElementById('uniLibraryGrid');
+  if (uniGrid) {
+    uniGrid.innerHTML = uniItems.map(item => `
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-start justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${UNIVERSITIES[activeUni]?.badgeClass || 'bg-slate-800 text-white'}">${esc(activeUni)}</span>
+            ${staff ? `<button type="button" onclick="deleteUniLibraryItem('${esc(activeUni)}', '${esc(item.id)}')" class="text-xs text-rose-600 font-bold" title="Quitar">✕</button>` : ''}
+          </div>
+          <h4 class="font-display font-bold text-sm text-slate-900 pt-1">${esc(item.topic)}</h4>
+          <p class="text-xs text-slate-600">${esc(item.description || '')}</p>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 text-xs font-bold">
+          ${item.driveUrl ? `<a href="${esc(item.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#1d4ed8] text-white inline-flex items-center gap-1.5"><i class="fa-brands fa-google-drive"></i><span>Drive</span></a>` : ''}
+          ${item.megaUrl ? `<a href="${esc(item.megaUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white inline-flex items-center gap-1.5"><i class="fa-solid fa-cloud-arrow-down"></i><span>MEGA</span></a>` : ''}
+        </div>
+      </div>`).join('') || `<p class="col-span-full text-xs text-slate-500">Sin recursos cargados para ${esc(activeUni)}.</p>`;
+  }
+
+  if (staff) {
+    const boxList = Array.isArray(db.teacherBoxLatex) ? db.teacherBoxLatex : [];
+    const boxGrid = document.getElementById('teacherBoxLatexGrid');
+    if (boxGrid) {
+      boxGrid.innerHTML = boxList.map(item => `
+        <div class="p-4 rounded-xl bg-white/10 border border-white/15 flex flex-col justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold">${esc(item.university)} · ${esc(item.fileType || '.tex')}</span>
+              <button type="button" onclick="deleteTeacherBoxItem('${esc(item.id)}')" class="text-xs text-rose-300 hover:text-rose-200 font-bold">✕</button>
+            </div>
+            <h4 class="font-display font-bold text-sm text-white pt-1">${esc(item.title)}</h4>
+            <p class="text-xs text-slate-300">${esc(item.notes || '')}</p>
+          </div>
+          <a href="${esc(item.boxUrl)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-box-archive"></i><span>Abrir en Box ↗</span>
+          </a>
+        </div>`).join('') || '<p class="col-span-full text-xs text-slate-300">Sin archivos LaTeX en Box.</p>';
+    }
+  }
+}
+
+function addGeneralLibraryItem() {
+  const topic = document.getElementById('glTopic').value.trim();
+  const description = document.getElementById('glDesc').value.trim();
+  const driveUrl = document.getElementById('glDrive').value.trim();
+  const megaUrl = document.getElementById('glMega').value.trim();
+  if (!topic) return;
+  if (!Array.isArray(db.generalLibrary)) db.generalLibrary = [];
+  db.generalLibrary.unshift({ id: makeId('glib'), topic, description, driveUrl, megaUrl });
+  saveAcademyState();
+  document.getElementById('generalLibForm').reset();
+  document.getElementById('generalLibForm').classList.add('hidden');
+  renderLibraryTab();
+  showMitagiToast('Tema agregado a Biblioteca General.');
+}
+
+function deleteGeneralLibraryItem(id) {
+  db.generalLibrary = (db.generalLibrary || []).filter(x => x.id !== id);
+  saveAcademyState();
+  renderLibraryTab();
+}
+
+function addUniLibraryItem() {
+  const uni = document.getElementById('uniLibSelector')?.value || 'UNFV';
+  const topic = document.getElementById('ulTopic').value.trim();
+  const description = document.getElementById('ulDesc').value.trim();
+  const driveUrl = document.getElementById('ulDrive').value.trim();
+  const megaUrl = document.getElementById('ulMega').value.trim();
+  if (!topic) return;
+  if (!db.uniLibrary) db.uniLibrary = {};
+  if (!Array.isArray(db.uniLibrary[uni])) db.uniLibrary[uni] = [];
+  db.uniLibrary[uni].unshift({ id: makeId('ulib'), topic, description, driveUrl, megaUrl });
+  saveAcademyState();
+  document.getElementById('uniLibForm').reset();
+  document.getElementById('uniLibForm').classList.add('hidden');
+  renderLibraryTab();
+  showMitagiToast(`Recurso agregado a Biblioteca ${uni}.`);
+}
+
+function deleteUniLibraryItem(uni, id) {
+  if (!db.uniLibrary || !Array.isArray(db.uniLibrary[uni])) return;
+  db.uniLibrary[uni] = db.uniLibrary[uni].filter(x => x.id !== id);
+  saveAcademyState();
+  renderLibraryTab();
+}
+
+function addTeacherBoxItem() {
+  if (!isStaffRole()) return;
+  const university = document.getElementById('bxUni').value;
+  const title = document.getElementById('bxTitle').value.trim();
+  const fileType = document.getElementById('bxType').value.trim() || '.tex';
+  const boxUrl = document.getElementById('bxUrl').value.trim();
+  const notes = document.getElementById('bxNotes').value.trim();
+  if (!title || !boxUrl) return;
+  if (!Array.isArray(db.teacherBoxLatex)) db.teacherBoxLatex = [];
+  db.teacherBoxLatex.unshift({ id: makeId('box'), university, title, fileType, boxUrl, notes });
+  saveAcademyState();
+  document.getElementById('boxLatexForm').reset();
+  document.getElementById('boxLatexForm').classList.add('hidden');
+  renderLibraryTab();
+  showMitagiToast('Archivo LaTeX guardado en Box.');
+}
+
+function deleteTeacherBoxItem(id) {
+  if (!isStaffRole()) return;
+  db.teacherBoxLatex = (db.teacherBoxLatex || []).filter(x => x.id !== id);
+  saveAcademyState();
+  renderLibraryTab();
+}
 
 // ==================== GUÍA FLOTANTE CONTEXTUAL (CONTROLADA POR SHOWROOM) ====================
 const MITAGI_GUIDE_COPY = {
   landing: ['Portada Pública MITAGI', 'Explora las 3 universidades (UNMSM, UNFV, UCV) o pulsa "Ingresar a la Intranet" para probar la plataforma.'],
   auth: ['Acceso Google / Outlook / Pruebas', 'Usa Google, Outlook o los botones de 1 clic (Docente Tarazona, Estudiante Random o Admin Soporte).'],
   hub: ['Hub Universitario', 'Filtra arriba por UNFV, UNMSM o UCV, o abre Viñetas (⌘K) para navegar a toda pantalla.'],
-  classroom: ['Aulas & Semanas Personalizadas', 'Como docente/admin puedes crear cursos, añadir semanas, editar enlaces de YouTube, fórmulas y adjuntos.'],
+  classroom: ['Aulas & Temas por Universidad', 'Como docente/admin alterna entre UNFV (Semanas/Temas), UNMSM (Temas) y UCV (Temas), crea cursos y edita enlaces de YouTube y fórmulas.'],
   schedule: ['Horarios Semanales', 'Visualiza las clases de Lunes a Sábado por universidad y agrega nuevos bloques horarios sin cruces.'],
-  grades: ['Notas 40/30/30 + Sustitutorio', 'Edita prácticas (40%), Parcial (30%) y Final (30%). Si ingresas Sustitutorio mayor, reemplaza la nota menor automáticamente.'],
+  grades: ['Notas (40/30/30 y UCV T1–T3)', 'UNMSM/UNFV usan 40/30/30 + Sustitutorio; UCV usa Práctica Calificada, Examen y T1–T3 modificables y agregables.'],
   attendance: ['Asistencia & Importación Excel', 'Descarga la plantilla o sube tu Excel (.xlsx/.csv), marca P/T/J/F y exporta reportes con escudo universitario.'],
+  library: ['Biblioteca Virtual (Drive, MEGA & Box)', 'Accede a la Biblioteca General para todos los alumnos, recursos MEGA/Drive por universidad y Box LaTeX exclusivo del docente.'],
   support: ['Admin & Soporte DC CORP', 'Audita accesos de Google/Outlook, publica avisos por universidad y exporta o restaura el respaldo JSON.']
 };
 

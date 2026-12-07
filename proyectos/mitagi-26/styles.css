@@ -572,3 +572,133 @@ body.theme-dark .border-sky-200 {
 body.theme-dark .text-sky-800 {
   color: #7dd3fc !important;
 }
+
+/* ==================== PALETA INTERACTIVA POR MOMENTO DEL DÍA ==================== */
+body[data-day-phase="amanecer"] {
+  --mitagi-bg: #fdf6ee;
+  --mitagi-surface: #ffffff;
+  --mitagi-ink: #1c1917;
+  --mitagi-muted: #57534e;
+  --mitagi-border: #ead8c7;
+  --mitagi-blue: #c2410c;
+  --mitagi-blue-hover: #9a3412;
+}
+body[data-day-phase="amanecer"] .mitagi-hero-bg {
+  background: radial-gradient(760px 420px at 88% 12%, rgba(251, 146, 60, 0.25), transparent 65%), #2c140d;
+}
+body[data-day-phase="amanecer"] .mitagi-topbar,
+body[data-day-phase="amanecer"] .mitagi-sidebar {
+  background-color: #2c140d;
+}
+
+body[data-day-phase="dia"] {
+  --mitagi-bg: #eef2f8;
+  --mitagi-surface: #ffffff;
+  --mitagi-ink: #0b1120;
+  --mitagi-muted: #475569;
+  --mitagi-border: #d2dce8;
+  --mitagi-blue: #1d4ed8;
+  --mitagi-blue-hover: #1e40af;
+}
+
+body[data-day-phase="atardecer"] {
+  --mitagi-bg: #f6efe9;
+  --mitagi-surface: #fffdf9;
+  --mitagi-ink: #1e1b2e;
+  --mitagi-muted: #5b536b;
+  --mitagi-border: #e2d4cc;
+  --mitagi-blue: #9a3412;
+  --mitagi-blue-hover: #7c2d12;
+}
+body[data-day-phase="atardecer"] .mitagi-hero-bg {
+  background: radial-gradient(760px 420px at 88% 12%, rgba(245, 158, 11, 0.24), transparent 65%), #1e1633;
+}
+body[data-day-phase="atardecer"] .mitagi-topbar,
+body[data-day-phase="atardecer"] .mitagi-sidebar {
+  background-color: #1e1633;
+}
+
+body[data-day-phase="noche"] {
+  --mitagi-bg: #081020;
+  --mitagi-surface: #101b33;
+  --mitagi-ink: #f1f5f9;
+  --mitagi-muted: #94a3b8;
+  --mitagi-border: rgba(255, 255, 255, 0.14);
+  --mitagi-blue: #38bdf8;
+  --mitagi-blue-hover: #0ea5e9;
+}
+
+/* ==================== 3 PESTAÑAS ANIMADAS DOCENTE (UNFV · UNMSM · UCV) ==================== */
+.uni-tab-bar {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 5px;
+  border-radius: 16px;
+  background-color: var(--mitagi-surface);
+  border: 1px solid var(--mitagi-border);
+  gap: 4px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.uni-tab-indicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 18px) / 3);
+  border-radius: 12px;
+  background-color: #0a1628;
+  transition: transform 280ms var(--ease-flip);
+  z-index: 0;
+}
+
+.uni-tab-bar[data-active-idx="1"] .uni-tab-indicator {
+  transform: translate3d(calc(100% + 4px), 0, 0);
+}
+.uni-tab-bar[data-active-idx="2"] .uni-tab-indicator {
+  transform: translate3d(calc(200% + 8px), 0, 0);
+}
+
+.uni-tab-btn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mitagi-muted);
+  cursor: pointer;
+  transition: color 180ms var(--ease-out);
+}
+
+.uni-tab-btn.is-active {
+  color: #ffffff;
+}
+
+/* ==================== PALETA POPOVER ==================== */
+.palette-popover {
+  position: fixed;
+  top: 68px;
+  right: 16px;
+  z-index: 95;
+  width: min(92vw, 310px);
+  background-color: var(--mitagi-surface);
+  color: var(--mitagi-ink);
+  border: 1px solid var(--mitagi-border);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 20px 50px -12px rgba(10, 22, 40, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uni-tab-indicator,
+  .uni-tab-btn {
+    transition: none !important;
+  }
+}
