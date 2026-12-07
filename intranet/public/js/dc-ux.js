@@ -183,7 +183,7 @@
     el.className = 'dc-install-banner';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', 'Instalar la intranet como app');
-    el.innerHTML = `<p><strong>Instala DC CORP</strong>${body}</p>${action}
+    el.innerHTML = `<p><strong>Instala AUREA</strong>${body}</p>${action}
       <button type="button" class="dc-install-close" aria-label="Cerrar aviso" onclick="DcUX.dismissInstall()"><i class="fa-solid fa-xmark"></i></button>`;
     document.body.appendChild(el);
   }
