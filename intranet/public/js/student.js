@@ -2284,6 +2284,57 @@ document.getElementById('studentPassForm').addEventListener('submit', async (e) 
   }
 });
 
+async function loadStudentLinkedAccount() {
+  const box = document.getElementById('studentLinkedStatus');
+  if (!box) return;
+  try {
+    const res = await fetch('/intranet/api/me/linked-account', { headers: authHeaders() });
+    if (!res.ok) return;
+    const d = await res.json();
+    if (d.linked_email) {
+      box.innerHTML = `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 inline-block">✓ Vinculado (${d.oauth_provider || 'correo'}): ${d.linked_email}</span>`;
+      const emailEl = document.getElementById('studentLinkEmail');
+      const provEl = document.getElementById('studentLinkProvider');
+      if (emailEl) emailEl.value = d.linked_email;
+      if (provEl && d.oauth_provider) provEl.value = d.oauth_provider;
+    } else {
+      box.textContent = 'Aún no tienes ningún correo vinculado.';
+    }
+  } catch {}
+}
+
+async function saveLinkedAccount() {
+  const email = document.getElementById('studentLinkEmail')?.value.trim();
+  const provider = document.getElementById('studentLinkProvider')?.value || 'google';
+  try {
+    const res = await fetch('/intranet/api/me/link-account', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ email, provider })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Error al vincular');
+    await loadStudentLinkedAccount();
+    showToast('Correo vinculado correctamente', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function unlinkMyAccount() {
+  try {
+    const res = await fetch('/intranet/api/me/link-account', { method: 'DELETE', headers: authHeaders() });
+    if (res.ok) {
+      const emailEl = document.getElementById('studentLinkEmail');
+      if (emailEl) emailEl.value = '';
+      await loadStudentLinkedAccount();
+      showToast('Cuenta desvinculada', 'info');
+    }
+  } catch {}
+}
+
+loadStudentLinkedAccount();
+
 async function sendMaterialNote(materialId) {
   const noteType = document.getElementById(`noteType-${materialId}`).value;
   const input = document.getElementById(`noteInput-${materialId}`);

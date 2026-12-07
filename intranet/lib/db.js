@@ -38,6 +38,19 @@ db.serialize(() => {
   db.run(`ALTER TABLE users ADD COLUMN specialty TEXT DEFAULT ''`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN is_faculty INTEGER DEFAULT 0`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN grade TEXT DEFAULT ''`, () => {});
+  db.run(`ALTER TABLE users ADD COLUMN linked_email TEXT DEFAULT ''`, () => {});
+  db.run(`ALTER TABLE users ADD COLUMN oauth_provider TEXT DEFAULT ''`, () => {});
+  db.run(`ALTER TABLE users ADD COLUMN oauth_sub TEXT DEFAULT ''`, () => {});
+
+  db.run(`CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    otp_code TEXT NOT NULL,
+    channel TEXT NOT NULL DEFAULT 'whatsapp',
+    expires_at INTEGER NOT NULL,
+    used INTEGER NOT NULL DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
 
   db.run(`CREATE TABLE IF NOT EXISTS submissions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

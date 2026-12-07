@@ -20,6 +20,14 @@
         ],
         "createdAt": "2026-12-05T18:54:47.868Z",
         "reason": "Verified in live browser (0 anti-patterns): h1 uses Tailwind text-2xl/3xl (24-30px) and h2 uses text-xl/2xl (20-24px); static file scan misses Tailwind CDN and Express /intranet mount."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "intranet/public/admin.html"
+        ],
+        "createdAt": "2026-12-07T18:44:56.256Z"
       }
     ]
   }

@@ -96,19 +96,69 @@ function showToast(message, type = 'info') {
 
 function openPassModal() {
   document.getElementById('passModal').classList.remove('hidden');
+  loadAdminLinkedAccount();
 }
 
 async function changeAdminPassword() {
+  const currentPassword = document.getElementById('currentAdminPass')?.value || '';
   const newPassword = document.getElementById('newAdminPass').value;
   const res = await fetch('/intranet/api/change-password', {
-    method: 'POST', headers: authHeaders(), body: JSON.stringify({ newPassword })
+    method: 'POST', headers: authHeaders(), body: JSON.stringify({ currentPassword, newPassword })
   });
   if (res.ok) {
     showToast('Contraseña actualizada correctamente', 'success');
     document.getElementById('passModal').classList.add('hidden');
   } else {
-    showToast('Error: verifica que tenga al menos 6 caracteres', 'error');
+    const d = await res.json().catch(() => ({}));
+    showToast(d.error || 'Error: verifica tu clave actual y que tenga al menos 6 caracteres', 'error');
   }
+}
+
+async function loadAdminLinkedAccount() {
+  const box = document.getElementById('adminLinkedStatus');
+  if (!box) return;
+  try {
+    const res = await fetch('/intranet/api/me/linked-account', { headers: authHeaders() });
+    if (!res.ok) return;
+    const d = await res.json();
+    if (d.linked_email) {
+      box.innerHTML = `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 inline-block">✓ Vinculado (${d.oauth_provider || 'correo'}): ${d.linked_email}</span>`;
+      const emailEl = document.getElementById('adminLinkEmail');
+      const provEl = document.getElementById('adminLinkProvider');
+      if (emailEl) emailEl.value = d.linked_email;
+      if (provEl && d.oauth_provider) provEl.value = d.oauth_provider;
+    } else {
+      box.textContent = 'Sin correo vinculado todavía.';
+    }
+  } catch {}
+}
+
+async function saveAdminLinkedAccount() {
+  const email = document.getElementById('adminLinkEmail')?.value.trim();
+  const provider = document.getElementById('adminLinkProvider')?.value || 'google';
+  try {
+    const res = await fetch('/intranet/api/me/link-account', {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify({ email, provider })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Error al vincular');
+    await loadAdminLinkedAccount();
+    showToast('Correo vinculado correctamente', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function unlinkAdminAccount() {
+  try {
+    const res = await fetch('/intranet/api/me/link-account', { method: 'DELETE', headers: authHeaders() });
+    if (res.ok) {
+      const emailEl = document.getElementById('adminLinkEmail');
+      if (emailEl) emailEl.value = '';
+      await loadAdminLinkedAccount();
+      showToast('Cuenta desvinculada', 'info');
+    }
+  } catch {}
 }
 
 let activeAdminTab = 'asistencia';

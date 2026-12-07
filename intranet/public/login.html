@@ -105,6 +105,12 @@
             </div>
           </div>
 
+          <div class="flex justify-end">
+            <button type="button" onclick="openForgotModal()" class="text-xs font-bold text-[#0062d6] hover:underline">
+              ¿Olvidaste tu contraseña?
+            </button>
+          </div>
+
           <div id="errorBox" class="hidden p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 text-xs font-semibold text-center"></div>
 
           <button type="submit" id="submitBtn"
@@ -113,6 +119,20 @@
             <i class="fa-solid fa-arrow-right text-xs"></i>
           </button>
         </form>
+
+        <div class="space-y-2.5 pt-2 border-t border-[#d2dce8]">
+          <p class="text-[11px] font-semibold text-[#475569] text-center">O inicia con tu cuenta vinculada</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <a href="/intranet/auth/google" class="btn-interactive py-2.5 px-4 rounded-xl bg-[#f8fafc] hover:bg-[#eef2f8] border border-[#d2dce8] text-[#0b1120] text-xs font-bold inline-flex items-center justify-center gap-2">
+              <i class="fa-brands fa-google text-rose-600"></i>
+              <span>Continuar con Google</span>
+            </a>
+            <a href="/intranet/auth/outlook" class="btn-interactive py-2.5 px-4 rounded-xl bg-[#f8fafc] hover:bg-[#eef2f8] border border-[#d2dce8] text-[#0b1120] text-xs font-bold inline-flex items-center justify-center gap-2">
+              <i class="fa-brands fa-microsoft text-[#0062d6]"></i>
+              <span>Continuar con Outlook</span>
+            </a>
+          </div>
+        </div>
 
         <!-- Aviso instalable en Android / iOS -->
         <div id="installHint" class="hidden pt-3 border-t border-[#d2dce8] text-center">
@@ -123,6 +143,33 @@
     </div>
   </main>
 
+  <!-- ==================== MODAL RESTABLECER CONTRASEÑA (OTP) ==================== -->
+  <div id="forgotPassModal" class="hidden fixed inset-0 z-50 bg-[#0b1120]/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-[#d2dce8] max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-lg font-bold text-[#0b1120]">Restablecer contraseña</h3>
+        <button type="button" onclick="closeForgotModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+      </div>
+      <div id="forgotStep1" class="space-y-3">
+        <p class="text-xs text-[#475569]">Ingresa tu DNI, código o correo Google/Outlook vinculado. Te enviaremos un código de 6 dígitos por WhatsApp o al Administrador.</p>
+        <input type="text" id="forgotIdentifier" placeholder="DNI, usuario o correo vinculado" class="w-full bg-[#f8fafc] border border-[#d2dce8] rounded-xl px-3.5 py-2.5 text-xs font-semibold">
+        <div id="forgotMsg1" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
+        <button type="button" onclick="requestPasswordResetOtp()" class="btn-interactive w-full py-2.5 rounded-full bg-[#0062d6] text-white text-xs font-bold">
+          Enviar código de verificación
+        </button>
+      </div>
+      <div id="forgotStep2" class="hidden space-y-3">
+        <p id="forgotStep2Hint" class="text-xs text-emerald-700 font-semibold"></p>
+        <input type="text" id="forgotOtpInput" maxlength="6" placeholder="Código de 6 dígitos" class="w-full bg-[#f8fafc] border border-[#d2dce8] rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-center tracking-widest">
+        <input type="password" id="forgotNewPass" minlength="6" placeholder="Nueva contraseña (mín. 6 caracteres)" class="w-full bg-[#f8fafc] border border-[#d2dce8] rounded-xl px-3.5 py-2.5 text-xs">
+        <div id="forgotMsg2" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
+        <button type="button" onclick="confirmPasswordResetOtp()" class="btn-interactive w-full py-2.5 rounded-full bg-[#059669] text-white text-xs font-bold">
+          Cambiar contraseña
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== FOOTER ==================== -->
   <footer class="w-full max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#475569] font-medium">
     <span>DC CORP · Ingeniería, Desarrollo Web &amp; Academia</span>
@@ -130,6 +177,6 @@
   </footer>
 
   <!-- ==================== SCRIPTS ==================== -->
-  <script src="/intranet/js/login.js?v=20261125-7"></script>
+  <script src="/intranet/js/login.js?v=20261207-18"></script>
 </body>
 </html>

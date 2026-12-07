@@ -558,7 +558,7 @@
             </div>
 
             <!-- 3 Pestañas Animadas de Universidades para Docente / Admin -->
-            <div id="teacherUniTabsWrap" class="hidden">
+            <div id="teacherUniTabsWrap" class="hidden space-y-3">
               <div id="teacherUniTabsBar" class="uni-tab-bar" data-active-idx="0">
                 <span class="uni-tab-indicator" aria-hidden="true"></span>
                 <button type="button" onclick="selectTeacherUniTab('UNFV', 0)" data-unitab="UNFV" class="uni-tab-btn is-active">
@@ -573,6 +573,24 @@
                   <img src="./assets/logo-ucv.png" alt="" class="w-4 h-4 rounded-sm object-contain bg-white p-0.5">
                   <span>UCV · Vallejo</span>
                 </button>
+              </div>
+              <!-- Espacio Unificado por Universidad (Todo-en-Uno) -->
+              <div id="uniUnifiedActionBar" class="mitagi-card p-3 flex flex-wrap items-center justify-between gap-2">
+                <span id="uniUnifiedLabel" class="font-mono-tech text-xs font-bold text-[#1d4ed8]">GESTIÓN INTEGRAL · UNFV</span>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                  <button type="button" onclick="enterUniversityHub(uiState.teacherUniTab, 'classroom')" class="px-3 py-1.5 rounded-full bg-[#0a1628] text-white inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-chalkboard"></i><span>Aulas &amp; Temas</span>
+                  </button>
+                  <button type="button" onclick="enterUniversityHub(uiState.teacherUniTab, 'attendance')" class="px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel"></i><span>Asistencia &amp; Excel</span>
+                  </button>
+                  <button type="button" onclick="enterUniversityHub(uiState.teacherUniTab, 'grades')" class="px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-award"></i><span>Registro de Notas</span>
+                  </button>
+                  <button type="button" onclick="jumpUniLibraryFromTab()" class="px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-book-open"></i><span>Biblioteca &amp; Box</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -650,19 +668,66 @@
                   </div>
                 </div>
 
-                <!-- Editor rápido de semana (visible para docente/admin) -->
-                <form id="teacherInlineWeekForm" onsubmit="event.preventDefault(); saveInlineWeekEdit();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <input type="text" id="ewLabel" placeholder="Semana 1" class="rounded-lg border border-slate-300 px-3 py-2 font-bold">
-                    <input type="text" id="ewTitle" placeholder="Título del tema" class="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-2 font-semibold">
+                <!-- Compositor Visual de Tema y Materiales (Docente / Admin) -->
+                <form id="teacherInlineWeekForm" onsubmit="event.preventDefault(); saveInlineWeekEdit();" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-4 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                    <div>
+                      <span class="font-mono-tech text-[10px] font-bold text-[#1d4ed8] block">COMPOSITOR DE TEMA &amp; MATERIALES</span>
+                      <h4 class="font-display font-bold text-sm text-slate-900">Encabezado, Video YouTube, PDF, PPTX y Enlaces</h4>
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-floppy-disk"></i><span>Guardar Tema</span>
+                    </button>
                   </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Etiqueta</label>
+                      <input type="text" id="ewLabel" placeholder="Tema 1" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-bold">
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block font-bold text-slate-700 mb-1">Título del Tema (Encabezado)</label>
+                      <input type="text" id="ewTitle" placeholder="Título principal de la sesión" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold">
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Información / Objetivo del Tema</label>
+                    <textarea id="ewSummary" rows="2" placeholder="Resumen o indicaciones clave para los estudiantes..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"></textarea>
+                  </div>
+
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <input type="text" id="ewYoutube" placeholder="URL YouTube de la clase" class="rounded-lg border border-slate-300 px-3 py-2 font-mono">
-                    <input type="text" id="ewFormula" placeholder="Fórmula LaTeX" class="rounded-lg border border-slate-300 px-3 py-2 font-mono">
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1"><i class="fa-brands fa-youtube text-rose-600 mr-1"></i>Enlace YouTube de la clase</label>
+                      <input type="text" id="ewYoutube" placeholder="https://www.youtube.com/watch?v=..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Fórmula LaTeX (vista previa en vivo)</label>
+                      <input type="text" id="ewFormula" oninput="previewInlineFormula()" placeholder="\\int_a^b f(x)dx" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono">
+                      <div id="ewFormulaPreview" class="mt-1.5 px-2.5 py-1 rounded-lg bg-[#0a1628] text-cyan-200 text-center overflow-x-auto min-h-[26px]"></div>
+                    </div>
                   </div>
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <button type="button" onclick="addInlineWeekResource()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 font-bold">+ Añadir PDF/Link</button>
-                    <button type="submit" class="px-4 py-1.5 rounded-full bg-[#1d4ed8] text-white font-bold">Guardar Cambios</button>
+
+                  <div class="pt-3 border-t border-slate-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="font-bold text-slate-800">Adjuntar PDF, PPTX, Word o Enlace Drive/MEGA</span>
+                      <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white font-bold inline-flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-cloud-arrow-up"></i><span>Subir PDF / PPTX / Archivo</span>
+                        <input id="ewFileUploadInput" type="file" multiple accept=".pdf,.ppt,.pptx,.doc,.docx,.png,.jpg,.jpeg,.webp" class="hidden" onchange="handleInlineMaterialUpload(event)">
+                      </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                      <select id="ewResKind" class="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-bold">
+                        <option value="PDF">PDF</option>
+                        <option value="PPTX">PPTX</option>
+                        <option value="Drive">Drive</option>
+                        <option value="MEGA">MEGA</option>
+                        <option value="Guía">Guía</option>
+                      </select>
+                      <input type="text" id="ewResTitle" placeholder="Nombre del material (ej. Diapositivas Semana 1)" class="sm:col-span-4 rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold">
+                      <input type="url" id="ewResUrl" placeholder="URL (https://...)" class="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-3 py-2">
+                      <button type="button" onclick="addInlineLinkResource()" class="sm:col-span-2 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold">+ Añadir</button>
+                    </div>
                   </div>
                 </form>
 
@@ -954,12 +1019,22 @@
                 </button>
               </div>
             </div>
-            <form id="uniLibForm" onsubmit="event.preventDefault(); addUniLibraryItem();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <input type="text" id="ulTopic" required placeholder="Título del material o tema" class="rounded-lg border border-slate-300 px-3 py-2 font-semibold">
+            <form id="uniLibForm" onsubmit="event.preventDefault(); addUniLibraryItem();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <input type="text" id="ulTopic" required placeholder="Título del libro, tema o material" class="rounded-lg border border-slate-300 px-3 py-2 font-semibold">
+              <select id="ulCourse" class="rounded-lg border border-slate-300 px-3 py-2 font-bold bg-white">
+                <option value="">Toda la universidad</option>
+              </select>
+              <select id="ulKind" class="rounded-lg border border-slate-300 px-3 py-2 font-bold bg-white">
+                <option value="Libro PDF">Libro PDF</option>
+                <option value="Guía">Guía / Práctica</option>
+                <option value="PPTX">Diapositivas PPTX</option>
+                <option value="Examen">Banco Exámenes</option>
+                <option value="Tema">Tema</option>
+              </select>
               <input type="text" id="ulDesc" placeholder="Descripción" class="rounded-lg border border-slate-300 px-3 py-2">
               <input type="url" id="ulDrive" placeholder="Enlace Google Drive (https://...)" class="rounded-lg border border-slate-300 px-3 py-2">
               <input type="url" id="ulMega" placeholder="Enlace MEGA (https://...)" class="rounded-lg border border-slate-300 px-3 py-2">
-              <div class="sm:col-span-2 flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-emerald-700 text-white font-bold">Guardar en Universidad</button></div>
+              <div class="sm:col-span-3 flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-emerald-700 text-white font-bold">Guardar en Biblioteca</button></div>
             </form>
             <div id="uniLibraryGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
           </div>

@@ -41,6 +41,105 @@ if (existingToken && existingRole) {
   else window.location.replace('/intranet/estudiante');
 }
 
+// Manejar retorno OAuth 2.0 (Google / Outlook)
+(function handleOAuthReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const oauthToken = params.get('oauth_token');
+  const oauthRole = params.get('role');
+  const oauthName = params.get('name');
+  const oauthError = params.get('oauth_error');
+
+  if (oauthToken && oauthRole) {
+    localStorage.setItem('dc_token', oauthToken);
+    localStorage.setItem('dc_role', oauthRole);
+    localStorage.setItem('dc_name', oauthName || 'Usuario');
+    if (oauthRole === 'admin') window.location.replace('/intranet/hub');
+    else if (oauthRole === 'teacher') window.location.replace('/intranet/panel');
+    else window.location.replace('/intranet/estudiante');
+    return;
+  }
+
+  if (oauthError) {
+    const errBox = document.getElementById('errorBox');
+    const msgs = {
+      email_not_linked: 'Tu correo aún no está vinculado. Ingresa primero con tu usuario/DNI y vincúlalo en Mi Perfil.',
+      google_not_configured: 'Inicio con Google pendiente de claves OAuth en el servidor (.env).',
+      outlook_not_configured: 'Inicio con Outlook pendiente de claves OAuth en el servidor (.env).',
+      oauth_cancelled: 'Inicio de sesión cancelado.',
+      oauth_failed: 'No se pudo completar la autenticación externa.'
+    };
+    if (errBox) {
+      errBox.textContent = msgs[oauthError] || 'Error de autenticación externa.';
+      errBox.classList.remove('hidden');
+    }
+    history.replaceState({}, '', '/intranet');
+  }
+})();
+
+function openForgotModal() {
+  document.getElementById('forgotStep1')?.classList.remove('hidden');
+  document.getElementById('forgotStep2')?.classList.add('hidden');
+  document.getElementById('forgotMsg1')?.classList.add('hidden');
+  document.getElementById('forgotMsg2')?.classList.add('hidden');
+  document.getElementById('forgotPassModal')?.classList.remove('hidden');
+}
+
+function closeForgotModal() {
+  document.getElementById('forgotPassModal')?.classList.add('hidden');
+}
+
+async function requestPasswordResetOtp() {
+  const identifier = document.getElementById('forgotIdentifier')?.value.trim();
+  const msg1 = document.getElementById('forgotMsg1');
+  if (!identifier) return;
+  try {
+    const res = await fetch('/intranet/api/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Error enviando código');
+    document.getElementById('forgotStep1').classList.add('hidden');
+    document.getElementById('forgotStep2').classList.remove('hidden');
+    document.getElementById('forgotStep2Hint').textContent = d.message || 'Código enviado.';
+  } catch (err) {
+    if (msg1) {
+      msg1.textContent = err.message;
+      msg1.className = 'p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700';
+      msg1.classList.remove('hidden');
+    }
+  }
+}
+
+async function confirmPasswordResetOtp() {
+  const identifier = document.getElementById('forgotIdentifier')?.value.trim();
+  const otp_code = document.getElementById('forgotOtpInput')?.value.trim();
+  const new_password = document.getElementById('forgotNewPass')?.value;
+  const msg2 = document.getElementById('forgotMsg2');
+  try {
+    const res = await fetch('/intranet/api/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, otp_code, new_password })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'No se pudo restablecer');
+    if (msg2) {
+      msg2.textContent = '¡Contraseña actualizada! Ya puedes iniciar sesión.';
+      msg2.className = 'p-2.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800';
+      msg2.classList.remove('hidden');
+    }
+    setTimeout(closeForgotModal, 1400);
+  } catch (err) {
+    if (msg2) {
+      msg2.textContent = err.message;
+      msg2.className = 'p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700';
+      msg2.classList.remove('hidden');
+    }
+  }
+}
+
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const errorBox = document.getElementById('errorBox');

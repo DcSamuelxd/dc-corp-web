@@ -680,6 +680,8 @@ function selectTeacherUniTab(uniCode, idx) {
       btn.classList.toggle('is-active', btn.getAttribute('data-unitab') === uniCode);
     });
   }
+  const uniLbl = document.getElementById('uniUnifiedLabel');
+  if (uniLbl) uniLbl.textContent = `GESTIÓN INTEGRAL · ${uniCode}`;
   const ncUni = document.getElementById('ncUni');
   if (ncUni) {
     ncUni.value = uniCode;
@@ -687,6 +689,13 @@ function selectTeacherUniTab(uniCode, idx) {
   }
   renderClassroomTab();
   triggerCardReveal('classroomGroupedCards');
+}
+
+function jumpUniLibraryFromTab() {
+  const uni = uiState.teacherUniTab || 'UNFV';
+  const sel = document.getElementById('uniLibSelector');
+  if (sel) sel.value = uni;
+  switchWorkspaceTab('library');
 }
 
 function onCourseCreatorUniChange() {
@@ -827,8 +836,11 @@ function renderClassroomTab() {
   if (isStaffRole()) {
     document.getElementById('ewLabel').value = wk.label || '';
     document.getElementById('ewTitle').value = wk.title || '';
+    const sumEl = document.getElementById('ewSummary');
+    if (sumEl) sumEl.value = wk.summary || '';
     document.getElementById('ewYoutube').value = wk.youtubeUrl || '';
     document.getElementById('ewFormula').value = wk.formula || '';
+    previewInlineFormula();
   }
 
   const ytId = extractYoutubeEmbedId(wk.youtubeUrl);
@@ -840,15 +852,35 @@ function renderClassroomTab() {
        </div>`;
 
   const resList = Array.isArray(wk.resources) ? wk.resources : [];
-  document.getElementById('activeWeekMaterialsGrid').innerHTML = resList.map(r => `
-    <button type="button" onclick="openResourceItem('${esc(r.url || '')}', '${esc(r.title)}')"
-      class="text-left p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 transition flex items-center justify-between gap-2">
-      <div class="min-w-0">
-        <span class="block text-xs font-bold text-[#1d4ed8]">${esc(r.kind || 'Material')}</span>
-        <span class="block text-xs font-semibold text-slate-900 truncate">${esc(r.title)}</span>
+  const staff = isStaffRole();
+  const kindMeta = {
+    PDF: { cls: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'fa-file-pdf text-rose-600' },
+    'Teoría PDF': { cls: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'fa-file-pdf text-rose-600' },
+    PPTX: { cls: 'bg-amber-50 text-amber-800 border-amber-200', icon: 'fa-file-powerpoint text-amber-600' },
+    Drive: { cls: 'bg-blue-50 text-blue-800 border-blue-200', icon: 'fa-brands fa-google-drive text-blue-600' },
+    MEGA: { cls: 'bg-red-50 text-red-800 border-red-200', icon: 'fa-cloud-arrow-down text-red-600' },
+    Imagen: { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'fa-image text-emerald-600' }
+  };
+  document.getElementById('activeWeekMaterialsGrid').innerHTML = resList.map(r => {
+    const km = kindMeta[r.kind] || { cls: 'bg-slate-50 text-slate-800 border-slate-200', icon: 'fa-file-lines text-[#1d4ed8]' };
+    const iconCls = km.icon.startsWith('fa-brands') ? km.icon : `fa-solid ${km.icon}`;
+    return `
+    <div class="p-3.5 rounded-xl border ${km.cls} transition flex items-center justify-between gap-2">
+      <button type="button" onclick="openResourceItem('${esc(r.url || '')}', '${esc(r.title)}')" class="text-left flex items-center gap-2.5 min-w-0 flex-1">
+        <i class="${iconCls} text-lg shrink-0"></i>
+        <div class="min-w-0">
+          <span class="block text-[10px] font-bold uppercase tracking-wider opacity-85">${esc(r.kind || 'Material')}</span>
+          <span class="block text-xs font-bold text-slate-900 truncate">${esc(r.title)}</span>
+        </div>
+      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openResourceItem('${esc(r.url || '')}', '${esc(r.title)}')" class="text-xs text-slate-600 hover:text-slate-900 px-1" title="Abrir">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        </button>
+        ${staff ? `<button type="button" onclick="removeInlineWeekResource('${esc(r.id)}')" class="text-xs text-rose-700 hover:text-rose-900 font-bold px-1" title="Quitar">✕</button>` : ''}
       </div>
-      <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-500 shrink-0"></i>
-    </button>`).join('') || '<p class="col-span-full text-xs text-slate-500">Sin materiales adjuntos.</p>';
+    </div>`;
+  }).join('') || '<p class="col-span-full text-xs text-slate-500">Sin materiales adjuntos.</p>';
 }
 
 function selectClassroomCourse(id) {
@@ -917,29 +949,76 @@ function addCustomWeekToActiveCourse() {
   showMitagiToast(`${getUnitLabel(c.university, false)} añadido.`);
 }
 
+function previewInlineFormula() {
+  const inp = document.getElementById('ewFormula');
+  const box = document.getElementById('ewFormulaPreview');
+  if (inp && box) renderLatexInto(box, inp.value);
+}
+
 function saveInlineWeekEdit() {
   const c = db.courses.find(x => x.id === uiState.classroomCourseId);
   const wk = c?.weeks?.[uiState.classroomWeekIdx];
   if (!wk) return;
   wk.label = document.getElementById('ewLabel').value.trim() || wk.label;
   wk.title = document.getElementById('ewTitle').value.trim() || wk.title;
+  const sumEl = document.getElementById('ewSummary');
+  if (sumEl) wk.summary = sumEl.value.trim() || wk.summary;
   wk.youtubeUrl = document.getElementById('ewYoutube').value.trim();
   wk.formula = document.getElementById('ewFormula').value.trim();
   saveAcademyState();
   renderClassroomTab();
-  showMitagiToast('Semana actualizada.');
+  showMitagiToast(`${getUnitLabel(c.university, false)} actualizado.`);
 }
 
-function addInlineWeekResource() {
+function handleInlineMaterialUpload(e) {
   const c = db.courses.find(x => x.id === uiState.classroomCourseId);
   const wk = c?.weeks?.[uiState.classroomWeekIdx];
   if (!wk) return;
-  const title = prompt('Nombre del material o PDF:', `Guia_${wk.label}.pdf`);
-  if (!title) return;
-  const url = prompt('Enlace Drive / PDF (opcional):', '') || '';
-  wk.resources.push({ id: makeId('res'), kind: 'Material', title: title.trim(), url: url.trim() });
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  files.forEach(file => {
+    const n = (file.name || '').toLowerCase();
+    const kind = n.endsWith('.pdf') ? 'PDF'
+      : (n.endsWith('.ppt') || n.endsWith('.pptx')) ? 'PPTX'
+      : /\.(png|jpg|jpeg|webp)$/i.test(n) ? 'Imagen' : 'Documento';
+    const blobUrl = URL.createObjectURL(file);
+    wk.resources.push({ id: makeId('res'), kind, title: file.name, url: blobUrl });
+  });
+  e.target.value = '';
   saveAcademyState();
   renderClassroomTab();
+  showMitagiToast(`${files.length} archivo(s) adjuntado(s) al tema.`);
+}
+
+function addInlineLinkResource() {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const wk = c?.weeks?.[uiState.classroomWeekIdx];
+  if (!wk) return;
+  const kind = document.getElementById('ewResKind')?.value || 'PDF';
+  const titleEl = document.getElementById('ewResTitle');
+  const urlEl = document.getElementById('ewResUrl');
+  const title = titleEl?.value.trim();
+  const url = urlEl?.value.trim() || '';
+  if (!title) { showMitagiToast('Escribe un nombre para el material.'); return; }
+  wk.resources.push({ id: makeId('res'), kind, title, url });
+  if (titleEl) titleEl.value = '';
+  if (urlEl) urlEl.value = '';
+  saveAcademyState();
+  renderClassroomTab();
+  showMitagiToast('Material agregado al tema.');
+}
+
+function removeInlineWeekResource(resId) {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const wk = c?.weeks?.[uiState.classroomWeekIdx];
+  if (!wk) return;
+  wk.resources = (wk.resources || []).filter(r => r.id !== resId);
+  saveAcademyState();
+  renderClassroomTab();
+}
+
+function addInlineWeekResource() {
+  document.getElementById('ewResTitle')?.focus();
 }
 
 function deleteActiveWeek() {
@@ -1761,6 +1840,7 @@ function openUniFlipPortal(uniCode, triggerEl) {
           <button type="button" onclick="uniFlipJump('${esc(c.id)}','classroom')" class="px-3.5 py-1.5 rounded-full bg-white text-slate-900">Aulas (${c.weeks?.length || 0})</button>
           <button type="button" onclick="uniFlipJump('${esc(c.id)}','grades')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white">Notas</button>
           <button type="button" onclick="uniFlipJump('${esc(c.id)}','attendance')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white">Asistencia</button>
+          <button type="button" onclick="uniFlipJump('${esc(c.id)}','library')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white">Biblioteca</button>
         </div>
       </div>`;
   }).join('');
@@ -1859,14 +1939,25 @@ function renderLibraryTab() {
     ? (document.getElementById('uniLibSelector')?.value || 'UNFV')
     : (stu?.uni || uiState.session?.uni || 'UNMSM');
 
+  const ulCourseEl = document.getElementById('ulCourse');
+  if (ulCourseEl) {
+    const uniCourses = (db.courses || []).filter(c => c.university === activeUni);
+    ulCourseEl.innerHTML = `<option value="">Toda la universidad (${esc(activeUni)})</option>` +
+      uniCourses.map(c => `<option value="${esc(c.code)}">${esc(c.code)} — ${esc(c.name)}</option>`).join('');
+  }
+
   const uniItems = (db.uniLibrary && Array.isArray(db.uniLibrary[activeUni])) ? db.uniLibrary[activeUni] : [];
   const uniGrid = document.getElementById('uniLibraryGrid');
   if (uniGrid) {
     uniGrid.innerHTML = uniItems.map(item => `
       <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
         <div class="space-y-1">
-          <div class="flex items-start justify-between gap-2">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${UNIVERSITIES[activeUni]?.badgeClass || 'bg-slate-800 text-white'}">${esc(activeUni)}</span>
+          <div class="flex items-start justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${UNIVERSITIES[activeUni]?.badgeClass || 'bg-slate-800 text-white'}">${esc(activeUni)}</span>
+              ${item.courseCode ? `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[10px] font-bold">${esc(item.courseCode)}</span>` : ''}
+              ${item.kind ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${esc(item.kind)}</span>` : ''}
+            </div>
             ${staff ? `<button type="button" onclick="deleteUniLibraryItem('${esc(activeUni)}', '${esc(item.id)}')" class="text-xs text-rose-600 font-bold" title="Quitar">✕</button>` : ''}
           </div>
           <h4 class="font-display font-bold text-sm text-slate-900 pt-1">${esc(item.topic)}</h4>
@@ -1925,13 +2016,15 @@ function deleteGeneralLibraryItem(id) {
 function addUniLibraryItem() {
   const uni = document.getElementById('uniLibSelector')?.value || 'UNFV';
   const topic = document.getElementById('ulTopic').value.trim();
+  const courseCode = document.getElementById('ulCourse')?.value || '';
+  const kind = document.getElementById('ulKind')?.value || 'Libro PDF';
   const description = document.getElementById('ulDesc').value.trim();
   const driveUrl = document.getElementById('ulDrive').value.trim();
   const megaUrl = document.getElementById('ulMega').value.trim();
   if (!topic) return;
   if (!db.uniLibrary) db.uniLibrary = {};
   if (!Array.isArray(db.uniLibrary[uni])) db.uniLibrary[uni] = [];
-  db.uniLibrary[uni].unshift({ id: makeId('ulib'), topic, description, driveUrl, megaUrl });
+  db.uniLibrary[uni].unshift({ id: makeId('ulib'), topic, courseCode, kind, description, driveUrl, megaUrl });
   saveAcademyState();
   document.getElementById('uniLibForm').reset();
   document.getElementById('uniLibForm').classList.add('hidden');
