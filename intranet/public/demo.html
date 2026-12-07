@@ -7,239 +7,373 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AUREA">
+  <meta name="application-name" content="AUREA">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Probar AUREA — Demo Interactivo · DC CORP</title>
+  <title>Probar AUREA — Demo Alumno, Docente y Admin · DC CORP</title>
   <link rel="apple-touch-icon" sizes="180x180" href="/intranet/img/aurea-icon-180.png">
   <link rel="icon" type="image/png" sizes="180x180" href="/intranet/img/aurea-icon-180.png">
   <link rel="icon" type="image/svg+xml" href="/intranet/img/aurea-logo.svg">
-  <link rel="manifest" href="/intranet/manifest.json">
+  <link rel="manifest" href="/intranet/manifest.json?v=20261207-11">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261207-09">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261207-11">
 </head>
 <body class="page-admin min-h-screen antialiased text-[#0b1120]">
 
-  <!-- ==================== BARRA SUPERIOR COMERCIAL + MODO DEMO ==================== -->
-  <header class="sticky top-0 z-40 apple-nav text-white border-b border-white/10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <a href="/" class="inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-white px-3 py-1.5 rounded-full bg-white/10 border border-white/15 shrink-0">
-          <i class="fa-solid fa-arrow-left text-[10px]"></i>
-          <span class="hidden sm:inline">Volver a dccorp.lat</span>
-          <span class="sm:hidden">Inicio</span>
-        </a>
-        <div class="flex items-center gap-2.5 min-w-0">
-          <img src="/intranet/img/aurea-logo.svg" alt="AUREA" class="w-8 h-8 rounded-lg border border-white/15 shrink-0">
-          <div class="min-w-0">
-            <span class="font-display text-sm font-extrabold tracking-tight text-white block truncate">AUREA · Demo Interactivo</span>
-            <span class="font-mono-tech text-[10px] text-[#93c5fd] block truncate">USUARIO GENÉRICO · SIN REGISTRO</span>
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- ==================== SIDEBAR REAL AUREA (ESCRITORIO) ==================== -->
+    <aside class="aurora-sidebar hidden md:flex md:w-64 shrink-0 bg-[#0b1120] text-white flex-col justify-between border-r border-[#1e293b] p-4">
+      <div class="space-y-5">
+        <!-- Marca -->
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="/intranet/img/aurea-logo.svg" alt="AUREA" class="w-8 h-8 rounded-lg border border-white/15 shrink-0">
+            <div class="min-w-0">
+              <span class="font-display text-sm font-extrabold tracking-tight text-white block">AUREA</span>
+              <span class="font-mono-tech text-[10px] text-[#93c5fd] block">MODO DEMO INTERACTIVO</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="demoThemeToggle" type="button" class="btn-interactive inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white" title="Cambiar modo claro/oscuro">
-          <i id="demoThemeIcon" class="fa-solid fa-moon text-xs"></i>
-          <span id="demoThemeLabel" class="hidden sm:inline">Modo Oscuro</span>
-        </button>
-        <a href="/intranet" class="btn-interactive inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0062d6] hover:bg-[#1d78f0] text-white text-xs font-bold">
-          <span>Acceder con mi cuenta</span>
-        </a>
-      </div>
-    </div>
-  </header>
-
-  <main class="aurora-canvas min-h-screen py-6 sm:py-8 px-4 sm:px-6">
-    <div class="max-w-6xl mx-auto space-y-6">
-
-      <!-- ==================== FRANJA INFORMATIVA + SELECTOR DE ROL ==================== -->
-      <section class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-[#d2dce8]">
+        <!-- Selector de 3 Cuentas Genéricas -->
         <div class="space-y-1.5">
-          <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#e0f2fe] text-[#0369a1] text-[11px] font-bold">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#0284c7]"></span>
-            <span>ENTORNO DE PRUEBA SEGURO · DATOS FICTICIOS</span>
-          </span>
-          <h1 class="demo-h1 font-display font-extrabold text-[#0b1120]">
-            Explora AUREA como <span id="demoRoleHeadline" class="text-[#0062d6]">Estudiante Demo</span>
-          </h1>
-          <p class="text-xs sm:text-sm text-[#475569] max-w-2xl">
-            Cambia de vista en 1 clic, marca asistencia, prueba la barra de subida con vista previa de archivos o edita notas (0–20). Todo funciona en tu navegador sin alterar datos reales.
-          </p>
-        </div>
-
-        <nav aria-label="Selector de rol" class="inline-flex p-1 rounded-xl bg-[#eef3fb] border border-[#d2dce8] shrink-0 self-start lg:self-center">
-          <button id="btnRoleStudent" type="button" class="px-4 py-2 rounded-lg text-xs font-bold transition bg-[#0b1120] text-white">
-            <i class="fa-solid fa-user-graduate mr-1.5"></i>Vista Estudiante Demo
-          </button>
-          <button id="btnRoleTeacher" type="button" class="px-4 py-2 rounded-lg text-xs font-bold transition text-[#475569] hover:text-[#0b1120]">
-            <i class="fa-solid fa-chalkboard-user mr-1.5"></i>Vista Docente Demo
-          </button>
-        </nav>
-      </section>
-
-      <!-- ==================== RESUMEN KPI ==================== -->
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="glass-card rounded-2xl p-4 border border-[#d2dce8]">
-          <span class="font-mono-tech text-[11px] text-[#475569] block">AULA DEMO</span>
-          <span class="font-display text-lg sm:text-xl font-extrabold text-[#0b1120] mt-1 block">Cálculo · Grupo A</span>
-          <span class="text-[11px] text-[#0062d6] font-semibold">4 alumnos de muestra</span>
-        </div>
-        <div class="glass-card rounded-2xl p-4 border border-[#d2dce8]">
-          <span class="font-mono-tech text-[11px] text-[#475569] block">ASISTENCIA GLOBAL</span>
-          <span id="kpiAttendancePct" class="font-display text-lg sm:text-xl font-extrabold text-[#059669] tabular-nums mt-1 block">92%</span>
-          <span class="text-[11px] text-[#475569]">Recalculada en vivo</span>
-        </div>
-        <div class="glass-card rounded-2xl p-4 border border-[#d2dce8]">
-          <span class="font-mono-tech text-[11px] text-[#475569] block">ENTREGAS SUBIDAS</span>
-          <span id="kpiSubmissionsCount" class="font-display text-lg sm:text-xl font-extrabold text-[#0b1120] tabular-nums mt-1 block">2</span>
-          <span class="text-[11px] text-[#475569]">Con barra % y preview</span>
-        </div>
-        <div class="glass-card rounded-2xl p-4 border border-[#d2dce8]">
-          <span class="font-mono-tech text-[11px] text-[#475569] block">PROMEDIO SALÓN</span>
-          <span id="kpiGradesAvg" class="font-display text-lg sm:text-xl font-extrabold text-[#0062d6] tabular-nums mt-1 block">15.4</span>
-          <span class="text-[11px] text-[#475569]">Escala vigesimal 0–20</span>
-        </div>
-      </section>
-
-      <!-- ==================== MÓDULOS INTERACTIVOS ==================== -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-        <!-- MÓDULO 1: ASISTENCIA EN VIVO -->
-        <section class="lg:col-span-6 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">01 · CONTROL DE ASISTENCIA</span>
-              <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Registro P / T / J / F en vivo</h2>
-            </div>
-            <span id="attendanceModeBadge" class="px-2.5 py-1 rounded-full bg-[#eef3fb] border border-[#d2dce8] text-[11px] font-bold text-[#0b1120]">
-              Modo Estudiante
-            </span>
-          </div>
-          <p id="attendanceHelperText" class="text-xs text-[#475569]">
-            En vista Estudiante ves tu historial mensual. Cambia a Vista Docente para marcar estados en tiempo real.
-          </p>
-          <div id="demoAttendanceContainer" class="space-y-2.5"></div>
-        </section>
-
-        <!-- MÓDULO 2: ENTREGAS CON BARRA DE PROGRESO Y VISTA PREVIA -->
-        <section class="lg:col-span-6 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">02 · AULAS &amp; ENTREGAS</span>
-              <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Subida con % y vista previa</h2>
-            </div>
-            <button id="btnLoadSampleFiles" type="button" class="btn-interactive px-3 py-1.5 rounded-full bg-[#eef3fb] hover:bg-[#dce6f4] border border-[#d2dce8] text-[11px] font-bold text-[#0b1120]">
-              + Cargar muestra
+          <span class="font-mono-tech text-[10px] text-slate-400 px-1 block">CAMBIAR CUENTA DEMO</span>
+          <nav aria-label="Cuentas demo" class="space-y-1">
+            <button type="button" data-role="student" class="demo-role-btn w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition bg-[#0062d6] text-white">
+              <i class="fa-solid fa-user-graduate w-4 text-center"></i>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate">Alumno Demo</span>
+                <span class="text-[10px] font-normal opacity-80 block truncate">Mateo Quispe · 4to Sec.</span>
+              </span>
             </button>
-          </div>
-
-          <p class="text-xs text-[#475569] pt-2 border-t border-[#e2e8f0]">
-            Selecciona fotos, PDF o video (.mp4) de tu dispositivo, o usa <strong>+ Cargar muestra</strong> para probar la cola editable con botón <span class="font-mono-tech">✕</span>.
-          </p>
-          <div class="flex flex-wrap items-center gap-3">
-            <label class="btn-interactive inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-bold cursor-pointer">
-              <i class="fa-solid fa-cloud-arrow-up"></i>
-              <span>Elegir archivos</span>
-              <input id="demoFileInput" type="file" multiple accept="image/*,.pdf,.mp4,.mov,.webm" class="hidden">
-            </label>
-          </div>
-
-          <!-- Cola de archivos con miniatura + botón eliminar -->
-          <div id="demoFileQueue" class="space-y-2"></div>
-
-          <!-- Barra de progreso -->
-          <div id="demoUploadProgressWrap" class="hidden space-y-1.5">
-            <div class="flex items-center justify-between text-xs font-bold text-[#0b1120]">
-              <span>Subiendo entrega a AUREA...</span>
-              <span id="demoUploadPercent" class="font-mono-tech tabular-nums">0%</span>
-            </div>
-            <div class="w-full h-2.5 rounded-full bg-[#e2e8f0] overflow-hidden">
-              <div id="demoUploadBar" class="h-full bg-[#0062d6] transition-all duration-150 w-0"></div>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between gap-3">
-            <button id="btnSimulateUpload" type="button" class="btn-interactive px-5 py-2.5 rounded-full bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-bold disabled:opacity-40" disabled>
-              <i class="fa-solid fa-paper-plane mr-1.5"></i>Simular envío
+            <button type="button" data-role="teacher" class="demo-role-btn w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition text-slate-300 hover:bg-white/10">
+              <i class="fa-solid fa-chalkboard-user w-4 text-center"></i>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate">Docente Demo</span>
+                <span class="text-[10px] font-normal opacity-75 block truncate">Prof. Demo AUREA</span>
+              </span>
             </button>
-            <span class="text-[11px] text-[#475569]">Entregas recientes: <strong id="demoSubmittedLabel" class="text-[#0b1120]">2</strong></span>
-          </div>
+            <button type="button" data-role="admin" class="demo-role-btn w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition text-slate-300 hover:bg-white/10">
+              <i class="fa-solid fa-shield-halved w-4 text-center"></i>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate">Admin Demo</span>
+                <span class="text-[10px] font-normal opacity-75 block truncate">Dirección Académica</span>
+              </span>
+            </button>
+          </nav>
+        </div>
 
-          <div id="demoSubmittedList" class="space-y-2 pt-1 border-t border-[#d2dce8]"></div>
-        </section>
-
-        <!-- MÓDULO 3: REGISTRO DE NOTAS (0–20) -->
-        <section class="lg:col-span-8 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">03 · REGISTRO DE NOTAS (0–20)</span>
-              <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Cálculo ponderado automático (40% PC · 30% EP · 30% EF)</h2>
-            </div>
-            <span class="text-[11px] font-semibold text-[#475569]">Edita cualquier casilla</span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-[#d2dce8] text-[#475569] font-mono-tech text-[11px]">
-                  <th class="py-2 pr-3">ESTUDIANTE DEMO</th>
-                  <th class="py-2 px-2 text-center">PC1</th>
-                  <th class="py-2 px-2 text-center">PC2</th>
-                  <th class="py-2 px-2 text-center">PARCIAL</th>
-                  <th class="py-2 px-2 text-center">FINAL</th>
-                  <th class="py-2 px-2 text-center">PROM.</th>
-                  <th class="py-2 pl-2 text-right">ESTADO</th>
-                </tr>
-              </thead>
-              <tbody id="demoGradesBody" class="divide-y divide-[#e2e8f0]"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- MÓDULO 4: NOTIFICACIONES & SEGUIMIENTO -->
-        <section class="lg:col-span-4 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
-          <div>
-            <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">04 · SEGUIMIENTO</span>
-            <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Alertas en tiempo real</h2>
-          </div>
-          <div id="demoFeedList" class="space-y-2.5 text-xs"></div>
-        </section>
+        <!-- Navegación del Rol Activo -->
+        <div class="space-y-1.5 pt-2 border-t border-white/10">
+          <span class="font-mono-tech text-[10px] text-slate-400 px-1 block">MÓDULOS DEL ROL</span>
+          <nav id="sidebarModuleNav" aria-label="Módulos del rol" class="space-y-1"></nav>
+        </div>
       </div>
 
-      <!-- ==================== BANNER COMERCIAL DC CORP ==================== -->
-      <section class="rounded-2xl bg-[#0b1120] text-white border border-[#1e293b] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div class="space-y-2.5 max-w-2xl">
-          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15">
-            <img src="/intranet/img/aurea-logo.svg" alt="" class="w-4 h-4 rounded-sm">
-            <span class="font-mono-tech text-[11px] font-semibold text-[#93c5fd]">DESARROLLO A MEDIDA · DC CORP</span>
-          </span>
-          <h2 class="demo-h2 font-display font-extrabold text-white">
-            ¿Quieres tu propia intranet como AUREA?
-          </h2>
-          <p class="text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
-            ¿Diriges un colegio, academia, instituto o empresa? En <strong class="text-white">DC CORP</strong> diseñamos y desplegamos tu propia intranet personalizada con tu logo, dominio, aulas, pagos/asistencia y app instalable en iPhone y Mac.
-          </p>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-3 shrink-0">
-          <a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20acabo%20de%20probar%20el%20demo%20de%20AUREA%20y%20quiero%20cotizar%20una%20intranet%20a%20medida%20con%20DC%20CORP." target="_blank" rel="noopener noreferrer" class="btn-interactive px-6 py-3.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2">
-            <i class="fa-brands fa-whatsapp text-base"></i>
-            <span>Cotizar mi intranet en DC CORP</span>
-          </a>
-          <a href="/intranet" class="btn-interactive px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center">
-            Ir a AUREA Login
-          </a>
-        </div>
-      </section>
+      <div class="space-y-2 pt-4 border-t border-white/10">
+        <button id="sidebarThemeBtn" type="button" class="demo-theme-btn w-full px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center justify-center gap-2">
+          <i class="demo-theme-icon fa-solid fa-moon text-xs"></i>
+          <span class="demo-theme-label">Modo Oscuro</span>
+        </button>
+        <a href="/intranet" class="w-full px-3 py-2 rounded-xl bg-[#0062d6] hover:bg-[#1d78f0] text-xs font-bold text-white flex items-center justify-center gap-2">
+          <span>Acceder a AUREA real</span>
+        </a>
+        <a href="/" class="w-full px-3 py-2 rounded-xl border border-white/15 hover:bg-white/10 text-xs font-semibold text-slate-300 flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-arrow-left text-[10px]"></i>
+          <span>Volver a dccorp.lat</span>
+        </a>
+      </div>
+    </aside>
 
+    <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Header Superior (Móvil + Escritorio) -->
+      <header class="sticky top-0 z-40 apple-nav text-white border-b border-white/10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <a href="/" class="md:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 text-white shrink-0" aria-label="Volver a dccorp.lat">
+              <i class="fa-solid fa-arrow-left text-xs"></i>
+            </a>
+            <img src="/intranet/img/aurea-logo.svg" alt="AUREA" class="md:hidden w-7 h-7 rounded-md border border-white/15 shrink-0">
+            <div class="min-w-0">
+              <span class="font-display text-xs sm:text-sm font-extrabold text-white block truncate">
+                AUREA · <span id="headerRoleLabel" class="text-[#93c5fd]">Alumno Demo</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Selector rápido en móvil/tablet -->
+          <nav aria-label="Selector rápido de rol" class="flex md:hidden items-center gap-1 bg-white/10 p-1 rounded-full">
+            <button type="button" data-role="student" class="demo-role-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0062d6] text-white">Alumno</button>
+            <button type="button" data-role="teacher" class="demo-role-pill px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-300">Docente</button>
+            <button type="button" data-role="admin" class="demo-role-pill px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-300">Admin</button>
+          </nav>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="demo-theme-btn btn-interactive inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white" title="Cambiar modo claro/oscuro">
+              <i class="demo-theme-icon fa-solid fa-moon text-xs"></i>
+              <span class="demo-theme-label hidden sm:inline">Modo Oscuro</span>
+            </button>
+            <a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20prob%C3%A9%20AUREA%20y%20quiero%20armar%20mi%20propia%20intranet%20con%20DC%20CORP." target="_blank" rel="noopener noreferrer" class="btn-interactive hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold">
+              <i class="fa-brands fa-whatsapp"></i>
+              <span>Armar mi intranet</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main class="aurora-canvas flex-1 py-6 px-4 sm:px-6">
+        <div class="max-w-5xl mx-auto space-y-6">
+
+          <!-- Cabecera del Rol + Selector de 3 cuentas también visible en desktop -->
+          <section class="glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#e0f2fe] text-[#0369a1] text-[11px] font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#0284c7]"></span>
+                <span id="roleEyebrow">PORTAL DEL ESTUDIANTE · ENTORNO DEMO</span>
+              </span>
+              <h1 id="roleTitle" class="demo-h1 font-display font-extrabold text-[#0b1120]">
+                Mateo Quispe González
+              </h1>
+              <p id="roleSubtitle" class="text-xs sm:text-sm text-[#475569]">
+                4to Secundaria · Matemática &amp; Razonamiento · Prueba entregas con barra %, vista previa y consulta de notas.
+              </p>
+            </div>
+
+            <nav aria-label="Cambiar vista de usuario" class="hidden md:inline-flex p-1 rounded-xl bg-[#eef3fb] border border-[#d2dce8] shrink-0 self-start lg:self-center">
+              <button type="button" data-role="student" class="demo-role-pill px-3.5 py-2 rounded-lg text-xs font-bold transition bg-[#0b1120] text-white">Alumno</button>
+              <button type="button" data-role="teacher" class="demo-role-pill px-3.5 py-2 rounded-lg text-xs font-bold transition text-[#475569]">Docente</button>
+              <button type="button" data-role="admin" class="demo-role-pill px-3.5 py-2 rounded-lg text-xs font-bold transition text-[#475569]">Admin</button>
+            </nav>
+          </section>
+
+          <!-- ==================== VISTA 1: ALUMNO DEMO ==================== -->
+          <div id="view-student" class="space-y-6">
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div class="glass-card rounded-2xl p-4 border border-[#d2dce8]">
+                <span class="font-mono-tech text-[11px] text-[#475569] block">CLASES MES</span>
+                <span class="font-display text-xl font-extrabold text-[#0b1120] tabular-nums mt-1 block">12</span>
+              </div>
+              <div class="glass-card rounded-2xl p-4 border border-[#d2dce8]">
+                <span class="font-mono-tech text-[11px] text-[#475569] block">REFORZAMIENTOS</span>
+                <span class="font-display text-xl font-extrabold text-[#0b1120] tabular-nums mt-1 block">2</span>
+              </div>
+              <div class="glass-card rounded-2xl p-4 border border-[#d2dce8]">
+                <span class="font-mono-tech text-[11px] text-[#475569] block">ASISTENCIA</span>
+                <span id="studentKpiAtt" class="font-display text-xl font-extrabold text-[#059669] tabular-nums mt-1 block">95%</span>
+              </div>
+              <div class="glass-card rounded-2xl p-4 border border-[#d2dce8]">
+                <span class="font-mono-tech text-[11px] text-[#475569] block">PROMEDIO</span>
+                <span id="studentKpiAvg" class="font-display text-xl font-extrabold text-[#0062d6] tabular-nums mt-1 block">15.3</span>
+              </div>
+            </section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Material & Subida de Entregas -->
+              <section id="sec-student-upload" class="lg:col-span-7 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">MATERIAL DE ESTUDIO &amp; ENTREGAS</span>
+                    <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Subir tarea con % y vista previa</h2>
+                  </div>
+                  <button id="btnLoadSampleFiles" type="button" class="btn-interactive px-3 py-1.5 rounded-full bg-[#eef3fb] hover:bg-[#dce6f4] border border-[#d2dce8] text-[11px] font-bold text-[#0b1120]">
+                    + Cargar muestra
+                  </button>
+                </div>
+
+                <p class="text-xs text-[#475569] pt-2 border-t border-[#e2e8f0]">
+                  Selecciona fotos, PDF o video (.mp4) de tu dispositivo, o usa <strong>+ Cargar muestra</strong> para probar la cola editable con botón <span class="font-mono-tech">✕</span>.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-3">
+                  <label class="btn-interactive inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-bold cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Elegir archivos</span>
+                    <input id="demoFileInput" type="file" multiple accept="image/*,.pdf,.mp4,.mov,.webm" class="hidden">
+                  </label>
+                  <button id="btnSimulateUpload" type="button" class="btn-interactive px-5 py-2 rounded-full bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-bold disabled:opacity-40" disabled>
+                    <i class="fa-solid fa-paper-plane mr-1.5"></i>Enviar entrega
+                  </button>
+                </div>
+
+                <div id="demoFileQueue" class="space-y-2"></div>
+
+                <div id="demoUploadProgressWrap" class="hidden space-y-1.5">
+                  <div class="flex items-center justify-between text-xs font-bold text-[#0b1120]">
+                    <span>Subiendo archivos a AUREA...</span>
+                    <span id="demoUploadPercent" class="font-mono-tech tabular-nums">0%</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-[#e2e8f0] overflow-hidden">
+                    <div id="demoUploadBar" class="h-full bg-[#0062d6] transition-all duration-150 w-0"></div>
+                  </div>
+                </div>
+
+                <div class="pt-3 border-t border-[#e2e8f0] space-y-2">
+                  <span class="font-mono-tech text-[11px] text-[#475569] block">ENTREGAS RECIENTES</span>
+                  <div id="demoSubmittedList" class="space-y-2"></div>
+                </div>
+              </section>
+
+              <!-- Mis Notas y Asistencia -->
+              <section id="sec-student-grades" class="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
+                <div>
+                  <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">BOLETA &amp; ASISTENCIA</span>
+                  <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Historial reciente</h2>
+                </div>
+                <div id="studentGradesSummary" class="space-y-2"></div>
+                <div class="pt-3 border-t border-[#e2e8f0] space-y-2">
+                  <span class="font-mono-tech text-[11px] text-[#475569] block">ÚLTIMAS SESIONES</span>
+                  <div id="studentAttendanceList" class="space-y-2"></div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- ==================== VISTA 2: DOCENTE DEMO ==================== -->
+          <div id="view-teacher" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Asistencia P/T/J/F -->
+              <section id="sec-teacher-att" class="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">ASISTENCIA EN VIVO</span>
+                    <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Control P / T / J / F</h2>
+                  </div>
+                  <span id="teacherAttBadge" class="font-mono-tech text-xs font-extrabold text-[#059669] tabular-nums">92%</span>
+                </div>
+                <div id="teacherAttendanceList" class="space-y-2"></div>
+              </section>
+
+              <!-- Revisión de Entregas -->
+              <section id="sec-teacher-review" class="lg:col-span-7 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
+                <div>
+                  <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">REVISIÓN DE ENTREGAS</span>
+                  <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Calificar y enviar feedback</h2>
+                </div>
+                <div id="teacherReviewList" class="space-y-3"></div>
+              </section>
+            </div>
+
+            <!-- Registro Oficial de Notas (0–20) -->
+            <section id="sec-teacher-grades" class="glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">REGISTRO OFICIAL DE NOTAS (0–20)</span>
+                  <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Cálculo ponderado automático (40% PC · 30% EP · 30% EF)</h2>
+                </div>
+                <span class="text-xs font-bold text-[#0062d6] tabular-nums">Promedio salón: <span id="teacherSalonAvg">15.4</span></span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-[#d2dce8] text-[#475569] font-mono-tech text-[11px]">
+                      <th class="py-2 pr-3">ESTUDIANTE DEMO</th>
+                      <th class="py-2 px-2 text-center">PC1</th>
+                      <th class="py-2 px-2 text-center">PC2</th>
+                      <th class="py-2 px-2 text-center">PARCIAL</th>
+                      <th class="py-2 px-2 text-center">FINAL</th>
+                      <th class="py-2 px-2 text-center">PROM.</th>
+                      <th class="py-2 pl-2 text-right">ESTADO</th>
+                    </tr>
+                  </thead>
+                  <tbody id="demoGradesBody" class="divide-y divide-[#e2e8f0]"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================== VISTA 3: ADMIN DEMO ==================== -->
+          <div id="view-admin" class="hidden space-y-6">
+            <!-- Hub de Módulos -->
+            <section id="sec-admin-hub" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="glass-card rounded-2xl p-4 border border-[#d2dce8] space-y-1">
+                <span class="font-mono-tech text-[11px] text-[#0062d6] font-bold">MÓDULO 01</span>
+                <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Académico</h2>
+                <p class="text-xs text-[#475569]"><strong id="adminTotalStudents" class="text-[#0b1120] tabular-nums">4</strong> alumnos activos</p>
+              </div>
+              <div class="glass-card rounded-2xl p-4 border border-[#d2dce8] space-y-1">
+                <span class="font-mono-tech text-[11px] text-[#0062d6] font-bold">MÓDULO 02</span>
+                <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Portal TI</h2>
+                <p class="text-xs text-[#475569]">Evidencias de red &amp; soporte</p>
+              </div>
+              <div class="glass-card rounded-2xl p-4 border border-[#d2dce8] space-y-1">
+                <span class="font-mono-tech text-[11px] text-[#0062d6] font-bold">MÓDULO 03</span>
+                <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Bot WhatsApp</h2>
+                <p class="text-xs text-[#475569]">Alertas automáticas activas</p>
+              </div>
+              <div class="glass-card rounded-2xl p-4 border border-[#d2dce8] space-y-1">
+                <span class="font-mono-tech text-[11px] text-[#0062d6] font-bold">MÓDULO 04</span>
+                <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Showroom Web</h2>
+                <p class="text-xs text-[#475569]">Maquetas con código cliente</p>
+              </div>
+            </section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Gestión de Alumnos (Agregar en vivo) -->
+              <section id="sec-admin-users" class="lg:col-span-7 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
+                <div>
+                  <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">GESTIÓN DE USUARIOS</span>
+                  <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Crear alumno en vivo (Demo)</h2>
+                </div>
+                <form id="adminAddStudentForm" class="flex flex-col sm:flex-row gap-2.5">
+                  <input id="adminNewStudentName" type="text" required placeholder="Nombre del alumno (ej. Lucía Vega)" class="flex-1 px-3.5 py-2 rounded-xl border border-[#d2dce8] bg-[#f8fafd] text-xs font-medium text-[#0b1120]">
+                  <input id="adminNewStudentGrade" type="text" placeholder="Grado / Grupo" value="4to Sec." class="sm:w-32 px-3.5 py-2 rounded-xl border border-[#d2dce8] bg-[#f8fafd] text-xs font-medium text-[#0b1120]">
+                  <button type="submit" class="btn-interactive px-4 py-2 rounded-xl bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-bold shrink-0">
+                    + Agregar
+                  </button>
+                </form>
+                <div id="adminStudentsList" class="divide-y divide-[#e2e8f0]"></div>
+              </section>
+
+              <!-- Control Global de Entregas -->
+              <section id="sec-admin-global" class="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6 border border-[#d2dce8] space-y-4">
+                <div>
+                  <span class="font-mono-tech text-[11px] font-semibold text-[#0062d6]">CONTROL GLOBAL DE ENTREGAS</span>
+                  <h2 class="demo-h2 font-display font-extrabold text-[#0b1120]">Avance por aula</h2>
+                </div>
+                <div id="adminGlobalSummary" class="space-y-3 text-xs"></div>
+              </section>
+            </div>
+          </div>
+
+          <!-- ==================== BANNER COMERCIAL DC CORP ==================== -->
+          <section class="rounded-2xl bg-[#0b1120] text-white border border-[#1e293b] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-2.5 max-w-2xl">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15">
+                <img src="/intranet/img/aurea-logo.svg" alt="" class="w-4 h-4 rounded-sm">
+                <span class="font-mono-tech text-[11px] font-semibold text-[#93c5fd]">DESARROLLO A MEDIDA · DC CORP</span>
+              </span>
+              <h2 class="demo-h2 font-display font-extrabold text-white">
+                ¿Quieres tu propia intranet como AUREA?
+              </h2>
+              <p class="text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
+                ¿Diriges un colegio, academia, instituto o empresa? En <strong class="text-white">DC CORP</strong> diseñamos y desplegamos tu propia intranet personalizada con tu logo, dominio, aulas, pagos/asistencia y app instalable en iPhone y Mac.
+              </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 shrink-0">
+              <a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20acabo%20de%20probar%20el%20demo%20de%20AUREA%20y%20quiero%20cotizar%20una%20intranet%20a%20medida%20con%20DC%20CORP." target="_blank" rel="noopener noreferrer" class="btn-interactive px-6 py-3.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2">
+                <i class="fa-brands fa-whatsapp text-base"></i>
+                <span>Cotizar mi intranet en DC CORP</span>
+              </a>
+              <a href="/intranet" class="btn-interactive px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center">
+                Ir a AUREA Login
+              </a>
+            </div>
+          </section>
+
+        </div>
+      </main>
     </div>
-  </main>
+  </div>
 
   <!-- Toast flotante -->
   <div id="demoToast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-[#0b1120] text-white text-xs font-semibold shadow-lg border border-white/15"></div>
 
-  <script src="/intranet/js/demo.js?v=20261207-01"></script>
+  <script src="/intranet/js/demo.js?v=20261207-11"></script>
 </body>
 </html>

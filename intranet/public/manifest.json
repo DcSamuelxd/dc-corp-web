@@ -1,5 +1,7 @@
 {
-  "name": "AUREA — Intranet DC CORP",
+  "id": "/intranet/",
+  "scope": "/intranet/",
+  "name": "AUREA",
   "short_name": "AUREA",
   "description": "Plataforma Académica, Musical y TI — AUREA por DC CORP",
   "start_url": "/intranet",
