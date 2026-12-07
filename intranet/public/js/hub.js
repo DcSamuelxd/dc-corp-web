@@ -115,5 +115,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (waFoot && Number(d.wa_unread_count) > 0) {
       waFoot.textContent = `Abrir Centro (${d.wa_unread_count} sin leer)`;
     }
+
+    const advEl = document.getElementById('hubAdvisoriesStats');
+    if (advEl) {
+      try {
+        const advRes = await fetch('/intranet/api/advisories', {
+          headers: { Authorization: `Bearer ${hubToken}` }
+        });
+        if (advRes.ok) {
+          const rows = await advRes.json();
+          const activeCount = rows.filter(r => r.status !== 'Entregado').length;
+          advEl.textContent = `${rows.length} asesoría(s) • ${activeCount} en curso`;
+        } else {
+          advEl.textContent = '0 asesorías';
+        }
+      } catch {
+        advEl.textContent = '0 asesorías';
+      }
+    }
   } catch {}
 });
