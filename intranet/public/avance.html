@@ -144,6 +144,17 @@
 
           const readyFiles = Array.isArray(d.ready_files) ? d.ready_files : [];
           const deliveredFiles = Array.isArray(d.delivered_files) ? d.delivered_files : [];
+          const unlocked = Boolean(d.files_unlocked);
+
+          const lockBannerHtml = (!unlocked && readyFiles.length)
+            ? '<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+                '<div class="space-y-0.5">' +
+                  '<span class="font-mono-tech text-[11px] font-bold text-amber-800 block"><i class="fa-solid fa-lock mr-1.5"></i>ENTREGABLES LISTOS · PENDIENTE DE LIBERACIÓN</span>' +
+                  '<p class="text-xs text-amber-900">' + esc(d.balance_note || 'La visualización y descarga de tus archivos finales se habilitará automáticamente al confirmar la cancelación del saldo restante.') + '</p>' +
+                '</div>' +
+                '<a href="https://wa.me/51992507489?text=Hola%20V%C3%ADctor%2C%20te%20env%C3%ADo%20la%20constancia%20del%20saldo%20restante%20para%20liberar%20mis%20archivos%20en%20AUREA." target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"><i class="fa-brands fa-whatsapp"></i><span>Enviar constancia</span></a>' +
+              '</div>'
+            : '';
 
           const statusPillCls = isFinished
             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
@@ -178,8 +189,25 @@
 
           const readyCardsHtml = readyFiles.length
             ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-3">' + readyFiles.map(f => {
-                const isImg = isImgFile(f.original_name);
                 const meta = fileMeta(f.original_name);
+                if (!unlocked || f.locked) {
+                  return (
+                    '<article class="av-deliverable-card">' +
+                      '<div class="av-preview-frame flex-col gap-2">' +
+                        '<i class="fa-solid ' + meta.icon + ' text-4xl opacity-60"></i>' +
+                        '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono-tech text-[10px] font-bold"><i class="fa-solid fa-lock mr-1"></i>BLOQUEADO</span>' +
+                      '</div>' +
+                      '<div class="p-4 space-y-2.5">' +
+                        '<div>' +
+                          '<span class="text-xs font-bold av-ink block truncate" title="' + esc(f.original_name) + '">' + esc(f.original_name) + '</span>' +
+                          '<span class="font-mono-tech text-[10px] av-muted">' + fmtBytes(f.file_size) + ' · Subido y listo</span>' +
+                        '</div>' +
+                        '<div class="py-2 rounded-xl bg-slate-200/70 text-slate-600 text-center text-[11px] font-bold"><i class="fa-solid fa-lock mr-1"></i>Disponible al completar pago</div>' +
+                      '</div>' +
+                    '</article>'
+                  );
+                }
+                const isImg = isImgFile(f.original_name);
                 const preview = isImg
                   ? '<button type="button" onclick="openAvLightbox(\'' + esc(f.url) + '\', \'' + esc(f.original_name) + '\')" class="av-preview-frame w-full cursor-zoom-in" aria-label="Ampliar ' + esc(f.original_name) + '"><img src="' + esc(f.url) + '" alt="' + esc(f.original_name) + '"></button>'
                   : '<div class="av-preview-frame flex-col gap-1.5"><i class="fa-solid ' + meta.icon + ' text-4xl"></i><span class="font-mono-tech text-[10px] font-bold av-muted">' + meta.label + '</span></div>';
@@ -267,6 +295,7 @@
                 '<span class="font-mono-tech text-xs font-bold av-muted">' + readyFiles.length + ' archivo(s) adjunto(s)</span>' +
               '</div>' +
               '<div class="text-xs sm:text-sm av-muted leading-relaxed">' + linkify(d.ready_material || (readyFiles.length ? 'Revisa o descarga tus archivos finales a continuación:' : 'En preparación. Pronto verás aquí los enlaces y archivos terminados.')) + '</div>' +
+              lockBannerHtml +
               readyCardsHtml +
             '</section>' +
 

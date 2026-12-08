@@ -356,10 +356,14 @@ db.serialize(() => {
     progress_pct INTEGER NOT NULL DEFAULT 25,
     due_date TEXT DEFAULT '',
     project_url TEXT DEFAULT '',
+    files_unlocked INTEGER NOT NULL DEFAULT 0,
+    balance_note TEXT DEFAULT '',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
   db.run(`ALTER TABLE academic_advisories ADD COLUMN project_url TEXT DEFAULT ''`, () => {});
+  db.run(`ALTER TABLE academic_advisories ADD COLUMN files_unlocked INTEGER NOT NULL DEFAULT 0`, () => {});
+  db.run(`ALTER TABLE academic_advisories ADD COLUMN balance_note TEXT DEFAULT ''`, () => {});
 
   db.run(`CREATE TABLE IF NOT EXISTS advisory_files (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

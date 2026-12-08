@@ -56,6 +56,7 @@ function renderAdvisories() {
     const bCls = badgeMap[a.status] || 'bg-sky-100 text-sky-800';
     const delFiles = Array.isArray(a.delivered_files) ? a.delivered_files : [];
     const rdyFiles = Array.isArray(a.ready_files) ? a.ready_files : [];
+    const unlocked = Boolean(a.files_unlocked);
     const publicUrl = `/intranet/avance/${encodeURIComponent(a.access_token)}`;
 
     return `
@@ -64,6 +65,9 @@ function renderAdvisories() {
           <div class="space-y-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${bCls}">${escapeHtml(a.status)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${unlocked ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${unlocked ? '🔓 Entregables liberados' : '🔒 Bloqueado por saldo'}
+              </span>
               <span class="font-mono-tech text-[11px] font-bold text-[#0062d6] tabular-nums">${pct}% avance</span>
               ${a.due_date ? `<span class="text-[11px] text-[#475569]">· Entrega: <strong>${escapeHtml(a.due_date)}</strong></span>` : ''}
             </div>
@@ -71,6 +75,9 @@ function renderAdvisories() {
             <p class="text-xs text-[#475569]">Cliente / Grupo: <strong class="text-[#0b1120]">${escapeHtml(a.client_name)}</strong> ${a.client_phone ? `· WA: ${escapeHtml(a.client_phone)}` : ''}</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="toggleAdvisoryUnlock(${a.id}, ${unlocked ? 0 : 1})" class="btn-interactive px-3 py-1.5 rounded-xl ${unlocked ? 'bg-amber-100 hover:bg-amber-200 text-amber-900' : 'bg-[#059669] hover:bg-[#047857] text-white'} text-xs font-bold inline-flex items-center gap-1.5">
+              <i class="fa-solid ${unlocked ? 'fa-lock' : 'fa-lock-open'}"></i><span>${unlocked ? 'Bloquear' : 'Liberar archivos'}</span>
+            </button>
             ${a.project_url ? `<a href="${escapeHtml(a.project_url)}" target="_blank" rel="noopener noreferrer" class="btn-interactive px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-globe"></i><span>Proyecto</span></a>` : ''}
             <a href="${publicUrl}" target="_blank" rel="noopener noreferrer" class="btn-interactive px-3 py-1.5 rounded-xl bg-[#eef3fb] hover:bg-[#dce6f4] border border-[#d2dce8] text-[#0b1120] text-xs font-bold inline-flex items-center gap-1.5">
               <i class="fa-solid fa-eye"></i><span>Ver enlace</span>
@@ -200,6 +207,10 @@ function openAdvisoryModal(id = null) {
   document.getElementById('advDueInput').value = adv ? (adv.due_date || '') : '';
   const urlEl = document.getElementById('advProjectUrlInput');
   if (urlEl) urlEl.value = adv ? (adv.project_url || '') : '';
+  const unlEl = document.getElementById('advUnlockedInput');
+  if (unlEl) unlEl.value = adv && adv.files_unlocked ? '1' : '0';
+  const balEl = document.getElementById('advBalanceNoteInput');
+  if (balEl) balEl.value = adv ? (adv.balance_note || '') : '';
   document.getElementById('advDeliveredInput').value = adv ? (adv.delivered_material || '') : '';
   document.getElementById('advReqInput').value = adv ? (adv.requirements || '') : '';
   document.getElementById('advReadyInput').value = adv ? (adv.ready_material || '') : '';
@@ -257,6 +268,8 @@ async function saveAdvisory(e) {
     progress_pct: Number(document.getElementById('advProgressInput').value || 0),
     due_date: document.getElementById('advDueInput').value.trim(),
     project_url: document.getElementById('advProjectUrlInput')?.value.trim() || '',
+    files_unlocked: document.getElementById('advUnlockedInput')?.value === '1' ? 1 : 0,
+    balance_note: document.getElementById('advBalanceNoteInput')?.value.trim() || '',
     delivered_material: document.getElementById('advDeliveredInput').value.trim(),
     requirements: document.getElementById('advReqInput').value.trim(),
     ready_material: document.getElementById('advReadyInput').value.trim()
@@ -281,6 +294,21 @@ async function saveAdvisory(e) {
     closeAdvisoryModal();
     await loadAdvisories();
     showToast(id ? 'Asesoría y archivos actualizados' : 'Asesoría creada con enlace de avance', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function toggleAdvisoryUnlock(id, nextState) {
+  try {
+    const res = await fetch(`/intranet/api/advisories/${id}/unlock`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ files_unlocked: Boolean(nextState) })
+    });
+    if (!res.ok) throw new Error('No se pudo cambiar el acceso');
+    await loadAdvisories();
+    showToast(nextState ? 'Entregables liberados para el cliente' : 'Entregables bloqueados nuevamente', nextState ? 'success' : 'info');
   } catch (err) {
     showToast(err.message, 'error');
   }

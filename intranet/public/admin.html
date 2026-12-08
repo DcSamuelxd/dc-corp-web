@@ -1945,6 +1945,19 @@
           <label class="block text-[11px] font-semibold text-[#424245] mb-1">Enlace del trabajo / proyecto (URL en vivo)</label>
           <input id="advProjectUrlInput" type="url" placeholder="https://... (ej. maqueta web, Drive o carpeta final)" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs font-semibold">
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-[#424245] mb-1">Acceso a entregables finales</label>
+            <select id="advUnlockedInput" class="w-full bg-white/95 border border-black/10 rounded-xl px-3 py-2 text-xs font-semibold">
+              <option value="0">🔒 Bloqueado (Pendiente de saldo)</option>
+              <option value="1">🔓 Liberado (Pago cancelado)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#424245] mb-1">Nota de saldo pendiente (opcional)</label>
+            <input id="advBalanceNoteInput" placeholder="Ej. Saldo restante: S/ 160.00 (Yape/Plin)" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs font-semibold">
+          </div>
+        </div>
         <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <label class="block text-[11px] font-semibold text-[#424245]">Material entregado (por el cliente)</label>
@@ -1995,7 +2008,7 @@
   <script src="/intranet/js/admin-attendance.js?v=20261205-07"></script>
   <script src="/intranet/js/admin-users.js?v=20261205-06"></script>
   <script src="/intranet/js/admin-materials.js?v=20261207-08"></script>
-  <script src="/intranet/js/admin-advisories.js?v=20261207-16"></script>
+  <script src="/intranet/js/admin-advisories.js?v=20261208-01"></script>
   <script src="/intranet/js/wa-floating.js?v=20261205-06"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->

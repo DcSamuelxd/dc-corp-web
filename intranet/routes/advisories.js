@@ -72,8 +72,8 @@ router.post('/intranet/api/advisories', authMiddleware, adminOnly, async (req, r
       `INSERT INTO academic_advisories (
         access_token, client_name, client_phone, topic,
         delivered_material, requirements, ready_material,
-        status, progress_pct, due_date, project_url
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        status, progress_pct, due_date, project_url, files_unlocked, balance_note
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         token,
         String(b.client_name).trim(),
@@ -85,7 +85,9 @@ router.post('/intranet/api/advisories', authMiddleware, adminOnly, async (req, r
         String(b.status || 'En progreso').trim(),
         pct,
         String(b.due_date || '').trim(),
-        String(b.project_url || '').trim()
+        String(b.project_url || '').trim(),
+        b.files_unlocked ? 1 : 0,
+        String(b.balance_note || '').trim()
       ]
     );
     const created = await dbGet(`SELECT * FROM academic_advisories WHERE id = ?`, [result.lastID]);
@@ -107,7 +109,7 @@ router.put('/intranet/api/advisories/:id', authMiddleware, adminOnly, async (req
       `UPDATE academic_advisories SET
         client_name = ?, client_phone = ?, topic = ?,
         delivered_material = ?, requirements = ?, ready_material = ?,
-        status = ?, progress_pct = ?, due_date = ?, project_url = ?, updated_at = CURRENT_TIMESTAMP
+        status = ?, progress_pct = ?, due_date = ?, project_url = ?, files_unlocked = ?, balance_note = ?, updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
       [
         String(b.client_name).trim(),
@@ -120,6 +122,8 @@ router.put('/intranet/api/advisories/:id', authMiddleware, adminOnly, async (req
         pct,
         String(b.due_date || '').trim(),
         String(b.project_url || '').trim(),
+        b.files_unlocked ? 1 : 0,
+        String(b.balance_note || '').trim(),
         Number(req.params.id)
       ]
     );
@@ -129,6 +133,22 @@ router.put('/intranet/api/advisories/:id', authMiddleware, adminOnly, async (req
     res.json(enriched);
   } catch {
     res.status(500).json({ error: 'No se pudo actualizar la asesoría' });
+  }
+});
+
+router.patch('/intranet/api/advisories/:id/unlock', authMiddleware, adminOnly, async (req, res) => {
+  try {
+    const unlocked = req.body && req.body.files_unlocked ? 1 : 0;
+    await dbRun(
+      `UPDATE academic_advisories SET files_unlocked = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [unlocked, Number(req.params.id)]
+    );
+    const updated = await dbGet(`SELECT * FROM academic_advisories WHERE id = ?`, [Number(req.params.id)]);
+    if (!updated) return res.status(404).json({ error: 'Asesoría no encontrada' });
+    const [enriched] = await attachAdvisoryFiles([updated]);
+    res.json(enriched);
+  } catch {
+    res.status(500).json({ error: 'No se pudo actualizar el estado de liberación' });
   }
 });
 
@@ -190,17 +210,25 @@ router.get('/intranet/api/public/advisory/:token', async (req, res) => {
   try {
     const token = String(req.params.token || '').trim();
     const row = await dbGet(
-      `SELECT id, topic, client_name, delivered_material, requirements, ready_material, status, progress_pct, due_date, project_url, updated_at
+      `SELECT id, topic, client_name, delivered_material, requirements, ready_material, status, progress_pct, due_date, project_url, files_unlocked, balance_note, updated_at
        FROM academic_advisories WHERE access_token = ?`,
       [token]
     );
     if (!row) return res.status(404).json({ error: 'Enlace de avance no encontrado' });
+    const unlocked = Boolean(row.files_unlocked);
     const files = await dbAll(`SELECT id, category, original_name, file_size FROM advisory_files WHERE advisory_id = ? ORDER BY id ASC`, [row.id]);
-    const mapFile = f => ({
+    const mapDelivered = f => ({
       id: f.id,
       original_name: f.original_name,
       file_size: f.file_size,
       url: `/intranet/api/public/advisory/${encodeURIComponent(token)}/file/${f.id}`
+    });
+    const mapReady = f => ({
+      id: f.id,
+      original_name: f.original_name,
+      file_size: f.file_size,
+      locked: !unlocked,
+      url: unlocked ? `/intranet/api/public/advisory/${encodeURIComponent(token)}/file/${f.id}` : null
     });
     res.json({
       topic: row.topic,
@@ -212,9 +240,11 @@ router.get('/intranet/api/public/advisory/:token', async (req, res) => {
       progress_pct: row.progress_pct,
       due_date: row.due_date,
       project_url: row.project_url || '',
+      files_unlocked: unlocked,
+      balance_note: row.balance_note || '',
       updated_at: row.updated_at,
-      delivered_files: files.filter(f => f.category !== 'ready').map(mapFile),
-      ready_files: files.filter(f => f.category === 'ready').map(mapFile)
+      delivered_files: files.filter(f => f.category !== 'ready').map(mapDelivered),
+      ready_files: files.filter(f => f.category === 'ready').map(mapReady)
     });
   } catch {
     res.status(500).json({ error: 'No se pudo consultar el avance' });
@@ -225,11 +255,14 @@ router.get('/intranet/api/public/advisory/:token/file/:fileId', async (req, res)
   try {
     const token = String(req.params.token || '').trim();
     const fileId = Number(req.params.fileId);
-    const adv = await dbGet(`SELECT id FROM academic_advisories WHERE access_token = ?`, [token]);
+    const adv = await dbGet(`SELECT id, files_unlocked FROM academic_advisories WHERE access_token = ?`, [token]);
     if (!adv) return res.status(404).send('No encontrado');
 
     const fileRow = await dbGet(`SELECT * FROM advisory_files WHERE id = ? AND advisory_id = ?`, [fileId, adv.id]);
     if (!fileRow) return res.status(404).send('Archivo no encontrado');
+    if (fileRow.category === 'ready' && !adv.files_unlocked) {
+      return res.status(403).send('Entregables bloqueados hasta confirmar la cancelación del saldo restante.');
+    }
 
     const fullPath = path.join(advisoriesDir, fileRow.file_name);
     if (!fs.existsSync(fullPath)) return res.status(404).send('Archivo no disponible');
