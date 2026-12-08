@@ -152,28 +152,33 @@ router.patch('/intranet/api/advisories/:id/unlock', authMiddleware, adminOnly, a
   }
 });
 
-router.post('/intranet/api/advisories/:id/files', authMiddleware, adminOnly, uploadAdvisory.array('files', 15), async (req, res) => {
-  try {
-    const advId = Number(req.params.id);
-    const adv = await dbGet(`SELECT id FROM academic_advisories WHERE id = ?`, [advId]);
-    if (!adv) return res.status(404).json({ error: 'Asesoría no encontrada' });
-
-    const category = req.body && req.body.category === 'ready' ? 'ready' : 'delivered';
-    const uploaded = Array.isArray(req.files) ? req.files : [];
-    const inserted = [];
-    for (const f of uploaded) {
-      const r = await dbRun(
-        `INSERT INTO advisory_files (advisory_id, category, file_name, original_name, file_size) VALUES (?, ?, ?, ?, ?)`,
-        [advId, category, f.filename, f.originalname || f.filename, Number(f.size || 0)]
-      );
-      const row = await dbGet(`SELECT * FROM advisory_files WHERE id = ?`, [r.lastID]);
-      if (row) inserted.push(row);
+router.post('/intranet/api/advisories/:id/files', authMiddleware, adminOnly, (req, res) => {
+  uploadAdvisory.array('files', 50)(req, res, async (uploadErr) => {
+    if (uploadErr) {
+      return res.status(400).json({ error: uploadErr.message || 'Archivo no permitido o límite excedido' });
     }
-    await dbRun(`UPDATE academic_advisories SET updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [advId]);
-    res.json(inserted);
-  } catch {
-    res.status(500).json({ error: 'No se pudieron subir los archivos' });
-  }
+    try {
+      const advId = Number(req.params.id);
+      const adv = await dbGet(`SELECT id FROM academic_advisories WHERE id = ?`, [advId]);
+      if (!adv) return res.status(404).json({ error: 'Asesoría no encontrada' });
+
+      const category = req.body && req.body.category === 'ready' ? 'ready' : 'delivered';
+      const uploaded = Array.isArray(req.files) ? req.files : [];
+      const inserted = [];
+      for (const f of uploaded) {
+        const r = await dbRun(
+          `INSERT INTO advisory_files (advisory_id, category, file_name, original_name, file_size) VALUES (?, ?, ?, ?, ?)`,
+          [advId, category, f.filename, f.originalname || f.filename, Number(f.size || 0)]
+        );
+        const row = await dbGet(`SELECT * FROM advisory_files WHERE id = ?`, [r.lastID]);
+        if (row) inserted.push(row);
+      }
+      await dbRun(`UPDATE academic_advisories SET updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [advId]);
+      res.json(inserted);
+    } catch {
+      res.status(500).json({ error: 'No se pudieron subir los archivos' });
+    }
+  });
 });
 
 router.delete('/intranet/api/advisories/:id/files/:fileId', authMiddleware, adminOnly, async (req, res) => {

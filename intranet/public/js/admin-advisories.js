@@ -226,35 +226,58 @@ function closeAdvisoryModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-function uploadAdvisoryFilesXhr(advId, category, files) {
-  return new Promise((resolve, reject) => {
-    if (!files || !files.length) return resolve([]);
-    const fd = new FormData();
-    fd.append('category', category);
-    files.forEach(f => fd.append('files', f));
+async function uploadAdvisoryFilesXhr(advId, category, files) {
+  if (!files || !files.length) return [];
+  const pWrap = document.getElementById('advUploadProgressWrap');
+  const pBar = document.getElementById('advUploadBar');
+  const pPct = document.getElementById('advUploadPercent');
+  if (pWrap) pWrap.classList.remove('hidden');
 
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `/intranet/api/advisories/${advId}/files`);
-    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    const pWrap = document.getElementById('advUploadProgressWrap');
-    const pBar = document.getElementById('advUploadBar');
-    const pPct = document.getElementById('advUploadPercent');
-    if (pWrap) pWrap.classList.remove('hidden');
+  const totalBytes = files.reduce((acc, f) => acc + Math.max(1, Number(f.size || 0)), 0);
+  let uploadedBeforeBatch = 0;
+  const results = [];
+  const BATCH_SIZE = 3;
 
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable && pBar && pPct) {
-        const pct = Math.round((ev.loaded / ev.total) * 100);
-        pBar.style.width = `${pct}%`;
-        pPct.textContent = `${pct}%`;
-      }
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText || '[]'));
-      else reject(new Error('Error subiendo archivos'));
-    };
-    xhr.onerror = () => reject(new Error('Error de red al subir archivos'));
-    xhr.send(fd);
-  });
+  for (let i = 0; i < files.length; i += BATCH_SIZE) {
+    const batch = files.slice(i, i + BATCH_SIZE);
+    const batchBytes = batch.reduce((acc, f) => acc + Math.max(1, Number(f.size || 0)), 0);
+
+    const batchRes = await new Promise((resolve, reject) => {
+      const fd = new FormData();
+      fd.append('category', category);
+      batch.forEach(f => fd.append('files', f));
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `/intranet/api/advisories/${advId}/files`);
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable && pBar && pPct) {
+          const overall = Math.min(100, Math.round(((uploadedBeforeBatch + Math.min(batchBytes, ev.loaded)) / totalBytes) * 100));
+          pBar.style.width = `${overall}%`;
+          pPct.textContent = `${overall}%`;
+        }
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(JSON.parse(xhr.responseText || '[]'));
+        } else {
+          let errMsg = `Error ${xhr.status} subiendo archivos`;
+          try {
+            const parsed = JSON.parse(xhr.responseText || '{}');
+            if (parsed.error) errMsg = parsed.error;
+          } catch {}
+          reject(new Error(errMsg));
+        }
+      };
+      xhr.onerror = () => reject(new Error('Error de red al subir archivos'));
+      xhr.send(fd);
+    });
+
+    uploadedBeforeBatch += batchBytes;
+    results.push(...batchRes);
+  }
+  return results;
 }
 
 async function saveAdvisory(e) {
