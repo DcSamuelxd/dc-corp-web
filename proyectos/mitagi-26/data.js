@@ -207,15 +207,15 @@ function getInitialSeedData() {
     },
     {
       id: 'unfv-edo',
-      university: 'UNFV',
-      code: 'FI-301',
+      university: 'UNMSM',
+      code: 'MAT-301',
       section: 'B-2',
-      name: 'Ecuaciones Diferenciales',
+      name: 'Ecuaciones Diferenciales Ordinarias (EDO)',
       teacher: CONFIG.docentePrincipal,
       scheduleSlots: [
-        { id: 'sl-6', day: 'Viernes', start: '19:00', end: '21:00', room: 'Virtual Meet UNFV' }
+        { id: 'sl-6', day: 'Viernes', start: '19:00', end: '21:00', room: 'Virtual Meet UNMSM' }
       ],
-      weekPrefix: 'Semana',
+      weekPrefix: 'Tema',
       passingGrade: 11,
       practices: defaultPractices(),
       description: 'EDO de primer y segundo orden, Transformada de Laplace y sistemas diferenciales.',
@@ -225,6 +225,215 @@ function getInitialSeedData() {
         ['EDO Segundo Orden Coeficientes Constantes', 'Ecuación característica y variación de parámetros.', 'ay\'\'+by\'+cy=g(x)'],
         ['Transformada de Laplace', 'Teoremas de traslación, convolución y PVI.', '\\mathcal{L}\\{f\'(t)\\}=sF(s)-f(0)']
       ], 'kfF40MiS7zA')
+    },
+    {
+      id: 'unfv-matbas',
+      university: 'UNFV',
+      code: 'FI-101',
+      section: 'A-1',
+      name: 'Matemática Básica',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Semana',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Lógica proposicional, conjuntos, números reales, relaciones, funciones e inducción.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Lógica y Teoría de Conjuntos', 'Tablas de verdad, cuantificadores y álgebra de conjuntos.', '(A \\cup B)^c = A^c \\cap B^c'],
+        ['Números Reales e Inecuaciones', 'Desigualdades, valor absoluto y puntos críticos.', '|x-a| < \\delta'],
+        ['Relaciones, Funciones e Inducción', 'Dominio, rango y principio de inducción matemática.', 'P(1) \\land (P(k)\\implies P(k+1))']
+      ], '9vKqVkMQHKk')
+    },
+    {
+      id: 'unfv-matsup',
+      university: 'UNFV',
+      code: 'FI-205',
+      section: 'A-2',
+      name: 'Matemática Superior',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Semana',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Series de Fourier, variable compleja, funciones analíticas y teorema de residuos.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Series de Fourier', 'Coeficientes trigonométricos, convergencia y forma compleja.', 'f(x) \\sim \\frac{a_0}{2}+\\sum (a_n\\cos nx + b_n\\sin nx)'],
+        ['Variable Compleja y Cauchy-Riemann', 'Funciones holomorfas, armónicas y mapeos conformes.', '\\frac{\\partial u}{\\partial x}=\\frac{\\partial v}{\\partial y}'],
+        ['Integración Compleja y Residuos', 'Teorema de Cauchy, series de Laurent y polos.', '\\oint_C f(z)dz = 2\\pi i \\sum \\text{Res}(f, z_k)']
+      ], 'WUvTyaaNkzM')
+    },
+    {
+      id: 'unfv-matav',
+      university: 'UNFV',
+      code: 'FI-305',
+      section: 'B-1',
+      name: 'Matemática Avanzada',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Semana',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Cálculo vectorial en R3, campos conservativos, teoremas de Green, Stokes y Gauss.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Campos Vectoriales y Gradiente', 'Divergencia, rotacional y campos conservativos.', '\\nabla \\times (\\nabla f) = \\vec{0}'],
+        ['Integrales de Línea y Teorema de Green', 'Trabajo, circulación y área mediante frontera.', '\\oint_C (P\\,dx + Q\\,dy) = \\iint_D (Q_x - P_y)\\,dA'],
+        ['Teoremas de Stokes y Gauss', 'Flujo a través de superficies cerradas y rotacional.', '\\iint_S (\\nabla \\times \\mathbf{F})\\cdot d\\mathbf{S} = \\oint_{\\partial S} \\mathbf{F}\\cdot d\\mathbf{r}']
+      ], 'rfG8ce4nNh0')
+    },
+    {
+      id: 'unfv-metnum',
+      university: 'UNFV',
+      code: 'FI-308',
+      section: 'Lab-01',
+      name: 'Métodos Numéricos',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Semana',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Búsqueda de raíces, interpolación, integración numérica y EDO con Runge-Kutta.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Raíces: Bisección y Newton-Raphson', 'Criterios de parada, orden de convergencia y error.', 'x_{n+1} = x_n - \\frac{f(x_n)}{f\'(x_n)}'],
+        ['Interpolación de Lagrange y Splines', 'Polinomios interpoladores y ajuste por mínimos cuadrados.', 'P(x)=\\sum_{i=0}^n y_i L_i(x)'],
+        ['Integración Numérica y Runge-Kutta (RK4)', 'Regla del trapecio, Simpson 1/3 y solución numérica de EDO.', '\\int_a^b f(x)dx \\approx \\frac{h}{3}(y_0+4y_1+y_2)']
+      ], 'kfF40MiS7zA')
+    },
+    {
+      id: 'unfv-edp',
+      university: 'UNMSM',
+      code: 'MAT-312',
+      section: 'B-3',
+      name: 'Ecuaciones Diferenciales Parciales (EDP)',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Tema',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Clasificación de EDP, ecuación del calor, onda y Laplace por separación de variables.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Clasificación de EDP de 2do Orden', 'Ecuaciones elípticas, parabólicas e hiperbólicas.', 'B^2 - 4AC'],
+        ['Ecuación del Calor y Separación de Variables', 'Condiciones de frontera Dirichlet y Neumann.', '\\frac{\\partial u}{\\partial t} = \\alpha \\frac{\\partial^2 u}{\\partial x^2}'],
+        ['Ecuación de Onda y Laplace', 'Solución de D’Alembert y problemas estacionarios.', '\\frac{\\partial^2 u}{\\partial t^2} = c^2 \\frac{\\partial^2 u}{\\partial x^2}']
+      ], '9vKqVkMQHKk')
+    },
+    {
+      id: 'unmsm-aga',
+      university: 'UNMSM',
+      code: 'MAT-102',
+      section: 'Sec. 01',
+      name: 'Álgebra y Geometría Analítica',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Tema',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Vectores en R2 y R3, rectas, planos, cónicas con rotación de ejes y cuádricas.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Vectores en R2 y R3', 'Producto escalar, vectorial, proyección ortogonal y triple producto.', '\\vec{u}\\cdot\\vec{v} = \\|\\vec{u}\\|\\|\\vec{v}\\|\\cos\\theta'],
+        ['La Recta y el Plano en el Espacio', 'Ecuaciones paramétricas, distancia y ángulos entre planos.', 'Ax + By + Cz + D = 0'],
+        ['Cónicas, Rotación de Ejes y Cuádricas', 'Elipse, hipérbola, parábola y superficies cuádricas.', '\\frac{x^2}{a^2}+\\frac{y^2}{b^2}=1']
+      ], 'WUvTyaaNkzM', 'Tema')
+    },
+    {
+      id: 'unmsm-an1',
+      university: 'UNMSM',
+      code: 'MP-201',
+      section: 'Matemática Pura',
+      name: 'Análisis I',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Tema',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Axioma del supremo, sucesiones de Cauchy, Bolzano-Weierstrass y continuidad uniforme.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Construcción de R y Axioma del Supremo', 'Ínfimo, supremo, propiedad arquimediana y densidad de Q.', '\\sup(A)'],
+        ['Sucesiones de Cauchy y Bolzano-Weierstrass', 'Completitud de R, subsucesiones y límites superior/inferior.', '\\forall \\varepsilon>0,\\; \\exists N: |x_n-x_m|<\\varepsilon'],
+        ['Topología de R y Continuidad Uniforme', 'Conjuntos abiertos, compactos y teorema de Heine-Cantor.', '\\forall \\varepsilon>0,\\; \\exists \\delta>0']
+      ], '9vKqVkMQHKk', 'Tema')
+    },
+    {
+      id: 'unmsm-an2',
+      university: 'UNMSM',
+      code: 'MP-202',
+      section: 'Matemática Pura',
+      name: 'Análisis II',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Tema',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Diferenciabilidad en Rn, teoremas de la función inversa e implícita e integral múltiple.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Diferenciabilidad en Rn', 'Diferencial de Fréchet, matriz jacobiana y regla de la cadena.', 'f(x+h)=f(x)+Df(x)h+o(\\|h\\|)'],
+        ['Teorema de la Función Inversa e Implícita', 'Inversión local y variedades diferenciables.', '\\det(Df(x_0)) \\neq 0'],
+        ['Integral de Riemann Múltiple', 'Medida cero, criterio de Lebesgue y cambio de variable.', '\\int_{g(U)} f = \\int_U (f\\circ g)|\\det Dg|']
+      ], 'rfG8ce4nNh0', 'Tema')
+    },
+    {
+      id: 'unmsm-topo',
+      university: 'UNMSM',
+      code: 'MP-301',
+      section: 'Matemática Pura',
+      name: 'Topología',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Tema',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Espacios topológicos, bases, continuidad, compacidad, conexidad y separación.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Espacios Topológicos y Bases', 'Topología generada, subbases, interior, clausura y frontera.', '(X, \\tau)'],
+        ['Continuidad, Compacidad y Conexidad', 'Homeomorfismos, teorema de Heine-Borel y Tychonoff.', 'f^{-1}(V) \\in \\tau_X'],
+        ['Axiomas de Separación', 'Espacios Hausdorff (T2), regulares, normales y lema de Urysohn.', 'T_0, T_1, T_2, T_3, T_4']
+      ], 'WUvTyaaNkzM', 'Tema')
+    },
+    {
+      id: 'unmsm-afunc',
+      university: 'UNMSM',
+      code: 'MP-305',
+      section: 'Matemática Pura',
+      name: 'Análisis Funcional',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Tema',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Espacios normados, de Banach y Hilbert, Hahn-Banach y operadores lineales acotados.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Espacios Normados y de Banach', 'Completitud, espacios Lp y equivalencia de normas.', '\\|Tx\\| \\le C\\|x\\|'],
+        ['Espacios de Hilbert y Proyecciones', 'Producto interno, ortogonalidad y teorema de Riesz.', '\\langle x, y \\rangle'],
+        ['Teorema de Hahn-Banach y Operadores', 'Extensión de funcionales, Banach-Steinhaus y espectro.', 'f(x) \\le p(x)']
+      ], 'kfF40MiS7zA', 'Tema')
+    },
+    {
+      id: 'unmsm-algmod',
+      university: 'UNMSM',
+      code: 'MP-302',
+      section: 'Matemática Pura',
+      name: 'Álgebra Moderna',
+      teacher: CONFIG.docentePrincipal,
+      scheduleSlots: [],
+      weekPrefix: 'Tema',
+      passingGrade: 11,
+      practices: defaultPractices(),
+      description: 'Grupos, subgrupos normales, teoremas de isomorfismo, anillos, ideales y cuerpos.',
+      exams: [],
+      weeks: buildWeeksFromTopics([
+        ['Grupos y Teorema de Lagrange', 'Subgrupos cíclicos, clases laterales y orden de elementos.', '|G| = [G:H]|H|'],
+        ['Subgrupos Normales e Isomorfismos', 'Grupo cociente, núcleo, imagen y teoremas de isomorfismo.', 'G/\\ker(\\phi) \\cong \\text{Im}(\\phi)'],
+        ['Anillos, Ideales y Cuerpos', 'Ideales primos y maximales, dominios de integridad y polinomios.', 'R/I']
+      ], 'WUvTyaaNkzM', 'Tema')
     },
     {
       id: 'ucv-mat1',
@@ -277,15 +486,15 @@ function getInitialSeedData() {
   ];
 
   const students = [
-    { id: 'st-1', name: 'Quispe Huamán, Alejandro', code: '20251042', uni: 'UNMSM', email: 'a.quispe@unmsm.edu.pe', provider: 'google', courses: ['unmsm-calc1', 'unmsm-alg'] },
-    { id: 'st-2', name: 'Rojas Mendoza, Valeria', code: '20252118', uni: 'UNMSM', email: 'v.rojas@unmsm.edu.pe', provider: 'google', courses: ['unmsm-calc1', 'unmsm-alg'] },
-    { id: 'st-3', name: 'Paredes Silva, Mateo', code: '20250891', uni: 'UNMSM', email: 'm.paredes@unmsm.edu.pe', provider: 'local', courses: ['unmsm-calc1'] },
-    { id: 'st-4', name: 'Huamán Castillo, Sofía', code: '20253304', uni: 'UNMSM', email: 's.huaman@unmsm.edu.pe', provider: 'google', courses: ['unmsm-calc1', 'unmsm-alg'] },
+    { id: 'st-1', name: 'Quispe Huamán, Alejandro', code: '20251042', uni: 'UNMSM', email: 'a.quispe@unmsm.edu.pe', provider: 'google', courses: ['unmsm-calc1', 'unmsm-alg', 'unmsm-aga', 'unmsm-an1', 'unfv-edo'] },
+    { id: 'st-2', name: 'Rojas Mendoza, Valeria', code: '20252118', uni: 'UNMSM', email: 'v.rojas@unmsm.edu.pe', provider: 'google', courses: ['unmsm-calc1', 'unmsm-alg', 'unmsm-an2', 'unmsm-topo', 'unfv-edp'] },
+    { id: 'st-3', name: 'Paredes Silva, Mateo', code: '20250891', uni: 'UNMSM', email: 'm.paredes@unmsm.edu.pe', provider: 'local', courses: ['unmsm-calc1', 'unmsm-afunc', 'unmsm-algmod', 'unfv-edo'] },
+    { id: 'st-4', name: 'Huamán Castillo, Sofía', code: '20253304', uni: 'UNMSM', email: 's.huaman@unmsm.edu.pe', provider: 'google', courses: ['unmsm-calc1', 'unmsm-alg', 'unmsm-aga', 'unfv-edp'] },
 
-    { id: 'st-5', name: 'Salazar Torres, Sebastián', code: '20241975', uni: 'UNFV', email: '20241975@unfv.edu.pe', provider: 'outlook', courses: ['unfv-calc2', 'unfv-edo'] },
-    { id: 'st-6', name: 'Delgado Vargas, Camila', code: '20244120', uni: 'UNFV', email: '20244120@unfv.edu.pe', provider: 'outlook', courses: ['unfv-calc2', 'unfv-edo'] },
-    { id: 'st-7', name: 'Cárdenas Ruiz, Diego', code: '20245509', uni: 'UNFV', email: '20245509@unfv.edu.pe', provider: 'outlook', courses: ['unfv-calc2'] },
-    { id: 'st-8', name: 'Flores Gálvez, Luciana', code: '20246012', uni: 'UNFV', email: '20246012@unfv.edu.pe', provider: 'local', courses: ['unfv-calc2', 'unfv-edo'] },
+    { id: 'st-5', name: 'Salazar Torres, Sebastián', code: '20241975', uni: 'UNFV', email: '20241975@unfv.edu.pe', provider: 'outlook', courses: ['unfv-calc2', 'unfv-matbas', 'unfv-metnum'] },
+    { id: 'st-6', name: 'Delgado Vargas, Camila', code: '20244120', uni: 'UNFV', email: '20244120@unfv.edu.pe', provider: 'outlook', courses: ['unfv-calc2', 'unfv-matsup'] },
+    { id: 'st-7', name: 'Cárdenas Ruiz, Diego', code: '20245509', uni: 'UNFV', email: '20245509@unfv.edu.pe', provider: 'outlook', courses: ['unfv-calc2', 'unfv-matav', 'unfv-metnum'] },
+    { id: 'st-8', name: 'Flores Gálvez, Luciana', code: '20246012', uni: 'UNFV', email: '20246012@unfv.edu.pe', provider: 'local', courses: ['unfv-calc2', 'unfv-matbas'] },
 
     { id: 'st-9', name: 'Mendoza Cruz, Fabricio', code: '70024189', uni: 'UCV', email: 'fmendoza@ucvvirtual.edu.pe', provider: 'outlook', courses: ['ucv-mat1', 'ucv-est'] },
     { id: 'st-10', name: 'Vásquez León, Daniela', code: '70024910', uni: 'UCV', email: 'dvasquez@ucvvirtual.edu.pe', provider: 'google', courses: ['ucv-mat1', 'ucv-est'] },

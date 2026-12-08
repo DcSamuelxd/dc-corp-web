@@ -33,6 +33,39 @@ function loadAcademyState() {
         if (!Array.isArray(parsed.generalLibrary)) parsed.generalLibrary = seed.generalLibrary;
         if (!parsed.uniLibrary) parsed.uniLibrary = seed.uniLibrary;
         if (!Array.isArray(parsed.teacherBoxLatex)) parsed.teacherBoxLatex = seed.teacherBoxLatex;
+        // Sincronizar nuevos cursos semilla sin perder datos guardados
+        const movedToUnmsm = new Set(['unfv-edo', 'unfv-edp']);
+        seed.courses.forEach(sc => {
+          const existing = parsed.courses.find(c => c.id === sc.id);
+          if (!existing) {
+            parsed.courses.push(sc);
+            if (seed.grades[sc.id]) parsed.grades[sc.id] = seed.grades[sc.id];
+            if (seed.attendance[sc.id]) parsed.attendance[sc.id] = seed.attendance[sc.id];
+            seed.students.forEach(ss => {
+              if (ss.courses.includes(sc.id)) {
+                const target = (parsed.students || []).find(ps => ps.id === ss.id);
+                if (target && Array.isArray(target.courses) && !target.courses.includes(sc.id)) {
+                  target.courses.push(sc.id);
+                }
+              }
+            });
+          } else if (movedToUnmsm.has(sc.id) && existing.university !== 'UNMSM') {
+            existing.university = 'UNMSM';
+            existing.weekPrefix = 'Tema';
+            existing.code = sc.code;
+            (parsed.students || []).forEach(ps => {
+              if (!Array.isArray(ps.courses)) return;
+              if (ps.uni === 'UNFV') {
+                ps.courses = ps.courses.filter(cid => cid !== sc.id);
+              } else if (ps.uni === 'UNMSM') {
+                const ss = seed.students.find(s => s.id === ps.id);
+                if (ss && ss.courses.includes(sc.id) && !ps.courses.includes(sc.id)) {
+                  ps.courses.push(sc.id);
+                }
+              }
+            });
+          }
+        });
         return parsed;
       }
     }
