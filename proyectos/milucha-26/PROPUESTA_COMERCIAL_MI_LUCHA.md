@@ -23,7 +23,7 @@ Con el ecosistema **DC Corp**, *MI LUCHA* elimina el papeleo en puerta, fideliza
 
 ## 3. Alcance Técnico y Funcional
 El sistema comprende la **Web Principal** + **4 Módulos Especializados** + **Motor WhatsApp Virtualizado**:
-- **Dirección / Administración:** Dashboard ejecutivo multi-sede (*3 Marías, Portada, Dunas*), gestión de ciclos (*Anual San Marcos, Semestral UNI, Repaso, Escolar*), aulas y control de pensiones con recordatorios por WhatsApp.
+- **Dirección / Administración:** Dashboard ejecutivo multi-sede (*3 Marías, Portada, Dunas*), gestión de ciclos (*Anual San Marcos, Semestral UNI, Repaso, Escolar*), aulas, control de pensiones con recordatorios por WhatsApp y **Control de Asistencia de Docentes, Coordinadores y Cómputo de Horas Dictadas** (que automatiza el cálculo de pagos mensuales por hora para planilla y ahorra horas administrativas a fin de mes).
 - **Auxiliar / Control de Puerta (USB + QR):** Compatibilidad **Plug & Play con pistolas escáner USB 1D/2D** (lectura en menos de 1 segundo) y **escáner QR desde celular**, registro automático de *Puntual / Tardanza / Falta* y aviso inmediato al apoderado.
 - **Docente / Coordinación Académica:** Simulacros tipo admisión con cálculo automático de puntaje y ranking por aula, sede y general; carga masiva desde Excel/CSV y publicación de boletines PDF.
 - **Alumno y Apoderado:** Carné Digital Dual (QR + Código de Barras), historial de asistencias, gráfico semanal de simulacros, descarga de boletines y estado de cuenta.
@@ -48,13 +48,11 @@ El sistema comprende la **Web Principal** + **4 Módulos Especializados** + **Mo
 
 ---
 
-## 6. Inversión y Planes Comerciales *(Montos Referenciales en Soles)*
-| Modalidad | Pago Inicial / Implementación | Mensualidad (Hosting + Soporte + WA Virtualizado) | Ideal para |
+## 6. Inversión y Planes Comerciales *(Soles - PEN)*
+| Modalidad | Inversión Inicial | Mensualidad / Renovación | Detalle |
 | :--- | :--- | :--- | :--- |
-| **Plan 1: SaaS Todo Incluido (Recomendado)** | **S/ 950** *(setup, branding, carga de 3 sedes y capacitación)* | **S/ 290 / mes** *(Cloud 24/7, SSL, backups, soporte y WhatsApp Virtualizado)* | Menor inversión inicial, todo gestionado por DC Corp. |
-| **Plan 2: Licencia Propia + Infraestructura** | **S/ 3,200** *(desarrollo completo + propiedad de base de datos)* | **S/ 150 / mes** *(mantenimiento cloud, backups y WhatsApp Virtualizado)* | Inversión única y mensualidad mínima operativa. |
-
-*(Nota: Los montos mostrados son referenciales y pueden ajustarse según requerimientos adicionales.)*
+| **Modalidad Cloud / Suscripción Mensual (Recomendada)** | **S/ 500** *(pago único de implementación)* | **S/ 250/mes** *(hasta 150 alumnos)*<br>**S/ 380/mes** *(151 a 400 alumnos)*<br>**S/ 500/mes** *(+400 alumnos)* | Incluye servidor Cloud 24/7, SSL, backups diarios, soporte técnico y motor WhatsApp Virtualizado. |
+| **Modalidad Licencia Perpetua / Pago Único ("Llave en mano")** | **S/ 2,500** *(50% adelanto, 50% contra entrega)* | **S/ 450 / año** *(renovación opcional desde el 2.° año)* | Propiedad del sistema instalado; la renovación anual cubre hosting, SSL y soporte continuo. |
 
 ---
 

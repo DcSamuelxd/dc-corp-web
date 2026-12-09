@@ -7,11 +7,16 @@
   let auxMode = 'usb';
   let selectedStudentId = 'st-1';
   let simChart = null;
+  let dirSimChart = null;
+  let dirCourseChart = null;
+  let staffRoleFilter = 'all';
+  let staffStatusFilter = 'all';
   let waPreviewId = null;
 
   const ROLE_TABS = {
     direccion: [
       { id: 'dir-dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'dir-personal', label: 'Docentes y Coord.', icon: 'users' },
       { id: 'dir-ciclos', label: 'Ciclos y Aulas', icon: 'layers' },
       { id: 'dir-pagos', label: 'Pensiones', icon: 'credit-card' },
       { id: 'dir-whatsapp', label: 'WhatsApp Virtual', icon: 'message-circle' }
@@ -163,6 +168,7 @@
   function renderMain() {
     const main = document.getElementById('appMain');
     if (currentTab === 'dir-dashboard') main.innerHTML = viewDirDashboard();
+    else if (currentTab === 'dir-personal') main.innerHTML = viewDirPersonal();
     else if (currentTab === 'dir-ciclos') main.innerHTML = viewDirCiclos();
     else if (currentTab === 'dir-pagos') main.innerHTML = viewDirPagos();
     else if (currentTab === 'dir-whatsapp') main.innerHTML = viewDirWhatsapp();
@@ -192,38 +198,54 @@
 
   // ---------------- ROL 1: DIRECCION ----------------
   function viewDirDashboard() {
-    const list = filteredStudents();
-    const attToday = state.attendance.filter(a => selectedSede === 'all' || a.sedeId === selectedSede);
-    const presentCount = attToday.filter(a => a.status === 'Puntual' || a.status === 'Tardanza').length;
-    const attPct = attToday.length ? Math.round((presentCount / attToday.length) * 100) : 92;
-    const avgSim = list.length ? (list.reduce((acc, s) => acc + s.simulacros[s.simulacros.length - 1], 0) / list.length).toFixed(1) : '0';
-    const pendingPay = list.filter(s => s.pensionStatus !== 'Al día').length;
-
+    const m = state.dashboardMetrics;
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
         <div>
           <h1 style="margin:0; font-size:22px;">Dashboard Ejecutivo</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Control consolidado de Manchay · Pachacámac</p>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Control consolidado de Manchay · Pachacámac (3 Marías · Portada · Dunas)</p>
         </div>
         ${sedeFilterBar()}
       </div>
 
-      <div class="grid-4" style="margin-bottom:18px;">
+      <div class="grid-5" style="margin-bottom:18px;">
         <div class="card">
           <span style="font-size:12px; color:var(--ink-soft);">Alumnos Activos</span>
-          <strong style="display:block; font-size:26px; margin-top:4px;">${list.length}</strong>
+          <strong style="display:block; font-size:24px; margin-top:4px;">${m.alumnosActivos} alumnos</strong>
+          <span class="kpi-sub">${m.alumnosDelta}</span>
         </div>
         <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">% Asistencia Hoy</span>
-          <strong style="display:block; font-size:26px; margin-top:4px;">${attPct}%</strong>
+          <span style="font-size:12px; color:var(--ink-soft);">Asistencia Alumnos Hoy</span>
+          <strong style="display:block; font-size:24px; margin-top:4px;">${m.asistenciaPct}%</strong>
+          <span class="kpi-sub">${m.puntuales} puntuales, ${m.tardanzas} tardanzas, ${m.faltas} faltas · ${m.riesgoDesercion} en riesgo de deserción</span>
         </div>
         <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Promedio Último Simulacro</span>
-          <strong style="display:block; font-size:26px; margin-top:4px;">${avgSim}</strong>
+          <span style="font-size:12px; color:var(--ink-soft);">Último Simulacro</span>
+          <strong style="display:block; font-size:24px; margin-top:4px;">${m.ultimoSimulacro.toLocaleString('es-PE')} pts</strong>
+          <span class="kpi-sub">${m.simulacroDelta} · ${m.zonaComputo} en zona de cómputo</span>
         </div>
         <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Pensiones Pendientes</span>
-          <strong style="display:block; font-size:26px; margin-top:4px;">${pendingPay}</strong>
+          <span style="font-size:12px; color:var(--ink-soft);">Recaudación del Mes</span>
+          <strong style="display:block; font-size:24px; margin-top:4px;">${m.recaudacionPct}% al día</strong>
+          <span class="kpi-sub">S/ ${m.porCobrar.toLocaleString('es-PE')} por cobrar · ${m.vencidos} vencidos</span>
+        </div>
+        <div class="card">
+          <span style="font-size:12px; color:var(--ink-soft);">Asistencia Personal Hoy</span>
+          <strong style="display:block; font-size:24px; margin-top:4px;">${m.docentesActivos}/${m.docentesTotal} docentes</strong>
+          <span class="kpi-sub">${m.coordinadoresActivos}/${m.coordinadoresTotal} coordinadores · ${m.tardanzasDocente} tardanza docente</span>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="card">
+          <h3 style="margin:0 0 4px; font-size:15.5px;">Evolución Semanal de Simulacros por Ciclo</h3>
+          <p style="margin:0 0 12px; font-size:12px; color:var(--ink-soft);">Promedio Sem 04 a Sem 08 (Anual San Marcos, Semestral UNI y Repaso)</p>
+          <canvas id="dirSimChart" height="160"></canvas>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 4px; font-size:15.5px;">Rendimiento de Aciertos por Curso</h3>
+          <p style="margin:0 0 12px; font-size:12px; color:var(--ink-soft);">Porcentaje promedio de aciertos en el último simulacro</p>
+          <canvas id="dirCourseChart" height="160"></canvas>
         </div>
       </div>
 
@@ -238,13 +260,131 @@
                 <strong>${s.name}</strong>
                 <p style="margin:4px 0 8px; font-size:12.5px; color:var(--ink-soft);">${s.district}</p>
                 <div style="display:flex; justify-content:space-between; font-size:13px;">
-                  <span>Alumnos: <strong>${st.length}</strong></span>
+                  <span>Alumnos muestra: <strong>${st.length}</strong></span>
                   <span>Pendientes: <strong>${pend}</strong></span>
                 </div>
               </div>
             `;
           }).join('')}
         </div>
+      </div>
+    `;
+  }
+
+  function viewDirPersonal() {
+    const staff = state.staff || [];
+    const totalHours = staff.reduce((acc, s) => acc + (Number(s.monthlyHours) || 0), 0);
+    const totalLateMin = staff.reduce((acc, s) => acc + (Number(s.lateMinutes) || 0), 0);
+    const docentesPresentes = 18 - staff.filter(s => s.role === 'Docente' && s.status === 'Pendiente').length + 1;
+    const coordPresentes = staff.filter(s => s.role === 'Coordinador' && s.status !== 'Pendiente').length;
+
+    const filtered = staff.filter(s => {
+      const okRole = staffRoleFilter === 'all' || s.role === staffRoleFilter;
+      const okStatus = staffStatusFilter === 'all' || s.status === staffStatusFilter;
+      return okRole && okStatus;
+    });
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <div>
+          <h1 style="margin:0; font-size:22px;">Docentes y Coordinadores</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Control de asistencia en vivo y cómputo mensual de horas dictadas</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="openStaffCheckInModal()">
+            <i data-lucide="qr-code" style="width:15px;height:15px;"></i>
+            Registrar Ingreso/Salida Personal
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="exportStaffCsv()">
+            <i data-lucide="download" style="width:15px;height:15px;"></i>
+            Exportar Reporte de Horas (CSV)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="card">
+          <span style="font-size:12px; color:var(--ink-soft);">Docentes en Aula Hoy</span>
+          <strong style="display:block; font-size:24px; margin-top:4px;">${docentesPresentes}/19</strong>
+          <span class="kpi-sub">Control de ingreso por bloque</span>
+        </div>
+        <div class="card">
+          <span style="font-size:12px; color:var(--ink-soft);">Coordinadores en Turno</span>
+          <strong style="display:block; font-size:24px; margin-top:4px;">${coordPresentes}/4</strong>
+          <span class="kpi-sub">Dirección y puerta principal</span>
+        </div>
+        <div class="card">
+          <span style="font-size:12px; color:var(--ink-soft);">Tardanzas Acumuladas</span>
+          <strong style="display:block; font-size:24px; margin-top:4px;">${totalLateMin} min</strong>
+          <span class="kpi-sub">Registro automático de hoy</span>
+        </div>
+        <div class="card">
+          <span style="font-size:12px; color:var(--ink-soft);">Total Horas Dictadas (Mes)</span>
+          <strong style="display:block; font-size:24px; margin-top:4px;">${totalHours} hrs</strong>
+          <span class="kpi-sub">Base para cálculo de planilla</span>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <select class="select" style="width:auto;" onchange="setStaffRoleFilter(this.value)">
+          <option value="all" ${staffRoleFilter === 'all' ? 'selected' : ''}>Rol: Todos</option>
+          <option value="Docente" ${staffRoleFilter === 'Docente' ? 'selected' : ''}>Solo Docentes</option>
+          <option value="Coordinador" ${staffRoleFilter === 'Coordinador' ? 'selected' : ''}>Solo Coordinadores</option>
+        </select>
+        <select class="select" style="width:auto;" onchange="setStaffStatusFilter(this.value)">
+          <option value="all" ${staffStatusFilter === 'all' ? 'selected' : ''}>Estado: Todos</option>
+          <option value="Puntual" ${staffStatusFilter === 'Puntual' ? 'selected' : ''}>Puntual</option>
+          <option value="Tardanza" ${staffStatusFilter === 'Tardanza' ? 'selected' : ''}>Tardanza</option>
+          <option value="Pendiente" ${staffStatusFilter === 'Pendiente' ? 'selected' : ''}>Pendiente / Reemplazo</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre y Especialidad</th>
+              <th>Aula / Área Asignada</th>
+              <th>Bloque Horario</th>
+              <th>Hora Real Ingreso</th>
+              <th>Estado</th>
+              <th>Horas (Mes)</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map(s => {
+              let badgeClass = 'badge-ok';
+              let statusLabel = 'Puntual';
+              if (s.status === 'Tardanza') {
+                badgeClass = 'badge-warn';
+                statusLabel = `Tardanza (${s.lateMinutes} min)`;
+              } else if (s.status === 'Pendiente') {
+                badgeClass = 'badge-bad';
+                statusLabel = s.replacement ? `Reemplazo: ${s.replacement}` : 'Pendiente / Reemplazo';
+              }
+              return `
+                <tr>
+                  <td>
+                    <strong>${s.name}</strong><br>
+                    <span style="font-size:11.5px; color:var(--ink-soft);">${s.role} - ${s.specialty} · ${s.code}</span>
+                  </td>
+                  <td>${s.area}</td>
+                  <td>${s.scheduleStart} - ${s.scheduleEnd}</td>
+                  <td><strong>${s.checkIn}</strong></td>
+                  <td><span class="badge ${badgeClass}">${statusLabel}</span></td>
+                  <td><strong>${s.monthlyHours} hrs</strong></td>
+                  <td>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      ${s.status === 'Pendiente' ? `<button class="btn btn-primary btn-sm" onclick="assignStaffReplacement('${s.id}')">Asignar Reemplazo</button>` : ''}
+                      <button class="btn btn-outline btn-sm" onclick="quickCheckInStaff('${s.id}')">Marcar Ahora</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
       </div>
     `;
   }
@@ -693,6 +833,49 @@
   }
 
   function afterRenderHooks() {
+    if (currentTab === 'dir-dashboard' && window.Chart) {
+      const m = state.dashboardMetrics;
+      const simCanvas = document.getElementById('dirSimChart');
+      if (simCanvas) {
+        if (dirSimChart) dirSimChart.destroy();
+        dirSimChart = new window.Chart(simCanvas, {
+          type: 'line',
+          data: {
+            labels: m.evolucionSimulacros.labels,
+            datasets: [
+              { label: 'Anual San Marcos', data: m.evolucionSimulacros.anualSM, borderColor: '#0A0A0A', backgroundColor: 'rgba(10,10,10,0.06)', tension: 0.3, borderWidth: 2.5 },
+              { label: 'Semestral UNI', data: m.evolucionSimulacros.semestralUNI, borderColor: '#52525B', borderDash: [5, 4], tension: 0.3, borderWidth: 2 },
+              { label: 'Repaso', data: m.evolucionSimulacros.repaso, borderColor: '#A1A1AA', tension: 0.3, borderWidth: 2 }
+            ]
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+
+      const courseCanvas = document.getElementById('dirCourseChart');
+      if (courseCanvas) {
+        if (dirCourseChart) dirCourseChart.destroy();
+        dirCourseChart = new window.Chart(courseCanvas, {
+          type: 'bar',
+          data: {
+            labels: m.rendimientoCursos.labels,
+            datasets: [{
+              label: '% Aciertos',
+              data: m.rendimientoCursos.values,
+              backgroundColor: ['#0A0A0A', '#27272A', '#52525B', '#71717A', '#A1A1AA'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { x: { max: 100, ticks: { callback: v => v + '%' } } }
+          }
+        });
+      }
+    }
+
     if (currentTab === 'aux-escaner' && auxMode === 'usb') {
       const inp = document.getElementById('usbInput');
       if (inp) {
@@ -869,6 +1052,111 @@
     state.materiales.unshift({ id: 'mat-' + Date.now(), curso: 'Álgebra', titulo, ciclo: 'Anual San Marcos', fecha: '09/12/2026', archivo: 'nuevo_boletin.pdf' });
     window.MiLuchaData.saveState(state);
     renderMain();
+  };
+
+  window.setStaffRoleFilter = function (v) { staffRoleFilter = v; renderMain(); };
+  window.setStaffStatusFilter = function (v) { staffStatusFilter = v; renderMain(); };
+
+  function toMinutes(hhmm) {
+    const [h, m] = hhmm.split(':').map(Number);
+    return (h || 0) * 60 + (m || 0);
+  }
+
+  function markStaffNow(staffId) {
+    const stf = (state.staff || []).find(s => s.id === staffId);
+    if (!stf) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const nowStr = `${hh}:${mm}`;
+    const diff = toMinutes(nowStr) - toMinutes(stf.scheduleStart);
+    stf.checkIn = nowStr;
+    if (diff > 0) {
+      stf.status = 'Tardanza';
+      stf.lateMinutes = diff;
+    } else {
+      stf.status = 'Puntual';
+      stf.lateMinutes = 0;
+    }
+    stf.monthlyHours = (Number(stf.monthlyHours) || 0) + 2;
+    playBeep(true);
+    window.MiLuchaData.saveState(state);
+    renderMain();
+  }
+
+  window.quickCheckInStaff = markStaffNow;
+
+  window.openStaffCheckInModal = function () {
+    const root = document.getElementById('modalRoot');
+    root.style.display = 'block';
+    root.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeStaffModal()">
+        <div class="modal-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:17px;">Registrar Ingreso / Salida Personal</h3>
+            <button class="btn btn-ghost btn-sm" onclick="closeStaffModal()">✕</button>
+          </div>
+          <p style="margin:0 0 12px; font-size:13px; color:var(--ink-soft);">Simula el escaneo de fotocheck QR o selecciona al docente/coordinador:</p>
+          <select id="modalStaffSelect" class="select" style="margin-bottom:14px;">
+            ${(state.staff || []).map(s => `<option value="${s.id}">${s.name} (${s.code} · ${s.scheduleStart})</option>`).join('')}
+          </select>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button class="btn btn-outline btn-sm" onclick="closeStaffModal()">Cancelar</button>
+            <button class="btn btn-primary btn-sm" onclick="submitStaffCheckIn()">Escanear Fotocheck QR</button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  window.closeStaffModal = function () {
+    const root = document.getElementById('modalRoot');
+    root.style.display = 'none';
+    root.innerHTML = '';
+  };
+
+  window.submitStaffCheckIn = function () {
+    const sel = document.getElementById('modalStaffSelect');
+    if (sel && sel.value) {
+      markStaffNow(sel.value);
+    }
+    window.closeStaffModal();
+  };
+
+  window.assignStaffReplacement = function (staffId) {
+    const stf = (state.staff || []).find(s => s.id === staffId);
+    if (!stf) return;
+    const rep = prompt(`Asignar docente de reemplazo para ${stf.area} (${stf.specialty}):`, 'Prof. Luis Navarro');
+    if (!rep) return;
+    stf.replacement = rep.trim();
+    window.MiLuchaData.saveState(state);
+    renderMain();
+  };
+
+  window.exportStaffCsv = function () {
+    const headers = ['Codigo', 'Nombre', 'Rol', 'Especialidad', 'Aula/Area', 'Bloque Horario', 'Hora Ingreso', 'Estado', 'Tardanza (min)', 'Horas Mes'];
+    const rows = (state.staff || []).map(s => [
+      s.code,
+      `"${s.name}"`,
+      s.role,
+      `"${s.specialty}"`,
+      `"${s.area}"`,
+      `${s.scheduleStart}-${s.scheduleEnd}`,
+      s.checkIn,
+      s.status,
+      s.lateMinutes,
+      s.monthlyHours
+    ].join(','));
+    const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'reporte_horas_personal_milucha.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   document.getElementById('loginForm').addEventListener('submit', function (e) {

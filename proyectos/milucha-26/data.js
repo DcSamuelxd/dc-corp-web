@@ -71,6 +71,45 @@
     { id: 'wa-3', time: '08:30', sede: 'Sede Portada', to: 'Pedro Mendoza (932187654)', type: 'Recordatorio Pensión', status: 'En cola', text: '🦉 *Academia MI LUCHA (Sede Portada)*: Estimado Pedro, le recordamos que la pensión de Fabricio Mendoza (S/ 220) se encuentra pendiente.' }
   ];
 
+  const DASHBOARD_METRICS = {
+    alumnosActivos: 342,
+    alumnosDelta: '+14 esta semana',
+    asistenciaPct: 91.8,
+    puntuales: 294,
+    tardanzas: 20,
+    faltas: 28,
+    riesgoDesercion: 9,
+    ultimoSimulacro: 1168,
+    simulacroDelta: '+42 pts vs. Sem #07',
+    zonaComputo: 48,
+    recaudacionPct: 85.4,
+    porCobrar: 14850,
+    vencidos: 27,
+    docentesActivos: 18,
+    docentesTotal: 19,
+    coordinadoresActivos: 4,
+    coordinadoresTotal: 4,
+    tardanzasDocente: 1,
+    evolucionSimulacros: {
+      labels: ['Sem 04', 'Sem 05', 'Sem 06', 'Sem 07', 'Sem 08'],
+      anualSM: [1020, 1065, 1090, 1126, 1168],
+      semestralUNI: [980, 1015, 1040, 1085, 1120],
+      repaso: [1150, 1190, 1210, 1245, 1290]
+    },
+    rendimientoCursos: {
+      labels: ['Habilidad Verbal (RV)', 'Habilidad Lógico-Matemática (RM)', 'Álgebra', 'Física', 'Química'],
+      values: [74, 68, 54, 46, 41]
+    }
+  };
+
+  const STAFF = [
+    { id: 'stf-1', dni: '42189012', code: 'DOC-001', name: 'Prof. Carlos Mendoza', role: 'Docente', specialty: 'Álgebra', area: 'Aula 101 (Anual SM)', scheduleStart: '08:00', scheduleEnd: '10:00', checkIn: '07:52', status: 'Puntual', lateMinutes: 0, monthlyHours: 64, replacement: '' },
+    { id: 'stf-2', dni: '45890123', code: 'DOC-002', name: 'Prof. Valeria Quispe', role: 'Docente', specialty: 'Habilidad Verbal', area: 'Aula 102 (Semestral UNI)', scheduleStart: '08:00', scheduleEnd: '10:00', checkIn: '08:11', status: 'Tardanza', lateMinutes: 11, monthlyHours: 58, replacement: '' },
+    { id: 'stf-3', dni: '41234567', code: 'DOC-003', name: 'Prof. Jorge Huamán', role: 'Docente', specialty: 'Física', area: 'Aula 201 (Repaso)', scheduleStart: '10:00', scheduleEnd: '12:00', checkIn: '--:--', status: 'Pendiente', lateMinutes: 0, monthlyHours: 48, replacement: '' },
+    { id: 'stf-4', dni: '46789012', code: 'COR-001', name: 'Lic. Andrea Paredes', role: 'Coordinador', specialty: 'Coordinadora Académica', area: 'Piso 1 - Dirección', scheduleStart: '07:30', scheduleEnd: '16:30', checkIn: '07:25', status: 'Puntual', lateMinutes: 0, monthlyHours: 160, replacement: '' },
+    { id: 'stf-5', dni: '47890123', code: 'COR-002', name: 'Br. Luis Tello', role: 'Coordinador', specialty: 'Coordinador / Auxiliar Puerta', area: 'Puerta Principal', scheduleStart: '07:30', scheduleEnd: '16:30', checkIn: '07:28', status: 'Puntual', lateMinutes: 0, monthlyHours: 160, replacement: '' }
+  ];
+
   function getSeed() {
     return JSON.parse(JSON.stringify({
       sedes: SEDES,
@@ -79,7 +118,9 @@
       students: STUDENTS,
       attendance: ATTENDANCE,
       materiales: MATERIALES,
-      waQueue: WA_QUEUE
+      waQueue: WA_QUEUE,
+      dashboardMetrics: DASHBOARD_METRICS,
+      staff: STAFF
     }));
   }
 
@@ -89,6 +130,8 @@
       if (!raw) return getSeed();
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.students)) return getSeed();
+      if (!parsed.dashboardMetrics) parsed.dashboardMetrics = JSON.parse(JSON.stringify(DASHBOARD_METRICS));
+      if (!Array.isArray(parsed.staff)) parsed.staff = JSON.parse(JSON.stringify(STAFF));
       return parsed;
     } catch (_) {
       return getSeed();
