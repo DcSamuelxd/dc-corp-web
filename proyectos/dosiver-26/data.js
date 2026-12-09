@@ -2,169 +2,176 @@
   const DOSIVER_CONTACT = {
     company: 'DOSIVER — Protección Radiológica',
     tagline: 'Soluciones Integrales',
-    rubro: 'Centro de Investigación Educativa y Soluciones en Protección Radiológica',
     phone: '+51 932 725 496',
     waNumber: '51932725496',
     email: 'dosivergroup@gmail.com',
-    coverage: 'Todo el Perú (Atención las 24 horas)'
+    coverage: 'Todo el Perú (Atención 24 horas)'
   };
 
-  const DOSIVER_CATALOG = [
+  const DOSIVER_PRODUCTS = [
     {
       id: 'mandil-emplomado',
-      category: 'implementos',
-      categoryLabel: 'Implementos Emplomados',
+      code: 'PRD-01',
       name: 'Mandil Emplomado',
-      availability: 'Disponible • Entrega Nacional',
-      shortDesc: 'Protección frontal/integral para operadores y pacientes; equivalencia de plomo configurable y diseño ergonómico de alta resistencia.',
-      specs: [
-        'Equivalencia de plomo: 0.25 mm Pb, 0.35 mm Pb o 0.50 mm Pb',
-        'Tallas disponibles: S, M, L y XL',
-        'Recubrimiento lavable de grado médico y ajuste lumbar'
-      ],
-      hasOptions: true,
+      featured: true,
+      desc: 'Protección frontal/integral para operadores y pacientes; diseño ergonómico de alta resistencia con recubrimiento lavable de grado médico.',
       equivalences: ['0.25 mm Pb', '0.35 mm Pb', '0.50 mm Pb'],
       sizes: ['S', 'M', 'L', 'XL'],
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><path d="M26 14h28l6 14-6 6v32H26V34l-6-6 6-14z" fill="#0B3954" opacity="0.12" stroke="#0B3954" stroke-width="2.5"/><path d="M33 14c0 5 14 5 14 0" fill="none" stroke="#008B8B" stroke-width="2.5"/></svg>`
+      specMap: {
+        '0.25 mm Pb': { protection: 'Atenuación estándar radiodiagnóstico ligero', weight: '~3.1 kg', use: 'Odontología y Rx portátil' },
+        '0.35 mm Pb': { protection: 'Balance óptimo peso/protección clínica', weight: '~3.8 kg', use: 'Salas Rx convencional y digital' },
+        '0.50 mm Pb': { protection: 'Máxima atenuación en alta exposición', weight: '~4.6 kg', use: 'Fluoroscopía, Arco en C y TC' }
+      }
     },
     {
       id: 'collarin-kiran',
-      category: 'implementos',
-      categoryLabel: 'Implementos Emplomados',
+      code: 'PRD-02',
       name: 'Collarín Emplomado (Línea Kiran)',
-      availability: 'Disponible • Entrega Nacional',
-      shortDesc: 'Protección tiroidea especializada marca Kiran, ajuste cómodo con velcro de grado médico y recubrimiento lavable.',
-      specs: [
-        'Equivalencia estándar: 0.50 mm Pb',
-        'Cierre de velcro de grado médico y ajuste anatómico',
-        'Material hipoalergénico de fácil desinfección'
-      ],
-      hasOptions: false,
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><path d="M22 24h36l4 24c-10 8-34 8-44 0l4-24z" fill="#008B8B" opacity="0.15" stroke="#008B8B" stroke-width="2.5"/><rect x="28" y="20" width="24" height="6" rx="3" fill="#0B3954"/></svg>`
+      featured: false,
+      desc: 'Protección tiroidea especializada marca Kiran, ajuste cómodo con velcro de grado médico y recubrimiento lavable.',
+      equivalences: ['0.35 mm Pb', '0.50 mm Pb'],
+      sizes: ['Estándar Ajustable'],
+      specMap: {
+        '0.35 mm Pb': { protection: 'Protección tiroidea ligera', weight: '~0.38 kg', use: 'Radiodiagnóstico general' },
+        '0.50 mm Pb': { protection: 'Blindaje tiroideo de alta densidad', weight: '~0.45 kg', use: 'Arco en C, TC y salas Rx' }
+      }
     },
     {
       id: 'lentes-emplomados',
-      category: 'implementos',
-      categoryLabel: 'Implementos Emplomados',
+      code: 'PRD-03',
       name: 'Lentes Emplomados',
-      availability: 'Disponible • Entrega Nacional',
-      shortDesc: 'Lentes de cristal plomado de alta transparencia con protección lateral contra radiación dispersa; incluye estuche rígido protector.',
-      specs: [
-        'Cristal plomado de 0.75 mm Pb de alta transmisión óptica',
-        'Protección lateral integrada contra radiación dispersa',
-        'Incluye estuche rígido protector y paño de microfibra'
-      ],
-      hasOptions: false,
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><rect x="14" y="30" width="22" height="16" rx="4" fill="#0B3954" opacity="0.14" stroke="#0B3954" stroke-width="2.5"/><rect x="44" y="30" width="22" height="16" rx="4" fill="#0B3954" opacity="0.14" stroke="#0B3954" stroke-width="2.5"/><path d="M36 36h8" stroke="#008B8B" stroke-width="2.5"/></svg>`
+      featured: false,
+      desc: 'Cristal plomado de alta transparencia con protección lateral contra radiación dispersa; incluye estuche rígido protector.',
+      equivalences: ['0.50 mm Pb', '0.75 mm Pb'],
+      sizes: ['Estándar + Estuche Rígido'],
+      specMap: {
+        '0.50 mm Pb': { protection: 'Protección ocular frontal y lateral', weight: '~0.07 kg', use: 'Salas de Rx y odontología' },
+        '0.75 mm Pb': { protection: 'Máxima atenuación cristalino', weight: '~0.09 kg', use: 'Hemodinámica e intervencionismo' }
+      }
     },
     {
       id: 'protector-gonadal',
-      category: 'implementos',
-      categoryLabel: 'Implementos Emplomados',
+      code: 'PRD-04',
       name: 'Protector Gonadal',
-      availability: 'Disponible • Entrega Nacional',
-      shortDesc: 'Protector anatómico plomado ajustable para radiodiagnóstico en clínicas, hospitales y centros odontológicos.',
-      specs: [
-        'Equivalencia de plomo: 0.50 mm Pb',
-        'Correas regulables con hebilla de liberación rápida',
-        'Disponible en tallas S, M y L'
-      ],
-      hasOptions: true,
+      featured: false,
+      desc: 'Protector anatómico plomado ajustable para radiodiagnóstico en clínicas, hospitales y centros odontológicos.',
       equivalences: ['0.50 mm Pb'],
       sizes: ['S', 'M', 'L'],
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><path d="M22 26h36l-6 28c-6 8-18 8-24 0l-6-28z" fill="#008B8B" opacity="0.14" stroke="#0B3954" stroke-width="2.5"/><path d="M14 26h52" stroke="#008B8B" stroke-width="2.5" stroke-linecap="round"/></svg>`
-    },
-    {
-      id: 'licencia-rx',
-      category: 'licencias',
-      categoryLabel: 'Licencias y Capacitación',
-      name: 'Asesoría y Trámites para Licencia de Autorización de Equipo de Rayos X',
-      availability: 'Consultar tarifa institucional',
-      shortDesc: 'Gestión integral de expedientes técnicos y cumplimiento normativo nacional para autorización de equipos de Rayos X.',
-      specs: [
-        'Elaboración de memoria descriptiva y cálculo de blindajes',
-        'Levantamiento radiométrico de sala con detector calibrado',
-        'Seguimiento completo hasta la emisión de licencia'
-      ],
-      hasOptions: false,
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><rect x="20" y="14" width="40" height="52" rx="6" fill="#0B3954" opacity="0.08" stroke="#0B3954" stroke-width="2.5"/><path d="M28 30h24M28 40h24M28 50h14" stroke="#008B8B" stroke-width="2.5" stroke-linecap="round"/></svg>`
-    },
-    {
-      id: 'capacitacion-pr',
-      category: 'licencias',
-      categoryLabel: 'Licencias y Capacitación',
-      name: 'Cursos de Capacitación en Protección Radiológica',
-      availability: 'Consultar tarifa institucional',
-      shortDesc: 'Programas de formación especializada en seguridad y protección radiológica en modalidad institucional e individual.',
-      specs: [
-        'Modalidad presencial en sede o virtual en vivo',
-        'Dirigido a tecnólogos médicos, odontólogos y personal ocupacional',
-        'Certificación válida para trámites regulatorios'
-      ],
-      hasOptions: false,
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><path d="M14 32l26-12 26 12-26 12-26-12z" fill="#008B8B" opacity="0.16" stroke="#0B3954" stroke-width="2.5"/><path d="M24 38v14c0 4 32 4 32 0V38" fill="none" stroke="#008B8B" stroke-width="2.5"/></svg>`
-    },
-    {
-      id: 'cc-mamografo',
-      category: 'calidad',
-      categoryLabel: 'Servicios de Control de Calidad',
-      name: 'Control de Calidad al Mamógrafo',
-      availability: 'Consultar tarifa institucional',
-      shortDesc: 'Evaluación dosimétrica y de calidad de imagen para mamografía convencional y digital con phantoms certificados.',
-      specs: [
-        'Pruebas de resolución espacial, contraste y dosis glandular media',
-        'Instrumentación calibrada y phantoms acreditados',
-        'Informe técnico detallado para auditoría sanitaria'
-      ],
-      hasOptions: false,
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><circle cx="40" cy="40" r="22" fill="#0B3954" opacity="0.08" stroke="#0B3954" stroke-width="2.5"/><circle cx="40" cy="40" r="8" fill="none" stroke="#008B8B" stroke-width="2.5"/><path d="M40 18v10M40 52v10M18 40h10M52 40h10" stroke="#008B8B" stroke-width="2"/></svg>`
-    },
-    {
-      id: 'cc-arco-c',
-      category: 'calidad',
-      categoryLabel: 'Servicios de Control de Calidad',
-      name: 'Control de Calidad al Arco en C',
-      availability: 'Consultar tarifa institucional',
-      shortDesc: 'Pruebas técnicas de rendimiento y tasa de dosis en salas quirúrgicas y de intervencionismo.',
-      specs: [
-        'Verificación de tasa de kerma en aire y fluoroscopía',
-        'Evaluación de cadena de imagen y colimación',
-        'Atención programada sin interrumpir cirugías'
-      ],
-      hasOptions: false,
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><path d="M52 18a22 22 0 1 0 0 44" fill="none" stroke="#0B3954" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="18" r="5" fill="#008B8B"/><circle cx="52" cy="62" r="5" fill="#008B8B"/></svg>`
-    },
-    {
-      id: 'cc-tomografo',
-      category: 'calidad',
-      categoryLabel: 'Servicios de Control de Calidad',
-      name: 'Control de Calidad al Tomógrafo',
-      availability: 'Consultar tarifa institucional',
-      shortDesc: 'Control de calidad integral en tomografía computarizada (CTDI, uniformidad, ruido y exactitud de números CT).',
-      specs: [
-        'Medición de CTDIvol y DLP con cámara tipo lápiz',
-        'Verificación de espesor de corte y resolución de bajo contraste',
-        'Entrega de certificado e informe técnico'
-      ],
-      hasOptions: false,
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><rect x="16" y="16" width="48" height="48" rx="14" fill="#0B3954" opacity="0.1" stroke="#0B3954" stroke-width="2.5"/><circle cx="40" cy="40" r="12" fill="#fff" stroke="#008B8B" stroke-width="2.5"/></svg>`
-    },
-    {
-      id: 'cc-rayos-x',
-      category: 'calidad',
-      categoryLabel: 'Servicios de Control de Calidad',
-      name: 'Control de Calidad en Equipo de Rayos X (Rx)',
-      availability: 'Consultar tarifa institucional',
-      shortDesc: 'Evaluación completa de equipos de radiodiagnóstico fijo, portátil, dental y panorámico.',
-      specs: [
-        'Exactitud y reproducibilidad de kVp, mAs y tiempo de exposición',
-        'Capa hemirreductora (HVL) y alineación de haz',
-        'Cobertura en clínicas, hospitales y centros odontológicos'
-      ],
-      hasOptions: false,
-      svg: `<svg viewBox="0 0 80 80" width="56" height="56"><rect x="20" y="20" width="40" height="40" rx="8" fill="#008B8B" opacity="0.12" stroke="#008B8B" stroke-width="2.5"/><path d="M30 30l20 20M50 30L30 50" stroke="#0B3954" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      specMap: {
+        '0.50 mm Pb': { protection: 'Blindaje gonadal anatómico certificado', weight: '~0.65 kg', use: 'Clínicas, hospitales y odontología' }
+      }
     }
   ];
 
-  window.DosiverData = { DOSIVER_CONTACT, DOSIVER_CATALOG };
+  const DOSIVER_SERVICES = [
+    {
+      id: 'svc-licencia',
+      num: '01',
+      shortTitle: 'Licencias de Autorización Rayos X',
+      fullTitle: 'Asesoría y Trámites para Licencia de Autorización de Equipo de Rayos X',
+      includes: [
+        'Elaboración de memoria descriptiva y cálculo de blindajes de sala',
+        'Levantamiento radiométrico ambiental con detector calibrado',
+        'Armado de expediente técnico y seguimiento integral hasta resolución'
+      ],
+      instruments: 'Cámara de ionización presurizada, detector Geiger-Müller calibrado y software de cálculo de barreras.',
+      normativa: 'Reglamento de Seguridad Radiológica · IPEN / OTAN (Perú)',
+      eta: '24–48 horas (inspección y expediente técnico)'
+    },
+    {
+      id: 'svc-mamografo',
+      num: '02',
+      shortTitle: 'Control de Calidad: Mamógrafo',
+      fullTitle: 'Control de Calidad al Mamógrafo (Convencional y Digital)',
+      includes: [
+        'Evaluación de dosis glandular media (DGM) y capa hemirreductora (HVL)',
+        'Pruebas de resolución espacial, alto/bajo contraste y artefactos',
+        'Informe técnico certificado para auditoría sanitaria'
+      ],
+      instruments: 'Phantom de mamografía acreditado (ACR), dosímetro de estado sólido calibrado y placas de aluminio.',
+      normativa: 'Norma Técnica de Protección Radiológica en Mamografía · IPEN/OTAN',
+      eta: '2–3 horas por equipo en sala'
+    },
+    {
+      id: 'svc-tomografo',
+      num: '03',
+      shortTitle: 'Control de Calidad: Tomógrafo',
+      fullTitle: 'Control de Calidad al Tomógrafo Computarizado (TC)',
+      includes: [
+        'Medición de índice de dosis en tomografía (CTDIvol) y DLP',
+        'Verificación de uniformidad, ruido, linealidad y exactitud de números CT',
+        'Evaluación de espesor de corte y resolución espacial'
+      ],
+      instruments: 'Cámara de ionización tipo lápiz (100 mm), phantoms de cabeza y cuerpo PMMA, phantom de calidad de imagen.',
+      normativa: 'Estándares IPEN / OTAN y protocolos IAEA para Tomografía',
+      eta: '3–4 horas por equipo'
+    },
+    {
+      id: 'svc-arcoc',
+      num: '04',
+      shortTitle: 'Control de Calidad: Arco en C',
+      fullTitle: 'Control de Calidad al Arco en C (Salas Quirúrgicas e Intervencionismo)',
+      includes: [
+        'Medición de tasa de kerma en aire en entrada de paciente (fluoroscopía)',
+        'Verificación de colimación, alineación de haz y resolución de imagen',
+        'Programación flexible sin interrumpir cirugías'
+      ],
+      instruments: 'Dosímetro de fluoroscopía en tiempo real, phantom de atenuación PMMA y patrón de resolución.',
+      normativa: 'Normativa Nacional IPEN / OTAN para Intervencionismo',
+      eta: '2 horas por sala quirúrgica'
+    },
+    {
+      id: 'svc-rx',
+      num: '05',
+      shortTitle: 'Control de Calidad: Equipos Rx',
+      fullTitle: 'Control de Calidad en Equipo de Rayos X (Fijo, Portátil y Dental)',
+      includes: [
+        'Exactitud y reproducibilidad de kVp, mAs y tiempo de exposición',
+        'Evaluación de rendimiento del tubo, filtración total (HVL) y radiación de fuga',
+        'Emisión de certificado e informe técnico oficial'
+      ],
+      instruments: 'Multímetro invasivo/no invasivo de Rayos X calibrado y herramienta de alineación de haz.',
+      normativa: 'Reglamento IPEN / OTAN · Radiodiagnóstico Médico y Dental',
+      eta: '1.5–2 horas por equipo'
+    },
+    {
+      id: 'svc-capacitacion',
+      num: '06',
+      shortTitle: 'Capacitación en Protección Radiológica',
+      fullTitle: 'Cursos de Capacitación en Protección Radiológica',
+      includes: [
+        'Modalidad institucional (in-house) e individual con certificación',
+        'Fundamentos de radiación ionizante, dosimetría y blindaje operativo',
+        'Preparación para obtención o renovación de licencia individual'
+      ],
+      instruments: 'Material técnico actualizado, casos clínicos reales y evaluación certificada.',
+      normativa: 'Lineamientos de Capacitación IPEN / OTAN (Perú)',
+      eta: 'Modalidad intensiva o programada'
+    }
+  ];
+
+  const DOSIVER_VCARDS = {
+    corporativa: {
+      id: 'corporativa',
+      label: 'Tarjeta Corporativa General',
+      badge: 'OFICIAL · PERÚ',
+      title: 'DOSIVER — Protección Radiológica',
+      subtitle: 'Centro de Investigación Educativa y Soluciones en Protección Radiológica',
+      phone: '+51 932 725 496',
+      email: 'dosivergroup@gmail.com',
+      coverage: 'Todo el Perú (Atención las 24 horas)'
+    },
+    soporte: {
+      id: 'soporte',
+      label: 'Soporte & Ventas 24h',
+      badge: 'ATENCIÓN 24/7',
+      title: 'DOSIVER — Ventas & Soporte Técnico',
+      subtitle: 'Cotizaciones B2B/B2C, Control de Calidad y Licencias IPEN/OTAN',
+      phone: '+51 932 725 496',
+      email: 'dosivergroup@gmail.com',
+      coverage: 'Respuesta inmediata · Lima y Provincias'
+    }
+  };
+
+  window.DosiverData = { DOSIVER_CONTACT, DOSIVER_PRODUCTS, DOSIVER_SERVICES, DOSIVER_VCARDS };
 })();
