@@ -301,8 +301,9 @@ function colIndexToLetter(colIdx) {
   return out;
 }
 
-function patchSheetCellsXml(xmlStr, cellMap, stripFormulaCache = false) {
-  let out = xmlStr.replace(/<c\s+r="([A-Z]+\d+)"([^>]*?)(?:\s*\/>|>([\s\S]*?)<\/c>)/g, (full, ref, attrs, inner) => {
+function patchSheetCellsXml(xmlStr, cellMap) {
+  return xmlStr.replace(/<c\s+r="([A-Z]+\d+)"([^>]*?)(?:\s*\/>|>([\s\S]*?)<\/c>)/g, (full, ref, attrs, inner) => {
+    if (inner && inner.includes('<f')) return full;
     if (Object.prototype.hasOwnProperty.call(cellMap, ref)) {
       const spec = cellMap[ref];
       const sMatch = attrs.match(/\bs="(\d+)"/);
@@ -315,13 +316,8 @@ function patchSheetCellsXml(xmlStr, cellMap, stripFormulaCache = false) {
       }
       return `<c r="${ref}"${sAttr} t="inlineStr"><is><t xml:space="preserve">${escapeXmlStr(spec.value)}</t></is></c>`;
     }
-    if (stripFormulaCache && inner && inner.includes('<f')) {
-      const cleanedInner = inner.replace(/<v>[\s\S]*?<\/v>|<v\/>/g, '');
-      return `<c r="${ref}"${attrs}>${cleanedInner}</c>`;
-    }
     return full;
   });
-  return out;
 }
 
 function sanitizeFilenamePart(str) {
@@ -396,7 +392,7 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBt
         C29: { type: 'num', value: Number(course.pesos?.pp ?? 0.3) },
         C30: { type: 'num', value: Number(course.pesos?.pa ?? 0.1) }
       };
-      zip.file(sheets['Datos'], patchSheetCellsXml(datosXml, datosMap, false));
+      zip.file(sheets['Datos'], patchSheetCellsXml(datosXml, datosMap));
     }
 
     const roster = getCourseRosterStudents(course.id).slice(0, 45);
@@ -421,7 +417,7 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBt
           }
         }
       }
-      zip.file(sheets['Asistencia'], patchSheetCellsXml(asistXml, asistMap, true));
+      zip.file(sheets['Asistencia'], patchSheetCellsXml(asistXml, asistMap));
     }
 
     // 3. Hoja Notas (filas 11 a 55; NO tocar A, B, C, H, M, N, P, Q, R)
@@ -445,14 +441,10 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBt
         notasMap[`L${rowNum}`] = stu ? numSpec(entry?.sust) : { type: 'empty' };
         notasMap[`O${rowNum}`] = stu ? numSpec(entry?.aplazados) : { type: 'empty' };
       }
-      zip.file(sheets['Notas'], patchSheetCellsXml(notasXml, notasMap, true));
+      zip.file(sheets['Notas'], patchSheetCellsXml(notasXml, notasMap));
     }
 
-    // 4. Hoja Resumen: mantener gráficos y fórmulas intactas, limpiar caché de valores
-    if (sheets['Resumen'] && zip.file(sheets['Resumen'])) {
-      const resXml = await zip.file(sheets['Resumen']).async('string');
-      zip.file(sheets['Resumen'], patchSheetCellsXml(resXml, {}, true));
-    }
+    // 4. Hoja Resumen: NO TOCAR (gráficos y fórmulas 100% intactos)
 
     // Forzar recálculo completo al abrir en Excel
     const updatedWbXml = wbXml.includes('fullCalcOnLoad')
