@@ -273,8 +273,8 @@ async function loadOfficialTemplateBuffer(course) {
     return base64ToArrayBuffer(course.customTemplateB64);
   }
   const tplPath = Number(course?.frecuenciaSemanal) === 2
-    ? './templates/plantilla_unfv_2ses.xlsx?v=20261209f'
-    : './templates/plantilla_unfv_1ses.xlsx?v=20261209f';
+    ? './templates/plantilla_unfv_2ses.xlsx?v=20261209g'
+    : './templates/plantilla_unfv_1ses.xlsx?v=20261209g';
   const url = new URL(tplPath, window.location.href).href;
   const resp = await fetch(url, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`HTTP ${resp.status} al cargar ${tplPath}`);
@@ -301,7 +301,34 @@ function colIndexToLetter(colIdx) {
   return out;
 }
 
-function patchSheetCellsXml(xmlStr, cellMap) {
+function createSharedStringTable(ssXml) {
+  const baseCount = (ssXml.match(/<si[\s>]/g) || []).length;
+  const added = [];
+  const map = new Map();
+  return {
+    add(str) {
+      const key = String(str ?? '');
+      if (map.has(key)) return map.get(key);
+      const idx = baseCount + added.length;
+      added.push(`<si><t xml:space="preserve">${escapeXmlStr(key)}</t></si>`);
+      map.set(key, idx);
+      return idx;
+    },
+    serialize() {
+      if (!added.length) return ssXml;
+      const total = baseCount + added.length;
+      let out = ssXml.replace(/<sst([^>]*)>/, (_, attrs) => {
+        let a = attrs.replace(/\bcount="\d+"/, `count="${total}"`).replace(/\buniqueCount="\d+"/, `uniqueCount="${total}"`);
+        if (!/\bcount=/.test(a)) a += ` count="${total}"`;
+        if (!/\buniqueCount=/.test(a)) a += ` uniqueCount="${total}"`;
+        return `<sst${a}>`;
+      });
+      return out.replace('</sst>', `${added.join('')}</sst>`);
+    }
+  };
+}
+
+function patchSheetCellsXml(xmlStr, cellMap, sst) {
   return xmlStr.replace(/<c\s+r="([A-Z]+\d+)"([^>]*?)(?:\s*\/>|>([\s\S]*?)<\/c>)/g, (full, ref, attrs, inner) => {
     if (inner && inner.includes('<f')) return full;
     if (Object.prototype.hasOwnProperty.call(cellMap, ref)) {
@@ -313,6 +340,10 @@ function patchSheetCellsXml(xmlStr, cellMap) {
       }
       if (spec.type === 'num') {
         return `<c r="${ref}"${sAttr}><v>${Number(spec.value)}</v></c>`;
+      }
+      if (sst) {
+        const idx = sst.add(spec.value);
+        return `<c r="${ref}"${sAttr} t="s"><v>${idx}</v></c>`;
       }
       return `<c r="${ref}"${sAttr} t="inlineStr"><is><t xml:space="preserve">${escapeXmlStr(spec.value)}</t></is></c>`;
     }
@@ -360,6 +391,8 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBt
     const buffer = await loadOfficialTemplateBuffer(course);
     const zip = await window.JSZip.loadAsync(buffer);
     const { wbXml, sheets } = await resolveWorkbookSheetPaths(zip);
+    const ssFile = zip.file('xl/sharedStrings.xml');
+    const sst = ssFile ? createSharedStringTable(await ssFile.async('string')) : null;
 
     const uniName = UNIVERSITIES[course.university]?.fullName?.toUpperCase() || 'UNIVERSIDAD NACIONAL FEDERICO VILLARREAL';
     const freq = Number(course.frecuenciaSemanal) === 2 ? 2 : 1;
@@ -392,7 +425,7 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBt
         C29: { type: 'num', value: Number(course.pesos?.pp ?? 0.3) },
         C30: { type: 'num', value: Number(course.pesos?.pa ?? 0.1) }
       };
-      zip.file(sheets['Datos'], patchSheetCellsXml(datosXml, datosMap));
+      zip.file(sheets['Datos'], patchSheetCellsXml(datosXml, datosMap, sst));
     }
 
     const roster = getCourseRosterStudents(course.id).slice(0, 45);
@@ -417,7 +450,7 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBt
           }
         }
       }
-      zip.file(sheets['Asistencia'], patchSheetCellsXml(asistXml, asistMap));
+      zip.file(sheets['Asistencia'], patchSheetCellsXml(asistXml, asistMap, sst));
     }
 
     // 3. Hoja Notas (filas 11 a 55; NO tocar A, B, C, H, M, N, P, Q, R)
@@ -441,7 +474,11 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBt
         notasMap[`L${rowNum}`] = stu ? numSpec(entry?.sust) : { type: 'empty' };
         notasMap[`O${rowNum}`] = stu ? numSpec(entry?.aplazados) : { type: 'empty' };
       }
-      zip.file(sheets['Notas'], patchSheetCellsXml(notasXml, notasMap));
+      zip.file(sheets['Notas'], patchSheetCellsXml(notasXml, notasMap, sst));
+    }
+
+    if (sst) {
+      zip.file('xl/sharedStrings.xml', sst.serialize());
     }
 
     // 4. Hoja Resumen: NO TOCAR (gráficos y fórmulas 100% intactos)

@@ -2356,7 +2356,7 @@ function updateMitagiGuide(contextKey) {
   const mini = document.getElementById('mitagiGuideMiniBtn');
   if (!bubble || !mini) return;
 
-  if (uiState.guideEnabled === false) {
+  if (uiState.guideEnabled !== true) {
     bubble.classList.add('hidden');
     mini.classList.add('hidden');
     return;
