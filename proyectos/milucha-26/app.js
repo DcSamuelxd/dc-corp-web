@@ -340,6 +340,10 @@
   let currentRole = null;
   let currentTab = null;
   let activeKpiId = 1;
+  let activeAdmKpi = 1;
+  let activeConKpi = 1;
+  let activeProKpi = 1;
+  let activeCooKpi = 1;
   let auxSede = '3-marias';
   let auxMode = 'qr';
   let chatChannel = 'sala-docentes-y-coordinacion';
@@ -572,16 +576,97 @@
 
   // ---------------- ROL 1: ADMIN ----------------
   function viewAdmInfra() {
-    return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Infraestructura y Salud del Sistema</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Monitoreo Cloud DC Corp · Manchay Multi-Sede</p>
+    const adm = state.roleKpis.admin;
+    const openTickets = adm.tickets.filter(t => t.status === 'Abierto').length;
+    const tiles = [
+      { id: 1, title: 'Disponibilidad Servidor', val: '99.98% Uptime', sub: 'Latencia 24 ms' },
+      { id: 2, title: 'Usuarios en Plataforma', val: '372 cuentas', sub: '148 conectados hoy' },
+      { id: 3, title: 'Respaldos y Seguridad', val: 'Backup 03:00 AM', sub: '0 alertas críticas' },
+      { id: 4, title: 'Tickets e Incidencias', val: `${openTickets} abiertos`, sub: '14 resueltos este mes' }
+    ];
+
+    let drill = '';
+    if (activeAdmKpi === 1) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Estado de Servicios Críticos y Carga</h3>
+          <div class="grid-2">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Servicio</th><th>Estado</th><th>Detalle</th></tr></thead>
+                <tbody>
+                  ${adm.services.map(s => `<tr><td><strong>${s.name}</strong></td><td><span class="badge badge-ok">${s.status}</span></td><td>${s.detail}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="card">
+              <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>Uso de CPU</span><strong>${adm.cpuPct}%</strong></div><div class="progress-bar-track"><div class="progress-bar-fill" style="width:${adm.cpuPct}%;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>Uso de Memoria RAM</span><strong>${adm.ramPct}%</strong></div><div class="progress-bar-track"><div class="progress-bar-fill" style="width:${adm.ramPct}%;"></div></div></div>
+            </div>
+          </div>
         </div>
-        <button class="btn btn-primary btn-sm" onclick="runBackupNow()">Ejecutar Backup Ahora</button>
+      `;
+    } else if (activeAdmKpi === 2) {
+      drill = `
+        <div class="kpi-drilldown">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0; font-size:15.5px;">Desglose Exacto por Tipo de Perfil (372 cuentas)</h3>
+            <button class="btn btn-outline btn-sm" onclick="switchTab('adm-usuarios')">Ir a Gestión de Usuarios</button>
+          </div>
+          <div class="grid-3">
+            ${adm.usersBreakdown.map(u => `
+              <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);display:flex;justify-content:space-between;align-items:center;">
+                <span>${u.role}</span><strong>${u.count}</strong>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    } else if (activeAdmKpi === 3) {
+      drill = `
+        <div class="kpi-drilldown">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0; font-size:15.5px;">Últimas 5 Copias de Seguridad Automáticas</h3>
+            <button class="btn btn-primary btn-sm" onclick="runBackupNow()">Ejecutar Backup Manual Ahora</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Archivo</th><th>Peso</th><th>Estado</th></tr></thead>
+              <tbody>
+                ${adm.backups.map(b => `<tr><td>${b.date}</td><td><strong>${b.file}</strong></td><td>${b.size}</td><td><span class="badge badge-ok">${b.status}</span></td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (activeAdmKpi === 4) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Tickets e Incidencias Técnicas</h3>
+          <div style="display:grid;gap:8px;">
+            ${adm.tickets.map(t => `
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);">
+                <div><strong>${t.title}</strong><br><span style="font-size:12px;color:var(--ink-soft);">Solicitado por: ${t.from}</span></div>
+                <div style="display:flex;gap:6px;">
+                  ${t.status === 'Abierto' ? `<button class="btn btn-primary btn-sm" onclick="resolveAdminTicket('${t.id}')">Marcar como Resuelto</button>` : `<span class="badge badge-ok">Resuelto</span>`}
+                  <button class="btn btn-outline btn-sm" onclick="openTopChat()">Chat Soporte</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+        <div>
+          <h1 style="margin:0; font-size:22px;">Panel Admin · Soporte Técnico DC Corp</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Haz clic en cualquier viñeta para ver el detalle técnico</p>
+        </div>
       </div>
       ${backupRunning || backupProgress > 0 ? `
-        <div class="card" style="margin-bottom:16px;">
+        <div class="card" style="margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
             <strong>${backupProgress >= 100 ? '✓ Backup completado con éxito' : 'Ejecutando copia de seguridad...'}</strong>
             <span>${backupProgress}%</span>
@@ -589,12 +674,23 @@
           <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${backupProgress}%;"></div></div>
         </div>
       ` : ''}
-      <div class="grid-4" style="margin-bottom:18px;">
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Servidor Cloud</span><strong style="display:block;font-size:20px;margin-top:4px;">Activo · 99.98%</strong><span class="kpi-sub">Uptime mensual</span></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Certificado SSL</span><strong style="display:block;font-size:20px;margin-top:4px;">Vigente</strong><span class="kpi-sub">HTTPS TLS 1.3</span></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Base de Datos</span><strong style="display:block;font-size:20px;margin-top:4px;">PostgreSQL</strong><span class="kpi-sub">420 MB utilizados</span></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Backups Diarios</span><strong style="display:block;font-size:20px;margin-top:4px;">03:00 a.m.</strong><span class="kpi-sub">Último: Hoy OK</span></div>
+      <div class="grid-4" style="margin-bottom:14px;">
+        ${tiles.map(t => `
+          <button type="button" class="kpi-tile ${activeAdmKpi === t.id ? 'active' : ''}" onclick="selectAdmKpi(${t.id})">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:11.5px;color:var(--ink-soft);font-weight:600;">${t.title}</span><span class="kpi-tile-dot"></span></div>
+            <strong style="display:block;font-size:19px;">${t.val}</strong>
+            <span style="display:block;font-size:11px;color:var(--ink-soft);margin-top:4px;">${t.sub}</span>
+          </button>
+        `).join('')}
       </div>
+      ${drill}
+      <details open class="card" style="margin-top:16px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:15px;">Guía y Leyenda Explicativa de KPIs Técnicos</summary>
+        <div class="grid-2" style="margin-top:10px;font-size:12.5px;color:var(--ink-muted);">
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Disponibilidad (SLA):</strong> Tiempo operativo continuo del servidor Cloud Ubuntu/Nginx y base de datos PostgreSQL.</div>
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Política de Respaldos:</strong> Copias automáticas diarias a las 03:00 AM con retención verificada en la nube.</div>
+        </div>
+      </details>
     `;
   }
 
@@ -801,23 +897,116 @@
 
   // ---------------- ROL 3: CONTABILIDAD ----------------
   function viewConCaja() {
-    const r = state.kpiDetails.recaudacion;
-    return `
-      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Caja y Resumen Financiero</h1></div>
-      <div class="grid-4" style="margin-bottom:18px;">
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Ingresos del Mes</span><strong style="display:block;font-size:24px;">S/ ${r.recaudadoMes.toLocaleString('es-PE')}</strong></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Ingresos de Hoy</span><strong style="display:block;font-size:24px;">S/ ${r.recaudadoHoy.toLocaleString('es-PE')}</strong></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Por Cobrar</span><strong style="display:block;font-size:24px;">S/ ${r.porCobrar.toLocaleString('es-PE')}</strong></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Egresos Operativos</span><strong style="display:block;font-size:24px;">S/ ${r.egresos.toLocaleString('es-PE')}</strong></div>
-      </div>
-      <div class="card">
-        <h3 style="margin:0 0 12px; font-size:16px;">Desglose por Medio de Pago</h3>
-        <div class="grid-3">
-          <div style="padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Yape / Plin</strong><div style="font-size:22px;font-weight:700;">${r.medios.yapePlin}%</div></div>
-          <div style="padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Transferencia Bancaria</strong><div style="font-size:22px;font-weight:700;">${r.medios.transferencia}%</div></div>
-          <div style="padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Efectivo en Caja</strong><div style="font-size:22px;font-weight:700;">${r.medios.efectivo}%</div></div>
+    const con = state.roleKpis.contabilidad;
+    const tiles = [
+      { id: 1, title: 'Recaudación del Mes', val: 'S/ 86,400', sub: '85.4% de la meta' },
+      { id: 2, title: 'Cuentas por Cobrar', val: 'S/ 14,850', sub: '27 alumnos vencidos' },
+      { id: 3, title: 'Planilla Docente', val: 'S/ 18,450', sub: '462 horas dictadas' },
+      { id: 4, title: 'Becas y Descuentos', val: '18 alumnos', sub: 'S/ 4,200 exonerados' }
+    ];
+
+    let drill = '';
+    if (activeConKpi === 1) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Desglose por Canal de Pago y Ciclo</h3>
+          <div class="grid-2">
+            <div class="card" style="padding:12px;">
+              ${con.canales.map(c => `
+                <div style="margin-bottom:8px;">
+                  <div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>${c.name}</span><strong>S/ ${c.amount.toLocaleString('es-PE')} (${c.pct}%)</strong></div>
+                  <div class="progress-bar-track" style="height:6px;"><div class="progress-bar-fill" style="width:${c.pct}%;"></div></div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Ciclo</th><th>Ingresos del Mes</th></tr></thead>
+                <tbody>
+                  ${con.ciclosIngresos.map(c => `<tr><td>${c.name}</td><td><strong>S/ ${c.amount.toLocaleString('es-PE')}</strong></td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
+      `;
+    } else if (activeConKpi === 2) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Alumnos con Mayor Retraso en Pensión</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Alumno</th><th>DNI</th><th>Ciclo</th><th>Atraso</th><th>Adeudo</th><th>Acciones</th></tr></thead>
+              <tbody>
+                ${con.morosos.map(m => `
+                  <tr>
+                    <td><strong>${m.name}</strong></td><td>${m.dni}</td><td>${m.ciclo}</td>
+                    <td><span class="badge badge-bad">${m.dias} días</span></td>
+                    <td><strong>S/ ${m.monto}</strong></td>
+                    <td><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="notifyStudentWa('${m.studentId}','Pensión vencida')">Recordatorio WA</button><button class="btn btn-primary btn-sm" onclick="openPayModal('${m.studentId}')">Registrar Pago</button></div></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (activeConKpi === 3) {
+      drill = `
+        <div class="kpi-drilldown">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0; font-size:15.5px;">Resumen Planilla Docente Acumulada</h3>
+            <button class="btn btn-outline btn-sm" onclick="exportStaffCsv('planilla_docentes_milucha.csv')">Exportar Planilla</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Docente</th><th>Horas</th><th>Tarifa</th><th>Desc. Tardanza</th><th>Neto a Pagar</th></tr></thead>
+              <tbody>
+                ${state.staff.map(s => `<tr><td><strong>${s.name}</strong></td><td>${s.monthlyHours} hrs</td><td>S/ ${s.hourlyRate}</td><td>- S/ ${s.lateMinutes || 0}</td><td><strong>S/ ${(s.monthlyHours * s.hourlyRate - (s.lateMinutes || 0)).toLocaleString('es-PE')}</strong></td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (activeConKpi === 4) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Alumnos con Beca Integral (100%) o Media Beca (50%)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Alumno</th><th>Ciclo</th><th>Tipo Beca</th><th>Nota Mínima</th><th>Puntaje Actual</th><th>Estado</th></tr></thead>
+              <tbody>
+                ${state.scholarships.map(b => `<tr><td><strong>${b.student}</strong></td><td>${b.ciclo}</td><td>${b.type}</td><td>${b.minScore}</td><td><strong>${b.currentScore}</strong></td><td><span class="badge badge-ok">${b.status}</span></td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div style="margin-bottom:14px;">
+        <h1 style="margin:0; font-size:22px;">Contabilidad y Finanzas</h1>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Haz clic en cualquier viñeta financiera para ver el desglose</p>
       </div>
+      <div class="grid-4" style="margin-bottom:14px;">
+        ${tiles.map(t => `
+          <button type="button" class="kpi-tile ${activeConKpi === t.id ? 'active' : ''}" onclick="selectConKpi(${t.id})">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:11.5px;color:var(--ink-soft);font-weight:600;">${t.title}</span><span class="kpi-tile-dot"></span></div>
+            <strong style="display:block;font-size:19px;">${t.val}</strong>
+            <span style="display:block;font-size:11px;color:var(--ink-soft);margin-top:4px;">${t.sub}</span>
+          </button>
+        `).join('')}
+      </div>
+      ${drill}
+      <details open class="card" style="margin-top:16px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:15px;">Guía y Leyenda Explicativa de KPIs Financieros</summary>
+        <div class="grid-3" style="margin-top:10px;font-size:12.5px;color:var(--ink-muted);">
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Tasa de Recaudación:</strong> Ingresos cobrados en el mes / facturación proyectada total.</div>
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Morosidad:</strong> Pensiones con fecha de vencimiento superada pendientes de cobro.</div>
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Liquidación Docente:</strong> (Horas dictadas &times; Tarifa/hora) menos descuentos por tardanza.</div>
+        </div>
+      </details>
     `;
   }
 
@@ -916,17 +1105,91 @@
 
   // ---------------- ROL 4: PROFESORES ----------------
   function viewProPanel() {
+    const pro = state.roleKpis.profesor;
+    const tiles = [
+      { id: 1, title: 'Mis Horas Dictadas', val: '64 hrs', sub: 'S/ 2,560 proyectado' },
+      { id: 2, title: 'Índice de Puntualidad', val: '100%', sub: '0 min de tardanza' },
+      { id: 3, title: 'Rendimiento Curso', val: '54% aciertos', sub: '+6% vs. Sem #07' },
+      { id: 4, title: 'Alcance Material', val: '92% descargas', sub: '8 boletines publicados' }
+    ];
+
+    let drill = '';
+    if (activeProKpi === 1) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Desglose de Horas Dictadas por Ciclo (Tarifa: S/ 40/hr)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ciclo</th><th>Horas Dictadas</th><th>Pago Estimado</th></tr></thead>
+              <tbody>${pro.horasCiclo.map(h => `<tr><td><strong>${h.ciclo}</strong></td><td>${h.horas} hrs</td><td><strong>S/ ${h.monto.toLocaleString('es-PE')}</strong></td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (activeProKpi === 2) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Registro Cronológico de Marcaciones</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Hora Programada</th><th>Hora Real</th><th>Estado</th></tr></thead>
+              <tbody>${pro.marcaciones.map(m => `<tr><td>${m.fecha}</td><td>${m.prog}</td><td><strong>${m.real}</strong></td><td><span class="badge badge-ok">${m.estado}</span></td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (activeProKpi === 3) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Desglose por Tema Dictado · Álgebra</h3>
+          ${pro.temas.map(t => `
+            <div style="margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>${t.name}</span><span class="badge ${t.pct < 45 ? 'badge-bad' : 'badge-neutral'}">${t.pct}% aciertos</span></div>
+              <div class="progress-bar-track" style="height:6px;"><div class="progress-bar-fill" style="width:${t.pct}%;"></div></div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (activeProKpi === 4) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Descargas de Boletines y Solucionarios por Aula</h3>
+          <div class="grid-3">
+            ${pro.descargasAulas.map(d => `
+              <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);">
+                <strong>${d.aula}</strong>
+                <div style="font-size:18px;font-weight:700;margin-top:4px;">${d.pct}%</div>
+                <span style="font-size:11.5px;color:var(--ink-soft);">${d.descargas} alumnos</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     return `
-      <div style="margin-bottom:16px;">
+      <div style="margin-bottom:14px;">
         <h1 style="margin:0; font-size:22px;">Mi Panel Docente · Prof. Carlos Mendoza</h1>
-        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Curso: Álgebra · Sede 3 Marías</p>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Curso: Álgebra · Haz clic en cualquier viñeta para ver tu detalle</p>
       </div>
-      <div class="grid-4" style="margin-bottom:18px;">
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Clases de Hoy</span><strong style="display:block;font-size:24px;">2 bloques</strong></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Horas Este Mes</span><strong style="display:block;font-size:24px;">64 hrs</strong></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Monto Estimado</span><strong style="display:block;font-size:24px;">S/ 2,560</strong></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Puntualidad</span><strong style="display:block;font-size:24px;">100%</strong></div>
+      <div class="grid-4" style="margin-bottom:14px;">
+        ${tiles.map(t => `
+          <button type="button" class="kpi-tile ${activeProKpi === t.id ? 'active' : ''}" onclick="selectProKpi(${t.id})">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:11.5px;color:var(--ink-soft);font-weight:600;">${t.title}</span><span class="kpi-tile-dot"></span></div>
+            <strong style="display:block;font-size:19px;">${t.val}</strong>
+            <span style="display:block;font-size:11px;color:var(--ink-soft);margin-top:4px;">${t.sub}</span>
+          </button>
+        `).join('')}
       </div>
+      ${drill}
+      <details open class="card" style="margin-top:16px; margin-bottom:16px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:15px;">Guía y Leyenda Explicativa de KPIs Docentes</summary>
+        <div class="grid-3" style="margin-top:10px;font-size:12.5px;color:var(--ink-muted);">
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Horas Efectivas:</strong> Bloques dictados validados en puerta/aula para cálculo mensual.</div>
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Puntualidad:</strong> Ingresos dentro de la tolerancia respecto al inicio del bloque.</div>
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Diagnóstico por Tema:</strong> % de aciertos en simulacros para priorizar reforzamiento.</div>
+        </div>
+      </details>
       <div class="card">
         <h3 style="margin:0 0 10px; font-size:16px;">Comunicados Recientes de Dirección / Coordinación</h3>
         <div style="display:grid; gap:8px;">
@@ -1014,13 +1277,132 @@
 
   // ---------------- ROL 5: COORDINADORAS ----------------
   function viewCooOperativo() {
+    const coo = state.roleKpis.coordinacion;
+    const pendingJust = state.justifications.filter(j => j.status === 'Pendiente').length;
+    const riesgoCount = state.kpiDetails.riesgoDesercion.filter(r => r.status === 'Pendiente').length;
+    const tiles = [
+      { id: 1, title: 'Asistencia Alumnos', val: '91.8%', sub: '294 punt. · 20 tard. · 28 falt.' },
+      { id: 2, title: 'Riesgo Deserción', val: `${riesgoCount} alertas`, sub: '2+ faltas injustificadas' },
+      { id: 3, title: 'Cobertura Docentes', val: '18/19 en aula', sub: '1 aula pendiente' },
+      { id: 4, title: 'Justificaciones', val: `${pendingJust} pendientes`, sub: 'Solicitudes por revisar' },
+      { id: 5, title: 'Particip. Simulacro', val: '96.5% rindieron', sub: '12 ausentes' }
+    ];
+
+    let drill = '';
+    if (activeCooKpi === 1) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Asistencia por Aula Hoy</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Aula</th><th>% Asistencia</th><th>Puntuales</th><th>Tardanzas</th><th>Faltas</th><th>Acción</th></tr></thead>
+              <tbody>
+                ${coo.asistenciaAulas.map(a => `
+                  <tr>
+                    <td><strong>${a.aula}</strong></td><td><strong>${a.pct}</strong></td><td>${a.punt}</td><td>${a.tard}</td><td>${a.falt}</td>
+                    <td><button class="btn btn-outline btn-sm" onclick="notifyStudentWa('st-3','Tardanza / Falta')">Notificar WhatsApp</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (activeCooKpi === 2) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Alumnos en Riesgo de Deserción</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Alumno</th><th>Ciclo / Aula</th><th>Teléfono</th><th>Motivo</th><th>Acción</th></tr></thead>
+              <tbody>
+                ${state.kpiDetails.riesgoDesercion.map(r => `
+                  <tr>
+                    <td><strong>${r.name}</strong></td><td>${r.ciclo} · ${r.aula}</td><td>${r.phone}</td><td>${r.motivo}</td>
+                    <td>${r.status === 'Contactado' ? '<span class="badge badge-ok">Contactado</span>' : `<button class="btn btn-primary btn-sm" onclick="registrarLlamadaTutoria('${r.id}')">Registrar Llamada</button>`}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (activeCooKpi === 3) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Cobertura de Docentes en Aula (18/19)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Docente</th><th>Aula</th><th>Horario</th><th>Estado</th><th>Acciones</th></tr></thead>
+              <tbody>
+                ${state.staff.map(s => {
+                  const b = s.status === 'Puntual' ? 'badge-ok' : (s.status === 'Tardanza' ? 'badge-warn' : 'badge-bad');
+                  return `
+                    <tr>
+                      <td><strong>${s.name}</strong></td><td>${s.area}</td><td>${s.scheduleStart}-${s.scheduleEnd}</td>
+                      <td><span class="badge ${b}">${s.replacement ? 'Reemplazo: ' + s.replacement : s.status}</span></td>
+                      <td><div style="display:flex;gap:6px;">${s.status === 'Pendiente' ? `<button class="btn btn-primary btn-sm" onclick="assignStaffReplacement('${s.id}')">Asignar Reemplazo</button>` : ''}<button class="btn btn-outline btn-sm" onclick="openTopChat()">Chatear</button></div></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (activeCooKpi === 4) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Justificaciones Pendientes</h3>
+          <div style="display:grid;gap:8px;">
+            ${state.justifications.map(j => `
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);">
+                <div><strong>${j.student}</strong> (${j.aula} · ${j.date})<br><span style="font-size:12px;color:var(--ink-muted);">${j.reason}</span></div>
+                <div style="display:flex;gap:6px;">
+                  ${j.status === 'Pendiente' ? `<button class="btn btn-primary btn-sm" onclick="resolveJust('${j.id}','Aprobada')">Aprobar</button><button class="btn btn-outline btn-sm" onclick="resolveJust('${j.id}','Rechazada')">Rechazar</button>` : `<span class="badge ${j.status === 'Aprobada' ? 'badge-ok' : 'badge-bad'}">${j.status}</span>`}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    } else if (activeCooKpi === 5) {
+      drill = `
+        <div class="kpi-drilldown">
+          <h3 style="margin:0 0 10px; font-size:15.5px;">Ausentes en Último Simulacro (Reprogramación Tutorial)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Alumno</th><th>DNI</th><th>Ciclo</th><th>Aula</th><th>Teléfono</th></tr></thead>
+              <tbody>${coo.ausentesSimulacro.map(a => `<tr><td><strong>${a.name}</strong></td><td>${a.dni}</td><td>${a.ciclo}</td><td>${a.aula}</td><td>${a.phone}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
     return `
       <div style="margin-bottom:14px;">
         <h1 style="margin:0; font-size:22px;">Panel Operativo de Coordinación</h1>
-        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Haz clic en cualquier viñeta para gestionar asistencias, alertas y reemplazos</p>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Haz clic en cualquier viñeta operativa para gestionar el turno en vivo</p>
       </div>
-      ${window.MiLuchaCore.renderInteractiveKpis(state, activeKpiId)}
-      ${window.MiLuchaCore.renderKpiLegend()}
+      <div class="grid-5" style="margin-bottom:14px;">
+        ${tiles.map(t => `
+          <button type="button" class="kpi-tile ${activeCooKpi === t.id ? 'active' : ''}" onclick="selectCooKpi(${t.id})">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:11.5px;color:var(--ink-soft);font-weight:600;">${t.title}</span><span class="kpi-tile-dot"></span></div>
+            <strong style="display:block;font-size:18px;">${t.val}</strong>
+            <span style="display:block;font-size:11px;color:var(--ink-soft);margin-top:4px;">${t.sub}</span>
+          </button>
+        `).join('')}
+      </div>
+      ${drill}
+      <details open class="card" style="margin-top:16px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:15px;">Guía y Leyenda Explicativa de KPIs Operativos</summary>
+        <div class="grid-3" style="margin-top:10px;font-size:12.5px;color:var(--ink-muted);">
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Tolerancia de Ingreso:</strong> 10 minutos tras la hora de inicio del turno.</div>
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Alerta Temprana:</strong> 2 o más faltas injustificadas activan seguimiento tutorial.</div>
+          <div style="padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Reemplazos:</strong> Cobertura inmediata de aulas pendientes desde coordinación.</div>
+        </div>
+      </details>
     `;
   }
 
@@ -1361,6 +1743,14 @@
     }
   };
   window.selectKpiTile = id => { activeKpiId = id; renderMain(); };
+  window.selectAdmKpi = id => { activeAdmKpi = id; renderMain(); };
+  window.selectConKpi = id => { activeConKpi = id; renderMain(); };
+  window.selectProKpi = id => { activeProKpi = id; renderMain(); };
+  window.selectCooKpi = id => { activeCooKpi = id; renderMain(); };
+  window.resolveAdminTicket = id => {
+    const t = state.roleKpis.admin.tickets.find(x => x.id === id);
+    if (t) { t.status = 'Resuelto'; window.MiLuchaData.saveState(state); renderMain(); }
+  };
   window.setChatChannel = ch => { chatChannel = ch; renderMain(); };
   window.setDirCommTab = t => { dirCommTab = t; renderMain(); };
   window.setCooCommTab = t => { cooCommTab = t; renderMain(); };

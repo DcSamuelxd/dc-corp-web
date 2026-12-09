@@ -168,7 +168,11 @@
 
   const JUSTIFICATIONS = [
     { id: 'jus-1', student: 'Huamán Castillo, Rodrigo', aula: 'Aula 102', date: '08/12/2026', reason: 'Descanso médico (adjunta receta)', status: 'Pendiente' },
-    { id: 'jus-2', student: 'Paredes Silva, Diego', aula: 'Aula 101', date: '07/12/2026', reason: 'Trámite de DNI con apoderado', status: 'Pendiente' }
+    { id: 'jus-2', student: 'Paredes Silva, Diego', aula: 'Aula 101', date: '07/12/2026', reason: 'Trámite de DNI con apoderado', status: 'Pendiente' },
+    { id: 'jus-3', student: 'Cárdenas Ruiz, Camila', aula: 'Aula 202', date: '08/12/2026', reason: 'Cita odontológica programada', status: 'Pendiente' },
+    { id: 'jus-4', student: 'Mendoza Cruz, Fabricio', aula: 'Aula 103', date: '07/12/2026', reason: 'Emergencia familiar (comunicó padre)', status: 'Pendiente' },
+    { id: 'jus-5', student: 'Alarcón Pérez, Bruno', aula: 'Aula 302', date: '06/12/2026', reason: 'Certificado médico por gripe', status: 'Pendiente' },
+    { id: 'jus-6', student: 'Ramos Tito, Lucía', aula: 'Aula 301', date: '06/12/2026', reason: 'Permiso por viaje familiar', status: 'Pendiente' }
   ];
 
   const SYSTEM_RULES = {
@@ -199,6 +203,92 @@
     { id: 'REC-0040', date: '08/12/2026', studentName: 'Vásquez León, Daniela', concepto: 'Pensión Diciembre', sede: 'Sede Dunas', amount: 220, method: 'Plin', op: 'OP-662091' }
   ];
 
+  const ROLE_KPIS = {
+    admin: {
+      services: [
+        { name: 'Servidor Web Ubuntu/Nginx', status: 'Activo', detail: '99.98% Uptime · Latencia 24 ms' },
+        { name: 'Base de Datos PostgreSQL', status: 'Activo', detail: '420 MB / 50 GB usados' },
+        { name: 'Certificado SSL', status: 'Vigente', detail: 'Vigente hasta 2027 (TLS 1.3)' },
+        { name: 'Servidor Notificaciones WhatsApp', status: 'Conectado', detail: 'Instancia virtualizada 24/7' }
+      ],
+      cpuPct: 28,
+      ramPct: 44,
+      usersBreakdown: [
+        { role: 'Alumnos', count: 342 },
+        { role: 'Profesores', count: 19 },
+        { role: 'Coordinadoras', count: 4 },
+        { role: 'Dirección', count: 3 },
+        { role: 'Contabilidad', count: 2 },
+        { role: 'Admin / Soporte', count: 2 }
+      ],
+      backups: [
+        { date: '09/12/2026 03:00 AM', file: 'milucha_20261209.sql.gz', size: '18.4 MB', status: 'Verificado' },
+        { date: '08/12/2026 03:00 AM', file: 'milucha_20261208.sql.gz', size: '18.2 MB', status: 'Verificado' },
+        { date: '07/12/2026 03:00 AM', file: 'milucha_20261207.sql.gz', size: '18.1 MB', status: 'Verificado' },
+        { date: '06/12/2026 03:00 AM', file: 'milucha_20261206.sql.gz', size: '18.0 MB', status: 'Verificado' },
+        { date: '05/12/2026 03:00 AM', file: 'milucha_20261205.sql.gz', size: '17.9 MB', status: 'Verificado' }
+      ],
+      tickets: [
+        { id: 'TK-104', title: 'Ticket #104: Cambio de horario Aula 201 — Prof. Huamán', from: 'Coordinación', status: 'Abierto' },
+        { id: 'TK-105', title: 'Ticket #105: Reimpresión de carné QR — Alumno M. Vargas', from: 'Dirección', status: 'Abierto' }
+      ]
+    },
+    contabilidad: {
+      canales: [
+        { name: 'Yape / Plin', amount: 50112, pct: 58 },
+        { name: 'Transferencia BCP / Interbank', amount: 23328, pct: 27 },
+        { name: 'Efectivo en Caja', amount: 12960, pct: 15 }
+      ],
+      ciclosIngresos: [
+        { name: 'Anual San Marcos', amount: 36800 },
+        { name: 'Semestral UNI', amount: 30240 },
+        { name: 'Repaso Intensivo', amount: 19360 }
+      ],
+      morosos: [
+        { studentId: 'st-4', name: 'Cárdenas Ruiz, Camila', dni: '73451234', ciclo: 'Semestral UNI', dias: 14, monto: 260 },
+        { studentId: 'st-8', name: 'Mendoza Cruz, Fabricio', dni: '73895678', ciclo: 'Anual SM', dias: 18, monto: 240 },
+        { studentId: 'st-3', name: 'Paredes Silva, Diego', dni: '76340123', ciclo: 'Anual SM', dias: 6, monto: 240 },
+        { studentId: 'st-7', name: 'Delgado Vargas, Sofía', dni: '76784567', ciclo: 'Repaso', dias: 5, monto: 220 }
+      ]
+    },
+    profesor: {
+      horasCiclo: [
+        { ciclo: 'Anual San Marcos', horas: 32, monto: 1280 },
+        { ciclo: 'Semestral UNI', horas: 20, monto: 800 },
+        { ciclo: 'Repaso Intensivo', horas: 12, monto: 480 }
+      ],
+      marcaciones: [
+        { fecha: '09/12/2026', prog: '08:00', real: '07:52', estado: 'Puntual' },
+        { fecha: '08/12/2026', prog: '08:00', real: '07:55', estado: 'Puntual' },
+        { fecha: '06/12/2026', prog: '08:00', real: '07:50', estado: 'Puntual' },
+        { fecha: '05/12/2026', prog: '08:00', real: '07:54', estado: 'Puntual' }
+      ],
+      temas: [
+        { name: 'Ecuaciones Polinomiales', pct: 72, tag: 'Óptimo' },
+        { name: 'Funciones Reales', pct: 58, tag: 'Regular' },
+        { name: 'Logaritmos (Tema crítico a reforzar)', pct: 34, tag: 'Crítico' }
+      ],
+      descargasAulas: [
+        { aula: 'Aula 101 (Anual SM)', descargas: '45 / 48', pct: 94 },
+        { aula: 'Aula 102 (Anual SM)', descargas: '43 / 47', pct: 91 },
+        { aula: 'Aula 201 (Semestral UNI)', descargas: '38 / 42', pct: 90 }
+      ]
+    },
+    coordinacion: {
+      asistenciaAulas: [
+        { aula: 'Aula 101', pct: '95.2%', punt: 46, tard: 2, falt: 0 },
+        { aula: 'Aula 102', pct: '89.4%', punt: 40, tard: 2, falt: 5 },
+        { aula: 'Aula 201', pct: '90.8%', punt: 36, tard: 2, falt: 4 }
+      ],
+      ausentesSimulacro: [
+        { name: 'Mendoza Cruz, Fabricio', dni: '73895678', ciclo: 'Anual SM', aula: 'Aula 103', phone: '932187654' },
+        { name: 'Alarcón Pérez, Bruno', dni: '76451235', ciclo: 'Repaso', aula: 'Aula 302', phone: '955443322' },
+        { name: 'Castillo Vega, Piero', dni: '75112233', ciclo: 'Semestral UNI', aula: 'Aula 201', phone: '988112233' },
+        { name: 'Ramos Tito, Lucía', dni: '74998877', ciclo: 'Repaso', aula: 'Aula 301', phone: '977889900' }
+      ]
+    }
+  };
+
   function getSeed() {
     return JSON.parse(JSON.stringify({
       sedes: SEDES,
@@ -210,6 +300,7 @@
       waQueue: WA_QUEUE,
       staff: STAFF,
       kpiDetails: KPI_DETAILS,
+      roleKpis: ROLE_KPIS,
       teacherMaterials: TEACHER_MATERIALS,
       internalChat: INTERNAL_CHAT,
       announcements: ANNOUNCEMENTS,
@@ -239,6 +330,7 @@
       ) {
         return getSeed();
       }
+      if (!parsed.roleKpis) parsed.roleKpis = JSON.parse(JSON.stringify(ROLE_KPIS));
       return parsed;
     } catch (_) {
       return getSeed();
