@@ -78,6 +78,12 @@
     alumno: { name: 'Mateo Vargas Quispe', sub: 'Anual San Marcos · Aula 101' }
   };
 
+  function safeIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.safeIcons();
+    }
+  }
+
   function getSedeName(id) {
     return (state.sedes.find(s => s.id === id) || {}).name || id;
   }
@@ -160,7 +166,7 @@
         <span>${t.label}</span>
       </button>
     `).join('');
-    lucide.createIcons();
+    safeIcons();
   }
 
   function switchTab(id) {
@@ -213,7 +219,7 @@
       `
     };
     main.innerHTML = `<div class="anim-in">${(views[currentTab] || viewDirDashboard)()}</div>`;
-    lucide.createIcons();
+    safeIcons();
     afterRenderHooks();
   }
 
@@ -915,6 +921,28 @@
   }
 
   function afterRenderHooks() {
+    if (currentTab === 'aux-escaner' && auxMode === 'usb') {
+      const inp = document.getElementById('usbInput');
+      if (inp) {
+        inp.focus();
+        inp.onkeydown = e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const raw = inp.value.trim();
+            inp.value = '';
+            if (!raw) return;
+            const st = state.students.find(s => s.code.toLowerCase() === raw.toLowerCase() || s.dni === raw);
+            if (st) {
+              registerAttendance(st.id, 'Pistola USB');
+            } else {
+              playBeep(false);
+              const fb = document.getElementById('scanFeedback');
+              if (fb) fb.innerHTML = `<div class="badge badge-bad">Código no encontrado: ${raw}</div>`;
+            }
+          }
+        };
+      }
+    }
     if (currentTab === 'dir-dashboard' && window.Chart) {
       const s = state.kpiDetails.simulacro08;
       const c1 = document.getElementById('dirSimChart');
@@ -974,7 +1002,17 @@
   window.logout = logout;
   window.resetDemo = resetDemo;
   window.switchTab = switchTab;
-  window.openTopChat = () => switchTab('chat-interno');
+  window.openTopChat = () => {
+    if (currentRole === 'direccion') {
+      dirCommTab = 'chat';
+      switchTab('dir-comunicacion');
+    } else if (currentRole === 'coordinadora') {
+      cooCommTab = 'chat';
+      switchTab('coo-comunicacion');
+    } else {
+      switchTab('chat-interno');
+    }
+  };
   window.selectKpiTile = id => { activeKpiId = id; renderMain(); };
   window.setChatChannel = ch => { chatChannel = ch; renderMain(); };
   window.setDirCommTab = t => { dirCommTab = t; renderMain(); };
@@ -1167,5 +1205,5 @@
   };
 
   document.getElementById('loginForm').addEventListener('submit', e => { e.preventDefault(); loginAs('direccion'); });
-  lucide.createIcons();
+  safeIcons();
 })();
