@@ -273,10 +273,10 @@ async function loadOfficialTemplateBuffer(course) {
     return base64ToArrayBuffer(course.customTemplateB64);
   }
   const tplPath = Number(course?.frecuenciaSemanal) === 2
-    ? './templates/plantilla_unfv_2ses.xlsx'
-    : './templates/plantilla_unfv_1ses.xlsx';
+    ? './templates/plantilla_unfv_2ses.xlsx?v=20261209f'
+    : './templates/plantilla_unfv_1ses.xlsx?v=20261209f';
   const url = new URL(tplPath, window.location.href).href;
-  const resp = await fetch(url);
+  const resp = await fetch(url, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`HTTP ${resp.status} al cargar ${tplPath}`);
   return await resp.arrayBuffer();
 }
@@ -451,7 +451,6 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBt
       ? wbXml
       : wbXml.replace(/<calcPr([^>]*?)\/>/, '<calcPr$1 fullCalcOnLoad="1"/>');
     zip.file('xl/workbook.xml', updatedWbXml);
-    if (zip.file('xl/calcChain.xml')) zip.remove('xl/calcChain.xml');
 
     const outBlob = await zip.generateAsync({
       type: 'blob',
