@@ -416,9 +416,15 @@
   };
 
   function safeIcons() {
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.safeIcons();
-    }
+    try {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        if (window.lucide.icons) {
+          window.lucide.createIcons({ icons: window.lucide.icons });
+        } else {
+          window.lucide.createIcons();
+        }
+      }
+    } catch (_) {}
   }
 
   function getSedeName(id) {
