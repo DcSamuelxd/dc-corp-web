@@ -22,11 +22,14 @@ Con el ecosistema **DC Corp**, *MI LUCHA* elimina el papeleo en puerta, fideliza
 ---
 
 ## 3. Alcance Técnico y Funcional
-El sistema comprende la **Web Principal** + **4 Módulos Especializados** + **Motor WhatsApp Virtualizado**:
-- **Dirección / Administración:** Dashboard ejecutivo multi-sede (*3 Marías, Portada, Dunas*), gestión de ciclos (*Anual San Marcos, Semestral UNI, Repaso, Escolar*), aulas, control de pensiones con recordatorios por WhatsApp y **Control de Asistencia de Docentes, Coordinadores y Cómputo de Horas Dictadas** (que automatiza el cálculo de pagos mensuales por hora para planilla y ahorra horas administrativas a fin de mes).
-- **Auxiliar / Control de Puerta (USB + QR):** Compatibilidad **Plug & Play con pistolas escáner USB 1D/2D** (lectura en menos de 1 segundo) y **escáner QR desde celular**, registro automático de *Puntual / Tardanza / Falta* y aviso inmediato al apoderado.
-- **Docente / Coordinación Académica:** Simulacros tipo admisión con cálculo automático de puntaje y ranking por aula, sede y general; carga masiva desde Excel/CSV y publicación de boletines PDF.
-- **Alumno y Apoderado:** Carné Digital Dual (QR + Código de Barras), historial de asistencias, gráfico semanal de simulacros, descarga de boletines y estado de cuenta.
+El sistema comprende la **Web Principal** + **6 Perfiles Especializados** + **Motor WhatsApp Virtualizado**:
+- **1. Admin (Soporte Técnico DC Corp):** Acceso total, gestión de usuarios/contraseñas, configuración de ciclos/aulas, logs de auditoría y monitoreo de respaldos.
+- **2. Dirección (Gerencia Académica):** Dashboard ejecutivo multi-sede (*3 Marías, Portada, Dunas*) con **Guía y Leyenda de KPIs Gerenciales**, evolución de simulacros, rendimiento por curso, monitoreo de docentes/coordinadoras y reportes de deserción.
+- **3. Contabilidad (Administración Financiera):** Control de pensiones (*Al día, Por vencer, Vencido*), registro de pagos (**Yape, Plin, Transferencia, Efectivo**), emisión de comprobantes, morosidad y **cálculo automático de planilla docente por horas dictadas**.
+- **4. Profesores (Docentes):** Horario de bloques asignados, historial de marcaciones y horas del mes, recepción de **temarios y boletines enviados por Coordinación**, carga de boletines PDF y simulacros.
+- **5. Coordinadoras (Puerta y Tutoría):** Escáner **Plug & Play con pistolas USB 1D/2D y QR** para alumnos y personal, aviso inmediato por WhatsApp al apoderado, seguimiento de **Riesgo de Deserción**, **subida de material/temas para profesores** y carga de simulacros.
+- **6. Alumnos y Apoderados:** Carné Digital Dual (QR + Código de Barras), historial de asistencias, gráfico semanal de simulacros, descarga de boletines y estado de cuenta.
+- **Chat Interno de la Intranet:** Comunicación directa en canales (*General, Reemplazos, Temarios*) entre Profesores, Coordinación y Dirección.
 - **Motor WhatsApp Virtualizado DC Corp:** Instancia dedicada en contenedor virtualizado para enviar notificaciones ilimitadas de ingreso, tardanza y cobranza **sin pagar tarifas por mensaje a APIs externas de Meta**.
 
 ---

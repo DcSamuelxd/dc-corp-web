@@ -49,23 +49,31 @@
         </form>
 
         <div style="border-top:1px solid var(--border); padding-top:16px;">
-          <span class="label" style="text-align:center; margin-bottom:10px;">Acceso Rápido Demo (1 Clic)</span>
+          <span class="label" style="text-align:center; margin-bottom:10px;">Acceso Rápido Demo (1 Clic · 6 Perfiles)</span>
           <div class="grid-2" style="gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('admin')">
+              <i data-lucide="settings" style="width:15px;height:15px;"></i>
+              Admin (DC Corp)
+            </button>
             <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('direccion')">
               <i data-lucide="shield-check" style="width:15px;height:15px;"></i>
               Dirección
             </button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('auxiliar')">
-              <i data-lucide="scan-barcode" style="width:15px;height:15px;"></i>
-              Auxiliar (USB/QR)
+            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('contabilidad')">
+              <i data-lucide="calculator" style="width:15px;height:15px;"></i>
+              Contabilidad
             </button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('docente')">
+            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('profesor')">
               <i data-lucide="graduation-cap" style="width:15px;height:15px;"></i>
-              Docente
+              Profesores
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('coordinadora')">
+              <i data-lucide="scan-barcode" style="width:15px;height:15px;"></i>
+              Coordinadoras
             </button>
             <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('alumno')">
               <i data-lucide="user-check" style="width:15px;height:15px;"></i>
-              Alumno / Padre
+              Alumnos / Padres
             </button>
           </div>
         </div>
@@ -91,10 +99,12 @@
 
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <select id="quickRoleSwitch" class="select" style="width:auto; padding:6px 10px; font-size:12.5px;" title="Cambiar perfil demo">
+            <option value="admin">Rol: Admin (DC Corp)</option>
             <option value="direccion">Rol: Dirección</option>
-            <option value="auxiliar">Rol: Auxiliar Puerta</option>
-            <option value="docente">Rol: Docente</option>
-            <option value="alumno">Rol: Alumno / Padre</option>
+            <option value="contabilidad">Rol: Contabilidad</option>
+            <option value="profesor">Rol: Profesores</option>
+            <option value="coordinadora">Rol: Coordinadoras</option>
+            <option value="alumno">Rol: Alumnos / Padres</option>
           </select>
           <button class="btn btn-ghost btn-sm" onclick="resetDemo()" title="Restaurar datos demo">
             <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>

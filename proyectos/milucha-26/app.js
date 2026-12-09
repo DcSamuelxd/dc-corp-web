@@ -11,23 +11,44 @@
   let dirCourseChart = null;
   let staffRoleFilter = 'all';
   let staffStatusFilter = 'all';
+  let activeTeacherId = 'stf-1';
+  let chatChannel = 'general';
   let waPreviewId = null;
 
   const ROLE_TABS = {
+    admin: [
+      { id: 'dir-dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'adm-config', label: 'Config. y Auditoría', icon: 'settings' },
+      { id: 'dir-personal', label: 'Docentes y Coord.', icon: 'users' },
+      { id: 'dir-ciclos', label: 'Ciclos y Aulas', icon: 'layers' },
+      { id: 'con-pagos', label: 'Contabilidad', icon: 'calculator' },
+      { id: 'dir-whatsapp', label: 'WhatsApp Virtual', icon: 'message-circle' },
+      { id: 'chat-interno', label: 'Chat Interno', icon: 'messages-square' }
+    ],
     direccion: [
       { id: 'dir-dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
       { id: 'dir-personal', label: 'Docentes y Coord.', icon: 'users' },
-      { id: 'dir-ciclos', label: 'Ciclos y Aulas', icon: 'layers' },
-      { id: 'dir-pagos', label: 'Pensiones', icon: 'credit-card' },
-      { id: 'dir-whatsapp', label: 'WhatsApp Virtual', icon: 'message-circle' }
+      { id: 'coo-tutoria', label: 'Riesgo Deserción', icon: 'alert-triangle' },
+      { id: 'chat-interno', label: 'Chat Interno', icon: 'messages-square' }
     ],
-    auxiliar: [
-      { id: 'aux-escaner', label: 'Escáner Puerta', icon: 'scan-barcode' },
-      { id: 'aux-historial', label: 'Historial Aula', icon: 'clipboard-list' }
+    contabilidad: [
+      { id: 'con-pagos', label: 'Pensiones y Pagos', icon: 'credit-card' },
+      { id: 'con-planilla', label: 'Planilla Docentes', icon: 'calculator' },
+      { id: 'con-recibos', label: 'Comprobantes', icon: 'receipt' }
     ],
-    docente: [
+    profesor: [
+      { id: 'pro-horario', label: 'Mi Horario y Horas', icon: 'clock' },
+      { id: 'pro-coord-mat', label: 'Material Coordinación', icon: 'folder-open' },
+      { id: 'doc-materiales', label: 'Boletines Alumnos', icon: 'file-text' },
       { id: 'doc-simulacros', label: 'Simulacros', icon: 'trophy' },
-      { id: 'doc-materiales', label: 'Boletines PDF', icon: 'file-text' }
+      { id: 'chat-interno', label: 'Chat Interno', icon: 'messages-square' }
+    ],
+    coordinadora: [
+      { id: 'aux-escaner', label: 'Puerta (USB/QR)', icon: 'scan-barcode' },
+      { id: 'coo-tutoria', label: 'Tutoría y Deserción', icon: 'user-check' },
+      { id: 'coo-mat-prof', label: 'Material Profesores', icon: 'upload' },
+      { id: 'doc-simulacros', label: 'Simulacros', icon: 'trophy' },
+      { id: 'chat-interno', label: 'Chat Interno', icon: 'messages-square' }
     ],
     alumno: [
       { id: 'alu-carne', label: 'Carné QR/USB', icon: 'qr-code' },
@@ -38,10 +59,12 @@
   };
 
   const ROLE_LABELS = {
-    direccion: 'Dirección · Control Multi-Sede',
-    auxiliar: 'Auxiliar · Control de Puerta (USB/QR)',
-    docente: 'Docente · Coordinación Académica',
-    alumno: 'Portal del Alumno y Apoderado'
+    admin: 'Admin · Soporte Técnico DC Corp',
+    direccion: 'Dirección · Gerencia Académica',
+    contabilidad: 'Contabilidad · Administración Financiera',
+    profesor: 'Profesores · Portal Docente',
+    coordinadora: 'Coordinadoras · Puerta y Tutoría',
+    alumno: 'Alumnos y Apoderados'
   };
 
   function getSedeName(sedeId) {
@@ -168,9 +191,17 @@
   function renderMain() {
     const main = document.getElementById('appMain');
     if (currentTab === 'dir-dashboard') main.innerHTML = viewDirDashboard();
+    else if (currentTab === 'adm-config') main.innerHTML = viewAdmConfig();
     else if (currentTab === 'dir-personal') main.innerHTML = viewDirPersonal();
     else if (currentTab === 'dir-ciclos') main.innerHTML = viewDirCiclos();
-    else if (currentTab === 'dir-pagos') main.innerHTML = viewDirPagos();
+    else if (currentTab === 'con-pagos') main.innerHTML = viewConPagos();
+    else if (currentTab === 'con-planilla') main.innerHTML = viewConPlanilla();
+    else if (currentTab === 'con-recibos') main.innerHTML = viewConRecibos();
+    else if (currentTab === 'pro-horario') main.innerHTML = viewProHorario();
+    else if (currentTab === 'pro-coord-mat') main.innerHTML = viewProCoordMat();
+    else if (currentTab === 'coo-tutoria') main.innerHTML = viewCooTutoria();
+    else if (currentTab === 'coo-mat-prof') main.innerHTML = viewCooMatProf();
+    else if (currentTab === 'chat-interno') main.innerHTML = viewChatInterno();
     else if (currentTab === 'dir-whatsapp') main.innerHTML = viewDirWhatsapp();
     else if (currentTab === 'aux-escaner') main.innerHTML = viewAuxScanner();
     else if (currentTab === 'aux-historial') main.innerHTML = viewAuxHistory();
@@ -249,7 +280,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom:18px;">
         <h3 style="margin:0 0 12px; font-size:16px;">Resumen por Sede en Manchay</h3>
         <div class="grid-3">
           ${state.sedes.map(s => {
@@ -268,6 +299,33 @@
           }).join('')}
         </div>
       </div>
+
+      <details open class="card">
+        <summary style="cursor:pointer; font-weight:700; font-size:15.5px; display:flex; align-items:center; justify-content:space-between;">
+          <span>Guía y Leyenda de Indicadores (KPIs)</span>
+          <span class="badge badge-neutral">Referencia Gerencial</span>
+        </summary>
+        <div class="grid-2" style="margin-top:14px; font-size:13px; color:var(--ink-muted);">
+          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <strong style="color:var(--ink);">Alumnos Activos:</strong> Total de estudiantes matriculados con estado vigente en el ciclo actual (Anual SM, Semestral UNI o Repaso).
+          </div>
+          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <strong style="color:var(--ink);">Asistencia Diaria (%):</strong> Porcentaje de alumnos que registraron ingreso hoy antes del cierre de puerta respecto al total matriculado.
+          </div>
+          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <strong style="color:var(--ink);">Riesgo de Deserción:</strong> Alumnos que acumulan 2 o más faltas injustificadas en la semana (alerta temprana para llamada de tutoría).
+          </div>
+          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <strong style="color:var(--ink);">Promedio de Simulacro y Zona de Cómputo:</strong> Puntaje medio del último examen semanal tipo admisión y cantidad de alumnos que superan el puntaje mínimo referencial de ingreso.
+          </div>
+          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <strong style="color:var(--ink);">Tasa de Recaudación (%):</strong> Porcentaje de pensiones del mes ya canceladas frente al saldo pendiente por cobrar.
+          </div>
+          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <strong style="color:var(--ink);">Asistencia de Personal y Horas Dictadas:</strong> Control en tiempo real de puntualidad de docentes/coordinadoras y acumulación de horas efectivas para el cálculo de planilla.
+          </div>
+        </div>
+      </details>
     `;
   }
 
@@ -554,6 +612,9 @@
         </button>
         <button class="btn ${auxMode === 'manual' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setAuxMode('manual')">
           <i data-lucide="search" style="width:15px;height:15px;"></i> Búsqueda Manual
+        </button>
+        <button class="btn btn-outline btn-sm" onclick="openStaffCheckInModal()">
+          <i data-lucide="users" style="width:15px;height:15px;"></i> Marcar Personal (QR)
         </button>
       </div>
 
@@ -1157,6 +1218,428 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  };
+
+  // ---------------- ADMIN: CONFIGURACION Y AUDITORIA ----------------
+  function viewAdmConfig() {
+    return `
+      <div style="margin-bottom:18px;">
+        <h1 style="margin:0; font-size:22px;">Configuración y Auditoría (DC Corp)</h1>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Soporte técnico, usuarios, respaldos y logs de actividad</p>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Servidor Cloud</span><strong style="display:block;font-size:18px;margin-top:4px;">Online 24/7</strong><span class="kpi-sub">Ubuntu + Nginx + SSL</span></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Respaldos</span><strong style="display:block;font-size:18px;margin-top:4px;">Diario 03:00 a.m.</strong><span class="kpi-sub">Último backup OK</span></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Usuarios Activos</span><strong style="display:block;font-size:18px;margin-top:4px;">${(state.usersAccounts || []).length} cuentas</strong><span class="kpi-sub">6 perfiles configurados</span></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Soporte Técnico</span><strong style="display:block;font-size:18px;margin-top:4px;">DC Corp</strong><span class="kpi-sub">www.dccorp.lat</span></div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <h3 style="margin:0 0 12px; font-size:16px;">Gestión de Usuarios y Contraseñas</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Perfil</th><th>Último Acceso</th><th>Acción</th></tr></thead>
+            <tbody>
+              ${(state.usersAccounts || []).map(u => `
+                <tr>
+                  <td><strong>${u.user}</strong></td>
+                  <td>${u.name}</td>
+                  <td><span class="badge badge-neutral">${u.role}</span></td>
+                  <td>${u.lastLogin}</td>
+                  <td><button class="btn btn-outline btn-sm" onclick="resetUserPass('${u.user}')">Restablecer Clave</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 12px; font-size:16px;">Logs de Actividad del Sistema</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Hora</th><th>Usuario</th><th>Evento</th></tr></thead>
+            <tbody>
+              ${(state.auditLogs || []).map(l => `
+                <tr><td><strong>${l.time}</strong></td><td>${l.user}</td><td>${l.action}</td></tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---------------- CONTABILIDAD ----------------
+  function viewConPagos() {
+    const list = filteredStudents();
+    const m = state.dashboardMetrics;
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <div>
+          <h1 style="margin:0; font-size:22px;">Pensiones y Cobranza</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Recaudación: ${m.recaudacionPct}% al día · S/ ${m.porCobrar.toLocaleString('es-PE')} por cobrar · ${m.vencidos} vencidos</p>
+        </div>
+        ${sedeFilterBar()}
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Alumno</th><th>Sede</th><th>Apoderado</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${list.map(s => {
+              const badge = s.pensionStatus === 'Al día' ? 'badge-ok' : (s.pensionStatus === 'Por vencer' ? 'badge-warn' : 'badge-bad');
+              return `
+                <tr>
+                  <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:var(--ink-soft);">DNI ${s.dni}</span></td>
+                  <td>${getSedeName(s.sedeId)}</td>
+                  <td>${s.apoderado}<br><span style="font-size:11.5px;color:var(--ink-soft);">${s.phone}</span></td>
+                  <td><strong>S/ ${s.monto}</strong></td>
+                  <td><span class="badge ${badge}">${s.pensionStatus}</span></td>
+                  <td>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="btn btn-primary btn-sm" onclick="openPayModal('${s.id}')">Registrar Pago</button>
+                      <button class="btn btn-outline btn-sm" onclick="sendPayReminder('${s.id}')">Recordatorio WA</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function viewConPlanilla() {
+    const staff = state.staff || [];
+    const totalPay = staff.reduce((acc, s) => acc + (Number(s.monthlyHours) || 0) * (Number(s.hourlyRate) || 0), 0);
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <div>
+          <h1 style="margin:0; font-size:22px;">Cálculo de Pago a Docentes y Personal</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Basado en el reporte mensual de horas dictadas</p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="exportStaffCsv()">Exportar Planilla CSV</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <span style="font-size:12px; color:var(--ink-soft);">Total Planilla Estimada del Mes</span>
+          <strong style="display:block; font-size:26px;">S/ ${totalPay.toLocaleString('es-PE')}</strong>
+        </div>
+        <span class="badge badge-neutral">${staff.reduce((a, s) => a + s.monthlyHours, 0)} horas acumuladas</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Personal</th><th>Rol</th><th>Horas (Mes)</th><th>Tarifa / Hora (S/)</th><th>Total a Pagar</th></tr></thead>
+          <tbody>
+            ${staff.map(s => `
+              <tr>
+                <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:var(--ink-soft);">${s.specialty}</span></td>
+                <td>${s.role}</td>
+                <td><strong>${s.monthlyHours} hrs</strong></td>
+                <td><input class="input" type="number" style="width:84px;padding:5px 8px;" value="${s.hourlyRate || 30}" onchange="updateHourlyRate('${s.id}', this.value)" /></td>
+                <td><strong>S/ ${(s.monthlyHours * (s.hourlyRate || 30)).toLocaleString('es-PE')}</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function viewConRecibos() {
+    return `
+      <div style="margin-bottom:18px;">
+        <h1 style="margin:0; font-size:22px;">Comprobantes y Recibos Emitidos</h1>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Historial de pagos por Yape, Plin, Transferencia y Efectivo</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Recibo</th><th>Fecha</th><th>Alumno</th><th>Sede</th><th>Método</th><th>Monto</th></tr></thead>
+          <tbody>
+            ${(state.paymentReceipts || []).map(r => `
+              <tr>
+                <td><strong>${r.id}</strong></td>
+                <td>${r.date}</td>
+                <td>${r.studentName}</td>
+                <td>${r.sede}</td>
+                <td><span class="badge badge-neutral">${r.method}</span></td>
+                <td><strong>S/ ${r.amount}</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // ---------------- PROFESORES ----------------
+  function viewProHorario() {
+    const teachers = (state.staff || []).filter(s => s.role === 'Docente');
+    const me = teachers.find(t => t.id === activeTeacherId) || teachers[0];
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <div>
+          <h1 style="margin:0; font-size:22px;">Mi Horario y Horas Dictadas</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Bloques asignados, marcaciones y acumulado mensual</p>
+        </div>
+        <select class="select" style="width:auto;" onchange="setActiveTeacher(this.value)">
+          ${teachers.map(t => `<option value="${t.id}" ${t.id === me.id ? 'selected' : ''}>${t.name} (${t.specialty})</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:18px;">
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Bloque Asignado</span><strong style="display:block;font-size:20px;margin-top:4px;">${me.scheduleStart} - ${me.scheduleEnd}</strong><span class="kpi-sub">${me.area}</span></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Última Marcación</span><strong style="display:block;font-size:20px;margin-top:4px;">${me.checkIn}</strong><span class="kpi-sub">Estado: ${me.status}</span></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Horas Acumuladas (Mes)</span><strong style="display:block;font-size:24px;margin-top:4px;">${me.monthlyHours} hrs</strong><span class="kpi-sub">Listo para planilla</span></div>
+      </div>
+    `;
+  }
+
+  function viewProCoordMat() {
+    const teachers = (state.staff || []).filter(s => s.role === 'Docente');
+    const me = teachers.find(t => t.id === activeTeacherId) || teachers[0];
+    const mats = (state.teacherMaterials || []).filter(m => m.target === 'ALL' || m.target === me.id);
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <div>
+          <h1 style="margin:0; font-size:22px;">Material Enviado por Coordinación</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Temas asignados para ${me.name} y boletines generales</p>
+        </div>
+        <select class="select" style="width:auto;" onchange="setActiveTeacher(this.value)">
+          ${teachers.map(t => `<option value="${t.id}" ${t.id === me.id ? 'selected' : ''}>${t.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="grid-3">
+        ${mats.map(m => `
+          <div class="card">
+            <span class="badge ${m.target === 'ALL' ? 'badge-ok' : 'badge-neutral'}" style="margin-bottom:8px;">${m.type}</span>
+            <h3 style="margin:0 0 6px; font-size:15px;">${m.title}</h3>
+            <p style="margin:0 0 12px; font-size:12px; color:var(--ink-soft);">Por: ${m.uploadedBy} · ${m.date}</p>
+            <button class="btn btn-outline btn-sm" onclick="alert('Descargando ${m.fileName}')">Descargar PDF</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // ---------------- COORDINADORAS: TUTORIA Y MATERIAL PROFESORES ----------------
+  function viewCooTutoria() {
+    const atRisk = state.students.filter((_, idx) => idx % 3 === 2).slice(0, 5);
+    return `
+      <div style="margin-bottom:18px;">
+        <h1 style="margin:0; font-size:22px;">Tutoría y Riesgo de Deserción</h1>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Alumnos con 2+ faltas injustificadas en la semana y justificación de asistencias</p>
+      </div>
+      <div class="table-wrap" style="margin-bottom:18px;">
+        <table>
+          <thead><tr><th>Alumno en Riesgo</th><th>Sede</th><th>Apoderado</th><th>Faltas Semana</th><th>Acción</th></tr></thead>
+          <tbody>
+            ${atRisk.map(s => `
+              <tr>
+                <td><strong>${s.name}</strong></td>
+                <td>${getSedeName(s.sedeId)}</td>
+                <td>${s.apoderado} (${s.phone})</td>
+                <td><span class="badge badge-bad">2 faltas</span></td>
+                <td><button class="btn btn-primary btn-sm" onclick="sendPayReminder('${s.id}')">Contactar Apoderado WA</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function viewCooMatProf() {
+    const teachers = (state.staff || []).filter(s => s.role === 'Docente');
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <div>
+          <h1 style="margin:0; font-size:22px;">Material para Profesores</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Sube temas específicos por docente o un boletín general para todos</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <form onsubmit="submitTeacherMaterial(event)" style="display:grid; gap:12px;">
+          <div class="grid-3">
+            <div>
+              <label class="label">Destinatario</label>
+              <select id="tmTarget" class="select">
+                <option value="ALL">Boletín General (Todos los Profesores)</option>
+                ${teachers.map(t => `<option value="${t.id}">Tema para: ${t.name} (${t.specialty})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="label">Título del Tema o Boletín</label>
+              <input id="tmTitle" class="input" type="text" required placeholder="Ej. Temario Sem. 10: Geometría del Espacio" />
+            </div>
+            <div>
+              <label class="label">Archivo PDF</label>
+              <input id="tmFile" class="input" type="text" value="temario_sem10.pdf" required />
+            </div>
+          </div>
+          <div><button type="submit" class="btn btn-primary btn-sm">Publicar Material a Profesores</button></div>
+        </form>
+      </div>
+
+      <div class="grid-3">
+        ${(state.teacherMaterials || []).map(m => {
+          const targetName = m.target === 'ALL' ? 'Todos los Profesores' : ((state.staff || []).find(s => s.id === m.target)?.name || m.target);
+          return `
+            <div class="card">
+              <span class="badge ${m.target === 'ALL' ? 'badge-ok' : 'badge-neutral'}" style="margin-bottom:8px;">${m.type} · ${targetName}</span>
+              <h4 style="margin:0 0 6px; font-size:14.5px;">${m.title}</h4>
+              <p style="margin:0; font-size:12px; color:var(--ink-soft);">${m.fileName} · ${m.date}</p>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  // ---------------- CHAT INTERNO ----------------
+  function viewChatInterno() {
+    const msgs = (state.internalChat || []).filter(c => c.channel === chatChannel);
+    return `
+      <div style="margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Chat Interno de la Intranet</h1>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Comunicación directa entre Profesores, Coordinación y Dirección</p>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button class="btn ${chatChannel === 'general' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setChatChannel('general')"># General Académico</button>
+        <button class="btn ${chatChannel === 'reemplazos' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setChatChannel('reemplazos')"># Reemplazos y Aulas</button>
+        <button class="btn ${chatChannel === 'temarios' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setChatChannel('temarios')"># Boletines y Temarios</button>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:grid; gap:10px; max-height:360px; overflow-y:auto; padding-right:4px;">
+          ${msgs.map(m => `
+            <div style="padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span><strong>${m.sender}</strong> <span class="badge badge-neutral">${m.role}</span></span>
+                <span style="font-size:11.5px; color:var(--ink-soft);">${m.time}</span>
+              </div>
+              <p style="margin:0; font-size:13.5px;">${m.text}</p>
+            </div>
+          `).join('')}
+        </div>
+        <form onsubmit="sendChatMessage(event)" style="display:flex; gap:8px; border-top:1px solid var(--border); padding-top:12px;">
+          <input id="chatInput" class="input" type="text" required placeholder="Escribe un mensaje al equipo..." />
+          <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+        </form>
+      </div>
+    `;
+  }
+
+  window.resetUserPass = function (user) {
+    alert(`Contraseña restablecida para ${user}. Se notificó al usuario.`);
+  };
+
+  window.openPayModal = function (studentId) {
+    const st = state.students.find(s => s.id === studentId);
+    if (!st) return;
+    const root = document.getElementById('modalRoot');
+    root.style.display = 'block';
+    root.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeStaffModal()">
+        <div class="modal-card">
+          <h3 style="margin:0 0 8px;">Registrar Pago · ${st.name}</h3>
+          <p style="margin:0 0 12px; font-size:13px; color:var(--ink-soft);">Monto: <strong>S/ ${st.monto}</strong> · ${getSedeName(st.sedeId)}</p>
+          <label class="label">Método de Pago</label>
+          <select id="payMethodSelect" class="select" style="margin-bottom:14px;">
+            <option value="Yape">Yape</option>
+            <option value="Plin">Plin</option>
+            <option value="Transferencia">Transferencia</option>
+            <option value="Efectivo">Efectivo</option>
+          </select>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button class="btn btn-outline btn-sm" onclick="closeStaffModal()">Cancelar</button>
+            <button class="btn btn-primary btn-sm" onclick="confirmStudentPay('${st.id}')">Confirmar y Emitir Recibo</button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  window.confirmStudentPay = function (studentId) {
+    const st = state.students.find(s => s.id === studentId);
+    const method = document.getElementById('payMethodSelect')?.value || 'Yape';
+    if (st) {
+      st.pensionStatus = 'Al día';
+      st.ultimoPago = '09/12/2026';
+      state.paymentReceipts = state.paymentReceipts || [];
+      state.paymentReceipts.unshift({
+        id: 'REC-' + String(Math.floor(1000 + Math.random() * 9000)),
+        date: '09/12/2026',
+        studentName: st.name,
+        sede: getSedeName(st.sedeId),
+        amount: st.monto,
+        method
+      });
+      window.MiLuchaData.saveState(state);
+    }
+    window.closeStaffModal();
+    renderMain();
+  };
+
+  window.updateHourlyRate = function (staffId, val) {
+    const stf = (state.staff || []).find(s => s.id === staffId);
+    if (stf) {
+      stf.hourlyRate = Number(val) || 0;
+      window.MiLuchaData.saveState(state);
+      renderMain();
+    }
+  };
+
+  window.setActiveTeacher = function (id) { activeTeacherId = id; renderMain(); };
+  window.setChatChannel = function (ch) { chatChannel = ch; renderMain(); };
+
+  window.submitTeacherMaterial = function (e) {
+    e.preventDefault();
+    const target = document.getElementById('tmTarget').value;
+    const title = document.getElementById('tmTitle').value.trim();
+    const fileName = document.getElementById('tmFile').value.trim();
+    if (!title) return;
+    state.teacherMaterials = state.teacherMaterials || [];
+    state.teacherMaterials.unshift({
+      id: 'tm-' + Date.now(),
+      target,
+      type: target === 'ALL' ? 'Boletín General' : 'Tema Asignado',
+      title,
+      week: 'Sem 09',
+      uploadedBy: 'Coordinación Académica',
+      date: '09/12/2026',
+      fileName
+    });
+    window.MiLuchaData.saveState(state);
+    renderMain();
+  };
+
+  window.sendChatMessage = function (e) {
+    e.preventDefault();
+    const inp = document.getElementById('chatInput');
+    const text = inp.value.trim();
+    if (!text) return;
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const roleMap = { admin: 'Admin', direccion: 'Dirección', profesor: 'Profesor', coordinadora: 'Coordinación' };
+    state.internalChat = state.internalChat || [];
+    state.internalChat.push({
+      id: 'ch-' + Date.now(),
+      channel: chatChannel,
+      sender: ROLE_LABELS[currentRole] || 'Usuario',
+      role: roleMap[currentRole] || 'Equipo',
+      time,
+      text
+    });
+    window.MiLuchaData.saveState(state);
+    renderMain();
   };
 
   document.getElementById('loginForm').addEventListener('submit', function (e) {

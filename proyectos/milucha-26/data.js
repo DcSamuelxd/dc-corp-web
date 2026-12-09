@@ -103,11 +103,47 @@
   };
 
   const STAFF = [
-    { id: 'stf-1', dni: '42189012', code: 'DOC-001', name: 'Prof. Carlos Mendoza', role: 'Docente', specialty: 'Álgebra', area: 'Aula 101 (Anual SM)', scheduleStart: '08:00', scheduleEnd: '10:00', checkIn: '07:52', status: 'Puntual', lateMinutes: 0, monthlyHours: 64, replacement: '' },
-    { id: 'stf-2', dni: '45890123', code: 'DOC-002', name: 'Prof. Valeria Quispe', role: 'Docente', specialty: 'Habilidad Verbal', area: 'Aula 102 (Semestral UNI)', scheduleStart: '08:00', scheduleEnd: '10:00', checkIn: '08:11', status: 'Tardanza', lateMinutes: 11, monthlyHours: 58, replacement: '' },
-    { id: 'stf-3', dni: '41234567', code: 'DOC-003', name: 'Prof. Jorge Huamán', role: 'Docente', specialty: 'Física', area: 'Aula 201 (Repaso)', scheduleStart: '10:00', scheduleEnd: '12:00', checkIn: '--:--', status: 'Pendiente', lateMinutes: 0, monthlyHours: 48, replacement: '' },
-    { id: 'stf-4', dni: '46789012', code: 'COR-001', name: 'Lic. Andrea Paredes', role: 'Coordinador', specialty: 'Coordinadora Académica', area: 'Piso 1 - Dirección', scheduleStart: '07:30', scheduleEnd: '16:30', checkIn: '07:25', status: 'Puntual', lateMinutes: 0, monthlyHours: 160, replacement: '' },
-    { id: 'stf-5', dni: '47890123', code: 'COR-002', name: 'Br. Luis Tello', role: 'Coordinador', specialty: 'Coordinador / Auxiliar Puerta', area: 'Puerta Principal', scheduleStart: '07:30', scheduleEnd: '16:30', checkIn: '07:28', status: 'Puntual', lateMinutes: 0, monthlyHours: 160, replacement: '' }
+    { id: 'stf-1', dni: '42189012', code: 'DOC-001', name: 'Prof. Carlos Mendoza', role: 'Docente', specialty: 'Álgebra', area: 'Aula 101 (Anual SM)', scheduleStart: '08:00', scheduleEnd: '10:00', checkIn: '07:52', status: 'Puntual', lateMinutes: 0, monthlyHours: 64, hourlyRate: 35, replacement: '' },
+    { id: 'stf-2', dni: '45890123', code: 'DOC-002', name: 'Prof. Valeria Quispe', role: 'Docente', specialty: 'Habilidad Verbal', area: 'Aula 102 (Semestral UNI)', scheduleStart: '08:00', scheduleEnd: '10:00', checkIn: '08:11', status: 'Tardanza', lateMinutes: 11, monthlyHours: 58, hourlyRate: 35, replacement: '' },
+    { id: 'stf-3', dni: '41234567', code: 'DOC-003', name: 'Prof. Jorge Huamán', role: 'Docente', specialty: 'Física', area: 'Aula 201 (Repaso)', scheduleStart: '10:00', scheduleEnd: '12:00', checkIn: '--:--', status: 'Pendiente', lateMinutes: 0, monthlyHours: 48, hourlyRate: 35, replacement: '' },
+    { id: 'stf-4', dni: '46789012', code: 'COR-001', name: 'Lic. Andrea Paredes', role: 'Coordinador', specialty: 'Coordinadora Académica', area: 'Piso 1 - Dirección', scheduleStart: '07:30', scheduleEnd: '16:30', checkIn: '07:25', status: 'Puntual', lateMinutes: 0, monthlyHours: 160, hourlyRate: 18, replacement: '' },
+    { id: 'stf-5', dni: '47890123', code: 'COR-002', name: 'Br. Luis Tello', role: 'Coordinador', specialty: 'Coordinador / Auxiliar Puerta', area: 'Puerta Principal', scheduleStart: '07:30', scheduleEnd: '16:30', checkIn: '07:28', status: 'Puntual', lateMinutes: 0, monthlyHours: 160, hourlyRate: 18, replacement: '' }
+  ];
+
+  const TEACHER_MATERIALS = [
+    { id: 'tm-1', target: 'ALL', type: 'Boletín General', title: 'Directiva Sem. 09: Estructura del Simulacro Dominical', week: 'Sem 09', uploadedBy: 'Lic. Andrea Paredes', date: '09/12/2026', fileName: 'directiva_simulacro_s09.pdf' },
+    { id: 'tm-2', target: 'stf-1', type: 'Tema Asignado', title: 'Temario Álgebra Sem. 09: Funciones y Logaritmos', week: 'Sem 09', uploadedBy: 'Lic. Andrea Paredes', date: '09/12/2026', fileName: 'temario_algebra_s09.pdf' },
+    { id: 'tm-3', target: 'stf-2', type: 'Tema Asignado', title: 'Temario RV Sem. 09: Inferencia y Extrapolación', week: 'Sem 09', uploadedBy: 'Lic. Andrea Paredes', date: '08/12/2026', fileName: 'temario_rv_s09.pdf' },
+    { id: 'tm-4', target: 'stf-3', type: 'Tema Asignado', title: 'Guía Física Sem. 09: Electrostática y Campo Eléctrico', week: 'Sem 09', uploadedBy: 'Br. Luis Tello', date: '08/12/2026', fileName: 'guia_fisica_s09.pdf' }
+  ];
+
+  const INTERNAL_CHAT = [
+    { id: 'ch-1', channel: 'general', sender: 'Lic. Andrea Paredes', role: 'Coordinación', time: '07:45', text: 'Buenos días equipo. Ya se subió la directiva del Simulacro Sem. 09 para todos los docentes.' },
+    { id: 'ch-2', channel: 'general', sender: 'Prof. Carlos Mendoza', role: 'Profesor', time: '07:54', text: 'Recibido Lic. Andrea, ya estoy en Aula 101 con el temario de Funciones listo.' },
+    { id: 'ch-3', channel: 'reemplazos', sender: 'Br. Luis Tello', role: 'Coordinación', time: '09:50', text: 'Alerta: Prof. Jorge Huamán aún no marca ingreso para Aula 201 (10:00 a.m.).' },
+    { id: 'ch-4', channel: 'temarios', sender: 'Dirección General', role: 'Dirección', time: '08:15', text: 'Por favor priorizar ejercicios tipo San Marcos Deco en los boletines de esta semana.' }
+  ];
+
+  const USERS_ACCOUNTS = [
+    { id: 'usr-1', user: 'ADMIN-DC', name: 'Soporte DC Corp', role: 'Admin', status: 'Activo', lastLogin: '09/12/2026 07:10' },
+    { id: 'usr-2', user: 'DIR-01', name: 'Dirección General', role: 'Dirección', status: 'Activo', lastLogin: '09/12/2026 07:30' },
+    { id: 'usr-3', user: 'CONTA-01', name: 'Área Contabilidad', role: 'Contabilidad', status: 'Activo', lastLogin: '09/12/2026 08:05' },
+    { id: 'usr-4', user: 'DOC-001', name: 'Prof. Carlos Mendoza', role: 'Profesores', status: 'Activo', lastLogin: '09/12/2026 07:52' },
+    { id: 'usr-5', user: 'COR-001', name: 'Lic. Andrea Paredes', role: 'Coordinadoras', status: 'Activo', lastLogin: '09/12/2026 07:25' },
+    { id: 'usr-6', user: '74128901', name: 'Mateo Quispe Huamán', role: 'Alumnos', status: 'Activo', lastLogin: '09/12/2026 07:48' }
+  ];
+
+  const AUDIT_LOGS = [
+    { id: 'log-1', time: '08:14', user: 'COR-002', action: 'Registro tardanza alumno Diego Paredes (Pistola USB)' },
+    { id: 'log-2', time: '08:05', user: 'CONTA-01', action: 'Emisión de recibo REC-0042 (Yape S/ 220)' },
+    { id: 'log-3', time: '07:45', user: 'COR-001', action: 'Publicación de Boletín General Sem. 09 para Profesores' },
+    { id: 'log-4', time: '03:00', user: 'SISTEMA', action: 'Backup automático diario completado (Cloud DC Corp)' }
+  ];
+
+  const PAYMENT_RECEIPTS = [
+    { id: 'REC-0042', date: '09/12/2026', studentName: 'Quispe Huamán, Mateo', sede: 'Sede 3 Marías', amount: 220, method: 'Yape' },
+    { id: 'REC-0041', date: '08/12/2026', studentName: 'Rojas Mendoza, Valeria', sede: 'Sede 3 Marías', amount: 260, method: 'Transferencia' },
+    { id: 'REC-0040', date: '08/12/2026', studentName: 'Vásquez León, Daniela', sede: 'Sede Portada', amount: 240, method: 'Plin' }
   ];
 
   function getSeed() {
@@ -120,7 +156,12 @@
       materiales: MATERIALES,
       waQueue: WA_QUEUE,
       dashboardMetrics: DASHBOARD_METRICS,
-      staff: STAFF
+      staff: STAFF,
+      teacherMaterials: TEACHER_MATERIALS,
+      internalChat: INTERNAL_CHAT,
+      usersAccounts: USERS_ACCOUNTS,
+      auditLogs: AUDIT_LOGS,
+      paymentReceipts: PAYMENT_RECEIPTS
     }));
   }
 
@@ -132,6 +173,11 @@
       if (!parsed || !Array.isArray(parsed.students)) return getSeed();
       if (!parsed.dashboardMetrics) parsed.dashboardMetrics = JSON.parse(JSON.stringify(DASHBOARD_METRICS));
       if (!Array.isArray(parsed.staff)) parsed.staff = JSON.parse(JSON.stringify(STAFF));
+      if (!Array.isArray(parsed.teacherMaterials)) parsed.teacherMaterials = JSON.parse(JSON.stringify(TEACHER_MATERIALS));
+      if (!Array.isArray(parsed.internalChat)) parsed.internalChat = JSON.parse(JSON.stringify(INTERNAL_CHAT));
+      if (!Array.isArray(parsed.usersAccounts)) parsed.usersAccounts = JSON.parse(JSON.stringify(USERS_ACCOUNTS));
+      if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = JSON.parse(JSON.stringify(AUDIT_LOGS));
+      if (!Array.isArray(parsed.paymentReceipts)) parsed.paymentReceipts = JSON.parse(JSON.stringify(PAYMENT_RECEIPTS));
       return parsed;
     } catch (_) {
       return getSeed();
