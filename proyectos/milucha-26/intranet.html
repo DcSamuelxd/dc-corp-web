@@ -81,31 +81,36 @@
     </main>
 
     <footer class="dc-footer">
-      Desarrollado por <strong>DC Corp (dccorp.lat)</strong>
+      Sistema desarrollado por <strong>DC Corp — Soluciones Tecnológicas (dccorp.lat)</strong>
     </footer>
   </div>
 
   <!-- APP SHELL -->
   <div id="appView" class="app-shell" style="display:none;">
     <header class="glass-header no-print">
-      <div class="container header-inner" style="max-width:none; padding:0 18px;">
+      <div class="container header-inner" style="max-width:none; padding:8px 18px; flex-wrap:wrap; gap:10px;">
         <div class="brand-lockup">
           <img src="./logo.jpg" alt="Mi Lucha" class="brand-logo" />
           <div class="brand-text">
-            <strong>MI LUCHA</strong>
+            <strong id="activeUserName">MI LUCHA</strong>
             <span id="roleSubtitle">Intranet Multi-Sede</span>
           </div>
         </div>
 
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <select id="quickRoleSwitch" class="select" style="width:auto; padding:6px 10px; font-size:12.5px;" title="Cambiar perfil demo">
-            <option value="admin">Rol: Admin (DC Corp)</option>
-            <option value="direccion">Rol: Dirección</option>
-            <option value="contabilidad">Rol: Contabilidad</option>
-            <option value="profesor">Rol: Profesores</option>
-            <option value="coordinadora">Rol: Coordinadoras</option>
-            <option value="alumno">Rol: Alumnos / Padres</option>
-          </select>
+        <div id="rolePillBar" class="role-pill-bar">
+          <button class="role-pill" data-role="admin" onclick="loginAs('admin')">1. Admin</button>
+          <button class="role-pill" data-role="direccion" onclick="loginAs('direccion')">2. Dirección</button>
+          <button class="role-pill" data-role="contabilidad" onclick="loginAs('contabilidad')">3. Contabilidad</button>
+          <button class="role-pill" data-role="profesor" onclick="loginAs('profesor')">4. Profesores</button>
+          <button class="role-pill" data-role="coordinadora" onclick="loginAs('coordinadora')">5. Coordinadoras</button>
+          <button class="role-pill" data-role="alumno" onclick="loginAs('alumno')">6. Alumnos</button>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button id="topChatBtn" class="btn btn-outline btn-sm" onclick="openTopChat()" title="Chat Interno" style="position:relative;">
+            <i data-lucide="message-square" style="width:15px;height:15px;"></i>
+            <span id="topChatBadge" class="badge badge-bad" style="padding:1px 6px; font-size:10px;">2</span>
+          </button>
           <button class="btn btn-ghost btn-sm" onclick="resetDemo()" title="Restaurar datos demo">
             <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>
           </button>
@@ -125,7 +130,7 @@
     <nav id="mobileNav" class="mobile-bottom-nav no-print"></nav>
 
     <footer class="dc-footer no-print">
-      Academia Preuniversitaria MI LUCHA · Manchay, Pachacámac · <strong>Desarrollado por DC Corp (dccorp.lat)</strong>
+      Sistema desarrollado por <strong>DC Corp — Soluciones Tecnológicas (dccorp.lat)</strong>
     </footer>
   </div>
 
@@ -133,6 +138,7 @@
   <div id="modalRoot" style="display:none;"></div>
 
   <script src="./data.js"></script>
+  <script src="./modules-core.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

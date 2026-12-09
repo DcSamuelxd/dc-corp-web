@@ -2,135 +2,111 @@
   let state = window.MiLuchaData.loadState();
   let currentRole = null;
   let currentTab = null;
-  let selectedSede = 'all';
+  let activeKpiId = 1;
   let auxSede = '3-marias';
-  let auxMode = 'usb';
-  let selectedStudentId = 'st-1';
+  let auxMode = 'qr';
+  let chatChannel = 'sala-docentes-y-coordinacion';
+  let chatTyping = false;
+  let unreadChatCount = 2;
+  let backupProgress = 0;
+  let backupRunning = false;
+  let userSearch = '';
+  let userRoleFilter = 'all';
+  let payFilter = 'all';
+  let paySearch = '';
+  let stuCourseFilter = 'all';
+  let stuAnnFilter = 'all';
+  let dirCommTab = 'chat';
+  let cooCommTab = 'chat';
+  let dirRankSearch = '';
+  let targetCareerPts = 1480;
   let simChart = null;
   let dirSimChart = null;
   let dirCourseChart = null;
-  let staffRoleFilter = 'all';
-  let staffStatusFilter = 'all';
-  let activeTeacherId = 'stf-1';
-  let chatChannel = 'general';
-  let waPreviewId = null;
 
   const ROLE_TABS = {
     admin: [
-      { id: 'dir-dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
-      { id: 'adm-config', label: 'Config. y Auditoría', icon: 'settings' },
-      { id: 'dir-personal', label: 'Docentes y Coord.', icon: 'users' },
-      { id: 'dir-ciclos', label: 'Ciclos y Aulas', icon: 'layers' },
-      { id: 'con-pagos', label: 'Contabilidad', icon: 'calculator' },
-      { id: 'dir-whatsapp', label: 'WhatsApp Virtual', icon: 'message-circle' },
-      { id: 'chat-interno', label: 'Chat Interno', icon: 'messages-square' }
+      { id: 'adm-infra', label: 'Infraestructura', icon: 'server' },
+      { id: 'adm-usuarios', label: 'Usuarios', icon: 'users' },
+      { id: 'adm-reglas', label: 'Reglas y Aulas', icon: 'sliders' },
+      { id: 'chat-interno', label: 'Chat Soporte', icon: 'message-square' },
+      { id: 'adm-logs', label: 'Auditoría', icon: 'shield-alert' }
     ],
     direccion: [
-      { id: 'dir-dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
-      { id: 'dir-personal', label: 'Docentes y Coord.', icon: 'users' },
-      { id: 'coo-tutoria', label: 'Riesgo Deserción', icon: 'alert-triangle' },
-      { id: 'chat-interno', label: 'Chat Interno', icon: 'messages-square' }
+      { id: 'dir-dashboard', label: 'Dashboard KPIs', icon: 'layout-dashboard' },
+      { id: 'dir-personal', label: 'Personal', icon: 'users' },
+      { id: 'dir-comunicacion', label: 'Chat y Avisos', icon: 'megaphone' },
+      { id: 'dir-ranking', label: 'Ranking', icon: 'trophy' },
+      { id: 'dir-reportes', label: 'Reportes', icon: 'file-spreadsheet' }
     ],
     contabilidad: [
-      { id: 'con-pagos', label: 'Pensiones y Pagos', icon: 'credit-card' },
-      { id: 'con-planilla', label: 'Planilla Docentes', icon: 'calculator' },
-      { id: 'con-recibos', label: 'Comprobantes', icon: 'receipt' }
+      { id: 'con-caja', label: 'Resumen Caja', icon: 'wallet' },
+      { id: 'con-pagos', label: 'Cobranza', icon: 'credit-card' },
+      { id: 'con-planilla', label: 'Planilla Horas', icon: 'calculator' },
+      { id: 'con-becas', label: 'Becas', icon: 'award' }
     ],
     profesor: [
-      { id: 'pro-horario', label: 'Mi Horario y Horas', icon: 'clock' },
-      { id: 'pro-coord-mat', label: 'Material Coordinación', icon: 'folder-open' },
-      { id: 'doc-materiales', label: 'Boletines Alumnos', icon: 'file-text' },
-      { id: 'doc-simulacros', label: 'Simulacros', icon: 'trophy' },
-      { id: 'chat-interno', label: 'Chat Interno', icon: 'messages-square' }
+      { id: 'pro-panel', label: 'Mi Panel', icon: 'layout-dashboard' },
+      { id: 'chat-interno', label: 'Chat Interno', icon: 'message-square' },
+      { id: 'pro-horario', label: 'Horario y Marca', icon: 'clock' },
+      { id: 'pro-materiales', label: 'Materiales', icon: 'book-open' },
+      { id: 'pro-diagnostico', label: 'Diagnóstico', icon: 'bar-chart-2' }
     ],
     coordinadora: [
-      { id: 'aux-escaner', label: 'Puerta (USB/QR)', icon: 'scan-barcode' },
-      { id: 'coo-tutoria', label: 'Tutoría y Deserción', icon: 'user-check' },
-      { id: 'coo-mat-prof', label: 'Material Profesores', icon: 'upload' },
-      { id: 'doc-simulacros', label: 'Simulacros', icon: 'trophy' },
-      { id: 'chat-interno', label: 'Chat Interno', icon: 'messages-square' }
+      { id: 'coo-operativo', label: 'KPIs Operativos', icon: 'layout-dashboard' },
+      { id: 'aux-escaner', label: 'Puerta USB/QR', icon: 'scan-barcode' },
+      { id: 'coo-comunicacion', label: 'Chat y Material', icon: 'megaphone' },
+      { id: 'coo-tutoria', label: 'Tutoría', icon: 'user-check' },
+      { id: 'coo-simulacros', label: 'Simulacros', icon: 'trophy' }
     ],
     alumno: [
-      { id: 'alu-carne', label: 'Carné QR/USB', icon: 'qr-code' },
+      { id: 'alu-carne', label: 'Mi Carné 3D', icon: 'qr-code' },
+      { id: 'alu-comunicados', label: 'Comunicados', icon: 'bell' },
       { id: 'alu-asistencias', label: 'Asistencias', icon: 'calendar-check' },
       { id: 'alu-evolucion', label: 'Simulacros', icon: 'line-chart' },
-      { id: 'alu-materiales', label: 'Material y Pagos', icon: 'folder-open' }
+      { id: 'alu-materiales', label: 'Biblioteca', icon: 'folder-open' },
+      { id: 'alu-pagos', label: 'Estado Cuenta', icon: 'receipt' }
     ]
   };
 
-  const ROLE_LABELS = {
-    admin: 'Admin · Soporte Técnico DC Corp',
-    direccion: 'Dirección · Gerencia Académica',
-    contabilidad: 'Contabilidad · Administración Financiera',
-    profesor: 'Profesores · Portal Docente',
-    coordinadora: 'Coordinadoras · Puerta y Tutoría',
-    alumno: 'Alumnos y Apoderados'
+  const ROLE_USERS = {
+    admin: { name: 'Soporte DC Corp', sub: 'Admin · Infraestructura & Seguridad' },
+    direccion: { name: 'Dirección General', sub: 'Gerencia Académica · 3 Sedes' },
+    contabilidad: { name: 'Área Contabilidad', sub: 'Administración Financiera' },
+    profesor: { name: 'Prof. Carlos Mendoza', sub: 'Docente · Álgebra (Aula 101)' },
+    coordinadora: { name: 'Lic. Andrea Paredes', sub: 'Coordinación · Puerta y Tutoría' },
+    alumno: { name: 'Mateo Vargas Quispe', sub: 'Anual San Marcos · Aula 101' }
   };
 
-  function getSedeName(sedeId) {
-    const s = state.sedes.find(x => x.id === sedeId);
-    return s ? s.name : sedeId;
-  }
-
-  function getAulaName(aulaId) {
-    const a = state.aulas.find(x => x.id === aulaId);
-    return a ? a.name : aulaId;
-  }
-
-  function getCicloName(cicloId) {
-    const c = state.ciclos.find(x => x.id === cicloId);
-    return c ? c.name : cicloId;
+  function getSedeName(id) {
+    return (state.sedes.find(s => s.id === id) || {}).name || id;
   }
 
   function playBeep(ok = true) {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
+      const g = ctx.createGain();
       osc.frequency.value = ok ? 920 : 320;
-      gain.gain.value = 0.08;
-      osc.connect(gain);
-      gain.connect(ctx.destination);
+      g.gain.value = 0.07;
+      osc.connect(g);
+      g.connect(ctx.destination);
       osc.start();
-      setTimeout(() => { osc.stop(); ctx.close(); }, ok ? 110 : 220);
+      setTimeout(() => { osc.stop(); ctx.close(); }, 110);
     } catch (_) {}
   }
 
-  function pushWaMessage(student, type, customText) {
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    const id = 'wa-' + Date.now();
-    const item = {
-      id,
-      time: `${hh}:${mm}`,
-      sede: getSedeName(student.sedeId),
-      to: `${student.apoderado} (${student.phone})`,
-      type,
-      status: 'Enviado',
-      text: customText
-    };
-    state.waQueue.unshift(item);
-    waPreviewId = id;
-    window.MiLuchaData.saveState(state);
-    return item;
-  }
-
   function renderBarcodeSvg(code) {
-    let bars = '';
-    let x = 4;
+    let bars = '', x = 4;
     for (let i = 0; i < code.length; i++) {
-      const charCode = code.charCodeAt(i);
+      const c = code.charCodeAt(i);
       for (let b = 0; b < 4; b++) {
-        const w = ((charCode >> b) & 1) ? 3 : 1.5;
-        if (b % 2 === 0) {
-          bars += `<rect x="${x}" y="0" width="${w}" height="42" fill="#0A0A0A" />`;
-        }
+        const w = ((c >> b) & 1) ? 3 : 1.5;
+        if (b % 2 === 0) bars += `<rect x="${x}" y="0" width="${w}" height="40" fill="#0A0A0A" />`;
         x += w + 1.5;
       }
     }
-    return `<svg viewBox="0 0 ${Math.ceil(x + 4)} 42" style="width:100%; max-width:220px; height:42px;">${bars}</svg>`;
+    return `<svg viewBox="0 0 ${Math.ceil(x + 4)} 40" style="width:100%;max-width:210px;height:40px;">${bars}</svg>`;
   }
 
   function loginAs(role) {
@@ -138,8 +114,14 @@
     currentTab = ROLE_TABS[role][0].id;
     document.getElementById('loginView').style.display = 'none';
     document.getElementById('appView').style.display = 'flex';
-    document.getElementById('quickRoleSwitch').value = role;
-    document.getElementById('roleSubtitle').textContent = ROLE_LABELS[role];
+    document.getElementById('activeUserName').textContent = ROLE_USERS[role].name;
+    document.getElementById('roleSubtitle').textContent = ROLE_USERS[role].sub;
+    document.querySelectorAll('#rolePillBar .role-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.role === role);
+    });
+    const chatBtn = document.getElementById('topChatBtn');
+    if (chatBtn) chatBtn.style.display = (role === 'alumno' || role === 'contabilidad') ? 'none' : 'inline-flex';
+    updateChatBadge();
     renderNav();
     renderMain();
   }
@@ -152,290 +134,249 @@
 
   function resetDemo() {
     state = window.MiLuchaData.resetDemoState();
+    unreadChatCount = 2;
+    updateChatBadge();
     renderMain();
+  }
+
+  function updateChatBadge() {
+    const b = document.getElementById('topChatBadge');
+    if (!b) return;
+    b.textContent = unreadChatCount;
+    b.style.display = unreadChatCount > 0 ? 'inline-flex' : 'none';
   }
 
   function renderNav() {
     const tabs = ROLE_TABS[currentRole];
-    const sidebar = document.getElementById('desktopSidebar');
-    const mobile = document.getElementById('mobileNav');
-
-    sidebar.innerHTML = tabs.map(t => `
+    document.getElementById('desktopSidebar').innerHTML = tabs.map(t => `
       <button class="sidebar-btn ${currentTab === t.id ? 'active' : ''}" onclick="switchTab('${t.id}')">
         <i data-lucide="${t.icon}" style="width:17px;height:17px;"></i>
         <span>${t.label}</span>
       </button>
     `).join('');
-
-    mobile.innerHTML = tabs.map(t => `
+    document.getElementById('mobileNav').innerHTML = tabs.map(t => `
       <button class="mobile-nav-btn ${currentTab === t.id ? 'active' : ''}" onclick="switchTab('${t.id}')">
         <i data-lucide="${t.icon}" style="width:18px;height:18px;"></i>
         <span>${t.label}</span>
       </button>
     `).join('');
-
     lucide.createIcons();
   }
 
-  function switchTab(tabId) {
-    currentTab = tabId;
+  function switchTab(id) {
+    currentTab = id;
+    if (id === 'chat-interno') {
+      unreadChatCount = 0;
+      updateChatBadge();
+    }
     renderNav();
     renderMain();
   }
 
-  function filteredStudents() {
-    if (selectedSede === 'all') return state.students;
-    return state.students.filter(s => s.sedeId === selectedSede);
-  }
-
   function renderMain() {
     const main = document.getElementById('appMain');
-    if (currentTab === 'dir-dashboard') main.innerHTML = viewDirDashboard();
-    else if (currentTab === 'adm-config') main.innerHTML = viewAdmConfig();
-    else if (currentTab === 'dir-personal') main.innerHTML = viewDirPersonal();
-    else if (currentTab === 'dir-ciclos') main.innerHTML = viewDirCiclos();
-    else if (currentTab === 'con-pagos') main.innerHTML = viewConPagos();
-    else if (currentTab === 'con-planilla') main.innerHTML = viewConPlanilla();
-    else if (currentTab === 'con-recibos') main.innerHTML = viewConRecibos();
-    else if (currentTab === 'pro-horario') main.innerHTML = viewProHorario();
-    else if (currentTab === 'pro-coord-mat') main.innerHTML = viewProCoordMat();
-    else if (currentTab === 'coo-tutoria') main.innerHTML = viewCooTutoria();
-    else if (currentTab === 'coo-mat-prof') main.innerHTML = viewCooMatProf();
-    else if (currentTab === 'chat-interno') main.innerHTML = viewChatInterno();
-    else if (currentTab === 'dir-whatsapp') main.innerHTML = viewDirWhatsapp();
-    else if (currentTab === 'aux-escaner') main.innerHTML = viewAuxScanner();
-    else if (currentTab === 'aux-historial') main.innerHTML = viewAuxHistory();
-    else if (currentTab === 'doc-simulacros') main.innerHTML = viewDocSimulacros();
-    else if (currentTab === 'doc-materiales') main.innerHTML = viewDocMateriales();
-    else if (currentTab === 'alu-carne') main.innerHTML = viewAluCarne();
-    else if (currentTab === 'alu-asistencias') main.innerHTML = viewAluAsistencias();
-    else if (currentTab === 'alu-evolucion') main.innerHTML = viewAluEvolucion();
-    else if (currentTab === 'alu-materiales') main.innerHTML = viewAluMateriales();
-
+    const views = {
+      'adm-infra': viewAdmInfra,
+      'adm-usuarios': viewAdmUsuarios,
+      'adm-reglas': viewAdmReglas,
+      'adm-logs': viewAdmLogs,
+      'dir-dashboard': viewDirDashboard,
+      'dir-personal': viewDirPersonal,
+      'dir-comunicacion': viewDirComunicacion,
+      'dir-ranking': viewDirRanking,
+      'dir-reportes': viewDirReportes,
+      'con-caja': viewConCaja,
+      'con-pagos': viewConPagos,
+      'con-planilla': viewConPlanilla,
+      'con-becas': viewConBecas,
+      'pro-panel': viewProPanel,
+      'pro-horario': viewProHorario,
+      'pro-materiales': viewProMateriales,
+      'pro-diagnostico': viewProDiagnostico,
+      'coo-operativo': viewCooOperativo,
+      'aux-escaner': viewAuxScanner,
+      'coo-comunicacion': viewCooComunicacion,
+      'coo-tutoria': viewCooTutoria,
+      'coo-simulacros': viewCooSimulacros,
+      'alu-carne': viewAluCarne,
+      'alu-comunicados': viewAluComunicados,
+      'alu-asistencias': viewAluAsistencias,
+      'alu-evolucion': viewAluEvolucion,
+      'alu-materiales': viewAluMateriales,
+      'alu-pagos': viewAluPagos,
+      'chat-interno': () => `
+        <div style="margin-bottom:14px;">
+          <h1 style="margin:0; font-size:22px;">Chat Interno en Tiempo Real</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Canales operativos y mensajes directos 1 a 1</p>
+        </div>
+        ${window.MiLuchaCore.renderInternalChat(state, chatChannel, chatTyping)}
+      `
+    };
+    main.innerHTML = `<div class="anim-in">${(views[currentTab] || viewDirDashboard)()}</div>`;
     lucide.createIcons();
     afterRenderHooks();
   }
 
-  function sedeFilterBar(onChangeFn = 'setGlobalSede') {
+  // ---------------- ROL 1: ADMIN ----------------
+  function viewAdmInfra() {
     return `
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <select class="select" style="width:auto;" onchange="${onChangeFn}(this.value)">
-          <option value="all" ${selectedSede === 'all' ? 'selected' : ''}>Todas las Sedes (Manchay)</option>
-          ${state.sedes.map(s => `<option value="${s.id}" ${selectedSede === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
-        </select>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <div>
+          <h1 style="margin:0; font-size:22px;">Infraestructura y Salud del Sistema</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Monitoreo Cloud DC Corp · Manchay Multi-Sede</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="runBackupNow()">Ejecutar Backup Ahora</button>
+      </div>
+      ${backupRunning || backupProgress > 0 ? `
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+            <strong>${backupProgress >= 100 ? '✓ Backup completado con éxito' : 'Ejecutando copia de seguridad...'}</strong>
+            <span>${backupProgress}%</span>
+          </div>
+          <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${backupProgress}%;"></div></div>
+        </div>
+      ` : ''}
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Servidor Cloud</span><strong style="display:block;font-size:20px;margin-top:4px;">Activo · 99.98%</strong><span class="kpi-sub">Uptime mensual</span></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Certificado SSL</span><strong style="display:block;font-size:20px;margin-top:4px;">Vigente</strong><span class="kpi-sub">HTTPS TLS 1.3</span></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Base de Datos</span><strong style="display:block;font-size:20px;margin-top:4px;">PostgreSQL</strong><span class="kpi-sub">420 MB utilizados</span></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Backups Diarios</span><strong style="display:block;font-size:20px;margin-top:4px;">03:00 a.m.</strong><span class="kpi-sub">Último: Hoy OK</span></div>
       </div>
     `;
   }
 
-  // ---------------- ROL 1: DIRECCION ----------------
-  function viewDirDashboard() {
-    const m = state.dashboardMetrics;
+  function viewAdmUsuarios() {
+    const list = state.usersAccounts.filter(u =>
+      (userRoleFilter === 'all' || u.role === userRoleFilter) &&
+      (!userSearch || u.name.toLowerCase().includes(userSearch.toLowerCase()) || u.user.toLowerCase().includes(userSearch.toLowerCase()))
+    );
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Dashboard Ejecutivo</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Control consolidado de Manchay · Pachacámac (3 Marías · Portada · Dunas)</p>
-        </div>
-        ${sedeFilterBar()}
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Gestión Integral de Usuarios</h1>
+        <button class="btn btn-primary btn-sm" onclick="openNewUserModal()">+ Nuevo Usuario</button>
       </div>
-
-      <div class="grid-5" style="margin-bottom:18px;">
-        <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Alumnos Activos</span>
-          <strong style="display:block; font-size:24px; margin-top:4px;">${m.alumnosActivos} alumnos</strong>
-          <span class="kpi-sub">${m.alumnosDelta}</span>
-        </div>
-        <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Asistencia Alumnos Hoy</span>
-          <strong style="display:block; font-size:24px; margin-top:4px;">${m.asistenciaPct}%</strong>
-          <span class="kpi-sub">${m.puntuales} puntuales, ${m.tardanzas} tardanzas, ${m.faltas} faltas · ${m.riesgoDesercion} en riesgo de deserción</span>
-        </div>
-        <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Último Simulacro</span>
-          <strong style="display:block; font-size:24px; margin-top:4px;">${m.ultimoSimulacro.toLocaleString('es-PE')} pts</strong>
-          <span class="kpi-sub">${m.simulacroDelta} · ${m.zonaComputo} en zona de cómputo</span>
-        </div>
-        <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Recaudación del Mes</span>
-          <strong style="display:block; font-size:24px; margin-top:4px;">${m.recaudacionPct}% al día</strong>
-          <span class="kpi-sub">S/ ${m.porCobrar.toLocaleString('es-PE')} por cobrar · ${m.vencidos} vencidos</span>
-        </div>
-        <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Asistencia Personal Hoy</span>
-          <strong style="display:block; font-size:24px; margin-top:4px;">${m.docentesActivos}/${m.docentesTotal} docentes</strong>
-          <span class="kpi-sub">${m.coordinadoresActivos}/${m.coordinadoresTotal} coordinadores · ${m.tardanzasDocente} tardanza docente</span>
-        </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <input class="input" style="max-width:260px;" placeholder="Buscar usuario o nombre..." value="${userSearch}" oninput="setUserSearch(this.value)" />
+        <select class="select" style="width:auto;" onchange="setUserRoleFilter(this.value)">
+          <option value="all">Todos los Roles</option>
+          <option value="Admin" ${userRoleFilter === 'Admin' ? 'selected' : ''}>Admin</option>
+          <option value="Dirección" ${userRoleFilter === 'Dirección' ? 'selected' : ''}>Dirección</option>
+          <option value="Contabilidad" ${userRoleFilter === 'Contabilidad' ? 'selected' : ''}>Contabilidad</option>
+          <option value="Profesores" ${userRoleFilter === 'Profesores' ? 'selected' : ''}>Profesores</option>
+          <option value="Coordinadoras" ${userRoleFilter === 'Coordinadoras' ? 'selected' : ''}>Coordinadoras</option>
+          <option value="Alumnos" ${userRoleFilter === 'Alumnos' ? 'selected' : ''}>Alumnos</option>
+        </select>
       </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${list.map(u => `
+              <tr>
+                <td><strong>${u.user}</strong></td>
+                <td>${u.name}</td>
+                <td><span class="badge badge-neutral">${u.role}</span></td>
+                <td>
+                  <button class="switch-btn ${u.status === 'Activo' ? 'on' : ''}" onclick="toggleUserStatus('${u.id}')" title="Activar/Bloquear">
+                    <span class="switch-knob"></span>
+                  </button>
+                </td>
+                <td><button class="btn btn-outline btn-sm" onclick="alert('Clave reseteada para ${u.user}')">Resetear Clave</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
 
+  function viewAdmReglas() {
+    const r = state.systemRules;
+    return `
+      <div style="margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Configuración Académica y Reglas</h1>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Parámetros globales de asistencia y calificación DECO/UNI</p>
+      </div>
+      <div class="card" style="max-width:640px;">
+        <form onsubmit="saveSystemRules(event)" style="display:grid; gap:12px;">
+          <div class="grid-2">
+            <div><label class="label">Hora Límite Turno Mañana</label><input id="ruleHora" class="input" type="time" value="${r.horaLimiteManana}" /></div>
+            <div><label class="label">Minutos de Tolerancia</label><input id="ruleTol" class="input" type="number" value="${r.toleranciaMin}" /></div>
+          </div>
+          <div>
+            <label class="label">Sistema de Calificación de Simulacro</label>
+            <select id="ruleSim" class="select">
+              <option ${r.sistemaCalificacion.includes('DECO') ? 'selected' : ''}>DECO San Marcos (+20 buena / -1.125 mala / 0 blanco)</option>
+              <option ${r.sistemaCalificacion.includes('UNI') ? 'selected' : ''}>UNI (+15 buena / -3.75 mala / 0 blanco)</option>
+            </select>
+          </div>
+          <div><button type="submit" class="btn btn-primary btn-sm">Guardar Parámetros</button></div>
+        </form>
+      </div>
+    `;
+  }
+
+  function viewAdmLogs() {
+    return `
+      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Auditoría y Logs de Seguridad</h1></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hora</th><th>IP</th><th>Usuario</th><th>Rol</th><th>Acción Realizada</th></tr></thead>
+          <tbody>
+            ${state.auditLogs.map(l => `
+              <tr><td><strong>${l.time}</strong></td><td>${l.ip}</td><td>${l.user}</td><td><span class="badge badge-neutral">${l.role}</span></td><td>${l.action}</td></tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // ---------------- ROL 2: DIRECCION ----------------
+  function viewDirDashboard() {
+    return `
+      <div style="margin-bottom:14px;">
+        <h1 style="margin:0; font-size:22px;">Dashboard Ejecutivo (KPIs Interactivos)</h1>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Haz clic en cualquier viñeta para desplegar el detalle en tiempo real</p>
+      </div>
+      ${window.MiLuchaCore.renderInteractiveKpis(state, activeKpiId)}
       <div class="grid-2" style="margin-bottom:18px;">
         <div class="card">
-          <h3 style="margin:0 0 4px; font-size:15.5px;">Evolución Semanal de Simulacros por Ciclo</h3>
-          <p style="margin:0 0 12px; font-size:12px; color:var(--ink-soft);">Promedio Sem 04 a Sem 08 (Anual San Marcos, Semestral UNI y Repaso)</p>
-          <canvas id="dirSimChart" height="160"></canvas>
+          <h3 style="margin:0 0 8px; font-size:15px;">Evolución de Simulacros (Sem 01 a Sem 08)</h3>
+          <canvas id="dirSimChart" height="150"></canvas>
         </div>
         <div class="card">
-          <h3 style="margin:0 0 4px; font-size:15.5px;">Rendimiento de Aciertos por Curso</h3>
-          <p style="margin:0 0 12px; font-size:12px; color:var(--ink-soft);">Porcentaje promedio de aciertos en el último simulacro</p>
-          <canvas id="dirCourseChart" height="160"></canvas>
+          <h3 style="margin:0 0 8px; font-size:15px;">Rendimiento por Curso (Simulacro #08)</h3>
+          <canvas id="dirCourseChart" height="150"></canvas>
         </div>
       </div>
-
-      <div class="card" style="margin-bottom:18px;">
-        <h3 style="margin:0 0 12px; font-size:16px;">Resumen por Sede en Manchay</h3>
-        <div class="grid-3">
-          ${state.sedes.map(s => {
-            const st = state.students.filter(x => x.sedeId === s.id);
-            const pend = st.filter(x => x.pensionStatus !== 'Al día').length;
-            return `
-              <div style="padding:14px; border:1px solid var(--border); border-radius:12px; background:var(--surface);">
-                <strong>${s.name}</strong>
-                <p style="margin:4px 0 8px; font-size:12.5px; color:var(--ink-soft);">${s.district}</p>
-                <div style="display:flex; justify-content:space-between; font-size:13px;">
-                  <span>Alumnos muestra: <strong>${st.length}</strong></span>
-                  <span>Pendientes: <strong>${pend}</strong></span>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-
-      <details open class="card">
-        <summary style="cursor:pointer; font-weight:700; font-size:15.5px; display:flex; align-items:center; justify-content:space-between;">
-          <span>Guía y Leyenda de Indicadores (KPIs)</span>
-          <span class="badge badge-neutral">Referencia Gerencial</span>
-        </summary>
-        <div class="grid-2" style="margin-top:14px; font-size:13px; color:var(--ink-muted);">
-          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
-            <strong style="color:var(--ink);">Alumnos Activos:</strong> Total de estudiantes matriculados con estado vigente en el ciclo actual (Anual SM, Semestral UNI o Repaso).
-          </div>
-          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
-            <strong style="color:var(--ink);">Asistencia Diaria (%):</strong> Porcentaje de alumnos que registraron ingreso hoy antes del cierre de puerta respecto al total matriculado.
-          </div>
-          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
-            <strong style="color:var(--ink);">Riesgo de Deserción:</strong> Alumnos que acumulan 2 o más faltas injustificadas en la semana (alerta temprana para llamada de tutoría).
-          </div>
-          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
-            <strong style="color:var(--ink);">Promedio de Simulacro y Zona de Cómputo:</strong> Puntaje medio del último examen semanal tipo admisión y cantidad de alumnos que superan el puntaje mínimo referencial de ingreso.
-          </div>
-          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
-            <strong style="color:var(--ink);">Tasa de Recaudación (%):</strong> Porcentaje de pensiones del mes ya canceladas frente al saldo pendiente por cobrar.
-          </div>
-          <div style="padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
-            <strong style="color:var(--ink);">Asistencia de Personal y Horas Dictadas:</strong> Control en tiempo real de puntualidad de docentes/coordinadoras y acumulación de horas efectivas para el cálculo de planilla.
-          </div>
-        </div>
-      </details>
+      ${window.MiLuchaCore.renderKpiLegend()}
     `;
   }
 
   function viewDirPersonal() {
-    const staff = state.staff || [];
-    const totalHours = staff.reduce((acc, s) => acc + (Number(s.monthlyHours) || 0), 0);
-    const totalLateMin = staff.reduce((acc, s) => acc + (Number(s.lateMinutes) || 0), 0);
-    const docentesPresentes = 18 - staff.filter(s => s.role === 'Docente' && s.status === 'Pendiente').length + 1;
-    const coordPresentes = staff.filter(s => s.role === 'Coordinador' && s.status !== 'Pendiente').length;
-
-    const filtered = staff.filter(s => {
-      const okRole = staffRoleFilter === 'all' || s.role === staffRoleFilter;
-      const okStatus = staffStatusFilter === 'all' || s.status === staffStatusFilter;
-      return okRole && okStatus;
-    });
-
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Docentes y Coordinadores</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Control de asistencia en vivo y cómputo mensual de horas dictadas</p>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-primary btn-sm" onclick="openStaffCheckInModal()">
-            <i data-lucide="qr-code" style="width:15px;height:15px;"></i>
-            Registrar Ingreso/Salida Personal
-          </button>
-          <button class="btn btn-outline btn-sm" onclick="exportStaffCsv()">
-            <i data-lucide="download" style="width:15px;height:15px;"></i>
-            Exportar Reporte de Horas (CSV)
-          </button>
-        </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Supervisión de Docentes y Coordinadoras</h1>
+        <button class="btn btn-outline btn-sm" onclick="exportStaffCsv()">Exportar Horas (CSV)</button>
       </div>
-
-      <div class="grid-4" style="margin-bottom:18px;">
-        <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Docentes en Aula Hoy</span>
-          <strong style="display:block; font-size:24px; margin-top:4px;">${docentesPresentes}/19</strong>
-          <span class="kpi-sub">Control de ingreso por bloque</span>
-        </div>
-        <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Coordinadores en Turno</span>
-          <strong style="display:block; font-size:24px; margin-top:4px;">${coordPresentes}/4</strong>
-          <span class="kpi-sub">Dirección y puerta principal</span>
-        </div>
-        <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Tardanzas Acumuladas</span>
-          <strong style="display:block; font-size:24px; margin-top:4px;">${totalLateMin} min</strong>
-          <span class="kpi-sub">Registro automático de hoy</span>
-        </div>
-        <div class="card">
-          <span style="font-size:12px; color:var(--ink-soft);">Total Horas Dictadas (Mes)</span>
-          <strong style="display:block; font-size:24px; margin-top:4px;">${totalHours} hrs</strong>
-          <span class="kpi-sub">Base para cálculo de planilla</span>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-        <select class="select" style="width:auto;" onchange="setStaffRoleFilter(this.value)">
-          <option value="all" ${staffRoleFilter === 'all' ? 'selected' : ''}>Rol: Todos</option>
-          <option value="Docente" ${staffRoleFilter === 'Docente' ? 'selected' : ''}>Solo Docentes</option>
-          <option value="Coordinador" ${staffRoleFilter === 'Coordinador' ? 'selected' : ''}>Solo Coordinadores</option>
-        </select>
-        <select class="select" style="width:auto;" onchange="setStaffStatusFilter(this.value)">
-          <option value="all" ${staffStatusFilter === 'all' ? 'selected' : ''}>Estado: Todos</option>
-          <option value="Puntual" ${staffStatusFilter === 'Puntual' ? 'selected' : ''}>Puntual</option>
-          <option value="Tardanza" ${staffStatusFilter === 'Tardanza' ? 'selected' : ''}>Tardanza</option>
-          <option value="Pendiente" ${staffStatusFilter === 'Pendiente' ? 'selected' : ''}>Pendiente / Reemplazo</option>
-        </select>
-      </div>
-
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Nombre y Especialidad</th>
-              <th>Aula / Área Asignada</th>
-              <th>Bloque Horario</th>
-              <th>Hora Real Ingreso</th>
-              <th>Estado</th>
-              <th>Horas (Mes)</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Personal</th><th>Aula / Área</th><th>Horario</th><th>Entrada Real</th><th>Horas Mes</th><th>Acciones</th></tr></thead>
           <tbody>
-            ${filtered.map(s => {
-              let badgeClass = 'badge-ok';
-              let statusLabel = 'Puntual';
-              if (s.status === 'Tardanza') {
-                badgeClass = 'badge-warn';
-                statusLabel = `Tardanza (${s.lateMinutes} min)`;
-              } else if (s.status === 'Pendiente') {
-                badgeClass = 'badge-bad';
-                statusLabel = s.replacement ? `Reemplazo: ${s.replacement}` : 'Pendiente / Reemplazo';
-              }
+            ${state.staff.map(s => {
+              const b = s.status === 'Puntual' ? 'badge-ok' : (s.status === 'Tardanza' ? 'badge-warn' : 'badge-bad');
               return `
                 <tr>
-                  <td>
-                    <strong>${s.name}</strong><br>
-                    <span style="font-size:11.5px; color:var(--ink-soft);">${s.role} - ${s.specialty} · ${s.code}</span>
-                  </td>
+                  <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:var(--ink-soft);">${s.specialty}</span></td>
                   <td>${s.area}</td>
-                  <td>${s.scheduleStart} - ${s.scheduleEnd}</td>
-                  <td><strong>${s.checkIn}</strong></td>
-                  <td><span class="badge ${badgeClass}">${statusLabel}</span></td>
+                  <td>${s.scheduleStart}-${s.scheduleEnd}</td>
+                  <td>${s.checkIn} <span class="badge ${b}">${s.status}${s.lateMinutes ? ` (${s.lateMinutes}m)` : ''}</span></td>
                   <td><strong>${s.monthlyHours} hrs</strong></td>
                   <td>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      ${s.status === 'Pendiente' ? `<button class="btn btn-primary btn-sm" onclick="assignStaffReplacement('${s.id}')">Asignar Reemplazo</button>` : ''}
-                      <button class="btn btn-outline btn-sm" onclick="quickCheckInStaff('${s.id}')">Marcar Ahora</button>
+                    <div style="display:flex; gap:6px;">
+                      ${s.status === 'Pendiente' ? `<button class="btn btn-primary btn-sm" onclick="assignStaffReplacement('${s.id}')">Reemplazo</button>` : ''}
+                      <button class="btn btn-outline btn-sm" onclick="openTopChat()">Chatear</button>
                     </div>
                   </td>
                 </tr>
@@ -447,309 +388,36 @@
     `;
   }
 
-  function viewDirCiclos() {
-    const aulas = state.aulas.filter(a => selectedSede === 'all' || a.sedeId === selectedSede);
+  function viewDirComunicacion() {
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Gestión de Ciclos y Aulas</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Anual San Marcos, Semestral UNI, Repaso Intensivo y Escolar</p>
-        </div>
-        <div style="display:flex; gap:8px;">
-          ${sedeFilterBar()}
-          <button class="btn btn-primary btn-sm" onclick="openAddAulaModal()">+ Nueva Aula</button>
-        </div>
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <button class="btn ${dirCommTab === 'chat' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setDirCommTab('chat')">Chat Interno</button>
+        <button class="btn ${dirCommTab === 'broadcast' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setDirCommTab('broadcast')">Comunicados Generales</button>
       </div>
+      ${dirCommTab === 'chat' ? window.MiLuchaCore.renderInternalChat(state, chatChannel, chatTyping) : window.MiLuchaCore.renderBroadcastCenter(state)}
+    `;
+  }
 
-      <div class="grid-4" style="margin-bottom:18px;">
-        ${state.ciclos.map(c => `
-          <div class="card">
-            <strong style="display:block; font-size:15px;">${c.name}</strong>
-            <span style="font-size:12px; color:var(--ink-soft);">Turno: ${c.turno}</span>
-            <div style="margin-top:8px; font-size:13px;">Pensión base: <strong>S/ ${c.pension}</strong></div>
-          </div>
-        `).join('')}
+  function viewDirRanking() {
+    const list = state.students
+      .filter(s => !dirRankSearch || s.name.toLowerCase().includes(dirRankSearch.toLowerCase()) || s.dni.includes(dirRankSearch))
+      .sort((a, b) => b.simulacros[7] - a.simulacros[7]);
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Rendimiento Académico y Ranking</h1>
+        <input class="input" style="max-width:260px;" placeholder="Buscar por DNI o apellido..." value="${dirRankSearch}" oninput="setDirRankSearch(this.value)" />
       </div>
-
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr><th>Aula</th><th>Sede</th><th>Ciclo</th><th>Turno</th><th>Capacidad</th></tr>
-          </thead>
+          <thead><tr><th>Puesto</th><th>Alumno</th><th>Sede</th><th>Último Puntaje</th><th>Ficha</th></tr></thead>
           <tbody>
-            ${aulas.map(a => `
+            ${list.map((s, i) => `
               <tr>
-                <td><strong>${a.name}</strong></td>
-                <td>${getSedeName(a.sedeId)}</td>
-                <td>${getCicloName(a.cicloId)}</td>
-                <td><span class="badge badge-neutral">${a.turno}</span></td>
-                <td>${a.capacidad} alumnos</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  function viewDirPagos() {
-    const list = filteredStudents();
-    return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Control de Pagos y Pensiones</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Envía recordatorios directos al WhatsApp del apoderado</p>
-        </div>
-        ${sedeFilterBar()}
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Alumno</th><th>Sede</th><th>Apoderado</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr>
-          </thead>
-          <tbody>
-            ${list.map(s => {
-              const badge = s.pensionStatus === 'Al día' ? 'badge-ok' : (s.pensionStatus === 'Por vencer' ? 'badge-warn' : 'badge-bad');
-              return `
-                <tr>
-                  <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:var(--ink-soft);">DNI ${s.dni}</span></td>
-                  <td>${getSedeName(s.sedeId)}</td>
-                  <td>${s.apoderado}<br><span style="font-size:11.5px;color:var(--ink-soft);">${s.phone}</span></td>
-                  <td><strong>S/ ${s.monto}</strong></td>
-                  <td><span class="badge ${badge}">${s.pensionStatus}</span></td>
-                  <td>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      ${s.pensionStatus !== 'Al día' ? `<button class="btn btn-outline btn-sm" onclick="markPaid('${s.id}')">Marcar Pagado</button>` : ''}
-                      <button class="btn btn-primary btn-sm" onclick="sendPayReminder('${s.id}')">Recordatorio WA</button>
-                    </div>
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  function viewDirWhatsapp() {
-    const activeWa = state.waQueue.find(w => w.id === waPreviewId) || state.waQueue[0];
-    return `
-      <div style="margin-bottom:18px;">
-        <h1 style="margin:0; font-size:22px;">WhatsApp Gateway Virtualizado (DC Corp)</h1>
-        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Instancia dedicada en entorno virtualizado · Cero costos por conversación de API oficial Meta (Simulado en maqueta)</p>
-      </div>
-
-      <div class="grid-2" style="margin-bottom:18px;">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <strong>Estado del Contenedor</strong>
-            <span class="badge badge-ok">Conectado · 24/7</span>
-          </div>
-          <p style="font-size:13px; color:var(--ink-muted); margin:0 0 12px;">
-            Motor virtualizado activo para las 3 sedes (<strong>3 Marías, Portada, Dunas</strong>). Permite envíos ilimitados de asistencia, tardanzas y cobranzas sin pagar tarifas por mensaje a terceros.
-          </p>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <span class="badge badge-neutral">Sesión: +51 992 507 489</span>
-            <span class="badge badge-neutral">Cola hoy: ${state.waQueue.length} mensajes</span>
-          </div>
-        </div>
-
-        <div class="wa-phone-mock">
-          <div class="wa-phone-head">
-            <span>Vista Previa · WhatsApp Apoderado</span>
-            <span style="font-size:11px; opacity:0.85;">en línea</span>
-          </div>
-          <div style="padding:14px; min-height:110px; display:flex; flex-direction:column; justify-content:flex-end;">
-            ${activeWa ? `<div class="wa-bubble">${activeWa.text}<div style="font-size:10px; color:#667781; text-align:right; margin-top:4px;">${activeWa.time} ✓✓</div></div>` : '<p style="font-size:12px;">Sin mensajes recientes.</p>'}
-          </div>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Hora</th><th>Sede</th><th>Destinatario</th><th>Tipo</th><th>Estado</th><th>Vista</th></tr>
-          </thead>
-          <tbody>
-            ${state.waQueue.map(w => `
-              <tr>
-                <td>${w.time}</td>
-                <td>${w.sede}</td>
-                <td>${w.to}</td>
-                <td>${w.type}</td>
-                <td><span class="badge ${w.status === 'Enviado' ? 'badge-ok' : 'badge-warn'}">${w.status}</span></td>
-                <td><button class="btn btn-outline btn-sm" onclick="previewWa('${w.id}')">Ver</button></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  // ---------------- ROL 2: AUXILIAR ----------------
-  function viewAuxScanner() {
-    const sedeStudents = state.students.filter(s => s.sedeId === auxSede);
-    return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Control de Asistencia en Puerta</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Compatible con Pistola Escáner USB (HID) y Cámara QR</p>
-        </div>
-        <select class="select" style="width:auto;" onchange="setAuxSede(this.value)">
-          ${state.sedes.map(s => `<option value="${s.id}" ${auxSede === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
-        </select>
-      </div>
-
-      <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
-        <button class="btn ${auxMode === 'usb' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setAuxMode('usb')">
-          <i data-lucide="scan-barcode" style="width:15px;height:15px;"></i> Pistola Escáner USB
-        </button>
-        <button class="btn ${auxMode === 'qr' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setAuxMode('qr')">
-          <i data-lucide="qr-code" style="width:15px;height:15px;"></i> Escáner QR (Celular)
-        </button>
-        <button class="btn ${auxMode === 'manual' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setAuxMode('manual')">
-          <i data-lucide="search" style="width:15px;height:15px;"></i> Búsqueda Manual
-        </button>
-        <button class="btn btn-outline btn-sm" onclick="openStaffCheckInModal()">
-          <i data-lucide="users" style="width:15px;height:15px;"></i> Marcar Personal (QR)
-        </button>
-      </div>
-
-      ${auxMode === 'usb' ? `
-        <div class="usb-scanner-box armed" style="margin-bottom:16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-            <strong>Lector USB Listo (Auto-foco activo)</strong>
-            <span class="badge badge-ok">Plug &amp; Play · Enter automático</span>
-          </div>
-          <input id="usbInput" class="input" type="text" placeholder="Escanea código de barras o DNI y presiona Enter (Ej. ML26-001 o 74128901)" autofocus />
-          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="simulateUsbScan()">Simular Disparo Pistola USB</button>
-            <span style="font-size:12px; color:var(--ink-soft); align-self:center;">Registra ingreso + emite pitido + envía WhatsApp al apoderado.</span>
-          </div>
-        </div>
-      ` : ''}
-
-      ${auxMode === 'qr' ? `
-        <div class="card" style="text-align:center; padding:26px; margin-bottom:16px;">
-          <div style="width:180px; height:180px; margin:0 auto 14px; border:2px dashed var(--ink); border-radius:18px; display:flex; align-items:center; justify-content:center; background:var(--surface);">
-            <i data-lucide="qr-code" style="width:74px;height:74px; opacity:0.75;"></i>
-          </div>
-          <p style="margin:0 0 12px; font-size:13.5px; color:var(--ink-muted);">Apunta la cámara al Carné Digital del alumno.</p>
-          <button class="btn btn-primary btn-sm" onclick="simulateUsbScan()">Simular Lectura QR</button>
-        </div>
-      ` : ''}
-
-      ${auxMode === 'manual' ? `
-        <div class="card" style="margin-bottom:16px;">
-          <label class="label">Buscar alumno en ${getSedeName(auxSede)} por DNI o Nombre</label>
-          <input id="manualSearch" class="input" type="text" placeholder="Escribe nombre o DNI..." oninput="filterManualList(this.value)" style="margin-bottom:10px;" />
-          <div id="manualResults" style="display:grid; gap:8px;">
-            ${sedeStudents.map(s => `
-              <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border:1px solid var(--border); border-radius:10px;">
-                <div><strong>${s.name}</strong><br><span style="font-size:12px;color:var(--ink-soft);">DNI ${s.dni} · ${s.code}</span></div>
-                <button class="btn btn-primary btn-sm" onclick="registerAttendance('${s.id}', 'Manual')">Marcar Ingreso</button>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      ` : ''}
-
-      <div id="scanFeedback" style="margin-bottom:14px;"></div>
-
-      <div class="card">
-        <h3 style="margin:0 0 10px; font-size:15px;">Últimos ingresos registrados hoy (${getSedeName(auxSede)})</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Hora</th><th>Alumno</th><th>Estado</th><th>Método</th><th>WhatsApp</th></tr></thead>
-            <tbody>
-              ${state.attendance.filter(a => a.sedeId === auxSede).slice(0, 8).map(a => {
-                const st = state.students.find(s => s.id === a.studentId);
-                const b = a.status === 'Puntual' ? 'badge-ok' : (a.status === 'Tardanza' ? 'badge-warn' : 'badge-bad');
-                return `
-                  <tr>
-                    <td><strong>${a.time}</strong></td>
-                    <td>${st ? st.name : a.studentId}</td>
-                    <td><span class="badge ${b}">${a.status}</span></td>
-                    <td>${a.method}</td>
-                    <td><button class="btn btn-outline btn-sm" onclick="notifyAttWa('${a.id}')">Notificar WA</button></td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  function viewAuxHistory() {
-    const rows = state.attendance.filter(a => a.sedeId === auxSede);
-    return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-        <h1 style="margin:0; font-size:22px;">Historial Diario · ${getSedeName(auxSede)}</h1>
-        <select class="select" style="width:auto;" onchange="setAuxSede(this.value)">
-          ${state.sedes.map(s => `<option value="${s.id}" ${auxSede === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
-        </select>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Alumno</th><th>Aula</th><th>Hora</th><th>Estado</th><th>Acción</th></tr></thead>
-          <tbody>
-            ${rows.map(a => {
-              const st = state.students.find(s => s.id === a.studentId);
-              const b = a.status === 'Puntual' ? 'badge-ok' : (a.status === 'Tardanza' ? 'badge-warn' : 'badge-bad');
-              return `
-                <tr>
-                  <td><strong>${st ? st.name : a.studentId}</strong></td>
-                  <td>${getAulaName(a.aulaId)}</td>
-                  <td>${a.time}</td>
-                  <td><span class="badge ${b}">${a.status}</span></td>
-                  <td>
-                    ${a.status === 'Falta' ? `<button class="btn btn-outline btn-sm" onclick="justifyAbsence('${a.id}')">Justificar</button>` : `<button class="btn btn-ghost btn-sm" onclick="notifyAttWa('${a.id}')">Reenviar WA</button>`}
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  // ---------------- ROL 3: DOCENTE ----------------
-  function viewDocSimulacros() {
-    const ranked = [...filteredStudents()]
-      .map(s => ({ ...s, score: window.MiLuchaData.calcScore(s.buenas, s.malas) }))
-      .sort((a, b) => b.score - a.score);
-
-    return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Simulacros Tipo Admisión</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Orden de mérito automático · Buenas (20 pts) - Malas (1.125 pts)</p>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          ${sedeFilterBar()}
-          <button class="btn btn-primary btn-sm" onclick="simulateCsvImport()">Simular Carga CSV/Excel</button>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Puesto</th><th>Alumno</th><th>Sede</th><th>Buenas</th><th>Malas</th><th>Blanco</th><th>Puntaje</th></tr></thead>
-          <tbody>
-            ${ranked.map((s, idx) => `
-              <tr>
-                <td><strong>#${idx + 1}</strong></td>
-                <td>${s.name}</td>
+                <td><strong>#${i + 1}</strong></td>
+                <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:var(--ink-soft);">DNI ${s.dni} · ${s.code}</span></td>
                 <td>${getSedeName(s.sedeId)}</td>
-                <td><input class="input" type="number" style="width:72px;padding:5px 8px;" value="${s.buenas}" onchange="updateSimScore('${s.id}', 'buenas', this.value)" /></td>
-                <td><input class="input" type="number" style="width:72px;padding:5px 8px;" value="${s.malas}" onchange="updateSimScore('${s.id}', 'malas', this.value)" /></td>
-                <td>${s.blanco}</td>
-                <td><span class="badge badge-neutral"><strong>${s.score}</strong></span></td>
+                <td><strong>${s.simulacros[7]} pts</strong></td>
+                <td><button class="btn btn-outline btn-sm" onclick="openStudentDossier('${s.id}')">Ver Ficha</button></td>
               </tr>
             `).join('')}
           </tbody>
@@ -758,549 +426,82 @@
     `;
   }
 
-  function viewDocMateriales() {
+  function viewDirReportes() {
+    const reps = [
+      { title: 'Reporte Semanal de Deserción', desc: '9 alumnos en alerta temprana con teléfonos de apoderados.', file: 'reporte_desercion_sem08.csv' },
+      { title: 'Consolidado de Simulacro #08', desc: 'Ranking general, promedios por ciclo y zona de cómputo.', file: 'consolidado_simulacro_08.csv' },
+      { title: 'Balance Mensual de Asistencia', desc: 'Resumen de puntualidad y tardanzas por sede en Manchay.', file: 'balance_asistencia_dic.csv' }
+    ];
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Boletines y Material PDF</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Álgebra, Geometría, Física, Química, RV y RM</p>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="openAddMaterialModal()">+ Subir Boletín PDF</button>
-      </div>
-
+      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Reportes Gerenciales Exportables</h1></div>
       <div class="grid-3">
-        ${state.materiales.map(m => `
+        ${reps.map(r => `
           <div class="card">
-            <span class="badge badge-neutral" style="margin-bottom:8px;">${m.curso}</span>
-            <h3 style="margin:0 0 6px; font-size:15px;">${m.titulo}</h3>
-            <p style="margin:0 0 12px; font-size:12.5px; color:var(--ink-soft);">${m.ciclo} · ${m.fecha}</p>
-            <button class="btn btn-outline btn-sm" onclick="alert('Descargando ${m.archivo} (Demo)')">Descargar PDF</button>
+            <h3 style="margin:0 0 6px; font-size:16px;">${r.title}</h3>
+            <p style="margin:0 0 14px; font-size:13px; color:var(--ink-muted);">${r.desc}</p>
+            <button class="btn btn-primary btn-sm" onclick="exportStaffCsv('${r.file}')">Descargar CSV</button>
           </div>
         `).join('')}
       </div>
     `;
   }
 
-  // ---------------- ROL 4: ALUMNO ----------------
-  function getActiveStudent() {
-    return state.students.find(s => s.id === selectedStudentId) || state.students[0];
-  }
-
-  function studentSelectorBar() {
+  // ---------------- ROL 3: CONTABILIDAD ----------------
+  function viewConCaja() {
+    const r = state.kpiDetails.recaudacion;
     return `
-      <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <span class="badge badge-neutral">Vista Alumno / Apoderado</span>
-        <select class="select" style="width:auto;" onchange="setDemoStudent(this.value)">
-          ${state.students.map(s => `<option value="${s.id}" ${s.id === selectedStudentId ? 'selected' : ''}>${s.name} (${getSedeName(s.sedeId)})</option>`).join('')}
-        </select>
-      </div>
-    `;
-  }
-
-  function viewAluCarne() {
-    const st = getActiveStudent();
-    return `
-      ${studentSelectorBar()}
-      <div class="carne-card" style="margin:0 auto;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <img src="./logo.jpg" alt="Mi Lucha" style="width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);" />
-            <div>
-              <strong style="display:block; font-size:14px;">ACADEMIA MI LUCHA</strong>
-              <span style="font-size:11px; opacity:0.75;">${getSedeName(st.sedeId)}</span>
-            </div>
-          </div>
-          <span class="badge" style="background:rgba(255,255,255,0.14); color:#fff;">${st.turno}</span>
-        </div>
-
-        <div style="margin-bottom:8px;">
-          <div style="font-size:18px; font-weight:700;">${st.name}</div>
-          <div style="font-size:12.5px; opacity:0.8;">DNI: ${st.dni} · Código: ${st.code}</div>
-          <div style="font-size:12.5px; opacity:0.8;">${getCicloName(st.cicloId)} · ${getAulaName(st.aulaId)}</div>
-        </div>
-
-        <div class="carne-codes">
-          <div id="aluQrBox"></div>
-          ${renderBarcodeSvg(st.code)}
-          <span style="font-size:11px; color:var(--ink-soft);">Válido para Pistola Escáner USB y Lector QR en puerta</span>
-        </div>
-      </div>
-    `;
-  }
-
-  function viewAluAsistencias() {
-    const st = getActiveStudent();
-    const list = state.attendance.filter(a => a.studentId === st.id);
-    return `
-      ${studentSelectorBar()}
-      <div class="card">
-        <h2 style="margin:0 0 12px; font-size:18px;">Mis Asistencias · ${st.name}</h2>
-        <div style="display:grid; gap:10px;">
-          ${list.length ? list.map(a => {
-            const b = a.status === 'Puntual' ? 'badge-ok' : (a.status === 'Tardanza' ? 'badge-warn' : 'badge-bad');
-            return `
-              <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border:1px solid var(--border); border-radius:12px;">
-                <div><strong>${a.date}</strong> · ${a.time}<br><span style="font-size:12px;color:var(--ink-soft);">${getSedeName(a.sedeId)} (${a.method})</span></div>
-                <span class="badge ${b}">${a.status}</span>
-              </div>
-            `;
-          }).join('') : '<p style="color:var(--ink-soft);">Aún no hay registros hoy para este alumno. Prueba escanearlo en el rol Auxiliar.</p>'}
-        </div>
-      </div>
-    `;
-  }
-
-  function viewAluEvolucion() {
-    const st = getActiveStudent();
-    const lastScore = st.simulacros[st.simulacros.length - 1];
-    return `
-      ${studentSelectorBar()}
-      <div class="grid-2" style="margin-bottom:14px;">
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Último Simulacro</span><strong style="display:block;font-size:26px;">${lastScore} pts</strong></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Sede Actual</span><strong style="display:block;font-size:20px;margin-top:4px;">${getSedeName(st.sedeId)}</strong></div>
-      </div>
-      <div class="card">
-        <h3 style="margin:0 0 12px; font-size:16px;">Evolución Semanal de Simulacros</h3>
-        <canvas id="simChartCanvas" height="120"></canvas>
-      </div>
-    `;
-  }
-
-  function viewAluMateriales() {
-    const st = getActiveStudent();
-    const badge = st.pensionStatus === 'Al día' ? 'badge-ok' : (st.pensionStatus === 'Por vencer' ? 'badge-warn' : 'badge-bad');
-    return `
-      ${studentSelectorBar()}
-      <div class="card" style="margin-bottom:16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div>
-            <h3 style="margin:0 0 4px; font-size:16px;">Estado de Cuenta</h3>
-            <p style="margin:0; font-size:13px; color:var(--ink-soft);">Pensión mensual: S/ ${st.monto} · Último pago: ${st.ultimoPago}</p>
-          </div>
-          <span class="badge ${badge}">${st.pensionStatus}</span>
-        </div>
-      </div>
-
-      <div class="grid-3">
-        ${state.materiales.map(m => `
-          <div class="card">
-            <span class="badge badge-neutral" style="margin-bottom:8px;">${m.curso}</span>
-            <h4 style="margin:0 0 6px; font-size:14.5px;">${m.titulo}</h4>
-            <button class="btn btn-outline btn-sm" onclick="alert('Descargando ${m.archivo} (Demo)')">Descargar PDF</button>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  }
-
-  function afterRenderHooks() {
-    if (currentTab === 'dir-dashboard' && window.Chart) {
-      const m = state.dashboardMetrics;
-      const simCanvas = document.getElementById('dirSimChart');
-      if (simCanvas) {
-        if (dirSimChart) dirSimChart.destroy();
-        dirSimChart = new window.Chart(simCanvas, {
-          type: 'line',
-          data: {
-            labels: m.evolucionSimulacros.labels,
-            datasets: [
-              { label: 'Anual San Marcos', data: m.evolucionSimulacros.anualSM, borderColor: '#0A0A0A', backgroundColor: 'rgba(10,10,10,0.06)', tension: 0.3, borderWidth: 2.5 },
-              { label: 'Semestral UNI', data: m.evolucionSimulacros.semestralUNI, borderColor: '#52525B', borderDash: [5, 4], tension: 0.3, borderWidth: 2 },
-              { label: 'Repaso', data: m.evolucionSimulacros.repaso, borderColor: '#A1A1AA', tension: 0.3, borderWidth: 2 }
-            ]
-          },
-          options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-        });
-      }
-
-      const courseCanvas = document.getElementById('dirCourseChart');
-      if (courseCanvas) {
-        if (dirCourseChart) dirCourseChart.destroy();
-        dirCourseChart = new window.Chart(courseCanvas, {
-          type: 'bar',
-          data: {
-            labels: m.rendimientoCursos.labels,
-            datasets: [{
-              label: '% Aciertos',
-              data: m.rendimientoCursos.values,
-              backgroundColor: ['#0A0A0A', '#27272A', '#52525B', '#71717A', '#A1A1AA'],
-              borderRadius: 6
-            }]
-          },
-          options: {
-            indexAxis: 'y',
-            responsive: true,
-            plugins: { legend: { display: false } },
-            scales: { x: { max: 100, ticks: { callback: v => v + '%' } } }
-          }
-        });
-      }
-    }
-
-    if (currentTab === 'aux-escaner' && auxMode === 'usb') {
-      const inp = document.getElementById('usbInput');
-      if (inp) {
-        inp.focus();
-        inp.onkeydown = function (e) {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            handleUsbCode(inp.value.trim());
-            inp.value = '';
-          }
-        };
-      }
-    }
-
-    if (currentTab === 'alu-carne') {
-      const box = document.getElementById('aluQrBox');
-      const st = getActiveStudent();
-      if (box && window.QRCode) {
-        box.innerHTML = '';
-        new window.QRCode(box, { text: `MILUCHA|${st.code}|${st.dni}|${st.sedeId}`, width: 128, height: 128 });
-      }
-    }
-
-    if (currentTab === 'alu-evolucion') {
-      const canvas = document.getElementById('simChartCanvas');
-      const st = getActiveStudent();
-      if (canvas && window.Chart) {
-        if (simChart) simChart.destroy();
-        simChart = new window.Chart(canvas, {
-          type: 'line',
-          data: {
-            labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6'],
-            datasets: [{
-              label: 'Puntaje Simulacro',
-              data: st.simulacros,
-              borderColor: '#0A0A0A',
-              backgroundColor: 'rgba(10,10,10,0.08)',
-              tension: 0.3,
-              fill: true
-            }]
-          },
-          options: { responsive: true, plugins: { legend: { display: false } } }
-        });
-      }
-    }
-  }
-
-  function handleUsbCode(raw) {
-    if (!raw) return;
-    const st = state.students.find(s => s.code.toLowerCase() === raw.toLowerCase() || s.dni === raw);
-    if (!st) {
-      playBeep(false);
-      document.getElementById('scanFeedback').innerHTML = `<div class="badge badge-bad">Código no encontrado: ${raw}</div>`;
-      return;
-    }
-    registerAttendance(st.id, 'Pistola USB');
-  }
-
-  function registerAttendance(studentId, method) {
-    const st = state.students.find(s => s.id === studentId);
-    if (!st) return;
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    const isLate = now.getHours() >= 8 && now.getMinutes() > 5;
-    const status = isLate ? 'Tardanza' : 'Puntual';
-
-    state.attendance.unshift({
-      id: 'att-' + Date.now(),
-      studentId: st.id,
-      sedeId: st.sedeId,
-      aulaId: st.aulaId,
-      date: '09/12/2026',
-      time: `${hh}:${mm}`,
-      status,
-      method,
-      waSent: true,
-      note: ''
-    });
-
-    pushWaMessage(
-      st,
-      status === 'Puntual' ? 'Ingreso Puntual' : 'Tardanza',
-      `🦉 *Academia MI LUCHA (${getSedeName(st.sedeId)})*: Estimado(a) ${st.apoderado}, su hijo(a) ${st.name} registró ingreso *${status.toUpperCase()}* a las ${hh}:${mm} (${method}).`
-    );
-    playBeep(true);
-    window.MiLuchaData.saveState(state);
-    renderMain();
-    const fb = document.getElementById('scanFeedback');
-    if (fb) {
-      fb.innerHTML = `<div class="badge badge-ok">✓ ${st.name} · ${status} (${hh}:${mm}) · WhatsApp enviado a ${st.apoderado}</div>`;
-    }
-  }
-
-  // Global handlers
-  window.loginAs = loginAs;
-  window.logout = logout;
-  window.resetDemo = resetDemo;
-  window.switchTab = switchTab;
-  window.setGlobalSede = function (v) { selectedSede = v; renderMain(); };
-  window.setAuxSede = function (v) { auxSede = v; renderMain(); };
-  window.setAuxMode = function (m) { auxMode = m; renderMain(); };
-  window.setDemoStudent = function (id) { selectedStudentId = id; renderMain(); };
-  window.previewWa = function (id) { waPreviewId = id; renderMain(); };
-  window.registerAttendance = registerAttendance;
-
-  window.simulateUsbScan = function () {
-    const pool = state.students.filter(s => s.sedeId === auxSede);
-    const pick = pool[Math.floor(Math.random() * pool.length)] || state.students[0];
-    registerAttendance(pick.id, auxMode === 'qr' ? 'QR Móvil' : 'Pistola USB');
-  };
-
-  window.markPaid = function (id) {
-    const st = state.students.find(s => s.id === id);
-    if (st) {
-      st.pensionStatus = 'Al día';
-      st.ultimoPago = '09/12/2026';
-      window.MiLuchaData.saveState(state);
-      renderMain();
-    }
-  };
-
-  window.sendPayReminder = function (id) {
-    const st = state.students.find(s => s.id === id);
-    if (!st) return;
-    pushWaMessage(st, 'Recordatorio Pensión', `🦉 *Academia MI LUCHA (${getSedeName(st.sedeId)})*: Estimado(a) ${st.apoderado}, le recordamos que la pensión de ${st.name} (S/ ${st.monto}) se encuentra ${st.pensionStatus.toLowerCase()}.`);
-    alert(`Recordatorio enviado a la cola de WhatsApp Virtualizado para ${st.apoderado}.`);
-  };
-
-  window.notifyAttWa = function (attId) {
-    const a = state.attendance.find(x => x.id === attId);
-    const st = a ? state.students.find(s => s.id === a.studentId) : null;
-    if (!st) return;
-    pushWaMessage(st, a.status, `🦉 *Academia MI LUCHA (${getSedeName(st.sedeId)})*: Estimado(a) ${st.apoderado}, le informamos el registro de asistencia de ${st.name}: *${a.status}* (${a.time}).`);
-    alert(`Notificación enviada a ${st.apoderado} vía WhatsApp Virtualizado.`);
-  };
-
-  window.justifyAbsence = function (attId) {
-    const a = state.attendance.find(x => x.id === attId);
-    if (a) {
-      a.status = 'Justificado';
-      window.MiLuchaData.saveState(state);
-      renderMain();
-    }
-  };
-
-  window.updateSimScore = function (id, field, val) {
-    const st = state.students.find(s => s.id === id);
-    if (st) {
-      st[field] = Number(val) || 0;
-      window.MiLuchaData.saveState(state);
-      renderMain();
-    }
-  };
-
-  window.simulateCsvImport = function () {
-    state.students.forEach(s => { s.buenas = Math.min(100, s.buenas + 1); });
-    window.MiLuchaData.saveState(state);
-    alert('Carga masiva CSV/Excel simulada: se actualizaron puntajes de simulacro.');
-    renderMain();
-  };
-
-  window.openAddAulaModal = function () {
-    const name = prompt('Nombre de la nueva aula (Ej. Aula A-204):');
-    if (!name) return;
-    state.aulas.push({ id: 'au-' + Date.now(), sedeId: selectedSede === 'all' ? '3-marias' : selectedSede, cicloId: 'anual-sm', name, turno: 'Mañana', capacidad: 35 });
-    window.MiLuchaData.saveState(state);
-    renderMain();
-  };
-
-  window.openAddMaterialModal = function () {
-    const titulo = prompt('Título del boletín PDF:');
-    if (!titulo) return;
-    state.materiales.unshift({ id: 'mat-' + Date.now(), curso: 'Álgebra', titulo, ciclo: 'Anual San Marcos', fecha: '09/12/2026', archivo: 'nuevo_boletin.pdf' });
-    window.MiLuchaData.saveState(state);
-    renderMain();
-  };
-
-  window.setStaffRoleFilter = function (v) { staffRoleFilter = v; renderMain(); };
-  window.setStaffStatusFilter = function (v) { staffStatusFilter = v; renderMain(); };
-
-  function toMinutes(hhmm) {
-    const [h, m] = hhmm.split(':').map(Number);
-    return (h || 0) * 60 + (m || 0);
-  }
-
-  function markStaffNow(staffId) {
-    const stf = (state.staff || []).find(s => s.id === staffId);
-    if (!stf) return;
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    const nowStr = `${hh}:${mm}`;
-    const diff = toMinutes(nowStr) - toMinutes(stf.scheduleStart);
-    stf.checkIn = nowStr;
-    if (diff > 0) {
-      stf.status = 'Tardanza';
-      stf.lateMinutes = diff;
-    } else {
-      stf.status = 'Puntual';
-      stf.lateMinutes = 0;
-    }
-    stf.monthlyHours = (Number(stf.monthlyHours) || 0) + 2;
-    playBeep(true);
-    window.MiLuchaData.saveState(state);
-    renderMain();
-  }
-
-  window.quickCheckInStaff = markStaffNow;
-
-  window.openStaffCheckInModal = function () {
-    const root = document.getElementById('modalRoot');
-    root.style.display = 'block';
-    root.innerHTML = `
-      <div class="modal-backdrop" onclick="if(event.target===this) closeStaffModal()">
-        <div class="modal-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3 style="margin:0; font-size:17px;">Registrar Ingreso / Salida Personal</h3>
-            <button class="btn btn-ghost btn-sm" onclick="closeStaffModal()">✕</button>
-          </div>
-          <p style="margin:0 0 12px; font-size:13px; color:var(--ink-soft);">Simula el escaneo de fotocheck QR o selecciona al docente/coordinador:</p>
-          <select id="modalStaffSelect" class="select" style="margin-bottom:14px;">
-            ${(state.staff || []).map(s => `<option value="${s.id}">${s.name} (${s.code} · ${s.scheduleStart})</option>`).join('')}
-          </select>
-          <div style="display:flex; gap:8px; justify-content:flex-end;">
-            <button class="btn btn-outline btn-sm" onclick="closeStaffModal()">Cancelar</button>
-            <button class="btn btn-primary btn-sm" onclick="submitStaffCheckIn()">Escanear Fotocheck QR</button>
-          </div>
-        </div>
-      </div>
-    `;
-  };
-
-  window.closeStaffModal = function () {
-    const root = document.getElementById('modalRoot');
-    root.style.display = 'none';
-    root.innerHTML = '';
-  };
-
-  window.submitStaffCheckIn = function () {
-    const sel = document.getElementById('modalStaffSelect');
-    if (sel && sel.value) {
-      markStaffNow(sel.value);
-    }
-    window.closeStaffModal();
-  };
-
-  window.assignStaffReplacement = function (staffId) {
-    const stf = (state.staff || []).find(s => s.id === staffId);
-    if (!stf) return;
-    const rep = prompt(`Asignar docente de reemplazo para ${stf.area} (${stf.specialty}):`, 'Prof. Luis Navarro');
-    if (!rep) return;
-    stf.replacement = rep.trim();
-    window.MiLuchaData.saveState(state);
-    renderMain();
-  };
-
-  window.exportStaffCsv = function () {
-    const headers = ['Codigo', 'Nombre', 'Rol', 'Especialidad', 'Aula/Area', 'Bloque Horario', 'Hora Ingreso', 'Estado', 'Tardanza (min)', 'Horas Mes'];
-    const rows = (state.staff || []).map(s => [
-      s.code,
-      `"${s.name}"`,
-      s.role,
-      `"${s.specialty}"`,
-      `"${s.area}"`,
-      `${s.scheduleStart}-${s.scheduleEnd}`,
-      s.checkIn,
-      s.status,
-      s.lateMinutes,
-      s.monthlyHours
-    ].join(','));
-    const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'reporte_horas_personal_milucha.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  // ---------------- ADMIN: CONFIGURACION Y AUDITORIA ----------------
-  function viewAdmConfig() {
-    return `
-      <div style="margin-bottom:18px;">
-        <h1 style="margin:0; font-size:22px;">Configuración y Auditoría (DC Corp)</h1>
-        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Soporte técnico, usuarios, respaldos y logs de actividad</p>
-      </div>
-
+      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Caja y Resumen Financiero</h1></div>
       <div class="grid-4" style="margin-bottom:18px;">
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Servidor Cloud</span><strong style="display:block;font-size:18px;margin-top:4px;">Online 24/7</strong><span class="kpi-sub">Ubuntu + Nginx + SSL</span></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Respaldos</span><strong style="display:block;font-size:18px;margin-top:4px;">Diario 03:00 a.m.</strong><span class="kpi-sub">Último backup OK</span></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Usuarios Activos</span><strong style="display:block;font-size:18px;margin-top:4px;">${(state.usersAccounts || []).length} cuentas</strong><span class="kpi-sub">6 perfiles configurados</span></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Soporte Técnico</span><strong style="display:block;font-size:18px;margin-top:4px;">DC Corp</strong><span class="kpi-sub">www.dccorp.lat</span></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Ingresos del Mes</span><strong style="display:block;font-size:24px;">S/ ${r.recaudadoMes.toLocaleString('es-PE')}</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Ingresos de Hoy</span><strong style="display:block;font-size:24px;">S/ ${r.recaudadoHoy.toLocaleString('es-PE')}</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Por Cobrar</span><strong style="display:block;font-size:24px;">S/ ${r.porCobrar.toLocaleString('es-PE')}</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Egresos Operativos</span><strong style="display:block;font-size:24px;">S/ ${r.egresos.toLocaleString('es-PE')}</strong></div>
       </div>
-
-      <div class="card" style="margin-bottom:18px;">
-        <h3 style="margin:0 0 12px; font-size:16px;">Gestión de Usuarios y Contraseñas</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Usuario</th><th>Nombre</th><th>Perfil</th><th>Último Acceso</th><th>Acción</th></tr></thead>
-            <tbody>
-              ${(state.usersAccounts || []).map(u => `
-                <tr>
-                  <td><strong>${u.user}</strong></td>
-                  <td>${u.name}</td>
-                  <td><span class="badge badge-neutral">${u.role}</span></td>
-                  <td>${u.lastLogin}</td>
-                  <td><button class="btn btn-outline btn-sm" onclick="resetUserPass('${u.user}')">Restablecer Clave</button></td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
       <div class="card">
-        <h3 style="margin:0 0 12px; font-size:16px;">Logs de Actividad del Sistema</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Hora</th><th>Usuario</th><th>Evento</th></tr></thead>
-            <tbody>
-              ${(state.auditLogs || []).map(l => `
-                <tr><td><strong>${l.time}</strong></td><td>${l.user}</td><td>${l.action}</td></tr>
-              `).join('')}
-            </tbody>
-          </table>
+        <h3 style="margin:0 0 12px; font-size:16px;">Desglose por Medio de Pago</h3>
+        <div class="grid-3">
+          <div style="padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Yape / Plin</strong><div style="font-size:22px;font-weight:700;">${r.medios.yapePlin}%</div></div>
+          <div style="padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Transferencia Bancaria</strong><div style="font-size:22px;font-weight:700;">${r.medios.transferencia}%</div></div>
+          <div style="padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"><strong>Efectivo en Caja</strong><div style="font-size:22px;font-weight:700;">${r.medios.efectivo}%</div></div>
         </div>
       </div>
     `;
   }
 
-  // ---------------- CONTABILIDAD ----------------
   function viewConPagos() {
-    const list = filteredStudents();
-    const m = state.dashboardMetrics;
+    const list = state.students.filter(s =>
+      (payFilter === 'all' || s.pensionStatus === payFilter) &&
+      (!paySearch || s.name.toLowerCase().includes(paySearch.toLowerCase()) || s.dni.includes(paySearch))
+    );
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Pensiones y Cobranza</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Recaudación: ${m.recaudacionPct}% al día · S/ ${m.porCobrar.toLocaleString('es-PE')} por cobrar · ${m.vencidos} vencidos</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h1 style="margin:0; font-size:22px;">Cobranza y Pensiones</h1>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input class="input" style="max-width:200px;" placeholder="DNI o alumno..." value="${paySearch}" oninput="setPaySearch(this.value)" />
+          <select class="select" style="width:auto;" onchange="setPayFilter(this.value)">
+            <option value="all">Todos</option>
+            <option value="Al día" ${payFilter === 'Al día' ? 'selected' : ''}>Al día</option>
+            <option value="Por vencer" ${payFilter === 'Por vencer' ? 'selected' : ''}>Por vencer</option>
+            <option value="Vencido" ${payFilter === 'Vencido' ? 'selected' : ''}>Vencido</option>
+          </select>
         </div>
-        ${sedeFilterBar()}
       </div>
-
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Alumno</th><th>Sede</th><th>Apoderado</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>Alumno</th><th>Sede</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>
             ${list.map(s => {
-              const badge = s.pensionStatus === 'Al día' ? 'badge-ok' : (s.pensionStatus === 'Por vencer' ? 'badge-warn' : 'badge-bad');
+              const b = s.pensionStatus === 'Al día' ? 'badge-ok' : (s.pensionStatus === 'Por vencer' ? 'badge-warn' : 'badge-bad');
               return `
                 <tr>
                   <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:var(--ink-soft);">DNI ${s.dni}</span></td>
                   <td>${getSedeName(s.sedeId)}</td>
-                  <td>${s.apoderado}<br><span style="font-size:11.5px;color:var(--ink-soft);">${s.phone}</span></td>
                   <td><strong>S/ ${s.monto}</strong></td>
-                  <td><span class="badge ${badge}">${s.pensionStatus}</span></td>
+                  <td><span class="badge ${b}">${s.pensionStatus}</span></td>
                   <td>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <div style="display:flex; gap:6px;">
                       <button class="btn btn-primary btn-sm" onclick="openPayModal('${s.id}')">Registrar Pago</button>
-                      <button class="btn btn-outline btn-sm" onclick="sendPayReminder('${s.id}')">Recordatorio WA</button>
+                      <button class="btn btn-outline btn-sm" onclick="notifyStudentWa('${s.id}', 'Pensión ${s.pensionStatus}')">Recordatorio WA</button>
                     </div>
                   </td>
                 </tr>
@@ -1313,37 +514,46 @@
   }
 
   function viewConPlanilla() {
-    const staff = state.staff || [];
-    const totalPay = staff.reduce((acc, s) => acc + (Number(s.monthlyHours) || 0) * (Number(s.hourlyRate) || 0), 0);
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Cálculo de Pago a Docentes y Personal</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Basado en el reporte mensual de horas dictadas</p>
-        </div>
-        <button class="btn btn-outline btn-sm" onclick="exportStaffCsv()">Exportar Planilla CSV</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Planilla y Pago a Docentes por Hora</h1>
+        <button class="btn btn-outline btn-sm" onclick="exportStaffCsv('planilla_docentes_milucha.csv')">Exportar Planilla CSV</button>
       </div>
-
-      <div class="card" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-        <div>
-          <span style="font-size:12px; color:var(--ink-soft);">Total Planilla Estimada del Mes</span>
-          <strong style="display:block; font-size:26px;">S/ ${totalPay.toLocaleString('es-PE')}</strong>
-        </div>
-        <span class="badge badge-neutral">${staff.reduce((a, s) => a + s.monthlyHours, 0)} horas acumuladas</span>
-      </div>
-
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Personal</th><th>Rol</th><th>Horas (Mes)</th><th>Tarifa / Hora (S/)</th><th>Total a Pagar</th></tr></thead>
+          <thead><tr><th>Docente / Personal</th><th>Horas Mes</th><th>Tarifa/Hora</th><th>Desc. Tardanza</th><th>Total Neto</th><th>Estado</th></tr></thead>
           <tbody>
-            ${staff.map(s => `
-              <tr>
-                <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:var(--ink-soft);">${s.specialty}</span></td>
-                <td>${s.role}</td>
-                <td><strong>${s.monthlyHours} hrs</strong></td>
-                <td><input class="input" type="number" style="width:84px;padding:5px 8px;" value="${s.hourlyRate || 30}" onchange="updateHourlyRate('${s.id}', this.value)" /></td>
-                <td><strong>S/ ${(s.monthlyHours * (s.hourlyRate || 30)).toLocaleString('es-PE')}</strong></td>
-              </tr>
+            ${state.staff.map(s => {
+              const desc = (s.lateMinutes || 0) * 1;
+              const neto = s.monthlyHours * s.hourlyRate - desc;
+              return `
+                <tr>
+                  <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:var(--ink-soft);">${s.specialty}</span></td>
+                  <td>${s.monthlyHours} hrs</td>
+                  <td>S/ ${s.hourlyRate}</td>
+                  <td>- S/ ${desc}</td>
+                  <td><strong>S/ ${neto.toLocaleString('es-PE')}</strong></td>
+                  <td>
+                    ${s.paid ? '<span class="badge badge-ok">Pagado</span>' : `<button class="btn btn-primary btn-sm" onclick="markStaffPaid('${s.id}')">Marcar Pagado</button>`}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function viewConBecas() {
+    return `
+      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Becas y Descuentos Especiales</h1></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Alumno</th><th>Ciclo</th><th>Tipo Beca</th><th>Nota Mínima</th><th>Puntaje Actual</th><th>Estado</th></tr></thead>
+          <tbody>
+            ${state.scholarships.map(b => `
+              <tr><td><strong>${b.student}</strong></td><td>${b.ciclo}</td><td>${b.type}</td><td>${b.minScore} pts</td><td><strong>${b.currentScore} pts</strong></td><td><span class="badge badge-ok">${b.status}</span></td></tr>
             `).join('')}
           </tbody>
         </table>
@@ -1351,102 +561,223 @@
     `;
   }
 
-  function viewConRecibos() {
+  // ---------------- ROL 4: PROFESORES ----------------
+  function viewProPanel() {
     return `
-      <div style="margin-bottom:18px;">
-        <h1 style="margin:0; font-size:22px;">Comprobantes y Recibos Emitidos</h1>
-        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Historial de pagos por Yape, Plin, Transferencia y Efectivo</p>
+      <div style="margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Mi Panel Docente · Prof. Carlos Mendoza</h1>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Curso: Álgebra · Sede 3 Marías</p>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Recibo</th><th>Fecha</th><th>Alumno</th><th>Sede</th><th>Método</th><th>Monto</th></tr></thead>
-          <tbody>
-            ${(state.paymentReceipts || []).map(r => `
-              <tr>
-                <td><strong>${r.id}</strong></td>
-                <td>${r.date}</td>
-                <td>${r.studentName}</td>
-                <td>${r.sede}</td>
-                <td><span class="badge badge-neutral">${r.method}</span></td>
-                <td><strong>S/ ${r.amount}</strong></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Clases de Hoy</span><strong style="display:block;font-size:24px;">2 bloques</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Horas Este Mes</span><strong style="display:block;font-size:24px;">64 hrs</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Monto Estimado</span><strong style="display:block;font-size:24px;">S/ 2,560</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Puntualidad</span><strong style="display:block;font-size:24px;">100%</strong></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 10px; font-size:16px;">Comunicados Recientes de Dirección / Coordinación</h3>
+        <div style="display:grid; gap:8px;">
+          ${state.announcements.map(a => `
+            <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface);">
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <strong>${a.title}</strong>
+                ${a.isNew ? '<span class="badge badge-ok">Nuevo</span>' : ''}
+              </div>
+              <p style="margin:0; font-size:13px; color:var(--ink-muted);">${a.body}</p>
+            </div>
+          `).join('')}
+        </div>
       </div>
     `;
   }
 
-  // ---------------- PROFESORES ----------------
   function viewProHorario() {
-    const teachers = (state.staff || []).filter(s => s.role === 'Docente');
-    const me = teachers.find(t => t.id === activeTeacherId) || teachers[0];
+    const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Mi Horario y Horas Dictadas</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Bloques asignados, marcaciones y acumulado mensual</p>
-        </div>
-        <select class="select" style="width:auto;" onchange="setActiveTeacher(this.value)">
-          ${teachers.map(t => `<option value="${t.id}" ${t.id === me.id ? 'selected' : ''}>${t.name} (${t.specialty})</option>`).join('')}
-        </select>
-      </div>
-
+      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Mi Horario Semanal y Marcaciones</h1></div>
       <div class="grid-3" style="margin-bottom:18px;">
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Bloque Asignado</span><strong style="display:block;font-size:20px;margin-top:4px;">${me.scheduleStart} - ${me.scheduleEnd}</strong><span class="kpi-sub">${me.area}</span></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Última Marcación</span><strong style="display:block;font-size:20px;margin-top:4px;">${me.checkIn}</strong><span class="kpi-sub">Estado: ${me.status}</span></div>
-        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Horas Acumuladas (Mes)</span><strong style="display:block;font-size:24px;margin-top:4px;">${me.monthlyHours} hrs</strong><span class="kpi-sub">Listo para planilla</span></div>
+        ${days.map(d => `
+          <div class="card">
+            <strong>${d}</strong>
+            <p style="margin:6px 0 0; font-size:13px; color:var(--ink-muted);">08:00 - 10:00 · Aula 101 (Anual SM)<br>10:15 - 12:15 · Aula 201 (UNI)</p>
+          </div>
+        `).join('')}
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 10px; font-size:15px;">Historial de Marcaciones</h3>
+        <div class="table-wrap">
+          <table><thead><tr><th>Fecha</th><th>Ingreso</th><th>Salida</th><th>Estado</th></tr></thead>
+          <tbody><tr><td>09/12/2026</td><td>07:52 a.m.</td><td>12:18 p.m.</td><td><span class="badge badge-ok">Puntual</span></td></tr></tbody></table>
+        </div>
       </div>
     `;
   }
 
-  function viewProCoordMat() {
-    const teachers = (state.staff || []).filter(s => s.role === 'Docente');
-    const me = teachers.find(t => t.id === activeTeacherId) || teachers[0];
-    const mats = (state.teacherMaterials || []).filter(m => m.target === 'ALL' || m.target === me.id);
+  function viewProMateriales() {
+    const coordMats = (state.teacherMaterials || []).filter(m => m.target === 'ALL' || m.target === 'stf-1');
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Material Enviado por Coordinación</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Temas asignados para ${me.name} y boletines generales</p>
-        </div>
-        <select class="select" style="width:auto;" onchange="setActiveTeacher(this.value)">
-          ${teachers.map(t => `<option value="${t.id}" ${t.id === me.id ? 'selected' : ''}>${t.name}</option>`).join('')}
-        </select>
+      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Boletines, Prácticas y Clases Grabadas</h1></div>
+      <div class="card" style="margin-bottom:18px;">
+        <h3 style="margin:0 0 10px; font-size:15.5px;">Subir Nuevo Material para Alumnos</h3>
+        <form onsubmit="publishStudentMaterial(event)" style="display:grid; gap:10px;">
+          <div class="grid-3">
+            <input id="pmTitle" class="input" required placeholder="Título del tema (Ej. Logaritmos)" />
+            <select id="pmCiclo" class="select"><option>Anual San Marcos</option><option>Semestral UNI</option><option>Repaso Intensivo</option></select>
+            <select id="pmTipo" class="select"><option>Boletín PDF</option><option>Práctica Dirigida</option><option>Enlace de Video</option></select>
+          </div>
+          <div><button type="submit" class="btn btn-primary btn-sm">Publicar Material</button></div>
+        </form>
       </div>
-      <div class="grid-3">
-        ${mats.map(m => `
+      <div class="card" style="margin-bottom:18px;">
+        <h3 style="margin:0 0 10px; font-size:15.5px;">Material Enviado por Coordinación</h3>
+        <div class="grid-3">
+          ${coordMats.map(m => `<div style="padding:12px;border:1px solid var(--border);border-radius:10px;"><span class="badge badge-ok">${m.type}</span><strong style="display:block;margin:6px 0 4px;">${m.title}</strong><span style="font-size:12px;color:var(--ink-soft);">${m.fileName}</span></div>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function viewProDiagnostico() {
+    const temas = [
+      { name: 'Ecuaciones e Inecuaciones', pct: 72, tag: 'Óptimo' },
+      { name: 'Funciones Reales', pct: 58, tag: 'Regular' },
+      { name: 'Logaritmos y Exponenciales', pct: 34, tag: 'Reforzar en clase' }
+    ];
+    return `
+      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Diagnóstico de Simulacros · Álgebra</h1></div>
+      <div style="display:grid; gap:12px;">
+        ${temas.map(t => `
           <div class="card">
-            <span class="badge ${m.target === 'ALL' ? 'badge-ok' : 'badge-neutral'}" style="margin-bottom:8px;">${m.type}</span>
-            <h3 style="margin:0 0 6px; font-size:15px;">${m.title}</h3>
-            <p style="margin:0 0 12px; font-size:12px; color:var(--ink-soft);">Por: ${m.uploadedBy} · ${m.date}</p>
-            <button class="btn btn-outline btn-sm" onclick="alert('Descargando ${m.fileName}')">Descargar PDF</button>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <strong>${t.name}</strong>
+              <span class="badge ${t.pct < 45 ? 'badge-bad' : 'badge-neutral'}">${t.pct}% aciertos · ${t.tag}</span>
+            </div>
+            <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${t.pct}%;"></div></div>
           </div>
         `).join('')}
       </div>
     `;
   }
 
-  // ---------------- COORDINADORAS: TUTORIA Y MATERIAL PROFESORES ----------------
-  function viewCooTutoria() {
-    const atRisk = state.students.filter((_, idx) => idx % 3 === 2).slice(0, 5);
+  // ---------------- ROL 5: COORDINADORAS ----------------
+  function viewCooOperativo() {
     return `
-      <div style="margin-bottom:18px;">
-        <h1 style="margin:0; font-size:22px;">Tutoría y Riesgo de Deserción</h1>
-        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Alumnos con 2+ faltas injustificadas en la semana y justificación de asistencias</p>
+      <div style="margin-bottom:14px;">
+        <h1 style="margin:0; font-size:22px;">Panel Operativo de Coordinación</h1>
+        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Haz clic en cualquier viñeta para gestionar asistencias, alertas y reemplazos</p>
       </div>
-      <div class="table-wrap" style="margin-bottom:18px;">
+      ${window.MiLuchaCore.renderInteractiveKpis(state, activeKpiId)}
+      ${window.MiLuchaCore.renderKpiLegend()}
+    `;
+  }
+
+  function viewAuxScanner() {
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <div>
+          <h1 style="margin:0; font-size:22px;">Escáner QR y Pistola USB en Puerta</h1>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Control de alumnos y personal · Aviso automático por WhatsApp</p>
+        </div>
+        <select class="select" style="width:auto;" onchange="setAuxSede(this.value)">
+          ${state.sedes.map(s => `<option value="${s.id}" ${auxSede === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+        </select>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button class="btn ${auxMode === 'qr' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setAuxMode('qr')">Escáner QR (Láser)</button>
+        <button class="btn ${auxMode === 'usb' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setAuxMode('usb')">Pistola USB (HID)</button>
+        <button class="btn ${auxMode === 'manual' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setAuxMode('manual')">Búsqueda DNI</button>
+      </div>
+      ${auxMode === 'qr' ? `
+        <div class="card" style="text-align:center; padding:24px; margin-bottom:16px;">
+          <div class="qr-viewport">
+            <div class="laser-line"></div>
+            <i data-lucide="qr-code" style="width:82px;height:82px;opacity:0.8;"></i>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="simulateScan()">Simular Escaneo de Carné QR</button>
+        </div>
+      ` : ''}
+      ${auxMode === 'usb' ? `
+        <div class="usb-scanner-box armed" style="margin-bottom:16px;">
+          <input id="usbInput" class="input" placeholder="Escanea código de barras o DNI y presiona Enter..." autofocus />
+          <button class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="simulateScan()">Simular Disparo Pistola USB</button>
+        </div>
+      ` : ''}
+      ${auxMode === 'manual' ? `
+        <div class="card" style="margin-bottom:16px;">
+          ${state.students.slice(0, 4).map(s => `
+            <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+              <span><strong>${s.name}</strong> (DNI ${s.dni})</span>
+              <button class="btn btn-primary btn-sm" onclick="registerAttendance('${s.id}', 'Manual')">Marcar</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      <div id="scanFeedback" style="margin-bottom:14px;"></div>
+    `;
+  }
+
+  function viewCooComunicacion() {
+    const teachers = state.staff.filter(s => s.role === 'Docente');
+    return `
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button class="btn ${cooCommTab === 'chat' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setCooCommTab('chat')">Chat Interno</button>
+        <button class="btn ${cooCommTab === 'broadcast' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setCooCommTab('broadcast')">Difusión de Avisos</button>
+        <button class="btn ${cooCommTab === 'matprof' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setCooCommTab('matprof')">Material para Profesores</button>
+      </div>
+      ${cooCommTab === 'chat' ? window.MiLuchaCore.renderInternalChat(state, chatChannel, chatTyping) : ''}
+      ${cooCommTab === 'broadcast' ? window.MiLuchaCore.renderBroadcastCenter(state) : ''}
+      ${cooCommTab === 'matprof' ? `
+        <div class="card">
+          <h3 style="margin:0 0 10px;">Subir Material para Profesores</h3>
+          <form onsubmit="submitTeacherMaterial(event)" style="display:grid; gap:10px;">
+            <div class="grid-3">
+              <select id="tmTarget" class="select">
+                <option value="ALL">Boletín General (Todos los Profesores)</option>
+                ${teachers.map(t => `<option value="${t.id}">Tema para: ${t.name}</option>`).join('')}
+              </select>
+              <input id="tmTitle" class="input" required placeholder="Título del tema o boletín..." />
+              <input id="tmFile" class="input" value="temario_sem09.pdf" required />
+            </div>
+            <div><button type="submit" class="btn btn-primary btn-sm">Enviar a Profesores</button></div>
+          </form>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  function viewCooTutoria() {
+    return `
+      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Tutoría y Justificación de Faltas</h1></div>
+      <div class="card" style="margin-bottom:16px;">
+        <h3 style="margin:0 0 10px; font-size:15.5px;">Bandeja de Solicitudes de Justificación</h3>
+        <div style="display:grid; gap:10px;">
+          ${state.justifications.map(j => `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px; border:1px solid var(--border); border-radius:10px;">
+              <div><strong>${j.student}</strong> (${j.aula} · ${j.date})<br><span style="font-size:12.5px;color:var(--ink-muted);">${j.reason}</span></div>
+              <div style="display:flex; gap:6px;">
+                ${j.status === 'Pendiente'
+                  ? `<button class="btn btn-primary btn-sm" onclick="resolveJust('${j.id}', 'Aprobada')">Aprobar</button><button class="btn btn-outline btn-sm" onclick="resolveJust('${j.id}', 'Rechazada')">Rechazar</button>`
+                  : `<span class="badge ${j.status === 'Aprobada' ? 'badge-ok' : 'badge-bad'}">${j.status}</span>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function viewCooSimulacros() {
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Gestión y Carga de Simulacros</h1>
+        <button class="btn btn-primary btn-sm" onclick="alert('Simulacro Semanal #09 creado y listo para carga CSV.')">+ Crear Simulacro #09</button>
+      </div>
+      <div class="table-wrap">
         <table>
-          <thead><tr><th>Alumno en Riesgo</th><th>Sede</th><th>Apoderado</th><th>Faltas Semana</th><th>Acción</th></tr></thead>
+          <thead><tr><th>#</th><th>Alumno</th><th>Buenas</th><th>Malas</th><th>Puntaje</th></tr></thead>
           <tbody>
-            ${atRisk.map(s => `
-              <tr>
-                <td><strong>${s.name}</strong></td>
-                <td>${getSedeName(s.sedeId)}</td>
-                <td>${s.apoderado} (${s.phone})</td>
-                <td><span class="badge badge-bad">2 faltas</span></td>
-                <td><button class="btn btn-primary btn-sm" onclick="sendPayReminder('${s.id}')">Contactar Apoderado WA</button></td>
-              </tr>
+            ${[...state.students].sort((a, b) => b.simulacros[7] - a.simulacros[7]).slice(0, 6).map((s, i) => `
+              <tr><td><strong>#${i + 1}</strong></td><td>${s.name}</td><td>${s.buenas}</td><td>${s.malas}</td><td><strong>${s.simulacros[7]}</strong></td></tr>
             `).join('')}
           </tbody>
         </table>
@@ -1454,202 +785,387 @@
     `;
   }
 
-  function viewCooMatProf() {
-    const teachers = (state.staff || []).filter(s => s.role === 'Docente');
+  // ---------------- ROL 6: ALUMNOS ----------------
+  function viewAluCarne() {
+    const st = state.students[0];
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-        <div>
-          <h1 style="margin:0; font-size:22px;">Material para Profesores</h1>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Sube temas específicos por docente o un boletín general para todos</p>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom:18px;">
-        <form onsubmit="submitTeacherMaterial(event)" style="display:grid; gap:12px;">
-          <div class="grid-3">
-            <div>
-              <label class="label">Destinatario</label>
-              <select id="tmTarget" class="select">
-                <option value="ALL">Boletín General (Todos los Profesores)</option>
-                ${teachers.map(t => `<option value="${t.id}">Tema para: ${t.name} (${t.specialty})</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="label">Título del Tema o Boletín</label>
-              <input id="tmTitle" class="input" type="text" required placeholder="Ej. Temario Sem. 10: Geometría del Espacio" />
-            </div>
-            <div>
-              <label class="label">Archivo PDF</label>
-              <input id="tmFile" class="input" type="text" value="temario_sem10.pdf" required />
-            </div>
+      <div class="carne-card carne-card-3d" style="margin:0 auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img src="./logo.jpg" alt="Mi Lucha" style="width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);" />
+            <div><strong style="display:block;font-size:14px;">ACADEMIA MI LUCHA</strong><span style="font-size:11px;opacity:0.75;">Sede 3 Marías · Manchay</span></div>
           </div>
-          <div><button type="submit" class="btn btn-primary btn-sm">Publicar Material a Profesores</button></div>
-        </form>
-      </div>
-
-      <div class="grid-3">
-        ${(state.teacherMaterials || []).map(m => {
-          const targetName = m.target === 'ALL' ? 'Todos los Profesores' : ((state.staff || []).find(s => s.id === m.target)?.name || m.target);
-          return `
-            <div class="card">
-              <span class="badge ${m.target === 'ALL' ? 'badge-ok' : 'badge-neutral'}" style="margin-bottom:8px;">${m.type} · ${targetName}</span>
-              <h4 style="margin:0 0 6px; font-size:14.5px;">${m.title}</h4>
-              <p style="margin:0; font-size:12px; color:var(--ink-soft);">${m.fileName} · ${m.date}</p>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-  }
-
-  // ---------------- CHAT INTERNO ----------------
-  function viewChatInterno() {
-    const msgs = (state.internalChat || []).filter(c => c.channel === chatChannel);
-    return `
-      <div style="margin-bottom:16px;">
-        <h1 style="margin:0; font-size:22px;">Chat Interno de la Intranet</h1>
-        <p style="margin:2px 0 0; font-size:13px; color:var(--ink-soft);">Comunicación directa entre Profesores, Coordinación y Dirección</p>
-      </div>
-
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-        <button class="btn ${chatChannel === 'general' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setChatChannel('general')"># General Académico</button>
-        <button class="btn ${chatChannel === 'reemplazos' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setChatChannel('reemplazos')"># Reemplazos y Aulas</button>
-        <button class="btn ${chatChannel === 'temarios' ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="setChatChannel('temarios')"># Boletines y Temarios</button>
-      </div>
-
-      <div class="card" style="display:flex; flex-direction:column; gap:12px;">
-        <div style="display:grid; gap:10px; max-height:360px; overflow-y:auto; padding-right:4px;">
-          ${msgs.map(m => `
-            <div style="padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface);">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                <span><strong>${m.sender}</strong> <span class="badge badge-neutral">${m.role}</span></span>
-                <span style="font-size:11.5px; color:var(--ink-soft);">${m.time}</span>
-              </div>
-              <p style="margin:0; font-size:13.5px;">${m.text}</p>
-            </div>
-          `).join('')}
+          <span class="badge" style="background:rgba(255,255,255,0.14);color:#fff;">Mañana</span>
         </div>
-        <form onsubmit="sendChatMessage(event)" style="display:flex; gap:8px; border-top:1px solid var(--border); padding-top:12px;">
-          <input id="chatInput" class="input" type="text" required placeholder="Escribe un mensaje al equipo..." />
-          <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
-        </form>
+        <div style="font-size:18px;font-weight:700;">Mateo Vargas Quispe</div>
+        <div style="font-size:12.5px;opacity:0.8;">DNI: ${st.dni} · Código: ${st.code}</div>
+        <div style="font-size:12.5px;opacity:0.8;">Anual San Marcos · Aula 101</div>
+        <div class="carne-codes">
+          <div id="aluQrBox"></div>
+          ${renderBarcodeSvg(st.code)}
+          <span style="font-size:11px;color:var(--ink-soft);">Carné Oficial Dual (QR + Pistola USB)</span>
+        </div>
       </div>
     `;
   }
 
-  window.resetUserPass = function (user) {
-    alert(`Contraseña restablecida para ${user}. Se notificó al usuario.`);
-  };
+  function viewAluComunicados() {
+    const list = state.announcements.filter(a => stuAnnFilter === 'all' || a.priority === stuAnnFilter);
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Comunicados y Avisos</h1>
+        <select class="select" style="width:auto;" onchange="setStuAnnFilter(this.value)">
+          <option value="all">Todas las Prioridades</option>
+          <option value="Urgente" ${stuAnnFilter === 'Urgente' ? 'selected' : ''}>Urgente</option>
+          <option value="Importante" ${stuAnnFilter === 'Importante' ? 'selected' : ''}>Importante</option>
+          <option value="Informativo" ${stuAnnFilter === 'Informativo' ? 'selected' : ''}>Informativo</option>
+        </select>
+      </div>
+      <div style="display:grid; gap:10px;">
+        ${list.map(a => `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span class="badge ${a.priority === 'Urgente' ? 'badge-bad' : 'badge-ok'}">${a.priority} · ${a.target}</span>
+              ${a.isNew ? '<span class="badge badge-ok">Nuevo</span>' : ''}
+            </div>
+            <strong>${a.title}</strong>
+            <p style="margin:4px 0 0; font-size:13px; color:var(--ink-muted);">${a.body}</p>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
 
-  window.openPayModal = function (studentId) {
-    const st = state.students.find(s => s.id === studentId);
-    if (!st) return;
-    const root = document.getElementById('modalRoot');
-    root.style.display = 'block';
-    root.innerHTML = `
-      <div class="modal-backdrop" onclick="if(event.target===this) closeStaffModal()">
-        <div class="modal-card">
-          <h3 style="margin:0 0 8px;">Registrar Pago · ${st.name}</h3>
-          <p style="margin:0 0 12px; font-size:13px; color:var(--ink-soft);">Monto: <strong>S/ ${st.monto}</strong> · ${getSedeName(st.sedeId)}</p>
-          <label class="label">Método de Pago</label>
-          <select id="payMethodSelect" class="select" style="margin-bottom:14px;">
-            <option value="Yape">Yape</option>
-            <option value="Plin">Plin</option>
-            <option value="Transferencia">Transferencia</option>
-            <option value="Efectivo">Efectivo</option>
+  function viewAluAsistencias() {
+    return `
+      <div style="margin-bottom:16px;"><h1 style="margin:0; font-size:22px;">Mis Asistencias y Puntualidad (96%)</h1></div>
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Puntuales</span><strong style="display:block;font-size:24px;">22 días</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Tardanzas</span><strong style="display:block;font-size:24px;">1 día</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Faltas</span><strong style="display:block;font-size:24px;">0 días</strong></div>
+      </div>
+    `;
+  }
+
+  function viewAluEvolucion() {
+    const st = state.students[0];
+    const diff = targetCareerPts - st.simulacros[7];
+    return `
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Puesto en Aula 101</span><strong style="display:block;font-size:24px;">4 / 48</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Puesto General</span><strong style="display:block;font-size:24px;">19 / 342</strong></div>
+        <div class="card"><span style="font-size:12px;color:var(--ink-soft);">Último Simulacro</span><strong style="display:block;font-size:24px;">${st.simulacros[7]} pts</strong></div>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <h3 style="margin:0 0 8px; font-size:15.5px;">Evolución Sem 01 a Sem 08</h3>
+        <canvas id="simChartCanvas" height="120"></canvas>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong>Simulador Objetivo: Medicina Humana UNMSM</strong>
+            <p style="margin:4px 0 0; font-size:13px; color:var(--ink-muted);">Meta referencial: <strong>${targetCareerPts} pts</strong> · Te faltan <strong>${Math.max(0, diff).toFixed(1)} pts</strong></p>
+          </div>
+          <select class="select" style="width:auto;" onchange="setCareerTarget(this.value)">
+            <option value="1480" ${targetCareerPts === 1480 ? 'selected' : ''}>Medicina Humana UNMSM (1,480 pts)</option>
+            <option value="1320" ${targetCareerPts === 1320 ? 'selected' : ''}>Ingeniería de Sistemas UNMSM (1,320 pts)</option>
           </select>
-          <div style="display:flex; gap:8px; justify-content:flex-end;">
-            <button class="btn btn-outline btn-sm" onclick="closeStaffModal()">Cancelar</button>
-            <button class="btn btn-primary btn-sm" onclick="confirmStudentPay('${st.id}')">Confirmar y Emitir Recibo</button>
-          </div>
         </div>
       </div>
     `;
+  }
+
+  function viewAluMateriales() {
+    const list = state.materiales.filter(m => stuCourseFilter === 'all' || m.curso === stuCourseFilter);
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <h1 style="margin:0; font-size:22px;">Biblioteca de Boletines y Material</h1>
+        <select class="select" style="width:auto;" onchange="setStuCourseFilter(this.value)">
+          <option value="all">Todos los Cursos</option>
+          <option value="Álgebra">Álgebra</option><option value="Física">Física</option><option value="Química">Química</option><option value="RV">RV</option><option value="RM">RM</option><option value="Historia">Historia</option>
+        </select>
+      </div>
+      <div class="grid-3">
+        ${list.map(m => `
+          <div class="card">
+            <span class="badge badge-neutral" style="margin-bottom:8px;">${m.curso} · ${m.tipo || 'PDF'}</span>
+            <h4 style="margin:0 0 8px; font-size:14.5px;">${m.titulo}</h4>
+            <button class="btn btn-outline btn-sm" onclick="alert('Descargando ${m.archivo}')">Descargar</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function viewAluPagos() {
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <div><h1 style="margin:0; font-size:22px;">Mi Estado de Cuenta</h1><p style="margin:2px 0 0;font-size:13px;color:var(--ink-soft);">Próximo vencimiento: 05/01/2027</p></div>
+        <button class="btn btn-primary btn-sm" onclick="openPayModal('st-1')">Reportar Pago Yape / Plin</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Recibo</th><th>Fecha</th><th>Concepto</th><th>Método</th><th>Monto</th></tr></thead>
+          <tbody>
+            ${state.paymentReceipts.map(r => `<tr><td><strong>${r.id}</strong></td><td>${r.date}</td><td>${r.concepto || 'Pensión'}</td><td>${r.method}</td><td><strong>S/ ${r.amount}</strong></td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function afterRenderHooks() {
+    if (currentTab === 'dir-dashboard' && window.Chart) {
+      const s = state.kpiDetails.simulacro08;
+      const c1 = document.getElementById('dirSimChart');
+      if (c1) {
+        if (dirSimChart) dirSimChart.destroy();
+        dirSimChart = new window.Chart(c1, {
+          type: 'line',
+          data: {
+            labels: s.evolucionLabels,
+            datasets: [
+              { label: 'Anual SM', data: s.anualSM, borderColor: '#0A0A0A', tension: 0.3, borderWidth: 2.5 },
+              { label: 'Semestral UNI', data: s.semestralUNI, borderColor: '#52525B', borderDash: [5, 4], tension: 0.3, borderWidth: 2 },
+              { label: 'Repaso', data: s.repaso, borderColor: '#A1A1AA', tension: 0.3, borderWidth: 2 }
+            ]
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+      const c2 = document.getElementById('dirCourseChart');
+      if (c2) {
+        if (dirCourseChart) dirCourseChart.destroy();
+        dirCourseChart = new window.Chart(c2, {
+          type: 'bar',
+          data: {
+            labels: s.cursos.map(x => x.name),
+            datasets: [{ label: '% Aciertos', data: s.cursos.map(x => x.pct), backgroundColor: '#0A0A0A', borderRadius: 6 }]
+          },
+          options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } }, scales: { x: { max: 100 } } }
+        });
+      }
+    }
+    if (currentTab === 'alu-carne') {
+      const box = document.getElementById('aluQrBox');
+      if (box && window.QRCode) {
+        box.innerHTML = '';
+        new window.QRCode(box, { text: 'MILUCHA|ML-2026-0148|74128901', width: 136, height: 136 });
+      }
+    }
+    if (currentTab === 'alu-evolucion') {
+      const c = document.getElementById('simChartCanvas');
+      if (c && window.Chart) {
+        if (simChart) simChart.destroy();
+        simChart = new window.Chart(c, {
+          type: 'line',
+          data: {
+            labels: ['Sem 01', 'Sem 02', 'Sem 03', 'Sem 04', 'Sem 05', 'Sem 06', 'Sem 07', 'Sem 08'],
+            datasets: [{ label: 'Puntaje', data: state.students[0].simulacros, borderColor: '#0A0A0A', tension: 0.3, fill: true, backgroundColor: 'rgba(10,10,10,0.06)' }]
+          },
+          options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+      }
+    }
+  }
+
+  // Global Actions
+  window.loginAs = loginAs;
+  window.logout = logout;
+  window.resetDemo = resetDemo;
+  window.switchTab = switchTab;
+  window.openTopChat = () => switchTab('chat-interno');
+  window.selectKpiTile = id => { activeKpiId = id; renderMain(); };
+  window.setChatChannel = ch => { chatChannel = ch; renderMain(); };
+  window.setDirCommTab = t => { dirCommTab = t; renderMain(); };
+  window.setCooCommTab = t => { cooCommTab = t; renderMain(); };
+  window.setAuxSede = v => { auxSede = v; renderMain(); };
+  window.setAuxMode = m => { auxMode = m; renderMain(); };
+  window.setUserSearch = v => { userSearch = v; renderMain(); };
+  window.setUserRoleFilter = v => { userRoleFilter = v; renderMain(); };
+  window.setPayFilter = v => { payFilter = v; renderMain(); };
+  window.setPaySearch = v => { paySearch = v; renderMain(); };
+  window.setDirRankSearch = v => { dirRankSearch = v; renderMain(); };
+  window.setStuCourseFilter = v => { stuCourseFilter = v; renderMain(); };
+  window.setStuAnnFilter = v => { stuAnnFilter = v; renderMain(); };
+  window.setCareerTarget = v => { targetCareerPts = Number(v); renderMain(); };
+
+  window.runBackupNow = () => {
+    backupRunning = true;
+    backupProgress = 25;
+    renderMain();
+    setTimeout(() => { backupProgress = 70; renderMain(); }, 350);
+    setTimeout(() => { backupProgress = 100; backupRunning = false; renderMain(); }, 750);
   };
 
-  window.confirmStudentPay = function (studentId) {
-    const st = state.students.find(s => s.id === studentId);
-    const method = document.getElementById('payMethodSelect')?.value || 'Yape';
-    if (st) {
-      st.pensionStatus = 'Al día';
-      st.ultimoPago = '09/12/2026';
-      state.paymentReceipts = state.paymentReceipts || [];
-      state.paymentReceipts.unshift({
-        id: 'REC-' + String(Math.floor(1000 + Math.random() * 9000)),
-        date: '09/12/2026',
-        studentName: st.name,
-        sede: getSedeName(st.sedeId),
-        amount: st.monto,
-        method
-      });
-      window.MiLuchaData.saveState(state);
-    }
-    window.closeStaffModal();
+  window.toggleUserStatus = id => {
+    const u = state.usersAccounts.find(x => x.id === id);
+    if (u) { u.status = u.status === 'Activo' ? 'Bloqueado' : 'Activo'; window.MiLuchaData.saveState(state); renderMain(); }
+  };
+
+  window.openNewUserModal = () => {
+    const name = prompt('Nombre completo del nuevo usuario:');
+    if (!name) return;
+    state.usersAccounts.unshift({ id: 'usr-' + Date.now(), user: 'USR-' + Math.floor(100 + Math.random() * 900), name, role: 'Profesores', status: 'Activo', lastLogin: 'Recién creado' });
+    window.MiLuchaData.saveState(state);
     renderMain();
   };
 
-  window.updateHourlyRate = function (staffId, val) {
-    const stf = (state.staff || []).find(s => s.id === staffId);
-    if (stf) {
-      stf.hourlyRate = Number(val) || 0;
-      window.MiLuchaData.saveState(state);
-      renderMain();
-    }
+  window.saveSystemRules = e => {
+    e.preventDefault();
+    state.systemRules.horaLimiteManana = document.getElementById('ruleHora').value;
+    state.systemRules.toleranciaMin = Number(document.getElementById('ruleTol').value);
+    state.systemRules.sistemaCalificacion = document.getElementById('ruleSim').value;
+    window.MiLuchaData.saveState(state);
+    alert('Parámetros guardados correctamente.');
   };
 
-  window.setActiveTeacher = function (id) { activeTeacherId = id; renderMain(); };
-  window.setChatChannel = function (ch) { chatChannel = ch; renderMain(); };
+  window.registrarLlamadaTutoria = id => {
+    const r = state.kpiDetails.riesgoDesercion.find(x => x.id === id);
+    if (r) { r.status = 'Contactado'; window.MiLuchaData.saveState(state); renderMain(); }
+  };
 
-  window.submitTeacherMaterial = function (e) {
+  window.notifyStudentWa = (id, label) => {
+    const st = state.students.find(s => s.id === id);
+    if (st) alert(`WhatsApp enviado a ${st.apoderado} (${st.phone}): ${st.name} — ${label}.`);
+  };
+
+  window.enviarRecordatorioMasivo = () => alert('Recordatorio masivo enviado por WhatsApp a los 27 apoderados con pensión vencida.');
+
+  window.assignStaffReplacement = id => {
+    const s = state.staff.find(x => x.id === id);
+    if (!s) return;
+    const rep = prompt(`Asignar reemplazo para ${s.area}:`, 'Prof. Luis Navarro');
+    if (rep) { s.replacement = rep; window.MiLuchaData.saveState(state); renderMain(); }
+  };
+
+  window.markStaffPaid = id => {
+    const s = state.staff.find(x => x.id === id);
+    if (s) { s.paid = true; window.MiLuchaData.saveState(state); renderMain(); }
+  };
+
+  window.openStudentDossier = id => {
+    const s = state.students.find(x => x.id === id);
+    if (s) alert(`Ficha Integral: ${s.name}\nDNI: ${s.dni} | Código: ${s.code}\nÚltimo Simulacro: ${s.simulacros[7]} pts\nPensión: ${s.pensionStatus}`);
+  };
+
+  window.openPayModal = id => {
+    const st = state.students.find(s => s.id === id) || state.students[0];
+    const root = document.getElementById('modalRoot');
+    root.style.display = 'block';
+    root.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+        <div class="modal-card">
+          <h3 style="margin:0 0 8px;">Registrar Pago · ${st.name}</h3>
+          <p style="margin:0 0 12px; font-size:13px; color:var(--ink-soft);">Monto: <strong>S/ ${st.monto}</strong> · ${getSedeName(st.sedeId)}</p>
+          <label class="label">Método</label>
+          <select id="payM" class="select" style="margin-bottom:10px;"><option>Yape</option><option>Plin</option><option>Transferencia</option><option>Efectivo</option></select>
+          <label class="label">N.° de Operación</label>
+          <input id="payOp" class="input" value="OP-${Math.floor(100000 + Math.random() * 899999)}" style="margin-bottom:14px;" />
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancelar</button>
+            <button class="btn btn-primary btn-sm" onclick="confirmPay('${st.id}')">Confirmar y Emitir Boleta</button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  window.closeModal = () => {
+    const root = document.getElementById('modalRoot');
+    root.style.display = 'none';
+    root.innerHTML = '';
+  };
+
+  window.confirmPay = id => {
+    const st = state.students.find(s => s.id === id);
+    const method = document.getElementById('payM').value;
+    const op = document.getElementById('payOp').value;
+    if (st) {
+      st.pensionStatus = 'Al día';
+      state.paymentReceipts.unshift({ id: 'REC-' + Math.floor(1000 + Math.random() * 9000), date: '09/12/2026', studentName: st.name, concepto: 'Pensión Diciembre', sede: getSedeName(st.sedeId), amount: st.monto, method, op });
+      window.MiLuchaData.saveState(state);
+    }
+    window.closeModal();
+    renderMain();
+  };
+
+  window.simulateScan = () => {
+    const st = state.students[Math.floor(Math.random() * state.students.length)];
+    playBeep(true);
+    const fb = document.getElementById('scanFeedback');
+    if (fb) fb.innerHTML = `<div class="badge badge-ok">✓ ${st.name} (${st.code}) · Puntual 07:42 a.m. · WhatsApp enviado a ${st.apoderado}</div>`;
+  };
+
+  window.registerAttendance = (id, m) => {
+    const st = state.students.find(s => s.id === id);
+    playBeep(true);
+    const fb = document.getElementById('scanFeedback');
+    if (fb && st) fb.innerHTML = `<div class="badge badge-ok">✓ ${st.name} · Marcado (${m})</div>`;
+  };
+
+  window.resolveJust = (id, res) => {
+    const j = state.justifications.find(x => x.id === id);
+    if (j) { j.status = res; window.MiLuchaData.saveState(state); renderMain(); }
+  };
+
+  window.publishStudentMaterial = e => {
+    e.preventDefault();
+    state.materiales.unshift({ id: 'mat-' + Date.now(), curso: 'Álgebra', titulo: document.getElementById('pmTitle').value, ciclo: document.getElementById('pmCiclo').value, tipo: document.getElementById('pmTipo').value, fecha: '09/12/2026', archivo: 'nuevo_material.pdf' });
+    window.MiLuchaData.saveState(state);
+    alert('Material publicado. Ya está visible en la Biblioteca del Alumno.');
+    renderMain();
+  };
+
+  window.submitTeacherMaterial = e => {
     e.preventDefault();
     const target = document.getElementById('tmTarget').value;
-    const title = document.getElementById('tmTitle').value.trim();
-    const fileName = document.getElementById('tmFile').value.trim();
-    if (!title) return;
-    state.teacherMaterials = state.teacherMaterials || [];
-    state.teacherMaterials.unshift({
-      id: 'tm-' + Date.now(),
-      target,
-      type: target === 'ALL' ? 'Boletín General' : 'Tema Asignado',
-      title,
-      week: 'Sem 09',
-      uploadedBy: 'Coordinación Académica',
-      date: '09/12/2026',
-      fileName
+    state.teacherMaterials.unshift({ id: 'tm-' + Date.now(), target, type: target === 'ALL' ? 'Boletín General' : 'Tema Asignado', title: document.getElementById('tmTitle').value, uploadedBy: 'Coordinación', date: '09/12/2026', fileName: document.getElementById('tmFile').value });
+    window.MiLuchaData.saveState(state);
+    alert('Material enviado a Profesores.');
+    renderMain();
+  };
+
+  window.publishAnnouncement = e => {
+    e.preventDefault();
+    state.announcements.unshift({
+      id: 'ann-' + Date.now(),
+      title: document.getElementById('annTitle').value,
+      body: document.getElementById('annBody').value,
+      target: document.getElementById('annTarget').value,
+      priority: document.getElementById('annPriority').value,
+      channel: document.getElementById('annChannel').value,
+      author: ROLE_USERS[currentRole].name,
+      date: '09/12/2026 Ahora',
+      isNew: true
     });
     window.MiLuchaData.saveState(state);
     renderMain();
   };
 
-  window.sendChatMessage = function (e) {
+  window.sendChatMessage = e => {
     e.preventDefault();
     const inp = document.getElementById('chatInput');
+    const ref = document.getElementById('chatRefSelect').value;
     const text = inp.value.trim();
     if (!text) return;
     const now = new Date();
     const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const roleMap = { admin: 'Admin', direccion: 'Dirección', profesor: 'Profesor', coordinadora: 'Coordinación' };
-    state.internalChat = state.internalChat || [];
-    state.internalChat.push({
-      id: 'ch-' + Date.now(),
-      channel: chatChannel,
-      sender: ROLE_LABELS[currentRole] || 'Usuario',
-      role: roleMap[currentRole] || 'Equipo',
-      time,
-      text
-    });
+    state.internalChat.push({ id: 'ch-' + Date.now(), channel: chatChannel, sender: ROLE_USERS[currentRole].name, role: currentRole, time, text, ref });
+    chatTyping = true;
     window.MiLuchaData.saveState(state);
     renderMain();
+    setTimeout(() => { chatTyping = false; renderMain(); }, 650);
   };
 
-  document.getElementById('loginForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    loginAs('direccion');
-  });
+  window.exportStaffCsv = (fname = 'reporte_milucha.csv') => {
+    const csv = '\uFEFFCodigo,Nombre,Rol,Horas,Tarifa\n' + state.staff.map(s => `${s.code},"${s.name}",${s.role},${s.monthlyHours},${s.hourlyRate}`).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = fname;
+    a.click();
+  };
 
-  document.getElementById('quickRoleSwitch').addEventListener('change', function (e) {
-    loginAs(e.target.value);
-  });
-
+  document.getElementById('loginForm').addEventListener('submit', e => { e.preventDefault(); loginAs('direccion'); });
   lucide.createIcons();
 })();
