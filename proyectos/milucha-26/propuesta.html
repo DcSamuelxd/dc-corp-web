@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Propuesta Comercial | DC Corp x Academia MI LUCHA</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    @page { size: A4; margin: 14mm; }
+    body { background: #f3f4f6; }
+    .doc-sheet {
+      max-width: 840px;
+      margin: 24px auto;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 40px;
+      box-shadow: var(--shadow-md);
+    }
+    .doc-h2 {
+      font-size: 17px;
+      margin: 24px 0 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    @media print {
+      body { background: #ffffff; }
+      .doc-sheet { margin: 0; border: none; box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="position:sticky; top:0; z-index:40; background:rgba(255,255,255,0.9); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:10px 18px; display:flex; justify-content:space-between; align-items:center;">
+    <a href="./index.html" class="btn btn-outline btn-sm">← Volver al Proyecto</a>
+    <button class="btn btn-primary btn-sm" onclick="window.print()">Exportar / Imprimir PDF</button>
+  </div>
+
+  <article class="doc-sheet">
+    <!-- Portada -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; padding-bottom:20px; border-bottom:2px solid #0a0a0a;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img src="./logo.jpg" alt="Mi Lucha" style="width:56px;height:56px;border-radius:999px;border:1px solid var(--border);" />
+        <div>
+          <strong style="font-size:15px; display:block;">Academia Preuniversitaria MI LUCHA</strong>
+          <span style="font-size:12px; color:var(--ink-soft);">Sedes: 3 Marías · Portada · Dunas (Manchay, Pachacámac)</span>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <strong style="font-size:15px; display:block;">DC Corp</strong>
+        <span style="font-size:12px; color:var(--ink-soft);">www.dccorp.lat · 9 de diciembre de 2026</span>
+      </div>
+    </div>
+
+    <h1 style="font-size:24px; line-height:1.2; margin:22px 0 8px;">Propuesta de Transformación Digital: Sistema Integral de Gestión Académica e Intranet</h1>
+    <p style="color:var(--ink-muted); margin:0 0 18px; font-size:14px;">Dirigido a la Dirección General de <strong>Academia Preuniversitaria MI LUCHA</strong>.</p>
+
+    <h2 class="doc-h2">1. Resumen Ejecutivo y Diagnóstico</h2>
+    <p style="font-size:13.5px; color:var(--ink-muted);">Unificamos el control de las 3 sedes en Manchay (<strong>3 Marías, Portada y Dunas</strong>) para eliminar fugas de asistencia en puerta, fidelizar a los padres con avisos en tiempo real y posicionar a <em>Mi Lucha</em> por encima de academias tradicionales.</p>
+
+    <h2 class="doc-h2">2. Alcance Técnico y Funcional</h2>
+    <ul style="font-size:13.5px; color:var(--ink-muted); padding-left:18px; display:grid; gap:6px;">
+      <li><strong>Página Web Principal:</strong> Captación de alumnos por sede y ciclo con acceso directo a Intranet.</li>
+      <li><strong>Dirección:</strong> Dashboard multi-sede, ciclos, aulas y control de pensiones.</li>
+      <li><strong>Auxiliar (Puerta USB + QR):</strong> Compatible <em>Plug &amp; Play</em> con pistolas escáner USB y cámara QR celular.</li>
+      <li><strong>Docente:</strong> Simulacros tipo admisión, ranking automático y boletines PDF.</li>
+      <li><strong>Alumno / Apoderado:</strong> Carné Digital Dual (QR + Código de Barras), asistencias y evolución semanal.</li>
+      <li><strong>WhatsApp Virtualizado DC Corp:</strong> Envíos ilimitados de asistencia y cobranza sin pagar tarifas por mensaje a APIs de Meta.</li>
+    </ul>
+
+    <h2 class="doc-h2">3. Infraestructura, Seguridad y Cronograma (3 Semanas)</h2>
+    <p style="font-size:13.5px; color:var(--ink-muted);">Servidor Cloud 24/7, certificado SSL, copias de seguridad diarias y soporte directo DC Corp. Implementación ágil en <strong>3 semanas</strong> (S1: Configuración y marca · S2: Carga de alumnos y pruebas USB · S3: Capacitación y lanzamiento).</p>
+
+    <h2 class="doc-h2">4. Inversión y Planes Comerciales (Montos Referenciales)</h2>
+    <div class="table-wrap" style="margin-top:10px;">
+      <table>
+        <thead>
+          <tr><th>Modalidad</th><th>Pago Inicial</th><th>Mensualidad</th><th>Incluye</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Plan 1: SaaS Todo Incluido (Recomendado)</strong></td>
+            <td><strong>S/ 950</strong></td>
+            <td><strong>S/ 290 / mes</strong></td>
+            <td>Setup 3 sedes, Cloud 24/7, SSL, soporte y WhatsApp Virtualizado.</td>
+          </tr>
+          <tr>
+            <td><strong>Plan 2: Licencia Propia + Infraestructura</strong></td>
+            <td><strong>S/ 3,200</strong></td>
+            <td><strong>S/ 150 / mes</strong></td>
+            <td>Propiedad de base de datos, mantenimiento cloud y WhatsApp Virtualizado.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="doc-h2">5. Valor Agregado Exclusivo DC Corp</h2>
+    <p style="font-size:13.5px; color:var(--ink-muted);">Incluye sin costo adicional: <strong>auditoría básica de red Wi-Fi / equipos de recepción</strong> en las 3 sedes y <strong>capacitación presencial o virtual</strong> al personal.</p>
+
+    <div style="margin-top:26px; padding-top:14px; border-top:1px solid var(--border); font-size:12px; color:var(--ink-soft); display:flex; justify-content:space-between;">
+      <span>DC Corp · Soluciones Tecnológicas</span>
+      <span>www.dccorp.lat · +51 992 507 489</span>
+    </div>
+  </article>
+</body>
+</html>

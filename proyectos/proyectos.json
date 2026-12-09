@@ -2,6 +2,22 @@
   "whatsappNumber": "51992507489",
   "projects": [
     {
+      "code": "MILUCHA-26",
+      "clientName": "Academia Preuniversitaria MI LUCHA",
+      "clientPhone": "",
+      "category": "Educación",
+      "projectTitle": "Web Institucional + Intranet Multi-Sede (3 Marías · Portada · Dunas) + Escáner USB/QR + Propuesta Comercial",
+      "version": "v1.0",
+      "status": "En revisión",
+      "updatedAt": "2026-12-09",
+      "previewPath": "./milucha-26/",
+      "productionUrl": "",
+      "priceQuote": 950,
+      "advancePaid": 0,
+      "notes": "Incluye Página Web Principal, Intranet funcional con 4 perfiles (Dirección, Auxiliar USB/QR, Docente, Alumno/Apoderado), 3 sedes en Manchay (3 Marías, Portada, Dunas), WhatsApp Virtualizado simulado y Propuesta Comercial exportable a PDF.",
+      "feedbackHistory": []
+    },
+    {
       "code": "MITAGI-26",
       "clientName": "MITAGI — Academia de Matemáticas Universitarias",
       "clientPhone": "",

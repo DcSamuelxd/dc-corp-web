@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Academia Preuniversitaria MI LUCHA | Manchay, Pachacámac - Lima</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .hero-section {
+      padding: 46px 0 40px;
+      background: radial-gradient(circle at 85% 15%, #f4f4f5 0%, #ffffff 55%);
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (min-width: 900px) {
+      .hero-grid {
+        grid-template-columns: 1.2fr 0.8fr;
+      }
+      .hero-section {
+        padding: 68px 0 60px;
+      }
+    }
+    .hero-title {
+      font-size: clamp(28px, 4.4vw, 48px);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin: 12px 0 16px;
+      font-weight: 800;
+    }
+    .section-pad {
+      padding: 52px 0;
+    }
+    .section-head {
+      margin-bottom: 24px;
+    }
+    .section-head h2 {
+      font-size: clamp(22px, 3vw, 32px);
+      letter-spacing: -0.025em;
+      margin: 6px 0 8px;
+    }
+    .section-head p {
+      color: var(--ink-muted);
+      margin: 0;
+      max-width: 640px;
+    }
+    .nav-links {
+      display: none;
+      gap: 20px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+    @media (min-width: 820px) {
+      .nav-links {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="glass-header">
+    <div class="container header-inner">
+      <a href="#inicio" class="brand-lockup">
+        <img src="./logo.jpg" alt="Logo Academia Preuniversitaria Mi Lucha" class="brand-logo" />
+        <div class="brand-text">
+          <strong>MI LUCHA</strong>
+          <span>Academia Preuniversitaria · Manchay</span>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#ciclos">Ciclos</a>
+        <a href="#sedes">3 Sedes</a>
+        <a href="#tecnologia">Tecnología</a>
+        <a href="#informes">Matrícula</a>
+      </nav>
+
+      <div style="display:flex; gap:8px; align-items:center;">
+        <a href="./propuesta.html" class="btn btn-outline btn-sm" title="Ver Propuesta Comercial DC Corp">
+          <i data-lucide="file-text" style="width:15px;height:15px;"></i>
+          <span class="hide-xs">Propuesta PDF</span>
+        </a>
+        <a href="./intranet.html" class="btn btn-primary btn-sm">
+          <i data-lucide="log-in" style="width:15px;height:15px;"></i>
+          Ingresar a Intranet
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section id="inicio" class="hero-section">
+    <div class="container hero-grid">
+      <div>
+        <span class="badge badge-neutral">
+          <i data-lucide="map-pin" style="width:13px;height:13px;"></i>
+          Manchay · Pachacámac · Lima — 3 Sedes
+        </span>
+        <h1 class="hero-title">Preparación preuniversitaria con disciplina, nivel y control en tiempo real.</h1>
+        <p style="color:var(--ink-muted); font-size:16px; max-width:580px; margin:0 0 24px;">
+          Formamos futuros cachimbos para <strong>San Marcos, UNI, Villarreal y Callao</strong> desde nuestras 3 sedes en Manchay. Ahora con <strong>Intranet Multi-Sede</strong>, carné digital USB/QR y alertas automáticas a padres por WhatsApp.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <a href="./intranet.html" class="btn btn-primary">
+            <i data-lucide="layout-dashboard" style="width:16px;height:16px;"></i>
+            Probar Intranet en Vivo (Demo)
+          </a>
+          <a href="#informes" class="btn btn-outline">
+            <i data-lucide="send" style="width:16px;height:16px;"></i>
+            Solicitar Informes
+          </a>
+        </div>
+
+        <div class="grid-4" style="margin-top:28px;">
+          <div class="card" style="padding:14px;">
+            <strong style="font-size:20px; display:block;">3 Sedes</strong>
+            <span style="font-size:12px; color:var(--ink-soft);">3 Marías · Portada · Dunas</span>
+          </div>
+          <div class="card" style="padding:14px;">
+            <strong style="font-size:20px; display:block;">USB + QR</strong>
+            <span style="font-size:12px; color:var(--ink-soft);">Ingreso en puerta &lt; 1 seg</span>
+          </div>
+          <div class="card" style="padding:14px;">
+            <strong style="font-size:20px; display:block;">WhatsApp</strong>
+            <span style="font-size:12px; color:var(--ink-soft);">Aviso directo al apoderado</span>
+          </div>
+          <div class="card" style="padding:14px;">
+            <strong style="font-size:20px; display:block;">Semanal</strong>
+            <span style="font-size:12px; color:var(--ink-soft);">Simulacros tipo admisión</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Showcase Card -->
+      <div class="card-glass" style="padding:24px; box-shadow: var(--shadow-md);">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px;">
+          <img src="./logo.jpg" alt="Búho Mi Lucha" style="width:64px;height:64px;border-radius:16px;border:1px solid var(--border);" />
+          <div>
+            <span class="badge badge-ok" style="margin-bottom:4px;">Admisión 2026</span>
+            <h3 style="margin:0; font-size:18px;">Academia MI LUCHA</h3>
+            <p style="margin:2px 0 0; font-size:12.5px; color:var(--ink-soft);">Turnos Mañana y Tarde · Lunes a Sábado</p>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px; font-size:13.5px;">
+          <div style="display:flex; justify-content:space-between; padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <span><strong>Anual San Marcos</strong></span>
+            <span style="color:var(--ink-soft);">Mañana / Tarde</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <span><strong>Semestral UNI</strong></span>
+            <span style="color:var(--ink-soft);">Mañana</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <span><strong>Repaso Intensivo</strong></span>
+            <span style="color:var(--ink-soft);">Tarde</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:10px 12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
+            <span><strong>Ciclo Escolar</strong></span>
+            <span style="color:var(--ink-soft);">Tarde</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ciclos Académicos -->
+  <section id="ciclos" class="section-pad">
+    <div class="container">
+      <div class="section-head">
+        <span class="badge badge-neutral">Programas Académicos</span>
+        <h2>Ciclos diseñados para tu ingreso</h2>
+        <p>Plana docente especializada en exámenes de admisión, boletines semanales en PDF y seguimiento personalizado.</p>
+      </div>
+      <div class="grid-4">
+        <div class="card">
+          <i data-lucide="award" style="width:22px;height:22px;margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 6px; font-size:16px;">Anual San Marcos</h3>
+          <p style="font-size:13px; color:var(--ink-muted); margin:0 0 12px;">Base sólida desde cero en Ciencias, Letras, RV y RM con simulacros semanales.</p>
+          <span class="badge badge-neutral">Mañana · Tarde</span>
+        </div>
+        <div class="card">
+          <i data-lucide="cpu" style="width:22px;height:22px;margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 6px; font-size:16px;">Semestral UNI</h3>
+          <p style="font-size:13px; color:var(--ink-muted); margin:0 0 12px;">Alto nivel en Álgebra, Geometría, Física y Química orientado a ingeniería.</p>
+          <span class="badge badge-neutral">Mañana</span>
+        </div>
+        <div class="card">
+          <i data-lucide="zap" style="width:22px;height:22px;margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 6px; font-size:16px;">Repaso Intensivo</h3>
+          <p style="font-size:13px; color:var(--ink-muted); margin:0 0 12px;">Resolución de bancos tipo admisión, maratones y ranking por sede.</p>
+          <span class="badge badge-neutral">Tarde</span>
+        </div>
+        <div class="card">
+          <i data-lucide="book-open" style="width:22px;height:22px;margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 6px; font-size:16px;">Ciclo Escolar</h3>
+          <p style="font-size:13px; color:var(--ink-muted); margin:0 0 12px;">Reforzamiento para 4.° y 5.° de secundaria con hábito de estudio preuniversitario.</p>
+          <span class="badge badge-neutral">Tarde</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 Sedes en Manchay -->
+  <section id="sedes" class="section-pad" style="background:var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div class="container">
+      <div class="section-head">
+        <span class="badge badge-neutral">Manchay · Pachacámac · Lima</span>
+        <h2>Nuestras 3 Sedes</h2>
+        <p>Elige la sede más cercana a tu hogar. Todas cuentan con control de asistencia digital y acceso completo a la Intranet Mi Lucha.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="badge badge-ok">Sede Principal</span>
+            <i data-lucide="map-pin" style="width:18px;height:18px;color:var(--ink-soft);"></i>
+          </div>
+          <h3 style="margin:0 0 6px; font-size:18px;">Sede 3 Marías</h3>
+          <p style="font-size:13.5px; color:var(--ink-muted); margin:0 0 12px;">Zona 3 Marías, Manchay — Pachacámac, Lima. Aulas equipadas, turnos Mañana y Tarde.</p>
+          <button class="btn btn-outline btn-sm" onclick="selectSede('Sede 3 Marías')">Solicitar vacante aquí</button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="badge badge-neutral">Manchay</span>
+            <i data-lucide="map-pin" style="width:18px;height:18px;color:var(--ink-soft);"></i>
+          </div>
+          <h3 style="margin:0 0 6px; font-size:18px;">Sede Portada</h3>
+          <p style="font-size:13.5px; color:var(--ink-muted); margin:0 0 12px;">Portada de Manchay — Pachacámac, Lima. Ingreso rápido con lector USB en puerta.</p>
+          <button class="btn btn-outline btn-sm" onclick="selectSede('Sede Portada')">Solicitar vacante aquí</button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="badge badge-neutral">Manchay</span>
+            <i data-lucide="map-pin" style="width:18px;height:18px;color:var(--ink-soft);"></i>
+          </div>
+          <h3 style="margin:0 0 6px; font-size:18px;">Sede Dunas</h3>
+          <p style="font-size:13.5px; color:var(--ink-muted); margin:0 0 12px;">Sector Las Dunas, Manchay — Pachacámac, Lima. Ciclos Anual, Repaso y Escolar.</p>
+          <button class="btn btn-outline btn-sm" onclick="selectSede('Sede Dunas')">Solicitar vacante aquí</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tecnología Educativa -->
+  <section id="tecnologia" class="section-pad">
+    <div class="container">
+      <div class="section-head">
+        <span class="badge badge-neutral">Ecosistema Digital DC Corp</span>
+        <h2>Control total para padres, auxiliares y dirección</h2>
+        <p>Tecnología pensada para funcionar rápido en puerta y desde cualquier celular.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <i data-lucide="scan-barcode" style="width:22px;height:22px;margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 6px; font-size:16px;">Escáner USB + QR Dual</h3>
+          <p style="font-size:13.5px; color:var(--ink-muted); margin:0;">Compatible con pistolas láser USB económicas (Plug &amp; Play) y cámaras QR desde el celular del auxiliar.</p>
+        </div>
+        <div class="card">
+          <i data-lucide="message-circle" style="width:22px;height:22px;margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 6px; font-size:16px;">Alertas WhatsApp en Vivo</h3>
+          <p style="font-size:13.5px; color:var(--ink-muted); margin:0;">Notificación automática al apoderado cuando el alumno ingresa, llega tarde o tiene pensión por vencer.</p>
+        </div>
+        <div class="card">
+          <i data-lucide="line-chart" style="width:22px;height:22px;margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 6px; font-size:16px;">Ranking y Boletines PDF</h3>
+          <p style="font-size:13.5px; color:var(--ink-muted); margin:0;">Evolución semanal de simulacros tipo admisión y descarga directa de boletines desde el portal del alumno.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Formulario de Informes -->
+  <section id="informes" class="section-pad" style="background:var(--surface); border-top:1px solid var(--border);">
+    <div class="container" style="max-width:720px;">
+      <div class="card" style="padding:26px;">
+        <h2 style="margin:0 0 6px; font-size:22px;">Solicita Informes o Separa tu Vacante</h2>
+        <p style="margin:0 0 18px; color:var(--ink-muted); font-size:14px;">Déjanos tus datos y el equipo de coordinación de la sede elegida se comunicará contigo.</p>
+        <form id="leadForm" style="display:grid; gap:12px;">
+          <div class="grid-2">
+            <div>
+              <label class="label">Nombre del Alumno</label>
+              <input class="input" type="text" required placeholder="Ej. Mateo Quispe" />
+            </div>
+            <div>
+              <label class="label">WhatsApp del Apoderado</label>
+              <input class="input" type="tel" required placeholder="Ej. 987 654 321" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="label">Sede en Manchay</label>
+              <select class="select" id="leadSede">
+                <option value="Sede 3 Marías">Sede 3 Marías</option>
+                <option value="Sede Portada">Sede Portada</option>
+                <option value="Sede Dunas">Sede Dunas</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">Ciclo de Interés</label>
+              <select class="select">
+                <option>Anual San Marcos</option>
+                <option>Semestral UNI</option>
+                <option>Repaso Intensivo</option>
+                <option>Ciclo Escolar</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:4px;">Enviar Solicitud</button>
+          <div id="leadMsg" style="display:none;" class="badge badge-ok">¡Solicitud registrada! En breve nos comunicamos contigo.</div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer class="dc-footer">
+    Academia Preuniversitaria MI LUCHA · Manchay, Pachacámac, Lima · <strong>Desarrollado por DC Corp (dccorp.lat)</strong>
+  </footer>
+
+  <script>
+    lucide.createIcons();
+    function selectSede(sedeName) {
+      document.getElementById('leadSede').value = sedeName;
+      document.getElementById('informes').scrollIntoView({ behavior: 'smooth' });
+    }
+    document.getElementById('leadForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      document.getElementById('leadMsg').style.display = 'inline-flex';
+      this.reset();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intranet Multi-Sede | Academia Preuniversitaria MI LUCHA</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="loginView" style="min-height:100vh; display:flex; flex-direction:column; justify-content:space-between; background:radial-gradient(circle at 80% 10%, #f4f4f5 0%, #ffffff 60%);">
+    <header class="glass-header">
+      <div class="container header-inner">
+        <a href="./index.html" class="brand-lockup">
+          <img src="./logo.jpg" alt="Mi Lucha" class="brand-logo" />
+          <div class="brand-text">
+            <strong>MI LUCHA · Intranet</strong>
+            <span>3 Marías · Portada · Dunas (Manchay)</span>
+          </div>
+        </a>
+        <a href="./index.html" class="btn btn-outline btn-sm">
+          <i data-lucide="arrow-left" style="width:15px;height:15px;"></i>
+          Volver a Web
+        </a>
+      </div>
+    </header>
+
+    <main class="container" style="padding:36px 18px; display:flex; justify-content:center;">
+      <div class="card" style="max-width:460px; width:100%; padding:28px; box-shadow:var(--shadow-md);">
+        <div style="text-align:center; margin-bottom:22px;">
+          <img src="./logo.jpg" alt="Logo Mi Lucha" style="width:72px;height:72px;border-radius:999px;margin:0 auto 12px;border:1px solid var(--border);" />
+          <h1 style="margin:0 0 4px; font-size:21px; letter-spacing:-0.02em;">Academia Preuniversitaria MI LUCHA</h1>
+          <p style="margin:0; font-size:13px; color:var(--ink-soft);">Plataforma Multi-Sede · Manchay, Pachacámac</p>
+        </div>
+
+        <form id="loginForm" style="display:grid; gap:12px; margin-bottom:20px;">
+          <div>
+            <label class="label">Usuario (DNI o Código)</label>
+            <input class="input" id="loginUser" type="text" placeholder="Ej. 74128901 o DIR-01" />
+          </div>
+          <div>
+            <label class="label">Contraseña</label>
+            <input class="input" id="loginPass" type="password" placeholder="••••••••" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Ingresar</button>
+        </form>
+
+        <div style="border-top:1px solid var(--border); padding-top:16px;">
+          <span class="label" style="text-align:center; margin-bottom:10px;">Acceso Rápido Demo (1 Clic)</span>
+          <div class="grid-2" style="gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('direccion')">
+              <i data-lucide="shield-check" style="width:15px;height:15px;"></i>
+              Dirección
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('auxiliar')">
+              <i data-lucide="scan-barcode" style="width:15px;height:15px;"></i>
+              Auxiliar (USB/QR)
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('docente')">
+              <i data-lucide="graduation-cap" style="width:15px;height:15px;"></i>
+              Docente
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="loginAs('alumno')">
+              <i data-lucide="user-check" style="width:15px;height:15px;"></i>
+              Alumno / Padre
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="dc-footer">
+      Desarrollado por <strong>DC Corp (dccorp.lat)</strong>
+    </footer>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="appView" class="app-shell" style="display:none;">
+    <header class="glass-header no-print">
+      <div class="container header-inner" style="max-width:none; padding:0 18px;">
+        <div class="brand-lockup">
+          <img src="./logo.jpg" alt="Mi Lucha" class="brand-logo" />
+          <div class="brand-text">
+            <strong>MI LUCHA</strong>
+            <span id="roleSubtitle">Intranet Multi-Sede</span>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <select id="quickRoleSwitch" class="select" style="width:auto; padding:6px 10px; font-size:12.5px;" title="Cambiar perfil demo">
+            <option value="direccion">Rol: Dirección</option>
+            <option value="auxiliar">Rol: Auxiliar Puerta</option>
+            <option value="docente">Rol: Docente</option>
+            <option value="alumno">Rol: Alumno / Padre</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" onclick="resetDemo()" title="Restaurar datos demo">
+            <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="logout()">
+            <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside id="desktopSidebar" class="desktop-sidebar no-print"></aside>
+      <main id="appMain" class="app-main"></main>
+    </div>
+
+    <nav id="mobileNav" class="mobile-bottom-nav no-print"></nav>
+
+    <footer class="dc-footer no-print">
+      Academia Preuniversitaria MI LUCHA · Manchay, Pachacámac · <strong>Desarrollado por DC Corp (dccorp.lat)</strong>
+    </footer>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalRoot" style="display:none;"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
