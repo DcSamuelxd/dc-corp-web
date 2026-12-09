@@ -324,6 +324,13 @@ function patchSheetCellsXml(xmlStr, cellMap, stripFormulaCache = false) {
   return out;
 }
 
+function sanitizeFilenamePart(str) {
+  return String(str || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'Curso';
+}
+
 async function resolveWorkbookSheetPaths(zip) {
   const wbXml = await zip.file('xl/workbook.xml').async('string');
   const relsXml = await zip.file('xl/_rels/workbook.xml.rels').async('string');
@@ -338,12 +345,18 @@ async function resolveWorkbookSheetPaths(zip) {
   return { wbXml, sheets };
 }
 
-async function exportCourseOfficialUnfvExcel(courseId, silent = false) {
+async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBtn = null) {
   const course = normalizeCourseMetadata(db.courses.find(c => c.id === courseId) || db.courses[0]);
   if (!course) { showMitagiToast('No hay aula seleccionada.'); return; }
   if (!window.JSZip) {
     showMitagiToast('Librería JSZip aún cargando. Intenta en un segundo.');
     return;
+  }
+
+  const origHtml = triggerBtn ? triggerBtn.innerHTML : '';
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Generando...</span>';
   }
 
   try {
@@ -454,9 +467,14 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false) {
     });
     const filename = `Registro_UNFV_${sanitizeFilenamePart(course.name)}_Sec${sanitizeFilenamePart(course.section)}_${sanitizeFilenamePart(course.semestre)}.xlsx`;
     downloadBlobFile(outBlob, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', filename);
+    if (triggerBtn) {
+      triggerBtn.innerHTML = '<i class="fa-solid fa-check"></i><span>✓ Descargado</span>';
+      setTimeout(() => { triggerBtn.innerHTML = origHtml; triggerBtn.disabled = false; }, 1800);
+    }
     if (!silent) showMitagiToast(`Descargado: ${filename}`);
   } catch (err) {
     console.error(err);
+    if (triggerBtn) { triggerBtn.innerHTML = origHtml; triggerBtn.disabled = false; }
     showMitagiToast(`Error al generar Excel UNFV: ${err?.message || 'error desconocido'}`);
   }
 }

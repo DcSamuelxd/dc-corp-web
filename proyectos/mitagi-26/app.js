@@ -553,12 +553,19 @@ function renderAuthenticatedShell() {
   document.getElementById('sessionUserBadge').textContent = `${roleLabel} · ${s.uni || 'TODAS'}`;
 
   const isAdmin = s.role === 'admin';
+  const staff = isStaffRole();
   const showSupport = isAdmin || s.role === 'teacher';
+  document.getElementById('navTabHub')?.classList.toggle('hidden', staff);
+  document.getElementById('navTabGrades')?.classList.toggle('hidden', staff);
+  document.getElementById('navTabAttendance')?.classList.toggle('hidden', staff);
   document.getElementById('navTabSupport')?.classList.toggle('hidden', !showSupport);
   document.getElementById('vigTileSupport')?.classList.toggle('hidden', !showSupport);
 
+  if (staff && (!uiState.tab || uiState.tab === 'hub' || uiState.tab === 'grades' || uiState.tab === 'attendance')) {
+    uiState.tab = 'classroom';
+  }
   renderUniFilterBars();
-  switchWorkspaceTab(uiState.tab || 'hub');
+  switchWorkspaceTab(uiState.tab || (staff ? 'classroom' : 'hub'));
 }
 
 function switchWorkspaceTab(tab) {
@@ -571,7 +578,10 @@ function switchWorkspaceTab(tab) {
   });
 
   if (tab === 'hub') renderHubTab();
-  if (tab === 'classroom') renderClassroomTab();
+  if (tab === 'classroom') {
+    if (isStaffRole()) renderTeacherGlobalKpis();
+    renderClassroomTab();
+  }
   if (tab === 'schedule') renderScheduleTab();
   if (tab === 'grades') renderGradesTab();
   if (tab === 'attendance') renderAttendanceTab();
@@ -729,6 +739,7 @@ function selectTeacherUniTab(uniCode, idx) {
     ncUni.value = uniCode;
     onCourseCreatorUniChange();
   }
+  if (typeof renderTeacherGlobalKpis === 'function') renderTeacherGlobalKpis();
   renderClassroomTab();
   triggerCardReveal('classroomGroupedCards');
 }
@@ -936,11 +947,15 @@ function renderClassroomTab() {
   }).join('') || '<p class="col-span-full text-xs text-slate-500">Sin materiales adjuntos.</p>';
 }
 
-function selectClassroomCourse(id) {
+function selectClassroomCourse(id, initialInnerTab = 'asistencia') {
   uiState.classroomCourseId = id;
+  uiState.attCourseId = id;
+  uiState.gradeCourseId = id;
   uiState.classroomWeekIdx = 0;
   uiState.classroomSelected = true;
   renderClassroomTab();
+  const idxMap = { asistencia: 0, notas: 1, temas: 2, config: 3 };
+  switchAulaInnerTab(initialInnerTab, idxMap[initialInnerTab] ?? 0);
   triggerCardReveal('classroomWorkspaceView');
 }
 function backToClassroomPicker() {
@@ -2381,3 +2396,379 @@ try {
 applyMitagiTheme();
 syncMitagiFocusBtns();
 renderAppMode();
+
+// ============================================================================
+// REDISEÑO: KPIs INTERACTIVOS (NIVEL 1 & 2) + AULA UNIFICADA
+// ============================================================================
+function renderTeacherGlobalKpis() {
+  const grid = document.getElementById('teacherGlobalKpisGrid');
+  if (!grid) return;
+  if (!isStaffRole()) { grid.classList.add('hidden'); return; }
+  grid.classList.remove('hidden');
+
+  const uni = uiState.teacherUniTab || 'UNFV';
+  const courses = (db.courses || []).filter(c => c.university === uni).map(normalizeCourseMetadata);
+  const stuIds = new Set();
+  let attPctSum = 0, attCnt = 0, inhabCnt = 0;
+  let gradeSum = 0, gradeCnt = 0, passCnt = 0, aplazCnt = 0;
+
+  courses.forEach(c => {
+    const roster = getCourseRosterStudents(c.id);
+    roster.forEach(s => {
+      stuIds.add(s.id);
+      const am = computeUnfvAttendanceMetrics(c, s.id);
+      attPctSum += am.pctAsist;
+      attCnt++;
+      if (am.inhabilitado) inhabCnt++;
+
+      const gm = computeUniversityGrade(c, s.id);
+      if (gm.average !== null) {
+        gradeSum += gm.average;
+        gradeCnt++;
+        if (gm.status === 'APROBADO' || gm.status === 'Aprobado') passCnt++;
+        if (gm.average >= Number(c.minAplazados ?? 7) && gm.average < Number(c.notaMinAprob ?? 10.5)) aplazCnt++;
+      }
+    });
+  });
+
+  const ses16 = courses.filter(c => c.frecuenciaSemanal === 1).length;
+  const ses32 = courses.filter(c => c.frecuenciaSemanal === 2).length;
+  const avgAtt = attCnt ? Math.round(attPctSum / attCnt) : 100;
+  const avgGrade = gradeCnt ? (gradeSum / gradeCnt).toFixed(2) : '—';
+  const passPct = gradeCnt ? Math.round((passCnt / gradeCnt) * 100) : 0;
+  const act = uiState.activeGlobalKpi;
+
+  const tiles = [
+    { key: 'aulas', label: `AULAS ${uni}`, val: `${courses.length}`, sub: `${ses16} de 16 ses. · ${ses32} de 32 ses.`, color: 'text-[#1d4ed8]' },
+    { key: 'alumnos', label: 'ESTUDIANTES', val: `${stuIds.size}`, sub: `Matriculados en ${uni}`, color: 'text-slate-900' },
+    { key: 'asistencia', label: 'ASISTENCIA GLOBAL', val: `${avgAtt}%`, sub: `${inhabCnt} alerta(s) INHABILITADO`, color: inhabCnt > 0 ? 'text-rose-700' : 'text-emerald-700' },
+    { key: 'notas', label: 'RENDIMIENTO', val: `${avgGrade}`, sub: `${passPct}% aprob. · ${aplazCnt} aplaz.`, color: 'text-amber-700' }
+  ];
+
+  grid.innerHTML = tiles.map((t, idx) => `
+    <button type="button" onclick="toggleTeacherGlobalKpi('${t.key}')"
+      class="stagger-item kpi-tile-btn mitagi-card p-4 text-left ${act === t.key ? 'is-kpi-active' : ''}" style="--stagger-i:${idx}">
+      <span class="font-mono-tech text-[10px] font-bold text-slate-500 block">${t.label}</span>
+      <strong class="font-display text-2xl font-bold ${t.color} block mt-0.5">${t.val}</strong>
+      <span class="text-[11px] text-slate-600 block mt-0.5">${t.sub}</span>
+    </button>
+  `).join('');
+}
+
+function toggleTeacherGlobalKpi(key) {
+  uiState.activeGlobalKpi = uiState.activeGlobalKpi === key ? null : key;
+  renderTeacherGlobalKpis();
+  const box = document.getElementById('teacherGlobalKpiDetail');
+  if (!box) return;
+  if (!uiState.activeGlobalKpi) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  const uni = uiState.teacherUniTab || 'UNFV';
+  const courses = (db.courses || []).filter(c => c.university === uni).map(normalizeCourseMetadata);
+  let rowsHtml = '';
+
+  if (key === 'aulas' || key === 'alumnos') {
+    rowsHtml = courses.map(c => {
+      const r = getCourseRosterStudents(c.id);
+      return `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-xs">
+        <div><strong class="text-slate-900">${esc(c.code)} — ${esc(c.name)}</strong><span class="block text-[11px] text-slate-500">${esc(c.facultad)} · ${esc(c.semestre)}</span></div>
+        <div class="flex items-center gap-2"><span class="font-mono-tech font-bold text-slate-700">${r.length} alumnos</span><button type="button" onclick="openAulaFromKpi('${esc(c.id)}','asistencia')" class="px-3 py-1 rounded-full bg-[#1d4ed8] text-white font-bold">Abrir</button></div>
+      </div>`;
+    }).join('') || '<p class="text-xs text-slate-500">Sin aulas registradas.</p>';
+  } else if (key === 'asistencia') {
+    const alerts = [];
+    courses.forEach(c => {
+      getCourseRosterStudents(c.id).forEach(s => {
+        const am = computeUnfvAttendanceMetrics(c, s.id);
+        if (am.inhabilitado) alerts.push({ c, s, am });
+      });
+    });
+    rowsHtml = alerts.length ? alerts.map(a => `
+      <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-xs">
+        <div><strong class="text-rose-800">${esc(a.s.name)}</strong><span class="block text-[11px] text-slate-600">${esc(a.c.code)} ${esc(a.c.name)} · F.Eq: ${a.am.faltasEquiv}/${a.am.totalSes}</span></div>
+        <button type="button" onclick="openAulaFromKpi('${esc(a.c.id)}','asistencia')" class="px-3 py-1 rounded-full bg-rose-700 text-white font-bold">Ver Asistencia</button>
+      </div>`).join('') : '<p class="text-xs text-emerald-700 font-semibold">✓ Ningún alumno supera el 30% de inasistencias.</p>';
+  } else if (key === 'notas') {
+    rowsHtml = courses.map(c => {
+      const r = getCourseRosterStudents(c.id);
+      let s = 0, cnt = 0;
+      r.forEach(st => { const g = computeUniversityGrade(c, st.id); if (g.average !== null) { s += g.average; cnt++; } });
+      return `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-xs">
+        <div><strong class="text-slate-900">${esc(c.code)} — ${esc(c.name)}</strong><span class="block text-[11px] text-slate-500">${cnt}/${r.length} calificados</span></div>
+        <div class="flex items-center gap-2"><span class="font-mono-tech font-bold text-[#1d4ed8]">Prom: ${cnt ? (s / cnt).toFixed(2) : '—'}</span><button type="button" onclick="openAulaFromKpi('${esc(c.id)}','notas')" class="px-3 py-1 rounded-full bg-[#0a1628] text-white font-bold">Ver Notas</button></div>
+      </div>`;
+    }).join('');
+  }
+
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="mitagi-card p-4 kpi-drawer-anim border-l-4 border-l-[#1d4ed8]">${rowsHtml}</div>`;
+}
+
+function openAulaFromKpi(courseId, innerTab) {
+  uiState.activeGlobalKpi = null;
+  document.getElementById('teacherGlobalKpiDetail')?.classList.add('hidden');
+  selectClassroomCourse(courseId, innerTab || 'asistencia');
+}
+
+function renderAulaHeaderAndKpis() {
+  const c = normalizeCourseMetadata(db.courses.find(x => x.id === uiState.classroomCourseId));
+  if (!c) return;
+  const logoEl = document.getElementById('aulaHeaderLogo');
+  const titleEl = document.getElementById('aulaHeaderTitle');
+  const metaEl = document.getElementById('aulaHeaderMeta');
+  if (logoEl) logoEl.innerHTML = getUniLogoSvg(c.university, 36);
+  if (titleEl) titleEl.textContent = `[${c.university}] ${c.code} — ${c.name} (${c.section})`;
+  if (metaEl) metaEl.textContent = `${c.facultad} · ${c.escuela} · Semestre ${c.semestre} · ${c.frecuenciaSemanal === 2 ? '32 sesiones' : '16 sesiones'}`;
+
+  const kpisEl = document.getElementById('aulaLiveKpisBar');
+  if (!kpisEl) return;
+  const roster = getCourseRosterStudents(c.id);
+  const slots = getCourseSessionSlots(c);
+  let attSum = 0, inhab = 0, gSum = 0, gCnt = 0, pass = 0, sesReg = 0;
+  slots.forEach(sl => {
+    if (roster.some(s => getAttendanceSlotValue(c, sl, s.id))) sesReg++;
+  });
+  roster.forEach(s => {
+    const am = computeUnfvAttendanceMetrics(c, s.id);
+    attSum += am.pctAsist;
+    if (am.inhabilitado) inhab++;
+    const gm = computeUniversityGrade(c, s.id);
+    if (gm.average !== null) {
+      gSum += gm.average;
+      gCnt++;
+      if (gm.status === 'APROBADO' || gm.status === 'Aprobado') pass++;
+    }
+  });
+  const avgAtt = roster.length ? Math.round(attSum / roster.length) : 100;
+  const avgG = gCnt ? (gSum / gCnt).toFixed(2) : '—';
+  const passPct = gCnt ? Math.round((pass / gCnt) * 100) : 0;
+
+  kpisEl.innerHTML = `
+    <div class="mitagi-card p-3.5"><span class="font-mono-tech text-[10px] font-bold text-slate-500 block">MATRICULADOS</span><strong class="font-display text-xl font-bold text-slate-900">${roster.length}</strong><span class="text-[11px] text-slate-500 block">alumnos en aula</span></div>
+    <div class="mitagi-card p-3.5"><span class="font-mono-tech text-[10px] font-bold text-slate-500 block">ASISTENCIA AULA</span><strong class="font-display text-xl font-bold ${inhab > 0 ? 'text-rose-700' : 'text-emerald-700'}">${avgAtt}%</strong><span class="text-[11px] text-slate-500 block">${inhab} inhabilitado(s)</span></div>
+    <div class="mitagi-card p-3.5"><span class="font-mono-tech text-[10px] font-bold text-slate-500 block">PROMEDIO SALÓN</span><strong class="font-display text-xl font-bold text-[#1d4ed8]">${avgG}</strong><span class="text-[11px] text-slate-500 block">${passPct}% aprobados</span></div>
+    <div class="mitagi-card p-3.5"><span class="font-mono-tech text-[10px] font-bold text-slate-500 block">SESIONES</span><strong class="font-display text-xl font-bold text-slate-900">${sesReg} / ${slots.length}</strong><span class="text-[11px] text-slate-500 block">registradas</span></div>
+  `;
+}
+
+function switchAulaInnerTab(subTab, idx = 0) {
+  uiState.aulaInnerTab = subTab;
+  uiState.attCourseId = uiState.classroomCourseId;
+  uiState.gradeCourseId = uiState.classroomCourseId;
+
+  const bar = document.getElementById('aulaInnerTabsBar');
+  if (bar) {
+    bar.setAttribute('data-active-idx', String(idx));
+    bar.querySelectorAll('.aula-subtab-btn').forEach(b => {
+      b.classList.toggle('is-active', b.getAttribute('data-aulatab') === subTab);
+    });
+  }
+  const map = {
+    asistencia: 'aulaSubAsistencia',
+    notas: 'aulaSubNotas',
+    temas: 'aulaSubTemas',
+    config: 'aulaSubConfig'
+  };
+  Object.keys(map).forEach(k => {
+    document.getElementById(map[k])?.classList.toggle('hidden', k !== subTab);
+  });
+
+  renderAulaHeaderAndKpis();
+  if (subTab === 'asistencia') renderAulaAsistenciaSub();
+  if (subTab === 'notas') renderAulaNotasSub();
+  if (subTab === 'config') renderAulaConfigSub();
+}
+
+function renderAulaAsistenciaSub() {
+  const c = normalizeCourseMetadata(db.courses.find(x => x.id === uiState.classroomCourseId));
+  if (!c) return;
+  const slots = getCourseSessionSlots(c);
+  if (uiState.attWeekIdx >= slots.length) uiState.attWeekIdx = 0;
+  const wSel = document.getElementById('aulaAttWeekSelect');
+  if (wSel) {
+    wSel.innerHTML = slots.map((sl, i) => `<option value="${i}">${esc(sl.label)} — ${esc(sl.title)}</option>`).join('');
+    wSel.value = String(uiState.attWeekIdx);
+  }
+  const activeSlot = slots[uiState.attWeekIdx];
+  const dInp = document.getElementById('aulaAttDateInput');
+  if (dInp && activeSlot) dInp.value = (db.sessionDates || {})[`${c.id}:${activeSlot.key}`] || '';
+
+  const roster = getCourseRosterStudents(c.id);
+  let cntP = 0, cntT = 0, cntJ = 0, cntF = 0;
+  const tbody = document.getElementById('aulaAttTableBody');
+  if (tbody && activeSlot) {
+    tbody.innerHTML = roster.map((stu, idx) => {
+      const cur = getAttendanceSlotValue(c, activeSlot, stu.id);
+      if (cur === 'P') cntP++; else if (cur === 'T') cntT++; else if (cur === 'J') cntJ++; else if (cur === 'F') cntF++;
+      const m = computeUnfvAttendanceMetrics(c, stu.id);
+      return `
+        <tr>
+          <td class="py-2.5 px-3 font-mono-tech text-slate-500">${idx + 1}</td>
+          <td class="py-2.5 px-3 font-bold">${esc(stu.name)}</td>
+          <td class="py-2.5 px-3 font-mono-tech text-slate-600">${esc(stu.code)}</td>
+          <td class="py-2 px-3 text-center"><div class="inline-flex gap-1">${['P', 'T', 'J', 'F'].map(s => `<button type="button" onclick="setAulaStudentAttendance('${esc(stu.id)}','${s}')" class="att-pill ${cur === s ? `active-${s}` : ''}">${s}</button>`).join('')}</div></td>
+          <td class="py-2.5 px-3 text-center font-mono-tech font-bold">
+            <span>${m.pctAsist}%</span>
+            <span class="block text-[10px] text-slate-500">F.Eq: ${m.faltasEquiv}/${m.totalSes}</span>
+            ${m.inhabilitado ? '<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">INHABILITADO</span>' : ''}
+          </td>
+          <td class="py-2.5 px-3 text-right space-x-2">
+            <button type="button" onclick="editStudentInline('${esc(stu.id)}'); renderAulaAsistenciaSub();" class="text-[#1d4ed8] font-bold">Editar</button>
+            <button type="button" onclick="removeStudentFromCourse('${esc(stu.id)}'); renderAulaAsistenciaSub(); renderAulaHeaderAndKpis();" class="text-rose-600 font-bold">Quitar</button>
+          </td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+  }
+
+  const kBox = document.getElementById('aulaAttQuickKpis');
+  if (kBox) {
+    kBox.innerHTML = `
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-[11px] text-slate-600">Total</span><strong class="font-mono-tech text-base">${roster.length}</strong></div>
+      <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-[11px] text-emerald-800">Presentes</span><strong class="font-mono-tech text-base text-emerald-800">${cntP}</strong></div>
+      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-[11px] text-amber-800">Tardanzas</span><strong class="font-mono-tech text-base text-amber-800">${cntT}</strong></div>
+      <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200"><span class="block text-[11px] text-sky-800">Justificados</span><strong class="font-mono-tech text-base text-sky-800">${cntJ}</strong></div>
+      <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200"><span class="block text-[11px] text-rose-800">Faltas</span><strong class="font-mono-tech text-base text-rose-800">${cntF}</strong></div>
+    `;
+  }
+}
+
+function onAulaAttFilterChange() {
+  uiState.attWeekIdx = Number(document.getElementById('aulaAttWeekSelect')?.value || 0);
+  renderAulaAsistenciaSub();
+}
+
+function saveAulaAttSessionDate() {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (c && sl) {
+    db.sessionDates[`${c.id}:${sl.key}`] = document.getElementById('aulaAttDateInput')?.value || '';
+    saveAcademyState();
+  }
+}
+
+function setAulaStudentAttendance(stuId, status) {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
+  setAttendanceSlotValue(c, sl, stuId, status);
+  saveAcademyState();
+  renderAulaAsistenciaSub();
+  renderAulaHeaderAndKpis();
+}
+
+function markAllAulaAttendance(status) {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
+  getCourseRosterStudents(c.id).forEach(s => setAttendanceSlotValue(c, sl, s.id, status));
+  saveAcademyState();
+  renderAulaAsistenciaSub();
+  renderAulaHeaderAndKpis();
+  showMitagiToast(`Todos marcados como ${status} en ${sl.label}.`);
+}
+
+function renderAulaNotasSub() {
+  const c = normalizeCourseMetadata(db.courses.find(x => x.id === uiState.classroomCourseId));
+  if (!c) return;
+  uiState.gradeCourseId = c.id;
+  const roster = getCourseRosterStudents(c.id);
+  const practices = c.practices || defaultPractices();
+  const minAp = Number(c.notaMinAprob ?? 10.5);
+  const gCls = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? '' : (Number(v) >= minAp ? 'grade-pass' : 'grade-fail');
+
+  const thead = document.getElementById('aulaGradeTableHead');
+  const tbody = document.getElementById('aulaGradeTableBody');
+  if (!thead || !tbody) return;
+
+  thead.innerHTML = `
+    <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
+      <th class="py-2.5 px-3">#</th>
+      <th class="py-2.5 px-3">Estudiante</th>
+      ${practices.map(p => `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
+      <th class="py-2.5 px-2 text-center bg-blue-950">Prom. Práct.</th>
+      <th class="py-2.5 px-2 text-center">PA</th>
+      <th class="py-2.5 px-2 text-center">EP</th>
+      <th class="py-2.5 px-2 text-center">EF</th>
+      <th class="py-2.5 px-2 text-center bg-amber-950">Susti</th>
+      <th class="py-2.5 px-2 text-center">Promedio</th>
+      <th class="py-2.5 px-2 text-center">Aplaz.</th>
+      <th class="py-2.5 px-2 text-center bg-slate-800">Nota Final</th>
+      <th class="py-2.5 px-2 text-center">En Letras</th>
+      <th class="py-2.5 px-3 text-center">Condición</th>
+    </tr>`;
+
+  tbody.innerHTML = roster.map((stu, i) => {
+    const entry = ((db.grades[c.id] || {})[stu.id]) || { practices: {}, pa: '', ep: '', ef: '', sust: '', aplazados: '' };
+    const sum = computeUniversityGrade(c, stu.id);
+    const badge = sum.status === 'APROBADO' ? 'bg-emerald-100 text-emerald-800'
+      : sum.status === 'INHABILITADO' ? 'bg-rose-200 text-rose-900'
+      : sum.status === 'DESAPROBADO' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+    return `
+      <tr>
+        <td class="py-2 px-3 font-mono-tech text-slate-500">${i + 1}</td>
+        <td class="py-2 px-3 font-bold">${esc(stu.name)}<span class="block text-xs font-normal text-slate-500">${esc(stu.code)}</span></td>
+        ${practices.map(p => `<td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.practices?.[p.id] ?? ''}" onchange="setPracticeScore('${esc(stu.id)}','${esc(p.id)}',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.practices?.[p.id])}"></td>`).join('')}
+        <td class="py-2 px-2 text-center font-mono-tech bg-blue-50/60 ${gCls(sum.pp)}">${sum.pp ?? '—'}</td>
+        <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.pa ?? ''}" onchange="setExamScore('${esc(stu.id)}','pa',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.pa)}"></td>
+        <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.ep ?? ''}" onchange="setExamScore('${esc(stu.id)}','ep',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.ep)}"></td>
+        <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.ef ?? ''}" onchange="setExamScore('${esc(stu.id)}','ef',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.ef)}"></td>
+        <td class="py-1.5 px-1 text-center bg-amber-50/50"><input type="number" min="0" max="20" step="0.5" value="${entry.sust ?? ''}" placeholder="—" onchange="setExamScore('${esc(stu.id)}','sust',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-amber-300 px-1 py-1 text-xs font-mono text-center font-bold ${gCls(entry.sust)}"></td>
+        <td class="py-2 px-2 text-center font-mono-tech font-bold ${gCls(sum.average)}">${sum.average ?? '—'}</td>
+        <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.aplazados ?? ''}" placeholder="—" onchange="setExamScore('${esc(stu.id)}','aplazados',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.aplazados)}"></td>
+        <td class="py-2 px-2 text-center font-mono-tech font-bold text-sm bg-slate-50 ${gCls(sum.notaFinal)}">${sum.notaFinal ?? '—'}</td>
+        <td class="py-2 px-2 text-center text-[11px] font-semibold text-slate-700">${esc(sum.enLetras || '—')}</td>
+        <td class="py-2 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(sum.status)}</span></td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="16" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+}
+
+function renderAulaConfigSub() {
+  const c = normalizeCourseMetadata(db.courses.find(x => x.id === uiState.classroomCourseId));
+  const box = document.getElementById('aulaConfigMetaSummary');
+  if (!c || !box) return;
+  box.innerHTML = `
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div><span class="text-slate-500 block">Universidad</span><strong>${esc(c.university)}</strong></div>
+      <div><span class="text-slate-500 block">Facultad</span><strong>${esc(c.facultad)}</strong></div>
+      <div><span class="text-slate-500 block">Escuela Profesional</span><strong>${esc(c.escuela)}</strong></div>
+      <div><span class="text-slate-500 block">Semestre / Ciclo</span><strong>${esc(c.semestre)} · Ciclo ${esc(c.ciclo)}</strong></div>
+      <div><span class="text-slate-500 block">Horario</span><strong>${esc(c.horario)}</strong></div>
+      <div><span class="text-slate-500 block">Plantilla Excel</span><strong>${c.customTemplateB64 ? esc(c.customTemplateName) : (c.frecuenciaSemanal === 2 ? 'Oficial UNFV 32 sesiones' : 'Oficial UNFV 16 sesiones')}</strong></div>
+    </div>
+    <div class="mt-3 pt-3 border-t border-slate-200 flex justify-end">
+      <button type="button" onclick="openCourseCreatorDrawer('${esc(c.id)}')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Editar Datos, Pesos y Plantilla</button>
+    </div>
+  `;
+}
+
+function toggleAddStudentAulaBox() {
+  document.getElementById('addStudentAulaForm')?.classList.toggle('hidden');
+}
+
+function submitNewStudentFromAulaConfig() {
+  const name = document.getElementById('aulaNsName')?.value.trim();
+  const code = document.getElementById('aulaNsCode')?.value.trim() || String(Math.floor(20261000 + Math.random() * 8999));
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  if (!name || !c) return;
+  db.students.unshift({
+    id: makeId('st'),
+    name,
+    code,
+    uni: c.university,
+    email: `${code}@${UNIVERSITIES[c.university]?.domain || 'mitagi.edu.pe'}`,
+    provider: 'local',
+    courses: [c.id]
+  });
+  saveAcademyState();
+  document.getElementById('addStudentAulaForm')?.reset();
+  toggleAddStudentAulaBox();
+  renderAulaHeaderAndKpis();
+  renderAulaAsistenciaSub();
+  showMitagiToast(`${name} agregado al aula.`);
+}

@@ -706,3 +706,92 @@ body[data-day-phase="noche"] {
 /* Colores oficiales de notas tipo Excel UNFV */
 .grade-pass { color: #1d4ed8 !important; font-weight: 700; }
 .grade-fail { color: #dc2626 !important; font-weight: 700; }
+
+/* ==================== REDISEÑO AULA UNIFICADA & ANIMACIONES ==================== */
+.aula-subtab-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 9999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+.aula-subtab-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 4);
+  border-radius: 9999px;
+  background: #0a1628;
+  box-shadow: 0 6px 16px -6px rgba(10, 22, 40, 0.45);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateX(calc(var(--idx, 0) * 100%));
+  z-index: 0;
+}
+.aula-subtab-bar[data-active-idx="0"] .aula-subtab-indicator { --idx: 0; }
+.aula-subtab-bar[data-active-idx="1"] .aula-subtab-indicator { --idx: 1; }
+.aula-subtab-bar[data-active-idx="2"] .aula-subtab-indicator { --idx: 2; }
+.aula-subtab-bar[data-active-idx="3"] .aula-subtab-indicator { --idx: 3; }
+
+.aula-subtab-btn {
+  position: relative;
+  z-index: 1;
+  padding: 8px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: color 0.22s ease;
+}
+.aula-subtab-btn.is-active {
+  color: #ffffff;
+}
+
+.kpi-tile-btn {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.kpi-tile-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.25);
+}
+.kpi-tile-btn.is-kpi-active {
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 10px 26px -12px rgba(29, 78, 216, 0.35);
+}
+
+@keyframes kpiReveal {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kpi-drawer-anim {
+  animation: kpiReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes panelFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.panel-fade-in {
+  animation: panelFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalScaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.modal-card-anim {
+  animation: modalScaleIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.att-pill {
+  transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
+}
+.att-pill:active {
+  transform: scale(0.92);
+}

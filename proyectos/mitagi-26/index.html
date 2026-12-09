@@ -16,7 +16,7 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261209c">
+  <link rel="stylesheet" href="./styles.css?v=20261209d">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -494,7 +494,7 @@
               <i class="fa-solid fa-building-columns w-4 text-center"></i><span>Hub Universitario</span>
             </button>
             <button type="button" id="navTabClassroom" onclick="switchWorkspaceTab('classroom')" class="mitagi-sidebar-btn">
-              <i class="fa-solid fa-chalkboard w-4 text-center"></i><span>Aulas &amp; Temas</span>
+              <i class="fa-solid fa-chalkboard w-4 text-center"></i><span>Mis Aulas</span>
             </button>
             <button type="button" id="navTabSchedule" onclick="switchWorkspaceTab('schedule')" class="mitagi-sidebar-btn">
               <i class="fa-solid fa-calendar-days w-4 text-center"></i><span>Horarios</span>
@@ -563,6 +563,10 @@
               </div>
             </div>
 
+            <!-- KPIs Globales Interactivos (Nivel 1) -->
+            <div id="teacherGlobalKpisGrid" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            <div id="teacherGlobalKpiDetail" class="hidden"></div>
+
             <!-- 3 Pestañas Animadas de Universidades para Docente / Admin -->
             <div id="teacherUniTabsWrap" class="hidden space-y-3">
               <div id="teacherUniTabsBar" class="uni-tab-bar" data-active-idx="0">
@@ -579,24 +583,6 @@
                   <img src="./assets/logo-ucv.png" alt="" class="w-4 h-4 rounded-sm object-contain bg-white p-0.5">
                   <span>UCV · Vallejo</span>
                 </button>
-              </div>
-              <!-- Espacio Unificado por Universidad (Todo-en-Uno) -->
-              <div id="uniUnifiedActionBar" class="mitagi-card p-3 flex flex-wrap items-center justify-between gap-2">
-                <span id="uniUnifiedLabel" class="font-mono-tech text-xs font-bold text-[#1d4ed8]">GESTIÓN INTEGRAL · UNFV</span>
-                <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-                  <button type="button" onclick="enterUniversityHub(uiState.teacherUniTab, 'classroom')" class="px-3 py-1.5 rounded-full bg-[#0a1628] text-white inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-chalkboard"></i><span>Aulas &amp; Temas</span>
-                  </button>
-                  <button type="button" onclick="enterUniversityHub(uiState.teacherUniTab, 'attendance')" class="px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-excel"></i><span>Asistencia &amp; Excel</span>
-                  </button>
-                  <button type="button" onclick="enterUniversityHub(uiState.teacherUniTab, 'grades')" class="px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-award"></i><span>Registro de Notas</span>
-                  </button>
-                  <button type="button" onclick="jumpUniLibraryFromTab()" class="px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-book-open"></i><span>Biblioteca &amp; Box</span>
-                  </button>
-                </div>
               </div>
             </div>
 
@@ -671,12 +657,101 @@
             <div id="classroomGroupedCards" class="space-y-6"></div>
           </div>
 
-          <!-- Paso 2: Workspace del Aula seleccionada -->
-          <div id="classroomWorkspaceView" class="hidden space-y-5">
-            <div class="mitagi-card p-4 flex flex-wrap items-center justify-between gap-3">
-              <button type="button" onclick="backToClassroomPicker()" class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5">
-                <i class="fa-solid fa-arrow-left"></i><span>Cambiar de aula</span>
+          <!-- Paso 2: Workspace Unificado del Aula seleccionada -->
+          <div id="classroomWorkspaceView" class="hidden space-y-4">
+            <!-- Cabecera Fija del Aula -->
+            <div class="mitagi-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <button type="button" onclick="backToClassroomPicker()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5 shrink-0">
+                  <i class="fa-solid fa-arrow-left"></i><span>Mis Aulas</span>
+                </button>
+                <div id="aulaHeaderLogo" class="shrink-0"></div>
+                <div class="min-w-0">
+                  <h2 id="aulaHeaderTitle" class="font-display font-bold text-base sm:text-lg text-slate-900 truncate">Aula</h2>
+                  <p id="aulaHeaderMeta" class="text-xs text-slate-600 truncate"></p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openCourseCreatorDrawer(uiState.classroomCourseId)" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-pen"></i><span>Editar</span>
+                </button>
+                <button type="button" onclick="exportCourseOfficialUnfvExcel(uiState.classroomCourseId, false, this)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-file-excel"></i><span>Descargar Excel Oficial UNFV (.xlsx)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- KPIs en Vivo del Aula (Nivel 2) -->
+            <div id="aulaLiveKpisBar" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+            <!-- 4 Sub-pestañas Animadas del Aula -->
+            <div id="aulaInnerTabsBar" class="aula-subtab-bar" data-active-idx="0">
+              <span class="aula-subtab-indicator" aria-hidden="true"></span>
+              <button type="button" onclick="switchAulaInnerTab('asistencia', 0)" data-aulatab="asistencia" class="aula-subtab-btn is-active">
+                <i class="fa-solid fa-clipboard-user"></i><span>Asistencia</span>
               </button>
+              <button type="button" onclick="switchAulaInnerTab('notas', 1)" data-aulatab="notas" class="aula-subtab-btn">
+                <i class="fa-solid fa-award"></i><span>Notas</span>
+              </button>
+              <button type="button" onclick="switchAulaInnerTab('temas', 2)" data-aulatab="temas" class="aula-subtab-btn">
+                <i class="fa-solid fa-book-open"></i><span>Temas &amp; Clases</span>
+              </button>
+              <button type="button" onclick="switchAulaInnerTab('config', 3)" data-aulatab="config" class="aula-subtab-btn">
+                <i class="fa-solid fa-users-gear"></i><span>Alumnos &amp; Config</span>
+              </button>
+            </div>
+
+            <!-- SUB-TAB 1: ASISTENCIA -->
+            <div id="aulaSubAsistencia" class="mitagi-card p-5 space-y-4 panel-fade-in">
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                  <select id="aulaAttWeekSelect" onchange="onAulaAttFilterChange()" class="flex-1 min-w-[180px] rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold"></select>
+                  <input type="date" id="aulaAttDateInput" onchange="saveAulaAttSessionDate()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="markAllAulaAttendance('P')" class="px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">✓ Todos P</button>
+                  <button type="button" onclick="switchAulaInnerTab('config', 3)" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno / Excel</button>
+                </div>
+              </div>
+              <div id="aulaAttQuickKpis" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
+                      <th class="py-2.5 px-3">#</th>
+                      <th class="py-2.5 px-3">Estudiante</th>
+                      <th class="py-2.5 px-3">Código</th>
+                      <th class="py-2.5 px-3 text-center">Asistencia</th>
+                      <th class="py-2.5 px-3 text-center">% Oficial</th>
+                      <th class="py-2.5 px-3 text-right">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="aulaAttTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 2: NOTAS -->
+            <div id="aulaSubNotas" class="hidden mitagi-card p-5 space-y-4 panel-fade-in">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">HOJA DE NOTAS EN VIVO (AZUL ≥ 10.5 · ROJO &lt; 10.5)</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="addPracticeColumn(); renderAulaNotasSub();" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">+ Práctica</button>
+                  <button type="button" onclick="removePracticeColumn(); renderAulaNotasSub();" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">− Práctica</button>
+                  <button type="button" onclick="exportCourseGradesExcel()" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold">Acta Simple</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead id="aulaGradeTableHead"></thead>
+                  <tbody id="aulaGradeTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 3: TEMAS & CLASES -->
+            <div id="aulaSubTemas" class="hidden space-y-4 panel-fade-in">
+            <div class="flex justify-end">
               <button type="button" id="btnAddWeekInsideWorkspace" onclick="addCustomWeekToActiveCourse()" class="hidden px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">
                 + Añadir Semana
               </button>
@@ -796,6 +871,34 @@
                 <div id="activeWeekMaterialsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
               </div>
             </div>
+            </div>
+            </div>
+
+            <!-- SUB-TAB 4: ALUMNOS & CONFIGURACIÓN -->
+            <div id="aulaSubConfig" class="hidden space-y-4 panel-fade-in">
+              <div class="mitagi-card p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="font-mono-tech text-xs font-bold text-emerald-700">GESTIÓN DE ALUMNOS DEL AULA</span>
+                    <h3 class="font-display font-bold text-base text-slate-900">Padrón, Importación Excel y Pegado Rápido</h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="toggleAddStudentAulaBox()" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno</button>
+                    <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-paste"></i><span>Pegar Excel</span></button>
+                    <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Ordenar A-Z</button>
+                    <label class="px-3.5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
+                      <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelRosterFile(event)">
+                    </label>
+                  </div>
+                </div>
+                <form id="addStudentAulaForm" onsubmit="event.preventDefault(); submitNewStudentFromAulaConfig();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
+                  <input type="text" id="aulaNsName" required placeholder="Apellidos y Nombres *" class="sm:col-span-6 rounded-lg bg-white border border-slate-300 px-3 py-2">
+                  <input type="text" id="aulaNsCode" placeholder="Código" class="sm:col-span-4 rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono">
+                  <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-[#1d4ed8] text-white font-bold">Guardar</button>
+                </form>
+                <div id="aulaConfigMetaSummary" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -1163,6 +1266,34 @@
                 </div>
               </div>
             </div>
+            </div>
+
+            <!-- SUB-TAB 4: ALUMNOS & CONFIGURACIÓN -->
+            <div id="aulaSubConfig" class="hidden space-y-4 panel-fade-in">
+              <div class="mitagi-card p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="font-mono-tech text-xs font-bold text-emerald-700">GESTIÓN DE ALUMNOS DEL AULA</span>
+                    <h3 class="font-display font-bold text-base text-slate-900">Padrón, Importación Excel y Pegado Rápido</h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="toggleAddStudentAulaBox()" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno</button>
+                    <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-paste"></i><span>Pegar Excel</span></button>
+                    <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Ordenar A-Z</button>
+                    <label class="px-3.5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
+                      <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelRosterFile(event)">
+                    </label>
+                  </div>
+                </div>
+                <form id="addStudentAulaForm" onsubmit="event.preventDefault(); submitNewStudentFromAulaConfig();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
+                  <input type="text" id="aulaNsName" required placeholder="Apellidos y Nombres *" class="sm:col-span-6 rounded-lg bg-white border border-slate-300 px-3 py-2">
+                  <input type="text" id="aulaNsCode" placeholder="Código" class="sm:col-span-4 rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono">
+                  <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-[#1d4ed8] text-white font-bold">Guardar</button>
+                </form>
+                <div id="aulaConfigMetaSummary" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -1210,7 +1341,7 @@
 
   <!-- ==================== MODAL OAUTH (GOOGLE / OUTLOOK) ==================== -->
   <div id="oauthModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeOAuthModal()">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-4 shadow-2xl modal-card-anim" onclick="event.stopPropagation()">
       <div class="flex items-start justify-between">
         <div>
           <span id="oauthProviderBadge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-bold uppercase">Google</span>
@@ -1264,7 +1395,7 @@
 
   <!-- ==================== MODAL PEGAR LISTA DESDE EXCEL ==================== -->
   <div id="pasteRosterModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePasteRosterModal()">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl modal-card-anim" onclick="event.stopPropagation()">
       <div class="flex items-start justify-between">
         <div>
           <span class="font-mono-tech text-[10px] font-bold text-[#1d4ed8]">IMPORTACIÓN RÁPIDA</span>
@@ -1292,9 +1423,9 @@
   <div id="mitagiToast" class="hidden no-print fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-[#0a1628] text-white text-xs font-bold shadow-2xl border border-sky-400/30"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="./data.js?v=20261209c"></script>
-  <script src="./excel-import.js?v=20261209c"></script>
-  <script src="./reports.js?v=20261209c"></script>
-  <script src="./app.js?v=20261209c"></script>
+  <script src="./data.js?v=20261209d"></script>
+  <script src="./excel-import.js?v=20261209d"></script>
+  <script src="./reports.js?v=20261209d"></script>
+  <script src="./app.js?v=20261209d"></script>
 </body>
 </html>
