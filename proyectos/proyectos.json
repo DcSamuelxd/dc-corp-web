@@ -2,6 +2,22 @@
   "whatsappNumber": "51992507489",
   "projects": [
     {
+      "code": "DOSIVER-26",
+      "clientName": "DOSIVER — Protección Radiológica",
+      "clientPhone": "51932725496",
+      "category": "Salud / Ingeniería",
+      "projectTitle": "Sitio Web Oficial + Tienda Virtual B2B/B2C + Tarjeta Digital vCard",
+      "version": "v1.0",
+      "status": "En revisión",
+      "updatedAt": "2026-12-09",
+      "previewPath": "./dosiver-26/",
+      "productionUrl": "",
+      "priceQuote": 0,
+      "advancePaid": 0,
+      "notes": "Web institucional y tienda virtual de protección radiológica con logo SVG vectorial reconstruido, carrito B2B/B2C conectado a WhatsApp/Correo, fotografía real del equipo técnico y tarjeta de contacto 3D descargable (.vcf + QR).",
+      "feedbackHistory": []
+    },
+    {
       "code": "MILUCHA-26",
       "clientName": "Academia Preuniversitaria MI LUCHA",
       "clientPhone": "",

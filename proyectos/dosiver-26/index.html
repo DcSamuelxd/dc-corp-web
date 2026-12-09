@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DOSIVER — Protección Radiológica: Soluciones Integrales | Perú</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 14h16c12 0 18 8 18 18s-6 18-18 18H10V14zm8 8v20h8c7 0 10-4.5 10-10s-3-10-10-10h-8z' fill='%23008B8B'/%3E%3Cpath d='M28 14l13 22 13-22h-8l-5 9-5-9h-8z' fill='%230B3954'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=20261209a" />
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <!-- NAVBAR STICKY -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#inicio" style="display:flex; align-items:center; gap:10px;" aria-label="DOSIVER Inicio">
+        <!-- Logo SVG Vectorial Reconstruido -->
+        <svg viewBox="0 0 215 48" width="178" height="40" role="img" aria-label="DOSIVER Protección Radiológica">
+          <g transform="translate(2,4)">
+            <path d="M2 6h14c9 0 14 6 14 14s-5 14-14 14H2V6zm6 6v16h8c5 0 8-3.5 8-8s-3-8-8-8H8z" fill="#008B8B"/>
+            <path d="M18 6l10 18L38 6h-6.5L28 13.5 24.5 6H18z" fill="#0B3954"/>
+          </g>
+          <text x="48" y="25" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="22" fill="#0B3954" letter-spacing="0.5">D</text>
+          <g transform="translate(66,7)">
+            <circle cx="10" cy="10" r="8.5" fill="none" stroke="#008B8B" stroke-width="2.6" stroke-dasharray="18 8"/>
+            <circle cx="10" cy="10" r="4.5" fill="none" stroke="#0B3954" stroke-width="2.4" stroke-dasharray="10 5"/>
+          </g>
+          <text x="89" y="25" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="22" fill="#0B3954" letter-spacing="0.5">SIVER</text>
+          <text x="49" y="39" font-family="Inter, sans-serif" font-weight="600" font-size="7.5" fill="#475569" letter-spacing="1.4">PROTECCIÓN RADIOLÓGICA</text>
+        </svg>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#inicio">Inicio</a>
+        <a href="#tienda">Tienda Virtual</a>
+        <a href="#tienda" onclick="filterCategory('calidad')">Servicios Técnicos</a>
+        <a href="#nosotros">Nosotros</a>
+        <a href="#tarjetas">Tarjetas de Contacto</a>
+      </nav>
+
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="toggleCart(true)" aria-label="Abrir carrito">
+          <i data-lucide="shopping-bag" style="width:16px;height:16px;"></i>
+          <span>Pedido</span>
+          <span id="cartCountBadge" class="badge badge-teal" style="padding:1px 7px; font-size:11px;">0</span>
+        </button>
+        <a href="https://wa.me/51932725496" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+          <i data-lucide="message-circle" style="width:15px;height:15px;"></i>
+          <span style="display:none;" class="show-md">WhatsApp</span>
+          <span>+51 932 725 496</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section id="inicio" class="hero">
+    <div class="container hero-grid">
+      <div class="reveal visible">
+        <span class="badge badge-teal">
+          <span class="pulse-dot"></span>
+          Servicio Especializado a Todo el Perú • Atención las 24 Horas
+        </span>
+        <h1 class="hero-title">En Dosiver transformamos la seguridad radiológica en un aliado estratégico para tu institución médica o industrial.</h1>
+        <p style="color:var(--slate-muted); font-size:16px; max-width:590px; margin:0 0 26px;">
+          Equipamiento certificado de protección contra radiación ionizante, control de calidad de equipos de Rayos X y asesoría integral para licencias de autorización.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:12px;">
+          <a href="#tienda" class="btn btn-primary">
+            <i data-lucide="shopping-bag" style="width:16px;height:16px;"></i>
+            Explorar Tienda Virtual
+          </a>
+          <a href="#contacto" class="btn btn-outline">
+            <i data-lucide="calendar-check" style="width:16px;height:16px;"></i>
+            Agendar Asesoría Técnica
+          </a>
+        </div>
+
+        <div class="trust-strip">
+          <div style="display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:var(--navy);">
+            <i data-lucide="shield-check" style="width:18px;height:18px;color:var(--teal);"></i>
+            Cumplimiento Normativo Nacional
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:var(--navy);">
+            <i data-lucide="gauge" style="width:18px;height:18px;color:var(--teal);"></i>
+            Instrumentación Calibrada
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:var(--navy);">
+            <i data-lucide="clock" style="width:18px;height:18px;color:var(--teal);"></i>
+            Soporte 24/7 en todo el Perú
+          </div>
+        </div>
+      </div>
+
+      <div class="card reveal visible" style="padding:26px; background:rgba(255,255,255,0.92); box-shadow:var(--shadow-md);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <span class="badge">Ingeniería Biomédica</span>
+          <span style="font-size:12px; color:var(--teal); font-weight:700;">DOSIVER PERÚ</span>
+        </div>
+        <div style="text-align:center; padding:18px 10px; background:var(--lab); border-radius:14px; border:1px solid var(--border); margin-bottom:16px;">
+          <svg viewBox="0 0 120 90" width="96" height="72" style="margin:0 auto 10px;">
+            <path d="M18 18h28c18 0 28 11 28 27s-10 27-28 27H18V18zm11 11v32h16c10 0 16-6.5 16-16s-6-16-16-16H29z" fill="#008B8B"/>
+            <path d="M46 18l20 35 20-35H73L66 31 59 18H46z" fill="#0B3954"/>
+          </svg>
+          <strong style="display:block; font-size:16px; color:var(--navy);">Protección Radiológica Integral</strong>
+          <span style="font-size:12.5px; color:var(--slate-soft);">Hospitales · Clínicas · Odontología · Industria</span>
+        </div>
+        <div class="grid-2" style="gap:10px; font-size:12.5px;">
+          <div style="padding:10px; background:var(--lab); border-radius:10px; border:1px solid var(--border);">
+            <strong style="display:block; color:var(--navy);">4 Líneas Emplomadas</strong>
+            <span style="color:var(--slate-soft);">Mandiles, Collarines, Lentes, Gonadales</span>
+          </div>
+          <div style="padding:10px; background:var(--lab); border-radius:10px; border:1px solid var(--border);">
+            <strong style="display:block; color:var(--navy);">6 Servicios Técnicos</strong>
+            <span style="color:var(--slate-soft);">Control de Calidad, Licencias, Cursos</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIENDA VIRTUAL B2B/B2C -->
+  <section id="tienda" class="section">
+    <div class="container">
+      <div class="reveal" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+        <div>
+          <span class="badge badge-teal" style="margin-bottom:8px;">Catálogo Oficial</span>
+          <h2 style="margin:0; font-size:clamp(24px, 3vw, 34px);">Equipamiento y Servicios de Protección Radiológica</h2>
+          <p style="margin:6px 0 0; color:var(--slate-muted); max-width:640px;">Selecciona implementos físicos o servicios técnicos especializados, configura tus requerimientos y envía tu pedido directo a nuestro equipo.</p>
+        </div>
+        <input id="storeSearch" class="input" style="max-width:280px;" type="text" placeholder="Buscar equipo o servicio..." oninput="setStoreSearch(this.value)" />
+      </div>
+
+      <div id="storeTabs" class="tab-bar reveal" style="margin-bottom:24px;">
+        <button class="tab-btn active" data-cat="all" onclick="filterCategory('all')">Todos (10)</button>
+        <button class="tab-btn" data-cat="implementos" onclick="filterCategory('implementos')">Implementos Emplomados (4)</button>
+        <button class="tab-btn" data-cat="calidad" onclick="filterCategory('calidad')">Control de Calidad (4)</button>
+        <button class="tab-btn" data-cat="licencias" onclick="filterCategory('licencias')">Licencias y Capacitación (2)</button>
+      </div>
+
+      <div id="catalogGrid" class="grid-3"></div>
+    </div>
+  </section>
+
+  <!-- RESPALDO TÉCNICO Y EQUIPO ESPECIALIZADO -->
+  <section id="nosotros" class="section section-lab">
+    <div class="container grid-2" style="align-items:center; gap:34px;">
+      <div class="reveal">
+        <div class="card" style="padding:12px; background:#ffffff;">
+          <img src="./equipo.jpg" alt="Equipo Técnico Especializado DOSIVER con phantoms y detectores" style="border-radius:12px; width:100%; object-fit:cover;" />
+          <div style="padding:10px 6px 4px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--slate-soft);">
+            <span><strong>Equipo Técnico DOSIVER</strong> · Instrumentación y Phantoms Calibrados</span>
+            <span class="badge badge-teal">Cobertura Nacional</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal">
+        <span class="badge" style="margin-bottom:10px;">Respaldo Técnico Especializado</span>
+        <h2 style="margin:0 0 12px; font-size:clamp(22px, 3vw, 32px);">Precisión clínica en hospitales, clínicas, odontología e industria.</h2>
+        <p style="color:var(--slate-muted); margin:0 0 16px;">
+          Nuestro equipo multidisciplinario ejecuta mediciones radiométricas, pruebas de control de calidad en mamógrafos, arcos en C, tomógrafos y equipos de Rayos X, garantizando seguridad operativa para pacientes y personal ocupacionalmente expuesto.
+        </p>
+        <div style="display:grid; gap:10px; font-size:13.5px;">
+          <div style="display:flex; align-items:center; gap:10px;"><i data-lucide="check-circle-2" style="width:17px;height:17px;color:var(--teal);"></i> Phantoms acreditados y detectores de radiación calibrados.</div>
+          <div style="display:flex; align-items:center; gap:10px;"><i data-lucide="check-circle-2" style="width:17px;height:17px;color:var(--teal);"></i> Cobertura en Lima y provincias de todo el Perú las 24 horas.</div>
+          <div style="display:flex; align-items:center; gap:10px;"><i data-lucide="check-circle-2" style="width:17px;height:17px;color:var(--teal);"></i> Informes técnicos listos para trámites de autorización.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TARJETAS DE CONTACTO DIGITALES (vCard + QR) -->
+  <section id="tarjetas" class="section">
+    <div class="container">
+      <div class="reveal" style="text-align:center; max-width:640px; margin:0 auto 32px;">
+        <span class="badge badge-teal" style="margin-bottom:8px;">Tarjeta Digital Corporativa</span>
+        <h2 style="margin:0 0 8px; font-size:clamp(22px, 3vw, 32px);">Guarda nuestro contacto directo en tu celular</h2>
+        <p style="margin:0; color:var(--slate-muted);">Descarga nuestra tarjeta vCard (.vcf) compatible con iPhone y Android, o escanea el código QR.</p>
+      </div>
+
+      <div class="grid-2" style="align-items:center; max-width:920px; margin:0 auto;">
+        <div id="vcard3d" class="vcard-3d reveal">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <svg viewBox="0 0 170 40" width="150" height="36">
+              <path d="M2 5h12c8 0 12 5 12 12s-4 12-12 12H2V5zm5 5v14h7c4 0 7-3 7-7s-3-7-7-7H7z" fill="#2dd4bf"/>
+              <path d="M16 5l9 16L34 5h-6l-3 6-3-6h-6z" fill="#ffffff"/>
+              <text x="42" y="24" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="19" fill="#ffffff">DOSIVER</text>
+            </svg>
+            <span class="badge" style="background:rgba(255,255,255,0.14); color:#ffffff; border-color:rgba(255,255,255,0.25);">24 Horas · Perú</span>
+          </div>
+          <h3 style="margin:0 0 4px; color:#ffffff; font-size:19px;">DOSIVER — Protección Radiológica</h3>
+          <p style="margin:0 0 18px; font-size:12.5px; opacity:0.82;">Centro de Investigación Educativa y Soluciones en Protección Radiológica</p>
+          <div style="display:grid; gap:8px; font-size:13.5px;">
+            <div><strong>WhatsApp:</strong> +51 932 725 496</div>
+            <div><strong>Correo:</strong> dosivergroup@gmail.com</div>
+            <div><strong>Cobertura:</strong> Todo el Perú (Atención 24 horas)</div>
+          </div>
+        </div>
+
+        <div class="card reveal" style="text-align:center;">
+          <div id="vcardQr" style="display:inline-block; padding:12px; background:#ffffff; border:1px solid var(--border); border-radius:14px; margin-bottom:14px;"></div>
+          <p style="margin:0 0 16px; font-size:13px; color:var(--slate-muted);">Escanea para guardar el contacto de <strong>DOSIVER</strong></p>
+          <div style="display:grid; gap:10px;">
+            <button class="btn btn-primary" onclick="downloadVcf()">
+              <i data-lucide="download" style="width:16px;height:16px;"></i>
+              Descargar Contacto (.vcf)
+            </button>
+            <button class="btn btn-outline" onclick="copyContactData()">
+              <i data-lucide="copy" style="width:16px;height:16px;"></i>
+              Copiar Datos / Compartir por WhatsApp
+            </button>
+            <div id="copyToast" style="display:none;" class="badge badge-teal">✓ Datos de DOSIVER copiados al portapapeles</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACTO DIRECTO -->
+  <section id="contacto" class="section section-lab">
+    <div class="container" style="max-width:740px;">
+      <div class="card reveal" style="padding:28px;">
+        <h2 style="margin:0 0 6px; font-size:24px;">Agendar Asesoría Técnica o Solicitar Información</h2>
+        <p style="margin:0 0 18px; color:var(--slate-muted); font-size:14px;">Atención inmediata a instituciones médicas, odontológicas e industriales en todo el Perú.</p>
+        <form id="contactForm" onsubmit="submitDirectContact(event)" style="display:grid; gap:12px;">
+          <div class="grid-2" style="gap:12px;">
+            <div><label class="label">Nombre Completo</label><input id="cName" class="input" required placeholder="Ej. Dra. Claudia Salazar" /></div>
+            <div><label class="label">Clínica / Institución / Empresa</label><input id="cOrg" class="input" required placeholder="Ej. Clínica San Gabriel" /></div>
+          </div>
+          <div class="grid-2" style="gap:12px;">
+            <div><label class="label">RUC (Opcional)</label><input id="cRuc" class="input" placeholder="Ej. 20601234567" /></div>
+            <div><label class="label">Ciudad</label><input id="cCity" class="input" required placeholder="Ej. Lima / Arequipa / Trujillo" /></div>
+          </div>
+          <div><label class="label">Requerimiento Técnico</label><textarea id="cReq" class="textarea" rows="3" required placeholder="Indícanos el equipo, implemento emplomado o trámite que necesitas..."></textarea></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">Enviar por WhatsApp (+51 932 725 496)</button>
+            <a href="mailto:dosivergroup@gmail.com" class="btn btn-outline">Escribir a dosivergroup@gmail.com</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+      <div>
+        <strong style="color:var(--navy); font-size:14px;">DOSIVER — Protección Radiológica: Soluciones Integrales</strong>
+        <div style="font-size:12.5px; color:var(--slate-soft); margin-top:4px;">+51 932 725 496 · dosivergroup@gmail.com · Todo el Perú (24 horas)</div>
+      </div>
+      <div style="font-size:12.5px; color:var(--slate-soft);">
+        Desarrollado por <strong>DC Corp — dccorp.lat</strong>
+      </div>
+    </div>
+  </footer>
+
+  <!-- FLOATING WHATSAPP -->
+  <a href="https://wa.me/51932725496" target="_blank" rel="noopener" class="wa-float" aria-label="WhatsApp DOSIVER">
+    <i data-lucide="message-circle" style="width:26px;height:26px;"></i>
+  </a>
+
+  <!-- CART DRAWER -->
+  <div id="cartDrawerRoot" style="display:none;"></div>
+
+  <!-- QUICK VIEW MODAL -->
+  <div id="quickViewRoot" style="display:none;"></div>
+
+  <script src="./data.js?v=20261209a"></script>
+  <script src="./app.js?v=20261209a"></script>
+</body>
+</html>
