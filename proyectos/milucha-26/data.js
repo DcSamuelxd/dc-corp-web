@@ -227,7 +227,18 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return getSeed();
       const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.students)) return getSeed();
+      if (
+        !parsed ||
+        !Array.isArray(parsed.students) ||
+        !parsed.kpiDetails ||
+        !Array.isArray(parsed.staff) ||
+        !Array.isArray(parsed.announcements) ||
+        !Array.isArray(parsed.internalChat) ||
+        !Array.isArray(parsed.scholarships) ||
+        !Array.isArray(parsed.justifications)
+      ) {
+        return getSeed();
+      }
       return parsed;
     } catch (_) {
       return getSeed();
