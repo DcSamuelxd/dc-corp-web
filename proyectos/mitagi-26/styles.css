@@ -702,3 +702,7 @@ body[data-day-phase="noche"] {
     transition: none !important;
   }
 }
+
+/* Colores oficiales de notas tipo Excel UNFV */
+.grade-pass { color: #1d4ed8 !important; font-weight: 700; }
+.grade-fail { color: #dc2626 !important; font-weight: 700; }

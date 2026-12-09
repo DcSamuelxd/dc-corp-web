@@ -685,6 +685,119 @@ function getCourseRosterStudents(courseId) {
   return (db.students || []).filter(s => Array.isArray(s.courses) && s.courses.includes(courseId));
 }
 
+const DEFAULT_FACULTIES = {
+  UNFV: { facultad: 'Ingeniería Electrónica e Informática', escuela: 'Ingeniería de Telecomunicaciones' },
+  UNMSM: { facultad: 'Ciencias Matemáticas', escuela: 'Matemática' },
+  UCV: { facultad: 'Ingeniería y Arquitectura', escuela: 'Ingeniería Industrial' }
+};
+
+function normalizeCourseMetadata(course) {
+  if (!course || typeof course !== 'object') return course;
+  const uni = course.university || 'UNFV';
+  const def = DEFAULT_FACULTIES[uni] || DEFAULT_FACULTIES.UNFV;
+  course.facultad = course.facultad || def.facultad;
+  course.escuela = course.escuela || def.escuela;
+  course.semestre = course.semestre || '2026-2';
+  course.ciclo = course.ciclo || 'II';
+  course.creditos = Number(course.creditos || 4);
+  course.horario = course.horario || (Array.isArray(course.scheduleSlots) && course.scheduleSlots.length
+    ? course.scheduleSlots.map(s => `${s.day} (${s.start} - ${s.end})`).join(' ')
+    : 'Por definir');
+  course.aulaModalidad = course.aulaModalidad || (course.scheduleSlots?.[0]?.room || 'Presencial');
+  course.frecuenciaSemanal = Number(course.frecuenciaSemanal) === 2 ? 2 : 1;
+  course.tardanzasPorFalta = Number(course.tardanzasPorFalta || 3);
+  course.maxInasistencia = Number(course.maxInasistencia ?? 0.3);
+  course.notaMinAprob = Number(course.notaMinAprob ?? (uni === 'UNFV' ? 10.5 : 10.5));
+  course.minAplazados = Number(course.minAplazados ?? 7);
+  course.eliminarPracticaBaja = course.eliminarPracticaBaja === 'SI' ? 'SI' : 'NO';
+  course.pesos = course.pesos && typeof course.pesos === 'object'
+    ? {
+        ep: Number(course.pesos.ep ?? 0.3),
+        ef: Number(course.pesos.ef ?? 0.3),
+        pp: Number(course.pesos.pp ?? 0.3),
+        pa: Number(course.pesos.pa ?? 0.1)
+      }
+    : { ep: 0.3, ef: 0.3, pp: 0.3, pa: 0.1 };
+  if (course.customTemplateB64 === undefined) course.customTemplateB64 = null;
+  if (course.customTemplateName === undefined) course.customTemplateName = '';
+  return course;
+}
+
+function getCourseSessionSlots(course) {
+  const freq = Number(course?.frecuenciaSemanal) === 2 ? 2 : 1;
+  const weeks = Array.isArray(course?.weeks) ? course.weeks : [];
+  const slots = [];
+  if (freq === 1) {
+    for (let i = 0; i < 16; i++) {
+      const w = weeks[i];
+      slots.push({
+        idx: i,
+        key: w ? w.id : `ses-${i + 1}`,
+        legacyKey: w ? w.id : null,
+        label: `S${i + 1}`,
+        title: w?.title || `Semana ${i + 1}`
+      });
+    }
+  } else {
+    for (let wIdx = 0; wIdx < 16; wIdx++) {
+      const w = weeks[wIdx];
+      for (let s = 1; s <= 2; s++) {
+        const idx = wIdx * 2 + (s - 1);
+        slots.push({
+          idx,
+          key: s === 1 && w ? w.id : `sem${wIdx + 1}-s${s}`,
+          legacyKey: s === 1 && w ? w.id : null,
+          label: `Sem ${wIdx + 1} · S${s}`,
+          title: w?.title || `Semana ${wIdx + 1}`
+        });
+      }
+    }
+  }
+  return slots;
+}
+
+function getAttendanceSlotValue(course, slot, studentId) {
+  const att = db.attendance?.[course.id] || {};
+  return att[slot.key]?.[studentId] || (slot.legacyKey ? att[slot.legacyKey]?.[studentId] : '') || '';
+}
+
+function setAttendanceSlotValue(course, slot, studentId, status) {
+  if (!db.attendance[course.id]) db.attendance[course.id] = {};
+  if (!db.attendance[course.id][slot.key]) db.attendance[course.id][slot.key] = {};
+  if (status) db.attendance[course.id][slot.key][studentId] = status;
+  else delete db.attendance[course.id][slot.key][studentId];
+}
+
+function computeUnfvAttendanceMetrics(course, studentId) {
+  const slots = getCourseSessionSlots(course);
+  const totalSes = slots.length;
+  const tardanzasPorFalta = Math.max(1, Number(course?.tardanzasPorFalta || 3));
+  const maxInasist = Number(course?.maxInasistencia ?? 0.3);
+  let P = 0, T = 0, F = 0, J = 0, recorded = 0;
+  slots.forEach(sl => {
+    const v = getAttendanceSlotValue(course, sl, studentId);
+    if (v === 'P') { P++; recorded++; }
+    else if (v === 'T') { T++; recorded++; }
+    else if (v === 'F') { F++; recorded++; }
+    else if (v === 'J') { J++; recorded++; }
+  });
+  const faltasEquiv = F + Math.floor(T / tardanzasPorFalta);
+  const pctInasist = totalSes > 0 ? (faltasEquiv / totalSes) : 0;
+  const pctAsist = totalSes > 0 ? Math.max(0, Math.round((1 - pctInasist) * 100)) : 100;
+  const inhabilitado = pctInasist > maxInasist;
+  return { P, T, F, J, recorded, totalSes, faltasEquiv, pctAsist, inhabilitado };
+}
+
+function gradeNumberToSpanishWords(n) {
+  if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+  const words = [
+    'CERO', 'UNO', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCH0'.replace('0', 'O'), 'NUEVE', 'DIEZ',
+    'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISÉIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE', 'VEINTE'
+  ];
+  const rounded = Math.max(0, Math.min(20, Math.round(Number(n))));
+  return words[rounded] || String(rounded);
+}
+
 function computeUniversityGrade(course, studentId) {
   if (course?.evalSystem === 'ucv' || course?.university === 'UCV') {
     const cols = Array.isArray(course?.ucvColumns) && course.ucvColumns.length ? course.ucvColumns : defaultUcvColumns();
@@ -698,18 +811,19 @@ function computeUniversityGrade(course, studentId) {
       }
     });
     if (!valid.length) {
-      return { evalSystem: 'ucv', ucvScores: scores, average: null, status: 'Sin notas', note: entry.note || '' };
+      return { evalSystem: 'ucv', ucvScores: scores, average: null, notaFinal: null, enLetras: '—', status: 'Sin notas', note: entry.note || '' };
     }
     const average = Number((valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(2));
-    const passing = Number(course?.passingGrade ?? 11);
+    const notaFinal = Math.round(average);
+    const passing = Number(course?.notaMinAprob ?? course?.passingGrade ?? 10.5);
     let status = 'Desaprobado';
     if (average >= passing) status = 'Aprobado';
     else if (average >= passing - 1.5) status = 'En riesgo';
-    return { evalSystem: 'ucv', ucvScores: scores, average, status, note: entry.note || '' };
+    return { evalSystem: 'ucv', ucvScores: scores, average, notaFinal, enLetras: gradeNumberToSpanishWords(notaFinal), status, note: entry.note || '' };
   }
 
   const practicesList = Array.isArray(course?.practices) ? course.practices : defaultPractices();
-  const entry = ((db.grades || {})[course?.id] || {})[studentId] || { practices: {}, ep: null, ef: null, sust: null, note: '' };
+  const entry = ((db.grades || {})[course?.id] || {})[studentId] || { practices: {}, pa: null, ep: null, ef: null, sust: null, aplazados: null, note: '' };
   const pScores = entry.practices || {};
 
   const validP = [];
@@ -719,11 +833,21 @@ function computeUniversityGrade(course, studentId) {
       validP.push(Number(v));
     }
   });
-  const pp = validP.length ? Number((validP.reduce((a, b) => a + b, 0) / validP.length).toFixed(2)) : null;
+  let pp = null;
+  if (validP.length) {
+    const arr = [...validP];
+    if (course?.eliminarPracticaBaja === 'SI' && arr.length > 1) {
+      const minVal = Math.min(...arr);
+      arr.splice(arr.indexOf(minVal), 1);
+    }
+    pp = Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2));
+  }
 
+  const pa = entry.pa !== undefined && entry.pa !== null && entry.pa !== '' ? Number(entry.pa) : null;
   const ep = entry.ep !== undefined && entry.ep !== null && entry.ep !== '' ? Number(entry.ep) : null;
   const ef = entry.ef !== undefined && entry.ef !== null && entry.ef !== '' ? Number(entry.ef) : null;
   const sust = entry.sust !== undefined && entry.sust !== null && entry.sust !== '' ? Number(entry.sust) : null;
+  const aplazados = entry.aplazados !== undefined && entry.aplazados !== null && entry.aplazados !== '' ? Number(entry.aplazados) : null;
 
   let epEff = ep;
   let efEff = ef;
@@ -741,19 +865,27 @@ function computeUniversityGrade(course, studentId) {
     }
   }
 
-  if (pp === null && epEff === null && efEff === null) {
-    return { pp: null, ep, ef, sust, epEff: null, efEff: null, sustReplaced: null, average: null, status: 'Sin notas', note: entry.note || '' };
+  if (pp === null && epEff === null && efEff === null && pa === null) {
+    return { pp: null, pa, ep, ef, sust, aplazados, epEff: null, efEff: null, sustReplaced: null, average: null, notaFinal: null, enLetras: '—', status: 'Sin notas', note: entry.note || '' };
   }
 
-  const rawAvg = 0.4 * (pp ?? 0) + 0.3 * (epEff ?? 0) + 0.3 * (efEff ?? 0);
+  const pesos = course?.pesos || { ep: 0.3, ef: 0.3, pp: 0.3, pa: 0.1 };
+  const rawAvg = Number(pesos.pp ?? 0.3) * (pp ?? 0) + Number(pesos.ep ?? 0.3) * (epEff ?? 0) + Number(pesos.ef ?? 0.3) * (efEff ?? 0) + Number(pesos.pa ?? 0.1) * (pa ?? 0);
   const average = Number(rawAvg.toFixed(2));
-  const passing = Number(course?.passingGrade ?? 11);
+  const minAplaz = Number(course?.minAplazados ?? 7);
+  const passing = Number(course?.notaMinAprob ?? course?.passingGrade ?? 10.5);
 
-  let status = 'Desaprobado';
-  if (average >= passing) status = 'Aprobado';
-  else if (average >= passing - 1.5) status = 'En riesgo';
+  let notaFinal = Math.round(average);
+  if (aplazados !== null && average >= minAplaz && average < passing) {
+    notaFinal = Math.round(aplazados);
+  }
 
-  return { pp, ep, ef, sust, epEff, efEff, sustReplaced, average, status, note: entry.note || '' };
+  const attMetrics = computeUnfvAttendanceMetrics(course, studentId);
+  let status = 'DESAPROBADO';
+  if (attMetrics.inhabilitado) status = 'INHABILITADO';
+  else if (notaFinal >= Math.ceil(passing) || average >= passing) status = 'APROBADO';
+
+  return { pp, pa, ep, ef, sust, aplazados, epEff, efEff, sustReplaced, average, notaFinal, enLetras: gradeNumberToSpanishWords(notaFinal), status, note: entry.note || '' };
 }
 
 function computeStudentAttendanceSummary(course, studentId, fromIdx = 0, toIdx = null) {

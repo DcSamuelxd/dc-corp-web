@@ -2,6 +2,12 @@
 // MITAGI v3.0 — Controlador Principal (Auth Google/Outlook, 3 Roles, Hub,
 // Horarios, Notas 40/30/30 + Sustitutorio, Asistencia Excel y Animaciones)
 // ============================================================================
+function safeIcons() {
+  if (window.lucide?.createIcons) {
+    try { window.lucide.createIcons(); } catch {}
+  }
+}
+
 let db = loadAcademyState();
 
 const SESSION_KEY = 'mitagi_uni_session_v3';
@@ -66,11 +72,14 @@ function loadAcademyState() {
             });
           }
         });
+        parsed.courses = parsed.courses.map(c => normalizeCourseMetadata(c));
         return parsed;
       }
     }
   } catch {}
-  return getInitialSeedData();
+  const fresh = getInitialSeedData();
+  fresh.courses = fresh.courses.map(c => normalizeCourseMetadata(c));
+  return fresh;
 }
 
 function saveAcademyState() {
@@ -733,15 +742,17 @@ function jumpUniLibraryFromTab() {
 
 function onCourseCreatorUniChange() {
   const uni = document.getElementById('ncUni')?.value || 'UNFV';
-  const lbl = document.getElementById('ncUnitsLabel');
+  const def = DEFAULT_FACULTIES[uni] || DEFAULT_FACULTIES.UNFV;
+  const facInp = document.getElementById('ncFacultad');
+  const escInp = document.getElementById('ncEscuela');
   const codeInp = document.getElementById('ncCode');
-  const hint = document.getElementById('ncEvalHint');
-  if (lbl) lbl.textContent = `${getUnitLabel(uni, true)} iniciales`;
-  if (codeInp && !codeInp.value.trim()) {
-    codeInp.placeholder = uni === 'UNFV' ? 'FI-205' : (uni === 'UCV' ? 'UCV-205' : 'MAT-205');
+  const editId = document.getElementById('ncEditId')?.value;
+  if (!editId) {
+    if (facInp) facInp.value = def.facultad;
+    if (escInp) escInp.value = def.escuela;
   }
-  if (hint) {
-    hint.textContent = uni === 'UCV' ? 'Evaluación: PC · Examen · T1 · T2 · T3' : 'Evaluación: 40/30/30 + Sustitutorio';
+  if (codeInp && !codeInp.value.trim()) {
+    codeInp.placeholder = uni === 'UNFV' ? '100558 M A' : (uni === 'UCV' ? 'UCV-205' : 'MAT-205');
   }
 }
 
@@ -774,27 +785,36 @@ function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOver
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           ${uCourses.map((c, idx) => {
             const roster = getCourseRosterStudents(c.id);
+            const cNorm = normalizeCourseMetadata(c);
             const unitTxt = getUnitLabel(uCode, true).toLowerCase();
             const meta = mode === 'grades'
-              ? (c.university === 'UCV' ? `${roster.length} alumno(s) • PC · Examen · T1-T3` : `${roster.length} alumno(s) • 40/30/30 + Sust.`)
+              ? `${roster.length} alumno(s) • ${cNorm.semestre} • ${cNorm.frecuenciaSemanal === 2 ? '32 ses.' : '16 ses.'}`
               : mode === 'attendance'
-                ? `${roster.length} alumno(s) • ${c.weeks?.length || 0} ses.`
-                : `${c.weeks?.length || 0} ${unitTxt} • ${c.section || ''}`;
+                ? `${roster.length} alumno(s) • ${cNorm.frecuenciaSemanal === 2 ? '32 ses.' : '16 ses.'}`
+                : `${cNorm.weeks?.length || 0} ${unitTxt} • ${cNorm.section || ''} • ${cNorm.semestre}`;
             return `
-              <button type="button" onclick="${selectFnName}('${esc(c.id)}')"
-                class="stagger-item mitagi-card mitagi-card-hover p-5 text-left flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
-                <div class="space-y-1.5">
+              <div class="stagger-item mitagi-card mitagi-card-hover p-5 text-left flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
+                <div class="space-y-1.5 cursor-pointer" onclick="${selectFnName}('${esc(c.id)}')">
                   <div class="flex items-center justify-between gap-2">
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.badgeClass}">${esc(c.code)}</span>
-                    <span class="font-mono-tech text-xs text-slate-500">${esc(c.section || '')}</span>
+                    <span class="font-mono-tech text-xs text-slate-500">${esc(cNorm.section || '')} · ${esc(cNorm.semestre)}</span>
                   </div>
                   <h4 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h4>
+                  <p class="text-[11px] text-slate-500 truncate">${esc(cNorm.facultad)} · ${esc(cNorm.escuela)}</p>
                   <p class="text-xs text-slate-600">${esc(meta)}</p>
                 </div>
-                <span class="text-xs font-bold text-[#1d4ed8] inline-flex items-center gap-1.5">
-                  <span>Abrir aula</span><i class="fa-solid fa-arrow-right"></i>
-                </span>
-              </button>`;
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                  <button type="button" onclick="${selectFnName}('${esc(c.id)}')" class="text-xs font-bold text-[#1d4ed8] inline-flex items-center gap-1.5">
+                    <span>Abrir aula</span><i class="fa-solid fa-arrow-right"></i>
+                  </button>
+                  ${isStaffRole() ? `
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                      <button type="button" onclick="openCourseCreatorDrawer('${esc(c.id)}')" title="Editar aula" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i class="fa-solid fa-pen"></i></button>
+                      <button type="button" onclick="duplicateCourse('${esc(c.id)}')" title="Duplicar aula" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i class="fa-solid fa-copy"></i></button>
+                      <button type="button" onclick="deleteCourse('${esc(c.id)}')" title="Eliminar aula" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700"><i class="fa-solid fa-trash"></i></button>
+                    </div>` : ''}
+                </div>
+              </div>`;
           }).join('')}
         </div>
       </div>`;
@@ -928,46 +948,200 @@ function backToClassroomPicker() {
   renderClassroomTab();
 }
 function selectClassroomWeek(idx) { uiState.classroomWeekIdx = idx; renderClassroomTab(); triggerCardReveal('classroomDetailCol'); }
-function toggleCourseCreatorDrawer() { document.getElementById('courseCreatorDrawer')?.classList.toggle('hidden'); }
+let pendingCustomTemplateB64 = null;
+let pendingCustomTemplateName = '';
+
+function toggleCourseCreatorDrawer() {
+  document.getElementById('courseCreatorDrawer')?.classList.toggle('hidden');
+}
+
+function openCourseCreatorDrawer(editCourseId = '') {
+  const drawer = document.getElementById('courseCreatorDrawer');
+  if (!drawer) return;
+  drawer.classList.remove('hidden');
+  const titleEl = document.getElementById('ncFormTitle');
+  const editInp = document.getElementById('ncEditId');
+  const existing = editCourseId ? normalizeCourseMetadata(db.courses.find(c => c.id === editCourseId)) : null;
+
+  if (editInp) editInp.value = existing ? existing.id : '';
+  if (titleEl) titleEl.textContent = existing ? `Editar Aula: ${existing.name}` : 'Crear Nueva Aula / Curso';
+
+  const uni = existing ? existing.university : (uiState.teacherUniTab || 'UNFV');
+  const def = DEFAULT_FACULTIES[uni] || DEFAULT_FACULTIES.UNFV;
+  document.getElementById('ncUni').value = uni;
+  document.getElementById('ncFacultad').value = existing ? existing.facultad : def.facultad;
+  document.getElementById('ncEscuela').value = existing ? existing.escuela : def.escuela;
+  document.getElementById('ncSemestre').value = existing ? existing.semestre : '2026-2';
+  document.getElementById('ncCode').value = existing ? existing.code : '';
+  document.getElementById('ncName').value = existing ? existing.name : '';
+  document.getElementById('ncSection').value = existing ? existing.section : 'A';
+  document.getElementById('ncCiclo').value = existing ? existing.ciclo : 'II';
+  document.getElementById('ncCreditos').value = existing ? existing.creditos : 4;
+  document.getElementById('ncHorario').value = existing ? existing.horario : '';
+  document.getElementById('ncAulaModalidad').value = existing ? existing.aulaModalidad : 'Presencial';
+  document.getElementById('ncFrecuencia').value = existing ? String(existing.frecuenciaSemanal) : '1';
+  document.getElementById('ncDropLowest').value = existing ? existing.eliminarPracticaBaja : 'NO';
+  document.getElementById('ncTardanzasFalta').value = existing ? existing.tardanzasPorFalta : 3;
+  document.getElementById('ncMaxInasist').value = existing ? Math.round((existing.maxInasistencia ?? 0.3) * 100) : 30;
+  document.getElementById('ncNotaMin').value = existing ? existing.notaMinAprob : 10.5;
+  document.getElementById('ncMinAplaz').value = existing ? existing.minAplazados : 7;
+  document.getElementById('ncPesoEP').value = existing ? Math.round((existing.pesos?.ep ?? 0.3) * 100) : 30;
+  document.getElementById('ncPesoEF').value = existing ? Math.round((existing.pesos?.ef ?? 0.3) * 100) : 30;
+  document.getElementById('ncPesoPP').value = existing ? Math.round((existing.pesos?.pp ?? 0.3) * 100) : 30;
+  document.getElementById('ncPesoPA').value = existing ? Math.round((existing.pesos?.pa ?? 0.1) * 100) : 10;
+
+  pendingCustomTemplateB64 = existing?.customTemplateB64 || null;
+  pendingCustomTemplateName = existing?.customTemplateName || '';
+  updateCustomTemplateStatusUI();
+  drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function updateCustomTemplateStatusUI() {
+  const st = document.getElementById('ncCustomTemplateStatus');
+  const btn = document.getElementById('ncClearCustomTemplateBtn');
+  if (st) st.textContent = pendingCustomTemplateB64 ? `Plantilla custom: ${pendingCustomTemplateName || 'archivo.xlsx'}` : 'Usando plantilla oficial UNFV';
+  if (btn) btn.classList.toggle('hidden', !pendingCustomTemplateB64);
+}
+
+function handleCustomTemplateUpload(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingCustomTemplateB64 = String(reader.result || '');
+    pendingCustomTemplateName = file.name;
+    updateCustomTemplateStatusUI();
+    showMitagiToast(`Plantilla personalizada "${file.name}" cargada.`);
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function clearCustomTemplate() {
+  pendingCustomTemplateB64 = null;
+  pendingCustomTemplateName = '';
+  updateCustomTemplateStatusUI();
+}
 
 function saveNewCourseFromDrawer() {
+  const editId = document.getElementById('ncEditId')?.value || '';
   const university = document.getElementById('ncUni').value;
+  const facultad = document.getElementById('ncFacultad').value.trim();
+  const escuela = document.getElementById('ncEscuela').value.trim();
+  const semestre = document.getElementById('ncSemestre').value.trim() || '2026-2';
   const code = document.getElementById('ncCode').value.trim().toUpperCase();
   const name = document.getElementById('ncName').value.trim();
-  const section = document.getElementById('ncSection').value.trim() || 'Sec. 01';
-  const count = Math.max(1, Math.min(32, Number(document.getElementById('ncWeeks').value || 16)));
-  if (!code || !name) return;
+  const section = document.getElementById('ncSection').value.trim() || 'A';
+  const ciclo = document.getElementById('ncCiclo').value.trim() || 'II';
+  const creditos = Number(document.getElementById('ncCreditos').value || 4);
+  const horario = document.getElementById('ncHorario').value.trim() || 'Por definir';
+  const aulaModalidad = document.getElementById('ncAulaModalidad').value.trim() || 'Presencial';
+  const frecuenciaSemanal = Number(document.getElementById('ncFrecuencia').value) === 2 ? 2 : 1;
+  const eliminarPracticaBaja = document.getElementById('ncDropLowest').value === 'SI' ? 'SI' : 'NO';
+  const tardanzasPorFalta = Number(document.getElementById('ncTardanzasFalta').value || 3);
+  const maxInasistencia = Number(document.getElementById('ncMaxInasist').value || 30) / 100;
+  const notaMinAprob = Number(document.getElementById('ncNotaMin').value || 10.5);
+  const minAplazados = Number(document.getElementById('ncMinAplaz').value || 7);
+  const pesos = {
+    ep: Number(document.getElementById('ncPesoEP').value || 30) / 100,
+    ef: Number(document.getElementById('ncPesoEF').value || 30) / 100,
+    pp: Number(document.getElementById('ncPesoPP').value || 30) / 100,
+    pa: Number(document.getElementById('ncPesoPA').value || 10) / 100
+  };
+  if (!code || !name || !facultad || !escuela) {
+    showMitagiToast('Completa Universidad, Facultad, Escuela, Código y Asignatura.');
+    return;
+  }
 
   const unitPrefix = university === 'UNFV' ? 'Semana' : 'Tema';
+  if (editId) {
+    const existing = db.courses.find(c => c.id === editId);
+    if (existing) {
+      Object.assign(existing, {
+        university, facultad, escuela, semestre, code, name, section, ciclo, creditos,
+        horario, aulaModalidad, frecuenciaSemanal, eliminarPracticaBaja, tardanzasPorFalta,
+        maxInasistencia, notaMinAprob, minAplazados, pesos,
+        customTemplateB64: pendingCustomTemplateB64,
+        customTemplateName: pendingCustomTemplateName
+      });
+      saveAcademyState();
+      toggleCourseCreatorDrawer();
+      renderAuthenticatedShell();
+      showMitagiToast(`Aula "${name}" actualizada.`);
+      return;
+    }
+  }
+
   const newId = makeId('crs');
-  db.courses.push({
+  db.courses.push(normalizeCourseMetadata({
     id: newId,
     university,
+    facultad,
+    escuela,
+    semestre,
     code,
     section,
+    ciclo,
+    creditos,
+    horario,
+    aulaModalidad,
+    frecuenciaSemanal,
+    eliminarPracticaBaja,
+    tardanzasPorFalta,
+    maxInasistencia,
+    notaMinAprob,
+    minAplazados,
+    pesos,
+    customTemplateB64: pendingCustomTemplateB64,
+    customTemplateName: pendingCustomTemplateName,
     name,
     teacher: CONFIG.docentePrincipal,
     scheduleSlots: [],
     weekPrefix: unitPrefix,
     evalSystem: university === 'UCV' ? 'ucv' : 'standard',
     ucvColumns: university === 'UCV' ? defaultUcvColumns() : undefined,
-    passingGrade: 11,
+    passingGrade: notaMinAprob,
     practices: defaultPractices(),
-    description: `Curso de ${name} — ${university}.`,
+    description: `${name} — ${facultad} (${escuela}).`,
     exams: [],
-    weeks: Array.from({ length: count }, (_, i) => ({
+    weeks: Array.from({ length: 16 }, (_, i) => ({
       id: makeId(`wk${i + 1}`), weekNumber: i + 1, label: `${unitPrefix} ${i + 1}`,
       title: university === 'UNFV' ? `Tema de Semana ${i + 1}` : `Tema ${i + 1}`,
       summary: 'Sesión universitaria.', formula: '', youtubeUrl: '', resources: [], status: 'published'
     }))
-  });
+  }));
   saveAcademyState();
   toggleCourseCreatorDrawer();
   uiState.teacherUniTab = university;
   uiState.classroomCourseId = newId;
   uiState.classroomWeekIdx = 0;
   renderAuthenticatedShell();
-  showMitagiToast(`Curso ${code} (${university}) creado con ${count} ${getUnitLabel(university, true).toLowerCase()}.`);
+  showMitagiToast(`Aula ${code} (${university}) creada.`);
+}
+
+function duplicateCourse(courseId) {
+  const src = db.courses.find(c => c.id === courseId);
+  if (!src) return;
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = makeId('crs');
+  copy.section = `${copy.section || 'A'} (Copia)`;
+  db.courses.push(normalizeCourseMetadata(copy));
+  saveAcademyState();
+  renderAuthenticatedShell();
+  showMitagiToast(`Aula "${src.name}" duplicada.`);
+}
+
+function deleteCourse(courseId) {
+  const src = db.courses.find(c => c.id === courseId);
+  if (!src) return;
+  if (!confirm(`¿Eliminar el aula "${src.name} (${src.section})"?`)) return;
+  db.courses = db.courses.filter(c => c.id !== courseId);
+  if (uiState.classroomCourseId === courseId) uiState.classroomCourseId = db.courses[0]?.id || '';
+  if (uiState.gradeCourseId === courseId) uiState.gradeCourseId = db.courses[0]?.id || '';
+  if (uiState.attCourseId === courseId) uiState.attCourseId = db.courses[0]?.id || '';
+  saveAcademyState();
+  renderAuthenticatedShell();
+  showMitagiToast(`Aula "${src.name}" eliminada.`);
 }
 
 function addCustomWeekToActiveCourse() {
@@ -1241,67 +1415,86 @@ function renderTeacherGradesPanel() {
   }
 
   const practices = course.practices || defaultPractices();
+  const minAp = Number(course.notaMinAprob ?? 10.5);
+  const gradeColorCls = (val) => (val === null || val === undefined || val === '' || Number.isNaN(Number(val)))
+    ? '' : (Number(val) >= minAp ? 'grade-pass' : 'grade-fail');
 
   document.getElementById('gradeTableHead').innerHTML = `
     <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
       <th class="py-2.5 px-3">#</th>
       <th class="py-2.5 px-3">Estudiante</th>
       ${practices.map(p => `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
-      <th class="py-2.5 px-2 text-center bg-blue-950">PP (40%)</th>
-      <th class="py-2.5 px-2 text-center">Parcial (30%)</th>
-      <th class="py-2.5 px-2 text-center">Final (30%)</th>
-      <th class="py-2.5 px-2 text-center bg-amber-950">Sustitutorio</th>
-      <th class="py-2.5 px-3 text-center">Prom. Final</th>
-      <th class="py-2.5 px-3 text-center">Estado</th>
+      <th class="py-2.5 px-2 text-center bg-blue-950">Prom. Práct.</th>
+      <th class="py-2.5 px-2 text-center">PA</th>
+      <th class="py-2.5 px-2 text-center">EP</th>
+      <th class="py-2.5 px-2 text-center">EF</th>
+      <th class="py-2.5 px-2 text-center bg-amber-950">Susti</th>
+      <th class="py-2.5 px-2 text-center">Promedio</th>
+      <th class="py-2.5 px-2 text-center">Aplaz.</th>
+      <th class="py-2.5 px-2 text-center bg-slate-800">Nota Final</th>
+      <th class="py-2.5 px-2 text-center">En Letras</th>
+      <th class="py-2.5 px-3 text-center">Condición</th>
     </tr>`;
 
   document.getElementById('gradeTableBody').innerHTML = roster.map((stu, i) => {
-    const entry = ((db.grades[course.id] || {})[stu.id]) || { practices: {}, ep: '', ef: '', sust: '', note: '' };
+    const entry = ((db.grades[course.id] || {})[stu.id]) || { practices: {}, pa: '', ep: '', ef: '', sust: '', aplazados: '', note: '' };
     const sum = computeUniversityGrade(course, stu.id);
-    if (sum.average !== null) { sumAvg += sum.average; gradedCnt++; if (sum.status === 'Aprobado') passedCnt++; }
+    if (sum.average !== null) { sumAvg += sum.average; gradedCnt++; if (sum.status === 'APROBADO') passedCnt++; }
     if (sum.sustReplaced) sustCnt++;
 
-    const badge = sum.status === 'Aprobado' ? 'bg-emerald-100 text-emerald-800'
-      : sum.status === 'En riesgo' ? 'bg-amber-100 text-amber-800'
-      : sum.status === 'Desaprobado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+    const badge = sum.status === 'APROBADO' ? 'bg-emerald-100 text-emerald-800'
+      : sum.status === 'INHABILITADO' ? 'bg-rose-200 text-rose-900'
+      : sum.status === 'DESAPROBADO' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
 
     const flash = uiState.lastSustStudentId === stu.id && sum.sustReplaced ? 'subst-flash' : '';
-    const epTag = sum.sustReplaced === 'ep' ? `<span class="block text-xs font-bold text-emerald-700">→ ${sum.epEff}</span>` : '';
-    const efTag = sum.sustReplaced === 'ef' ? `<span class="block text-xs font-bold text-emerald-700">→ ${sum.efEff}</span>` : '';
+    const epTag = sum.sustReplaced === 'ep' ? `<span class="block text-[10px] font-bold text-emerald-700">→ ${sum.epEff}</span>` : '';
+    const efTag = sum.sustReplaced === 'ef' ? `<span class="block text-[10px] font-bold text-emerald-700">→ ${sum.efEff}</span>` : '';
 
     return `
       <tr>
         <td class="py-2 px-3 font-mono-tech text-slate-500">${i + 1}</td>
         <td class="py-2 px-3 font-bold">${esc(stu.name)}<span class="block text-xs font-normal text-slate-500">${esc(stu.code)}</span></td>
         ${practices.map(p => `
-          <td class="py-1.5 px-1.5 text-center">
+          <td class="py-1.5 px-1 text-center">
             <input type="number" min="0" max="20" step="0.5" value="${entry.practices?.[p.id] ?? ''}"
               onchange="setPracticeScore('${esc(stu.id)}', '${esc(p.id)}', this.value)"
-              class="w-14 rounded-lg border border-slate-300 px-1.5 py-1 text-xs font-mono text-center">
+              class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gradeColorCls(entry.practices?.[p.id])}">
           </td>`).join('')}
-        <td class="py-2 px-2 text-center font-mono-tech font-bold text-[#1d4ed8] bg-blue-50/60">${sum.pp ?? '—'}</td>
-        <td class="py-1.5 px-1.5 text-center">
+        <td class="py-2 px-2 text-center font-mono-tech bg-blue-50/60 ${gradeColorCls(sum.pp)}">${sum.pp ?? '—'}</td>
+        <td class="py-1.5 px-1 text-center">
+          <input type="number" min="0" max="20" step="0.5" value="${entry.pa ?? ''}"
+            onchange="setExamScore('${esc(stu.id)}', 'pa', this.value)"
+            class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gradeColorCls(entry.pa)}">
+        </td>
+        <td class="py-1.5 px-1 text-center">
           <input type="number" min="0" max="20" step="0.5" value="${entry.ep ?? ''}"
             onchange="setExamScore('${esc(stu.id)}', 'ep', this.value)"
-            class="w-14 rounded-lg border border-slate-300 px-1.5 py-1 text-xs font-mono text-center ${sum.sustReplaced === 'ep' ? 'line-through text-slate-400' : ''}">
+            class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${sum.sustReplaced === 'ep' ? 'line-through text-slate-400' : gradeColorCls(entry.ep)}">
           ${epTag}
         </td>
-        <td class="py-1.5 px-1.5 text-center">
+        <td class="py-1.5 px-1 text-center">
           <input type="number" min="0" max="20" step="0.5" value="${entry.ef ?? ''}"
             onchange="setExamScore('${esc(stu.id)}', 'ef', this.value)"
-            class="w-14 rounded-lg border border-slate-300 px-1.5 py-1 text-xs font-mono text-center ${sum.sustReplaced === 'ef' ? 'line-through text-slate-400' : ''}">
+            class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${sum.sustReplaced === 'ef' ? 'line-through text-slate-400' : gradeColorCls(entry.ef)}">
           ${efTag}
         </td>
-        <td class="py-1.5 px-1.5 text-center bg-amber-50/50">
+        <td class="py-1.5 px-1 text-center bg-amber-50/50">
           <input type="number" min="0" max="20" step="0.5" value="${entry.sust ?? ''}" placeholder="—"
             onchange="setExamScore('${esc(stu.id)}', 'sust', this.value)"
-            class="w-14 rounded-lg border border-amber-300 px-1.5 py-1 text-xs font-mono text-center font-bold">
-          ${sum.sustReplaced ? `<span class="block text-xs font-bold text-amber-800 ${flash}">Reempl. ${sum.sustReplaced.toUpperCase()}</span>` : ''}
+            class="w-12 rounded-lg border border-amber-300 px-1 py-1 text-xs font-mono text-center font-bold ${gradeColorCls(entry.sust)}">
+          ${sum.sustReplaced ? `<span class="block text-[10px] font-bold text-amber-800 ${flash}">Reempl. ${sum.sustReplaced.toUpperCase()}</span>` : ''}
         </td>
-        <td class="py-2 px-3 text-center font-mono-tech font-bold text-sm ${flash}">${sum.average ?? '—'}</td>
+        <td class="py-2 px-2 text-center font-mono-tech font-bold ${gradeColorCls(sum.average)}">${sum.average ?? '—'}</td>
+        <td class="py-1.5 px-1 text-center">
+          <input type="number" min="0" max="20" step="0.5" value="${entry.aplazados ?? ''}" placeholder="—"
+            onchange="setExamScore('${esc(stu.id)}', 'aplazados', this.value)"
+            class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gradeColorCls(entry.aplazados)}">
+        </td>
+        <td class="py-2 px-2 text-center font-mono-tech font-bold text-sm bg-slate-50 ${flash} ${gradeColorCls(sum.notaFinal)}">${sum.notaFinal ?? '—'}</td>
+        <td class="py-2 px-2 text-center text-[11px] font-semibold text-slate-700">${esc(sum.enLetras || '—')}</td>
         <td class="py-2 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(sum.status)}</span></td>
       </tr>`;
-  }).join('') || '<tr><td colspan="12" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+  }).join('') || '<tr><td colspan="16" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
 
   document.getElementById('gradeCourseKpis').innerHTML = `
     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-xs text-slate-600">Alumnos</span><strong class="font-mono-tech text-lg">${roster.length}</strong></div>
@@ -1309,6 +1502,7 @@ function renderTeacherGradesPanel() {
     <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-xs text-emerald-800">Aprobados</span><strong class="font-mono-tech text-lg text-emerald-900">${passedCnt} (${gradedCnt ? Math.round((passedCnt / gradedCnt) * 100) : 0}%)</strong></div>
     <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Con Sustitutorio</span><strong class="font-mono-tech text-lg text-amber-900">${sustCnt}</strong></div>
   `;
+  safeIcons();
 }
 
 function selectGradeCourseCard(id) {
@@ -1490,15 +1684,16 @@ function renderTeacherAttendancePanel() {
   const course = courses.find(c => c.id === uiState.attCourseId);
   const titleEl = document.getElementById('attActiveCourseTitle');
   if (titleEl && course) titleEl.textContent = `[${course.university}] ${course.code} — ${course.name}`;
-  const weeks = course.weeks || [];
-  if (uiState.attWeekIdx >= weeks.length) uiState.attWeekIdx = Math.max(0, weeks.length - 1);
-  wSel.innerHTML = weeks.map((w, idx) => `<option value="${idx}">${esc(w.label)} — ${esc(w.title)}</option>`).join('');
+  const slots = getCourseSessionSlots(course);
+  if (uiState.attWeekIdx >= slots.length) uiState.attWeekIdx = Math.max(0, slots.length - 1);
+  wSel.innerHTML = slots.map((sl, idx) => `<option value="${idx}">${esc(sl.label)} — ${esc(sl.title)}</option>`).join('');
   wSel.value = String(uiState.attWeekIdx);
 
-  const wk = weeks[uiState.attWeekIdx];
+  const activeSlot = slots[uiState.attWeekIdx];
   const dInp = document.getElementById('attDateInput');
-  if (dInp && wk) dInp.value = (db.sessionDates || {})[`${course.id}:${wk.id}`] || '';
+  if (dInp && activeSlot) dInp.value = (db.sessionDates || {})[`${course.id}:${activeSlot.key}`] || '';
 
+  const weeks = course.weeks || [];
   const fromSel = document.getElementById('repWeekFrom');
   const toSel = document.getElementById('repWeekTo');
   if (fromSel && toSel && weeks.length) {
@@ -1574,30 +1769,38 @@ function onAttendanceFilterChange() {
 
 function saveAttendanceSessionDate() {
   const c = db.courses.find(x => x.id === uiState.attCourseId);
-  const wk = c?.weeks?.[uiState.attWeekIdx];
-  if (c && wk) { db.sessionDates[`${c.id}:${wk.id}`] = document.getElementById('attDateInput').value; saveAcademyState(); }
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (c && sl) { db.sessionDates[`${c.id}:${sl.key}`] = document.getElementById('attDateInput').value; saveAcademyState(); }
 }
 
 function renderAttendanceRosterTable() {
   const c = db.courses.find(x => x.id === uiState.attCourseId);
-  const wk = c?.weeks?.[uiState.attWeekIdx];
-  if (!c || !wk) return;
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
   const roster = getCourseRosterStudents(c.id);
-  const wMap = (db.attendance[c.id] || {})[wk.id] || {};
   let cntP = 0, cntT = 0, cntJ = 0, cntF = 0;
 
   document.getElementById('attendanceTableBody').innerHTML = roster.map((stu, idx) => {
-    const cur = wMap[stu.id] || '';
+    const cur = getAttendanceSlotValue(c, sl, stu.id);
     if (cur === 'P') cntP++; else if (cur === 'T') cntT++; else if (cur === 'J') cntJ++; else if (cur === 'F') cntF++;
-    const stats = computeStudentAttendanceSummary(c, stu.id);
+    const metrics = computeUnfvAttendanceMetrics(c, stu.id);
     return `
       <tr>
         <td class="py-2.5 px-3 font-mono-tech text-slate-500">${idx + 1}</td>
         <td class="py-2.5 px-3 font-bold">${esc(stu.name)}</td>
         <td class="py-2.5 px-3 font-mono-tech text-slate-600">${esc(stu.code)} · ${esc(stu.uni)}</td>
         <td class="py-2 px-3 text-center"><div class="inline-flex gap-1">${['P', 'T', 'J', 'F'].map(s => `<button type="button" onclick="setStudentAttendance('${esc(stu.id)}','${s}')" class="att-pill ${cur === s ? `active-${s}` : ''}">${s}</button>`).join('')}</div></td>
-        <td class="py-2.5 px-3 text-center font-mono-tech font-bold">${stats.pct === null ? '—' : `${stats.pct}%`}</td>
-        <td class="py-2.5 px-3 text-right"><button type="button" onclick="removeStudentFromCourse('${esc(stu.id)}')" class="text-rose-600 font-bold">Quitar</button></td>
+        <td class="py-2.5 px-3 text-center font-mono-tech font-bold">
+          <span>${metrics.pctAsist}%</span>
+          <span class="block text-[10px] text-slate-500">F.Eq: ${metrics.faltasEquiv}/${metrics.totalSes}</span>
+          ${metrics.inhabilitado ? '<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">INHABILITADO</span>' : ''}
+        </td>
+        <td class="py-2.5 px-3 text-right space-x-2">
+          <button type="button" onclick="editStudentInline('${esc(stu.id)}')" class="text-[#1d4ed8] font-bold">Editar</button>
+          <button type="button" onclick="removeStudentFromCourse('${esc(stu.id)}')" class="text-rose-600 font-bold">Quitar</button>
+        </td>
       </tr>`;
   }).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
 
@@ -1608,30 +1811,53 @@ function renderAttendanceRosterTable() {
     <div class="p-3 rounded-xl bg-sky-50 border border-sky-200"><span class="block text-xs text-sky-800">Justificados</span><strong class="font-mono-tech text-base text-sky-800">${cntJ}</strong></div>
     <div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><span class="block text-xs text-rose-800">Faltas</span><strong class="font-mono-tech text-base text-rose-800">${cntF}</strong></div>
   `;
+  safeIcons();
 }
 
 function setStudentAttendance(stuId, status) {
   const c = db.courses.find(x => x.id === uiState.attCourseId);
-  const wk = c?.weeks?.[uiState.attWeekIdx];
-  if (!c || !wk) return;
-  if (!db.attendance[c.id]) db.attendance[c.id] = {};
-  if (!db.attendance[c.id][wk.id]) db.attendance[c.id][wk.id] = {};
-  db.attendance[c.id][wk.id][stuId] = status;
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
+  setAttendanceSlotValue(c, sl, stuId, status);
   saveAcademyState();
   renderAttendanceRosterTable();
   renderAdminAttendanceReportPreview();
 }
 
-function markAllStudentsAttendance(status) {
-  const c = db.courses.find(x => x.id === uiState.attCourseId);
-  const wk = c?.weeks?.[uiState.attWeekIdx];
-  if (!c || !wk) return;
-  if (!db.attendance[c.id]) db.attendance[c.id] = {};
-  if (!db.attendance[c.id][wk.id]) db.attendance[c.id][wk.id] = {};
-  getCourseRosterStudents(c.id).forEach(s => { db.attendance[c.id][wk.id][s.id] = status; });
+function editStudentInline(stuId) {
+  const stu = db.students.find(s => s.id === stuId);
+  if (!stu) return;
+  const newName = prompt('Apellidos y Nombres:', stu.name);
+  if (newName === null) return;
+  const newCode = prompt('Código del estudiante:', stu.code || '');
+  if (newCode === null) return;
+  if (newName.trim()) stu.name = newName.trim();
+  if (newCode.trim()) stu.code = newCode.trim();
   saveAcademyState();
   renderAttendanceRosterTable();
   renderAdminAttendanceReportPreview();
+  showMitagiToast('Datos del estudiante actualizados.');
+}
+
+function sortCourseRosterAZ() {
+  db.students.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'));
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+  showMitagiToast('Lista ordenada alfabéticamente (A-Z).');
+}
+
+function markAllStudentsAttendance(status) {
+  const c = db.courses.find(x => x.id === uiState.attCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
+  getCourseRosterStudents(c.id).forEach(s => { setAttendanceSlotValue(c, sl, s.id, status); });
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+  showMitagiToast(`Todos marcados como ${status} en ${sl.label}.`);
 }
 
 function toggleAddStudentBox() { document.getElementById('addStudentInlineForm')?.classList.toggle('hidden'); }

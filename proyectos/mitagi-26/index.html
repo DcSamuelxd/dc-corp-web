@@ -11,9 +11,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261206-05">
+  <link rel="stylesheet" href="./styles.css?v=20261209b">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -551,8 +553,11 @@
                 <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Aulas y Temas por Universidad</h2>
               </div>
               <div id="classroomManageBtns" class="hidden flex flex-wrap items-center gap-2">
-                <button type="button" onclick="toggleCourseCreatorDrawer()" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">
-                  + Crear Curso
+                <button type="button" onclick="exportAllCoursesOfficialUnfvExcel()" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-file-excel"></i><span>Exportar Todas las Aulas (.xlsx)</span>
+                </button>
+                <button type="button" onclick="openCourseCreatorDrawer()" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold">
+                  + Nueva Aula / Curso
                 </button>
               </div>
             </div>
@@ -594,28 +599,71 @@
               </div>
             </div>
 
-            <!-- Creador rápido de cursos (Docente / Admin) -->
+            <!-- Creador / Editor completo de aulas (Docente / Admin) -->
             <form id="courseCreatorDrawer" onsubmit="event.preventDefault(); saveNewCourseFromDrawer();" class="hidden mitagi-card p-6 space-y-4">
+              <input type="hidden" id="ncEditId" value="">
               <div class="flex items-center justify-between">
-                <h3 class="font-display font-bold text-lg text-slate-900">Crear Nuevo Curso Universitario</h3>
+                <div>
+                  <span class="font-mono-tech text-[10px] font-bold text-[#1d4ed8]">PLANTILLA OFICIAL UNFV / UNMSM / UCV</span>
+                  <h3 id="ncFormTitle" class="font-display font-bold text-lg text-slate-900">Crear Nueva Aula / Curso</h3>
+                </div>
                 <button type="button" onclick="toggleCourseCreatorDrawer()" class="text-xs font-bold text-slate-600">Cerrar ✕</button>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
                 <div><label class="block font-bold mb-1">Universidad *</label>
                   <select id="ncUni" onchange="onCourseCreatorUniChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
-                    <option value="UNFV">UNFV (Semanas/Temas)</option><option value="UNMSM">UNMSM (Temas)</option><option value="UCV">UCV (Temas + T1-T3)</option>
+                    <option value="UNFV">UNFV · Federico Villarreal</option><option value="UNMSM">UNMSM · San Marcos</option><option value="UCV">UCV · César Vallejo</option>
                   </select>
                 </div>
-                <div><label class="block font-bold mb-1">Sigla *</label><input type="text" id="ncCode" required placeholder="FI-205" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
-                <div class="sm:col-span-2"><label class="block font-bold mb-1">Nombre del Curso *</label><input type="text" id="ncName" required placeholder="Ej: Análisis Real" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div><label class="block font-bold mb-1">Facultad *</label><input type="text" id="ncFacultad" required placeholder="Ingeniería Electrónica e Informática" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div><label class="block font-bold mb-1">Escuela Profesional *</label><input type="text" id="ncEscuela" required placeholder="Ingeniería de Telecomunicaciones" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div><label class="block font-bold mb-1">Semestre Académico *</label><input type="text" id="ncSemestre" required value="2026-2" placeholder="2026-2" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
-                <div><label class="block font-bold mb-1">Sección</label><input type="text" id="ncSection" placeholder="Sec. 01" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
-                <div><label id="ncUnitsLabel" class="block font-bold mb-1">Semanas / Temas iniciales</label><input type="number" id="ncWeeks" min="1" max="32" value="16" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
-                <div class="text-xs text-slate-600 font-semibold" id="ncEvalHint">Evaluación: 40/30/30 + Sustitutorio</div>
-                <div class="flex justify-end">
-                  <button type="submit" class="px-6 py-2.5 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Guardar Curso</button>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                <div><label class="block font-bold mb-1">Código *</label><input type="text" id="ncCode" required placeholder="100558 M A" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div class="sm:col-span-2"><label class="block font-bold mb-1">Asignatura *</label><input type="text" id="ncName" required placeholder="Ej: Cálculo Integral" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div><label class="block font-bold mb-1">Sección *</label><input type="text" id="ncSection" required value="A" placeholder="A" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                <div><label class="block font-bold mb-1">Ciclo</label><input type="text" id="ncCiclo" value="II" placeholder="II" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Créditos</label><input type="number" id="ncCreditos" min="1" max="10" value="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Horario</label><input type="text" id="ncHorario" placeholder="Martes (9:40 - 11:20) Jueves (8:00 - 11:20)" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div><label class="block font-bold mb-1">Aula / Modalidad</label><input type="text" id="ncAulaModalidad" value="Presencial" placeholder="Aula 304 / Presencial" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
+                <div class="col-span-2"><label class="block font-bold mb-1">Plantilla / Frecuencia</label>
+                  <select id="ncFrecuencia" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                    <option value="1">1 sesión/sem (16 sesiones)</option>
+                    <option value="2">2 sesiones/sem (32 sesiones)</option>
+                  </select>
                 </div>
+                <div><label class="block font-bold mb-1">¿Elim. PC baja?</label>
+                  <select id="ncDropLowest" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                    <option value="NO">NO</option><option value="SI">SI</option>
+                  </select>
+                </div>
+                <div><label class="block font-bold mb-1">Tard. = 1 falta</label><input type="number" id="ncTardanzasFalta" min="1" max="10" value="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">% Máx. Inasist.</label><input type="number" id="ncMaxInasist" min="5" max="100" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Nota mín. aprob.</label><input type="number" id="ncNotaMin" step="0.5" min="0" max="20" value="10.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs items-end">
+                <div><label class="block font-bold mb-1">Mín. Aplaz.</label><input type="number" id="ncMinAplaz" step="0.5" min="0" max="20" value="7" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso EP %</label><input type="number" id="ncPesoEP" min="0" max="100" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso EF %</label><input type="number" id="ncPesoEF" min="0" max="100" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso PP %</label><input type="number" id="ncPesoPP" min="0" max="100" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso PA %</label><input type="number" id="ncPesoPA" min="0" max="100" value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div class="flex justify-end"><button type="submit" class="w-full px-4 py-2.5 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Guardar Aula</button></div>
+              </div>
+              <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel text-emerald-700"></i><span>Plantilla .xlsx personalizada (opcional)</span>
+                    <input type="file" id="ncCustomTemplateFile" accept=".xlsx" class="hidden" onchange="handleCustomTemplateUpload(event)">
+                  </label>
+                  <span id="ncCustomTemplateStatus" class="text-slate-600 font-mono-tech">Usando plantilla oficial UNFV</span>
+                  <button type="button" id="ncClearCustomTemplateBtn" onclick="clearCustomTemplate()" class="hidden text-rose-600 font-bold underline">Quitar</button>
+                </div>
+                <span class="text-slate-600 font-semibold" id="ncEvalHint">Evaluación: 30% EP · 30% EF · 30% PP · 10% PA</span>
               </div>
             </form>
 
@@ -817,8 +865,11 @@
                     <button type="button" onclick="renameUcvColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Renombrar</button>
                     <button type="button" onclick="removeUcvColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">− Quitar</button>
                   </div>
-                  <button type="button" onclick="exportCourseGradesExcel()" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-excel"></i><span>Excel</span>
+                  <button type="button" onclick="exportCourseOfficialUnfvExcel(uiState.gradeCourseId)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel"></i><span>Descargar Excel Oficial UNFV (.xlsx)</span>
+                  </button>
+                  <button type="button" onclick="exportCourseGradesExcel()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5">
+                    <span>Acta Simple</span>
                   </button>
                 </div>
               </div>
@@ -877,8 +928,17 @@
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="exportCourseOfficialUnfvExcel(uiState.attCourseId)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel"></i><span>Descargar Excel Oficial UNFV (.xlsx)</span>
+                  </button>
+                  <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-paste"></i><span>Pegar desde Excel</span>
+                  </button>
+                  <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">
+                    Ordenar A-Z
+                  </button>
                   <button type="button" onclick="downloadExcelRosterTemplate()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">
-                    <i class="fa-solid fa-download mr-1"></i>Plantilla Excel
+                    <i class="fa-solid fa-download mr-1"></i>Plantilla
                   </button>
                   <label class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
@@ -1201,12 +1261,39 @@
     <i class="fa-solid fa-circle-question text-sky-300"></i><span>Guía</span>
   </button>
 
+  <!-- ==================== MODAL PEGAR LISTA DESDE EXCEL ==================== -->
+  <div id="pasteRosterModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePasteRosterModal()">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="font-mono-tech text-[10px] font-bold text-[#1d4ed8]">IMPORTACIÓN RÁPIDA</span>
+          <h3 class="font-display font-bold text-lg text-slate-900">Pegar lista de alumnos desde Excel</h3>
+          <p class="text-xs text-slate-600">Pega columnas <code>Código [TAB] Apellidos y Nombres</code> o solo nombres (uno por línea).</p>
+        </div>
+        <button type="button" onclick="closePasteRosterModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">✕</button>
+      </div>
+      <textarea id="pasteRosterTextarea" rows="7" placeholder="20261001&#9;ALARCÓN QUISPE, RENATO&#10;20261002&#9;BENITES CHÁVEZ, VALERIA" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <label class="inline-flex items-center gap-2 font-semibold text-slate-700">
+          <input type="radio" name="pasteRosterMode" value="append" checked> Agregar (mantener existentes)
+        </label>
+        <label class="inline-flex items-center gap-2 font-semibold text-rose-700">
+          <input type="radio" name="pasteRosterMode" value="replace"> Reemplazar lista del aula
+        </label>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closePasteRosterModal()" class="px-4 py-2 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">Cancelar</button>
+        <button type="button" onclick="confirmPasteRosterImport()" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Importar Lista</button>
+      </div>
+    </div>
+  </div>
+
   <div id="mitagiToast" class="hidden no-print fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-[#0a1628] text-white text-xs font-bold shadow-2xl border border-sky-400/30"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="./data.js?v=20261206-05"></script>
-  <script src="./excel-import.js?v=20261206-05"></script>
-  <script src="./reports.js?v=20261206-05"></script>
-  <script src="./app.js?v=20261206-05"></script>
+  <script src="./data.js?v=20261209b"></script>
+  <script src="./excel-import.js?v=20261209b"></script>
+  <script src="./reports.js?v=20261209b"></script>
+  <script src="./app.js?v=20261209b"></script>
 </body>
 </html>
