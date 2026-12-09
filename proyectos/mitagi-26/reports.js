@@ -275,115 +275,189 @@ async function loadOfficialTemplateBuffer(course) {
   const tplPath = Number(course?.frecuenciaSemanal) === 2
     ? './templates/plantilla_unfv_2ses.xlsx'
     : './templates/plantilla_unfv_1ses.xlsx';
-  const resp = await fetch(tplPath);
-  if (!resp.ok) throw new Error(`No se pudo cargar la plantilla oficial (${tplPath})`);
+  const url = new URL(tplPath, window.location.href).href;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} al cargar ${tplPath}`);
   return await resp.arrayBuffer();
 }
 
-function sanitizeFilenamePart(str) {
-  return String(str || '')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '') || 'Curso';
+function escapeXmlStr(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function colIndexToLetter(colIdx) {
+  let n = Number(colIdx);
+  let out = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    out = String.fromCharCode(65 + rem) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+}
+
+function patchSheetCellsXml(xmlStr, cellMap, stripFormulaCache = false) {
+  let out = xmlStr.replace(/<c\s+r="([A-Z]+\d+)"([^>]*?)(?:\s*\/>|>([\s\S]*?)<\/c>)/g, (full, ref, attrs, inner) => {
+    if (Object.prototype.hasOwnProperty.call(cellMap, ref)) {
+      const spec = cellMap[ref];
+      const sMatch = attrs.match(/\bs="(\d+)"/);
+      const sAttr = sMatch ? ` s="${sMatch[1]}"` : '';
+      if (!spec || spec.type === 'empty' || spec.value === null || spec.value === undefined || spec.value === '') {
+        return `<c r="${ref}"${sAttr}/>`;
+      }
+      if (spec.type === 'num') {
+        return `<c r="${ref}"${sAttr}><v>${Number(spec.value)}</v></c>`;
+      }
+      return `<c r="${ref}"${sAttr} t="inlineStr"><is><t xml:space="preserve">${escapeXmlStr(spec.value)}</t></is></c>`;
+    }
+    if (stripFormulaCache && inner && inner.includes('<f')) {
+      const cleanedInner = inner.replace(/<v>[\s\S]*?<\/v>|<v\/>/g, '');
+      return `<c r="${ref}"${attrs}>${cleanedInner}</c>`;
+    }
+    return full;
+  });
+  return out;
+}
+
+async function resolveWorkbookSheetPaths(zip) {
+  const wbXml = await zip.file('xl/workbook.xml').async('string');
+  const relsXml = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const ridToTarget = {};
+  relsXml.replace(/<Relationship\s+[^>]*?Id="([^"]+)"[^>]*?Target="([^"]+)"[^>]*?>/g, (_, id, target) => {
+    ridToTarget[id] = target.startsWith('xl/') ? target : `xl/${target.replace(/^\/+/, '')}`;
+  });
+  const sheets = {};
+  wbXml.replace(/<sheet\s+[^>]*?name="([^"]+)"[^>]*?r:id="([^"]+)"[^>]*?>/g, (_, name, rid) => {
+    if (ridToTarget[rid]) sheets[name] = ridToTarget[rid];
+  });
+  return { wbXml, sheets };
 }
 
 async function exportCourseOfficialUnfvExcel(courseId, silent = false) {
   const course = normalizeCourseMetadata(db.courses.find(c => c.id === courseId) || db.courses[0]);
   if (!course) { showMitagiToast('No hay aula seleccionada.'); return; }
-  if (!window.ExcelJS) {
-    showMitagiToast('Librería ExcelJS aún cargando. Intenta en un segundo.');
+  if (!window.JSZip) {
+    showMitagiToast('Librería JSZip aún cargando. Intenta en un segundo.');
     return;
   }
 
   try {
     if (!silent) showMitagiToast(`Generando Excel Oficial UNFV para ${course.name}...`);
     const buffer = await loadOfficialTemplateBuffer(course);
-    const wb = new window.ExcelJS.Workbook();
-    await wb.xlsx.load(buffer);
+    const zip = await window.JSZip.loadAsync(buffer);
+    const { wbXml, sheets } = await resolveWorkbookSheetPaths(zip);
 
     const uniName = UNIVERSITIES[course.university]?.fullName?.toUpperCase() || 'UNIVERSIDAD NACIONAL FEDERICO VILLARREAL';
     const freq = Number(course.frecuenciaSemanal) === 2 ? 2 : 1;
     const totalSes = freq === 2 ? 32 : 16;
 
     // 1. Hoja Datos
-    const wsDatos = wb.getWorksheet('Datos');
-    if (wsDatos) {
-      wsDatos.getCell('C5').value = uniName;
-      wsDatos.getCell('C6').value = course.facultad || '';
-      wsDatos.getCell('C7').value = course.escuela || '';
-      wsDatos.getCell('C8').value = course.name || '';
-      wsDatos.getCell('C9').value = course.code || '';
-      wsDatos.getCell('C10').value = course.teacher || CONFIG.docentePrincipal;
-      wsDatos.getCell('C11').value = course.semestre || '2026-2';
-      wsDatos.getCell('C12').value = course.section || 'A';
-      wsDatos.getCell('C13').value = course.ciclo || 'II';
-      wsDatos.getCell('C14').value = Number(course.creditos || 4);
-      wsDatos.getCell('C15').value = course.horario || 'Por definir';
-      wsDatos.getCell('C16').value = course.aulaModalidad || 'Presencial';
-      wsDatos.getCell('C19').value = totalSes;
-      wsDatos.getCell('C20').value = Number(course.tardanzasPorFalta ?? 3);
-      wsDatos.getCell('C21').value = Number(course.maxInasistencia ?? 0.3);
-      wsDatos.getCell('C22').value = Number(course.notaMinAprob ?? 10.5);
-      wsDatos.getCell('C23').value = Number(course.minAplazados ?? 7);
-      wsDatos.getCell('C24').value = course.eliminarPracticaBaja === 'SI' ? 'SI' : 'NO';
-      wsDatos.getCell('C27').value = Number(course.pesos?.ep ?? 0.3);
-      wsDatos.getCell('C28').value = Number(course.pesos?.ef ?? 0.3);
-      wsDatos.getCell('C29').value = Number(course.pesos?.pp ?? 0.3);
-      wsDatos.getCell('C30').value = Number(course.pesos?.pa ?? 0.1);
+    if (sheets['Datos'] && zip.file(sheets['Datos'])) {
+      const datosXml = await zip.file(sheets['Datos']).async('string');
+      const datosMap = {
+        C5: { type: 'str', value: uniName },
+        C6: { type: 'str', value: course.facultad || '' },
+        C7: { type: 'str', value: course.escuela || '' },
+        C8: { type: 'str', value: course.name || '' },
+        C9: { type: 'str', value: course.code || '' },
+        C10: { type: 'str', value: course.teacher || CONFIG.docentePrincipal },
+        C11: { type: 'str', value: course.semestre || '2026-2' },
+        C12: { type: 'str', value: course.section || 'A' },
+        C13: { type: 'str', value: course.ciclo || 'II' },
+        C14: { type: 'num', value: Number(course.creditos || 4) },
+        C15: { type: 'str', value: course.horario || 'Por definir' },
+        C16: { type: 'str', value: course.aulaModalidad || 'Presencial' },
+        C19: { type: 'num', value: totalSes },
+        C20: { type: 'num', value: Number(course.tardanzasPorFalta ?? 3) },
+        C21: { type: 'num', value: Number(course.maxInasistencia ?? 0.3) },
+        C22: { type: 'num', value: Number(course.notaMinAprob ?? 10.5) },
+        C23: { type: 'num', value: Number(course.minAplazados ?? 7) },
+        C24: { type: 'str', value: course.eliminarPracticaBaja === 'SI' ? 'SI' : 'NO' },
+        C27: { type: 'num', value: Number(course.pesos?.ep ?? 0.3) },
+        C28: { type: 'num', value: Number(course.pesos?.ef ?? 0.3) },
+        C29: { type: 'num', value: Number(course.pesos?.pp ?? 0.3) },
+        C30: { type: 'num', value: Number(course.pesos?.pa ?? 0.1) }
+      };
+      zip.file(sheets['Datos'], patchSheetCellsXml(datosXml, datosMap, false));
     }
 
     const roster = getCourseRosterStudents(course.id).slice(0, 45);
     const slots = getCourseSessionSlots(course);
 
     // 2. Hoja Asistencia (filas 11 a 55; NO tocar col A ni resumen derecha)
-    const wsAsist = wb.getWorksheet('Asistencia');
-    if (wsAsist) {
+    if (sheets['Asistencia'] && zip.file(sheets['Asistencia'])) {
+      const asistXml = await zip.file(sheets['Asistencia']).async('string');
+      const asistMap = {};
       for (let i = 0; i < 45; i++) {
         const rowNum = 11 + i;
         const stu = roster[i];
-        wsAsist.getCell(rowNum, 2).value = stu ? String(stu.code || '') : null;
-        wsAsist.getCell(rowNum, 3).value = stu ? String(stu.name || '').toUpperCase() : null;
+        asistMap[`B${rowNum}`] = stu ? { type: 'str', value: String(stu.code || '') } : { type: 'empty' };
+        asistMap[`C${rowNum}`] = stu ? { type: 'str', value: String(stu.name || '').toUpperCase() } : { type: 'empty' };
         for (let s = 0; s < totalSes; s++) {
-          const colIdx = 4 + s;
+          const colLet = colIndexToLetter(4 + s);
           if (stu && slots[s]) {
             const val = getAttendanceSlotValue(course, slots[s], stu.id);
-            wsAsist.getCell(rowNum, colIdx).value = ['P', 'T', 'F', 'J'].includes(val) ? val : null;
+            asistMap[`${colLet}${rowNum}`] = ['P', 'T', 'F', 'J'].includes(val) ? { type: 'str', value: val } : { type: 'empty' };
           } else {
-            wsAsist.getCell(rowNum, colIdx).value = null;
+            asistMap[`${colLet}${rowNum}`] = { type: 'empty' };
           }
         }
       }
+      zip.file(sheets['Asistencia'], patchSheetCellsXml(asistXml, asistMap, true));
     }
 
     // 3. Hoja Notas (filas 11 a 55; NO tocar A, B, C, H, M, N, P, Q, R)
-    const wsNotas = wb.getWorksheet('Notas');
-    if (wsNotas) {
+    if (sheets['Notas'] && zip.file(sheets['Notas'])) {
+      const notasXml = await zip.file(sheets['Notas']).async('string');
+      const notasMap = {};
       const practices = Array.isArray(course.practices) ? course.practices : defaultPractices();
-      const numOrNull = (v) => (v !== undefined && v !== null && v !== '' && !Number.isNaN(Number(v))) ? Number(v) : null;
+      const numSpec = (v) => (v !== undefined && v !== null && v !== '' && !Number.isNaN(Number(v)))
+        ? { type: 'num', value: Number(v) } : { type: 'empty' };
       for (let i = 0; i < 45; i++) {
         const rowNum = 11 + i;
         const stu = roster[i];
         const entry = stu ? (((db.grades || {})[course.id] || {})[stu.id] || {}) : null;
-        wsNotas.getCell(`D${rowNum}`).value = stu ? numOrNull(entry?.practices?.[practices[0]?.id || 'pc1']) : null;
-        wsNotas.getCell(`E${rowNum}`).value = stu ? numOrNull(entry?.practices?.[practices[1]?.id || 'pc2']) : null;
-        wsNotas.getCell(`F${rowNum}`).value = stu ? numOrNull(entry?.practices?.[practices[2]?.id || 'pc3']) : null;
-        wsNotas.getCell(`G${rowNum}`).value = stu ? numOrNull(entry?.practices?.[practices[3]?.id || 'pc4']) : null;
-        wsNotas.getCell(`I${rowNum}`).value = stu ? numOrNull(entry?.pa) : null;
-        wsNotas.getCell(`J${rowNum}`).value = stu ? numOrNull(entry?.ep) : null;
-        wsNotas.getCell(`K${rowNum}`).value = stu ? numOrNull(entry?.ef) : null;
-        wsNotas.getCell(`L${rowNum}`).value = stu ? numOrNull(entry?.sust) : null;
-        wsNotas.getCell(`O${rowNum}`).value = stu ? numOrNull(entry?.aplazados) : null;
+        notasMap[`D${rowNum}`] = stu ? numSpec(entry?.practices?.[practices[0]?.id || 'pc1']) : { type: 'empty' };
+        notasMap[`E${rowNum}`] = stu ? numSpec(entry?.practices?.[practices[1]?.id || 'pc2']) : { type: 'empty' };
+        notasMap[`F${rowNum}`] = stu ? numSpec(entry?.practices?.[practices[2]?.id || 'pc3']) : { type: 'empty' };
+        notasMap[`G${rowNum}`] = stu ? numSpec(entry?.practices?.[practices[3]?.id || 'pc4']) : { type: 'empty' };
+        notasMap[`I${rowNum}`] = stu ? numSpec(entry?.pa) : { type: 'empty' };
+        notasMap[`J${rowNum}`] = stu ? numSpec(entry?.ep) : { type: 'empty' };
+        notasMap[`K${rowNum}`] = stu ? numSpec(entry?.ef) : { type: 'empty' };
+        notasMap[`L${rowNum}`] = stu ? numSpec(entry?.sust) : { type: 'empty' };
+        notasMap[`O${rowNum}`] = stu ? numSpec(entry?.aplazados) : { type: 'empty' };
       }
+      zip.file(sheets['Notas'], patchSheetCellsXml(notasXml, notasMap, true));
     }
 
-    // 4. Hoja Resumen: NO TOCAR (fórmulas y gráficos intactos)
-    const outBuffer = await wb.xlsx.writeBuffer();
+    // 4. Hoja Resumen: mantener gráficos y fórmulas intactas, limpiar caché de valores
+    if (sheets['Resumen'] && zip.file(sheets['Resumen'])) {
+      const resXml = await zip.file(sheets['Resumen']).async('string');
+      zip.file(sheets['Resumen'], patchSheetCellsXml(resXml, {}, true));
+    }
+
+    // Forzar recálculo completo al abrir en Excel
+    const updatedWbXml = wbXml.includes('fullCalcOnLoad')
+      ? wbXml
+      : wbXml.replace(/<calcPr([^>]*?)\/>/, '<calcPr$1 fullCalcOnLoad="1"/>');
+    zip.file('xl/workbook.xml', updatedWbXml);
+    if (zip.file('xl/calcChain.xml')) zip.remove('xl/calcChain.xml');
+
+    const outBlob = await zip.generateAsync({
+      type: 'blob',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
     const filename = `Registro_UNFV_${sanitizeFilenamePart(course.name)}_Sec${sanitizeFilenamePart(course.section)}_${sanitizeFilenamePart(course.semestre)}.xlsx`;
-    downloadBlobFile(outBuffer, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', filename);
+    downloadBlobFile(outBlob, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', filename);
     if (!silent) showMitagiToast(`Descargado: ${filename}`);
   } catch (err) {
     console.error(err);
-    showMitagiToast('Error al generar el Excel oficial UNFV. Verifica que los archivos en templates/ estén disponibles.');
+    showMitagiToast(`Error al generar Excel UNFV: ${err?.message || 'error desconocido'}`);
   }
 }
 
