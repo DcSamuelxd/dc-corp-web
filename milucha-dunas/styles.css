@@ -970,3 +970,87 @@ tr:last-child td {
     padding: 0;
   }
 }
+
+
+/* === SCANNER & PVC CARNET (85.6mm x 54mm) STYLES === */
+.usb-ready-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--emerald-bg);
+  color: var(--emerald-ink);
+  border: 1px solid var(--emerald-border);
+}
+
+.manual-autocomplete {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  max-height: 240px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-md);
+}
+.manual-ac-row {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.manual-ac-row:last-child { border-bottom: none; }
+
+.pvc-carnet {
+  width: 85.6mm;
+  min-height: 54mm;
+  margin: 0 auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #0a0a0a;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+.pvc-carnet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #e4e4e7;
+  padding-bottom: 6px;
+}
+.pvc-carnet-head img {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid #e4e4e7;
+}
+.pvc-carnet-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+}
+.pvc-carnet-qr {
+  padding: 4px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: #fff;
+  flex-shrink: 0;
+}
+.pvc-carnet-barcode svg {
+  width: 100%;
+  height: 36px;
+  display: block;
+}

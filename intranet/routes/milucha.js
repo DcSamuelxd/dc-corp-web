@@ -389,11 +389,19 @@ async function ensureStudentUserAccount(studentId, code, dni, fullName, phone) {
 
 router.post('/students', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'contabilidad', 'coordinadora'), async (req, res) => {
   try {
-    const code = String(req.body.code || '').trim().toUpperCase();
+    let code = String(req.body.code || '').trim().toUpperCase();
     const dni = String(req.body.dni || '').trim();
     const fullName = String(req.body.fullName || '').trim();
-    if (!code || !dni || !fullName) {
-      return res.status(400).json({ error: 'Código, DNI y Apellidos y Nombres son obligatorios' });
+    if (!dni || !fullName) {
+      return res.status(400).json({ error: 'DNI y Apellidos y Nombres son obligatorios' });
+    }
+    if (!code) {
+      const cntRow = await get(`SELECT COUNT(*) AS cnt FROM students`);
+      let num = (cntRow ? cntRow.cnt : 0) + 1;
+      while (await get(`SELECT id FROM students WHERE code = ?`, [`ML-DUNAS-${String(num).padStart(3, '0')}`])) {
+        num++;
+      }
+      code = `ML-DUNAS-${String(num).padStart(3, '0')}`;
     }
     const ciclo = String(req.body.ciclo || 'Anual San Marcos').trim();
     const aula = String(req.body.aula || 'Aula 301').trim();
@@ -550,18 +558,37 @@ router.get('/attendance', miluchaAuth, enforcePilotActive, async (req, res) => {
   }
 });
 
+function normalizeScanCode(raw) {
+  let s = String(raw || '').replace(/[\r\n\t\u200B-\u200D\uFEFF]/g, '').trim();
+  if (!s) return '';
+  if (s.startsWith('{') && s.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(s);
+      if (parsed && (parsed.code || parsed.codigo)) s = String(parsed.code || parsed.codigo);
+    } catch { /* ignore */ }
+  } else if (s.includes('?code=') || s.includes('&code=')) {
+    try {
+      const u = new URL(s.startsWith('http') ? s : `https://dccorp.lat/${s.replace(/^\/+/, '')}`);
+      const c = u.searchParams.get('code');
+      if (c) s = c;
+    } catch { /* ignore */ }
+  }
+  const parts = s.split('|').map((p) => p.trim());
+  if (parts.length >= 2 && parts[0].toUpperCase() === 'MILUCHA') {
+    s = parts[1];
+  }
+  return s.replace(/'/g, '-').replace(/\s+/g, '').toUpperCase();
+}
+
 async function recordSingleAttendance(payload, registrarUsername) {
-  const rawCode = String(payload.code || payload.codigo || payload.dni || '').trim();
+  const rawCode = normalizeScanCode(payload.code || payload.codigo || payload.dni || '');
   let student = null;
   if (payload.studentId) {
     student = await get(`SELECT * FROM students WHERE id = ?`, [Number(payload.studentId)]);
   } else if (rawCode) {
-    // Support QR format "MILUCHA|ML-DUNAS-001|74906789" or plain code/DNI
-    const parts = rawCode.split('|').map((p) => p.trim());
-    const lookup = parts.length >= 2 && parts[0].toUpperCase() === 'MILUCHA' ? parts[1] : rawCode;
     student = await get(
       `SELECT * FROM students WHERE UPPER(code) = UPPER(?) OR dni = ? LIMIT 1`,
-      [lookup, lookup]
+      [rawCode, rawCode]
     );
   }
   if (!student) {
@@ -571,7 +598,9 @@ async function recordSingleAttendance(payload, registrarUsername) {
   const lima = getLimaNow();
   const fecha = payload.fecha || lima.dateStr;
   const hora = payload.hora || lima.timeStr;
-  const estado = payload.estado || (hora <= '07:50' ? 'PUNTUAL' : 'TARDANZA');
+  const toleranceTime = String(payload.toleranceTime || '08:05').trim();
+  const lateMinutes = Math.max(0, diffMinutes(toleranceTime, hora));
+  const estado = payload.estado || (lateMinutes > 0 ? 'TARDANZA' : 'PUNTUAL');
   const metodo = payload.metodo || 'USB_HID';
   const clientUid = payload.clientUid || null;
 
@@ -582,12 +611,30 @@ async function recordSingleAttendance(payload, registrarUsername) {
     }
   }
 
+  if (!payload.forceDuplicate) {
+    const existingToday = await get(
+      `SELECT * FROM attendance WHERE student_id = ? AND fecha = ? ORDER BY id DESC LIMIT 1`,
+      [student.id, fecha]
+    );
+    if (existingToday) {
+      return {
+        alreadyMarked: true,
+        id: existingToday.id,
+        student,
+        fecha,
+        hora: existingToday.hora,
+        estado: existingToday.estado,
+        lateMinutes: existingToday.late_minutes || 0
+      };
+    }
+  }
+
   const waText = `🦉 *Academia MI LUCHA - Sede Dunas*: Estimado(a) ${student.apoderado || 'Apoderado'}, su hijo(a) ${student.full_name} registró ingreso *${estado}* a las ${hora} (${fecha}).`;
 
   const res = await run(
-    `INSERT INTO attendance (student_id, codigo, sede, fecha, hora, estado, metodo, registrado_por, wa_notified, wa_status, client_uid)
-     VALUES (?, ?, 'Sede Dunas', ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [student.id, student.code, fecha, hora, estado, metodo, registrarUsername, payload.waNotified ? 1 : 0, payload.waNotified ? 'Enviado' : 'Listo para enviar', clientUid]
+    `INSERT INTO attendance (student_id, codigo, sede, fecha, hora, estado, late_minutes, metodo, registrado_por, wa_notified, wa_status, client_uid)
+     VALUES (?, ?, 'Sede Dunas', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [student.id, student.code, fecha, hora, estado, lateMinutes, metodo, registrarUsername, payload.waNotified ? 1 : 0, payload.waNotified ? 'Enviado' : 'Listo para enviar', clientUid]
   );
 
   return {
@@ -596,6 +643,7 @@ async function recordSingleAttendance(payload, registrarUsername) {
     fecha,
     hora,
     estado,
+    lateMinutes,
     metodo,
     waText
   };
@@ -603,7 +651,7 @@ async function recordSingleAttendance(payload, registrarUsername) {
 
 router.post('/attendance', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'coordinadora', 'profesor'), async (req, res) => {
   try {
-    const raw = String(req.body.code || req.body.codigo || '').trim().toUpperCase();
+    const raw = normalizeScanCode(req.body.code || req.body.codigo || '');
     if (raw.startsWith('DOC-')) {
       const teacher = await get(`SELECT * FROM users WHERE UPPER(teacher_code) = ? AND role = 'profesor'`, [raw]);
       if (!teacher) return res.status(404).json({ error: `Docente no encontrado para código "${raw}"` });
@@ -630,7 +678,17 @@ router.post('/attendance', miluchaAuth, enforcePilotActive, requireRoles('admin_
 
     const out = await recordSingleAttendance(req.body, req.miluchaUser.username);
     if (out.error) return res.status(404).json({ error: out.error });
+    if (out.alreadyMarked) return res.status(200).json(out);
     res.status(201).json(out);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/attendance/:id', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'coordinadora'), async (req, res) => {
+  try {
+    await run(`DELETE FROM attendance WHERE id = ?`, [Number(req.params.id)]);
+    res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

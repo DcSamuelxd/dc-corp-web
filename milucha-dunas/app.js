@@ -7,8 +7,45 @@
     enqueueOfflineAttendance,
     syncOfflineQueue,
     renderBarcodeSvg,
+    normalizeScannerInput,
+    playScanTone,
     safeIcons
   } = window.MiluchaAPI;
+
+  // Global Camera Manager (prevents background MediaStream leaks)
+  window.miluchaCameraManager = {
+    activeStream: null,
+    rafId: null,
+    intervalId: null,
+    videoEl: null,
+    lastCode: '',
+    lastCodeAt: 0
+  };
+
+  function stopAllCameras() {
+    const cm = window.miluchaCameraManager;
+    if (cm.rafId) { cancelAnimationFrame(cm.rafId); cm.rafId = null; }
+    if (cm.intervalId) { clearInterval(cm.intervalId); cm.intervalId = null; }
+    if (cm.activeStream) {
+      try { cm.activeStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+      cm.activeStream = null;
+    }
+    if (cm.videoEl) {
+      try { cm.videoEl.srcObject = null; } catch { /* ignore */ }
+      cm.videoEl = null;
+    }
+    const box = document.getElementById('qrCameraBox');
+    if (box) box.style.display = 'none';
+    const btn = document.getElementById('toggleQrCamBtn');
+    if (btn) btn.innerHTML = '<i data-lucide="camera" style="width:15px;height:15px;"></i> Activar Cámara QR';
+    safeIcons();
+  }
+  window.stopAllCameras = stopAllCameras;
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopAllCameras();
+  });
+  window.addEventListener('beforeunload', () => stopAllCameras());
 
   const state = {
     user: null,
@@ -61,6 +98,7 @@
     ],
     coordinadora: [
       { id: 'scanner', label: 'Puerta USB/QR', icon: 'scan-barcode' },
+      { id: 'students', label: 'Alumnos y Carnés', icon: 'graduation-cap' },
       { id: 'teacher_attendance', label: 'Asistencia Docente', icon: 'user-check' },
       { id: 'attendance', label: 'Asistencia Hoy', icon: 'calendar-check' },
       { id: 'whatsapp', label: 'WhatsApp Bot', icon: 'message-circle' },
@@ -189,6 +227,7 @@
   };
 
   window.switchAdminPreview = function (role) {
+    stopAllCameras();
     state.previewRole = role === 'admin_dccorp' ? null : role;
     const tabs = ROLE_TABS[effectiveRole()] || [];
     state.activeTab = tabs[0] ? tabs[0].id : 'dashboard';
@@ -197,6 +236,7 @@
   };
 
   window.logout = async function () {
+    stopAllCameras();
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
     } catch {
@@ -262,6 +302,7 @@
   }
 
   window.selectTab = function (tabId) {
+    stopAllCameras();
     state.activeTab = tabId;
     renderShell();
     loadAndRenderTab();
@@ -280,8 +321,9 @@
         state.students = res.students || [];
         renderStudents();
       } else if (tab === 'scanner') {
-        const dash = await apiFetch('/dashboard');
+        const [dash, stRes] = await Promise.all([apiFetch('/dashboard'), apiFetch('/students')]);
         state.attendance = dash.recentAttendance || [];
+        state.students = stRes.students || [];
         renderScanner();
       } else if (tab === 'attendance') {
         const res = await apiFetch('/attendance');
@@ -443,7 +485,8 @@
           <span style="font-size:13px;color:var(--ink-soft);">Aislado exclusivamente a Sede Dunas (Manchay)</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          ${canEdit ? `<button class="btn btn-primary btn-sm" onclick="openNewStudentModal()"><i data-lucide="user-plus" style="width:14px;height:14px;"></i> Nuevo Alumno</button>` : ''}
+          ${canEdit ? `<button class="btn btn-primary btn-sm" onclick="openNewStudentModal()"><i data-lucide="user-plus" style="width:14px;height:14px;"></i> + Registrar Nuevo Estudiante</button>` : ''}
+          <button class="btn btn-outline btn-sm" onclick="printBatchCarnets()"><i data-lucide="printer" style="width:14px;height:14px;"></i> Imprimir Carnés Seleccionados (Hoja A4)</button>
           ${['admin_dccorp', 'direccion'].includes(effectiveRole()) ? `<button class="btn btn-outline btn-sm" onclick="openImportStudentsModal()"><i data-lucide="file-spreadsheet" style="width:14px;height:14px;"></i> Importar Excel/CSV</button>` : ''}
           ${renderExportButtons()}
         </div>
@@ -453,11 +496,15 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Código</th><th>DNI</th><th>Apellidos y Nombres</th><th>Ciclo / Aula</th><th>Apoderado / WhatsApp</th><th>Pensión</th><th>Estado</th></tr>
+              <tr>
+                <th><input type="checkbox" id="selectAllStudents" onchange="toggleAllStudentChecks(this.checked)" /></th>
+                <th>Código</th><th>DNI</th><th>Apellidos y Nombres</th><th>Ciclo / Aula</th><th>Apoderado / WhatsApp</th><th>Pensión</th><th>Estado</th><th>Carné</th>
+              </tr>
             </thead>
             <tbody>
               ${state.students.map((s) => `
                 <tr>
+                  <td><input type="checkbox" class="student-carnet-chk" value="${s.id}" /></td>
                   <td><strong>${esc(s.code)}</strong></td>
                   <td>${esc(s.dni)}</td>
                   <td>${esc(s.full_name)}</td>
@@ -465,6 +512,11 @@
                   <td>${esc(s.apoderado || '-')}<br><span style="font-size:11.5px;color:var(--ink-soft);">${esc(s.whatsapp_apoderado || '-')}</span></td>
                   <td>S/ ${Number(s.mensualidad || 0).toFixed(0)} ${s.beca_pct > 0 ? `<span class="badge badge-ok">-${s.beca_pct}%</span>` : ''}</td>
                   <td><span class="badge ${s.estado_pago === 'Al día' ? 'badge-ok' : 'badge-warn'}">${esc(s.estado_pago)}</span></td>
+                  <td>
+                    <button class="btn btn-outline btn-sm" onclick="openCarnetById(${s.id})" title="Ver / Imprimir Carné">
+                      <i data-lucide="id-card" style="width:14px;height:14px;"></i> Carné
+                    </button>
+                  </td>
                 </tr>
               `).join('')}
             </tbody>
@@ -474,11 +526,142 @@
     `;
   }
 
+  window.toggleAllStudentChecks = function (checked) {
+    document.querySelectorAll('.student-carnet-chk').forEach((chk) => { chk.checked = checked; });
+  };
+
+  window.openCarnetById = function (id) {
+    const st = state.students.find((s) => s.id === id);
+    if (st) openCarnetModal(st);
+  };
+
+  function buildCarnetCardHtml(s, qrId) {
+    return `
+      <div class="pvc-carnet" id="carnetCardNode">
+        <div class="pvc-carnet-head">
+          <img src="./logo.jpg?v=20261210c" alt="Mi Lucha" crossorigin="anonymous" />
+          <div style="line-height:1.15;">
+            <strong style="display:block;font-size:10.5px;letter-spacing:0.03em;">ACADEMIA PREUNIVERSITARIA MI LUCHA</strong>
+            <span style="font-size:9px;color:#52525b;">SEDE DUNAS · MANCHAY · CARNÉ ESTUDIANTIL</span>
+          </div>
+        </div>
+        <div class="pvc-carnet-body">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:12px;font-weight:800;line-height:1.2;margin-bottom:3px;word-break:break-word;">${esc(s.full_name)}</div>
+            <div style="font-size:9.5px;color:#3f3f46;line-height:1.35;">
+              <strong>Código:</strong> ${esc(s.code)}<br>
+              <strong>DNI:</strong> ${esc(s.dni)}<br>
+              <strong>Ciclo:</strong> ${esc(s.ciclo)}<br>
+              <strong>Aula:</strong> ${esc(s.aula)} · ${esc(s.turno)}
+            </div>
+          </div>
+          <div id="${qrId}" class="pvc-carnet-qr"></div>
+        </div>
+        <div class="pvc-carnet-barcode">${renderBarcodeSvg(s.code)}</div>
+      </div>
+    `;
+  }
+
+  function openCarnetModal(student) {
+    const qrId = `modalCarnetQr_${student.id}`;
+    openModal(`Carné Estudiantil · ${student.code}`, `
+      <div style="display:grid;gap:14px;">
+        ${buildCarnetCardHtml(student, qrId)}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="printSingleCarnet(${student.id})">
+            <i data-lucide="printer" style="width:15px;height:15px;"></i> Imprimir Carné Ahora
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="downloadCarnetPng('${esc(student.code)}')">
+            <i data-lucide="download" style="width:15px;height:15px;"></i> Descargar Carné (PNG)
+          </button>
+        </div>
+      </div>
+    `, () => {
+      const box = document.getElementById(qrId);
+      if (box && window.QRCode) {
+        new window.QRCode(box, { text: `MILUCHA|${student.code}|${student.dni}`, width: 64, height: 64 });
+      }
+    });
+  }
+
+  window.downloadCarnetPng = async function (code) {
+    const node = document.getElementById('carnetCardNode');
+    if (!node || !window.html2canvas) {
+      showToast('No se pudo generar la imagen PNG en este navegador.', true);
+      return;
+    }
+    try {
+      const canvas = await window.html2canvas(node, { scale: 3, backgroundColor: '#ffffff', useCORS: true });
+      const link = document.createElement('a');
+      link.download = `carne_${code}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(`Carné ${code} descargado en PNG.`);
+    } catch {
+      showToast('Error al exportar PNG.', true);
+    }
+  };
+
+  window.printSingleCarnet = function (id) {
+    const st = state.students.find((s) => s.id === id) || { id, code: 'ML-DUNAS', dni: '-', full_name: 'Estudiante', ciclo: '', aula: '', turno: '' };
+    openPrintCarnetsWindow([st], false);
+  };
+
+  window.printBatchCarnets = function () {
+    const ids = Array.from(document.querySelectorAll('.student-carnet-chk:checked')).map((c) => Number(c.value));
+    const list = state.students.filter((s) => ids.includes(s.id));
+    if (!list.length) {
+      showToast('Seleccione al menos un alumno para imprimir.', true);
+      return;
+    }
+    openPrintCarnetsWindow(list, true);
+  };
+
+  function openPrintCarnetsWindow(list, isA4) {
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (!win) {
+      showToast('Permita las ventanas emergentes para imprimir.', true);
+      return;
+    }
+    const cardsHtml = list.map((s, idx) => `
+      <div class="print-cell">
+        ${buildCarnetCardHtml(s, `printQr_${idx}`)}
+      </div>
+    `).join('');
+
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Impresión de Carnés MI LUCHA</title>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+      <style>
+        body { margin: 0; padding: ${isA4 ? '10mm' : '0'}; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; }
+        .grid-a4 { display: grid; grid-template-columns: repeat(2, 85.6mm); gap: 6mm; justify-content: center; }
+        .print-cell { ${isA4 ? 'border: 1px dashed #cbd5e1; padding: 2mm; page-break-inside: avoid;' : ''} }
+        .pvc-carnet { width: 85.6mm; min-height: 54mm; padding: 8px 10px; border: 1px solid #d4d4d8; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; }
+        .pvc-carnet-head { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #e4e4e7; padding-bottom: 4px; }
+        .pvc-carnet-head img { width: 24px; height: 24px; border-radius: 999px; object-fit: cover; }
+        .pvc-carnet-body { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0; }
+        .pvc-carnet-qr { padding: 3px; border: 1px solid #e4e4e7; border-radius: 6px; }
+        .pvc-carnet-barcode svg { width: 100%; height: 34px; display: block; }
+        @page { size: ${isA4 ? 'A4' : '85.6mm 54mm'}; margin: ${isA4 ? '8mm' : '0'}; }
+      </style></head><body>
+      <div class="${isA4 ? 'grid-a4' : ''}">${cardsHtml}</div>
+      <script>
+        window.onload = function() {
+          const data = ${JSON.stringify(list.map((s) => ({ code: s.code, dni: s.dni })))};
+          data.forEach((d, i) => {
+            const el = document.getElementById('printQr_' + i);
+            if (el && window.QRCode) new window.QRCode(el, { text: 'MILUCHA|' + d.code + '|' + d.dni, width: 60, height: 60 });
+          });
+          setTimeout(() => window.print(), 450);
+        };
+      <\/script></body></html>`);
+    win.document.close();
+  }
+
   window.openNewStudentModal = function () {
-    openModal('Registrar Alumno · Sede Dunas', `
+    openModal('+ Registrar Nuevo Estudiante · Sede Dunas', `
       <form id="newStudentForm" style="display:grid;gap:10px;">
         <div class="grid-2">
-          <div><label class="label">Código</label><input class="input" name="code" placeholder="ML-DUNAS-002" required /></div>
+          <div><label class="label">Código (Opcional: autogenerado)</label><input class="input" name="code" placeholder="Auto (ML-DUNAS-XXX)" /></div>
           <div><label class="label">DNI</label><input class="input" name="dni" placeholder="74123456" required /></div>
         </div>
         <div><label class="label">Apellidos y Nombres</label><input class="input" name="fullName" placeholder="Quispe Rojas, Mateo" required /></div>
@@ -499,17 +682,19 @@
           <div><label class="label">Mensualidad (S/)</label><input class="input" type="number" name="mensualidad" value="240" /></div>
           <div><label class="label">Beca (%)</label><input class="input" type="number" name="becaPct" value="0" /></div>
         </div>
-        <button type="submit" class="btn btn-primary">Guardar Alumno</button>
+        <button type="submit" class="btn btn-primary">Guardar y Generar Carné</button>
       </form>
     `, () => {
       document.getElementById('newStudentForm').onsubmit = async (e) => {
         e.preventDefault();
         const fd = Object.fromEntries(new FormData(e.target).entries());
         try {
-          await apiFetch('/students', { method: 'POST', body: JSON.stringify(fd) });
+          const res = await apiFetch('/students', { method: 'POST', body: JSON.stringify(fd) });
           closeModal();
-          showToast('Alumno registrado y cuenta creada.');
-          loadAndRenderTab();
+          showToast(`Alumno ${res.student.code} registrado.`);
+          state.students.unshift(res.student);
+          if (state.activeTab === 'students') renderStudents();
+          openCarnetModal(res.student);
         } catch (err) {
           showToast(err.message, true);
         }
@@ -545,51 +730,86 @@
     main.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
         <div>
-          <h2 style="margin:0;font-size:20px;">Control de Puerta · Pistola USB HID / QR</h2>
+          <h2 style="margin:0;font-size:20px;">Control de Puerta · Pistola USB HID & Cámara QR</h2>
           <span style="font-size:13px;color:var(--ink-soft);">Con respaldo automático offline para Sede Dunas (Manchay)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="usb-ready-pill"><i data-lucide="usb" style="width:14px;height:14px;"></i> Lector USB Activo — Listo para escanear</span>
+          <select id="toleranceSelect" class="input" style="width:auto;padding:5px 10px;font-size:12.5px;" title="Hora de Tolerancia">
+            <option value="08:05" selected>Turno Mañana (Tol. 08:05 AM)</option>
+            <option value="15:05">Turno Tarde (Tol. 03:05 PM)</option>
+          </select>
         </div>
       </div>
 
-      <div class="grid-2">
+      <div class="grid-2" style="margin-bottom:18px;">
         <div class="card" style="padding:20px;">
-          <h3 style="margin:0 0 12px;font-size:16px;">Escanear Código o DNI</h3>
+          <h3 style="margin:0 0 12px;font-size:16px;">Escanear Carné (Pistola USB o Cámara QR)</h3>
           <form id="doorScanForm" style="display:grid;gap:10px;">
-            <input id="doorScanInput" class="input" type="text" autofocus placeholder="Escanee código de barras, QR o escriba DNI..." autocomplete="off" />
+            <input id="barcode-scanner-input" class="input" type="text" autofocus placeholder="Escanee código de barras, QR o escriba DNI..." autocomplete="off" />
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="submit" class="btn btn-primary" style="flex:1;">Registrar Ingreso</button>
-              <button type="button" class="btn btn-outline" onclick="toggleQrCamera()">
-                <i data-lucide="camera" style="width:15px;height:15px;"></i> Cámara QR
+              <button type="button" id="toggleQrCamBtn" class="btn btn-outline" onclick="toggleQrCamera()">
+                <i data-lucide="camera" style="width:15px;height:15px;"></i> Activar Cámara QR
               </button>
             </div>
           </form>
           <div id="qrCameraBox" style="display:none;margin-top:12px;">
-            <video id="qrVideo" autoplay playsinline style="width:100%;border-radius:12px;border:1px solid var(--border);"></video>
+            <video id="qrVideo" autoplay playsinline muted style="width:100%;border-radius:12px;border:1px solid var(--border);"></video>
+            <canvas id="qrCanvas" style="display:none;"></canvas>
           </div>
           <div id="scanFeedback" style="margin-top:14px;"></div>
         </div>
 
         <div class="card" style="padding:20px;">
-          <h3 style="margin:0 0 12px;font-size:16px;">Últimas Marcaciones Hoy</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Alumno</th><th>Hora</th><th>Estado</th></tr></thead>
-              <tbody>
-                ${state.attendance.map((a) => `
-                  <tr>
-                    <td><strong>${esc(a.full_name)}</strong><br><span style="font-size:11px;color:var(--ink-soft);">${esc(a.codigo)}</span></td>
-                    <td>${esc(a.hora)}</td>
-                    <td><span class="badge ${a.estado === 'PUNTUAL' ? 'badge-ok' : 'badge-warn'}">${esc(a.estado)}</span></td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
+          <h3 style="margin:0 0 12px;font-size:16px;">Buscador Instantáneo Manual (Sin Carné)</h3>
+          <input id="manualStudentSearch" class="input" type="text" placeholder="Buscar por apellidos, nombres o DNI..." autocomplete="off" oninput="filterManualStudents(this.value)" />
+          <div id="manualSearchResults" class="manual-autocomplete" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:20px;">
+        <h3 style="margin:0 0 12px;font-size:16px;">Feed en Vivo de Ingresos Hoy (${state.attendance.length})</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Alumno</th><th>Aula</th><th>Hora</th><th>Estado</th><th>Método</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${state.attendance.length ? state.attendance.map((a) => `
+                <tr>
+                  <td><strong>${esc(a.full_name)}</strong><br><span style="font-size:11px;color:var(--ink-soft);">${esc(a.codigo)}</span></td>
+                  <td>${esc(a.aula || '-')}</td>
+                  <td>${esc(a.hora)}</td>
+                  <td><span class="badge ${a.estado === 'PUNTUAL' ? 'badge-ok' : 'badge-warn'}">${esc(a.estado)}</span></td>
+                  <td><span class="badge">${esc(a.metodo || 'USB_HID')}</span></td>
+                  <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-outline btn-sm" onclick="cancelAttendance(${a.id})" title="Anular marcación">Anular</button>
+                  </td>
+                </tr>
+              `).join('') : `<tr><td colspan="6" style="color:var(--ink-soft);">Aún no hay marcaciones hoy.</td></tr>`}
+            </tbody>
+          </table>
         </div>
       </div>
     `;
 
-    const input = document.getElementById('doorScanInput');
-    if (input) input.focus();
+    const input = document.getElementById('barcode-scanner-input');
+    if (input) {
+      input.focus();
+      let hidTimer = null;
+      input.addEventListener('input', () => {
+        clearTimeout(hidTimer);
+        const val = input.value.trim();
+        if (val.length >= 8) {
+          hidTimer = setTimeout(() => {
+            if (input.value.trim().length >= 8) {
+              const code = input.value.trim();
+              input.value = '';
+              processDoorScan(code, 'USB_HID');
+            }
+          }, 90);
+        }
+      });
+    }
     document.getElementById('doorScanForm').onsubmit = async (e) => {
       e.preventDefault();
       const code = input.value.trim();
@@ -600,8 +820,52 @@
     };
   }
 
-  async function processDoorScan(code, metodo) {
+  window.filterManualStudents = function (q) {
+    const box = document.getElementById('manualSearchResults');
+    const term = String(q || '').trim().toLowerCase();
+    if (!term) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const matches = state.students.filter((s) => `${s.code} ${s.dni} ${s.full_name}`.toLowerCase().includes(term)).slice(0, 8);
+    if (!matches.length) {
+      box.style.display = 'block';
+      box.innerHTML = `<div class="manual-ac-row" style="color:var(--ink-soft);">Sin coincidencias</div>`;
+      return;
+    }
+    box.style.display = 'block';
+    box.innerHTML = matches.map((s) => `
+      <div class="manual-ac-row">
+        <div>
+          <strong>${esc(s.full_name)}</strong> <span style="font-size:11.5px;color:var(--ink-soft);">(${esc(s.code)})</span>
+          ${s.estado_pago !== 'Al día' ? `<span class="badge badge-bad" style="margin-left:6px;">Cuota: ${esc(s.estado_pago)}</span>` : ''}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm btn-primary" onclick="manualMark(${s.id}, 'PUNTUAL')">Puntual</button>
+          <button class="btn btn-sm btn-outline" onclick="manualMark(${s.id}, 'TARDANZA')">Tardanza</button>
+        </div>
+      </div>
+    `).join('');
+  };
+
+  window.manualMark = async function (studentId, estado) {
+    await processDoorScan(String(studentId), 'MANUAL', { studentId, estado });
+    document.getElementById('manualStudentSearch').value = '';
+    document.getElementById('manualSearchResults').style.display = 'none';
+  };
+
+  window.cancelAttendance = async function (id) {
+    try {
+      await apiFetch(`/attendance/${id}`, { method: 'DELETE' });
+      showToast('Marcación anulada.');
+      loadAndRenderTab();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  async function processDoorScan(rawCode, metodo, extra = {}) {
     const fb = document.getElementById('scanFeedback');
+    const tolEl = document.getElementById('toleranceSelect');
+    const toleranceTime = tolEl ? tolEl.value : '08:05';
+    const code = extra.studentId ? '' : normalizeScannerInput(rawCode);
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     const localHora = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
@@ -611,14 +875,21 @@
       if (navigator.onLine === false) throw new Error('OFFLINE');
       const res = await apiFetch('/attendance', {
         method: 'POST',
-        body: JSON.stringify({ code, metodo })
+        body: JSON.stringify({ code, metodo, toleranceTime, ...extra })
       });
+      if (res.alreadyMarked) {
+        playScanTone('alert');
+        fb.innerHTML = `<div style="padding:12px;border-radius:12px;background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber-ink);"><strong>YA REGISTRADO HOY:</strong> ${esc(res.student.full_name)} ingresó a las ${esc(res.hora)} (${esc(res.estado)}).</div>`;
+        return;
+      }
+      playScanTone(res.estado === 'TARDANZA' ? 'tardanza' : 'puntual');
+      const name = res.isTeacher ? res.teacher.full_name : res.student.full_name;
       const waUrl = res.student && res.student.whatsapp_apoderado
         ? `https://wa.me/51${res.student.whatsapp_apoderado.replace(/\D/g, '')}?text=${encodeURIComponent(res.waText)}`
         : '';
       fb.innerHTML = `
         <div style="padding:12px;border-radius:12px;background:var(--emerald-bg);border:1px solid var(--emerald-border);color:var(--emerald-ink);">
-          <strong>${esc(res.student.full_name)}</strong> · ${esc(res.estado)} (${esc(res.hora)})
+          <strong>${esc(name)}</strong> · ${esc(res.estado)} (${esc(res.hora)})
           ${waUrl ? `<div style="margin-top:8px;"><a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Enviar WhatsApp al Apoderado</a></div>` : ''}
         </div>
       `;
@@ -626,6 +897,7 @@
       state.attendance = dash.recentAttendance || [];
     } catch (err) {
       if (err.message === 'OFFLINE' || err.name === 'TypeError') {
+        playScanTone('tardanza');
         const count = enqueueOfflineAttendance({ code, metodo, fecha: localFecha, hora: localHora });
         fb.innerHTML = `
           <div style="padding:12px;border-radius:12px;background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber-ink);">
@@ -633,48 +905,65 @@
           </div>
         `;
       } else {
+        playScanTone('alert');
         fb.innerHTML = `<div style="padding:12px;border-radius:12px;background:var(--rose-bg);border:1px solid var(--rose-border);color:var(--rose-ink);">${esc(err.message)}</div>`;
       }
     }
   }
 
   window.toggleQrCamera = async function () {
-    const box = document.getElementById('qrCameraBox');
-    const video = document.getElementById('qrVideo');
-    if (box.style.display === 'block') {
-      box.style.display = 'none';
-      if (state.qrScannerStream) {
-        state.qrScannerStream.getTracks().forEach((t) => t.stop());
-        state.qrScannerStream = null;
-      }
+    const cm = window.miluchaCameraManager;
+    if (cm.activeStream) {
+      stopAllCameras();
       return;
     }
+    const box = document.getElementById('qrCameraBox');
+    const video = document.getElementById('qrVideo');
+    const canvas = document.getElementById('qrCanvas');
+    const btn = document.getElementById('toggleQrCamBtn');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      state.qrScannerStream = stream;
+      cm.activeStream = stream;
+      cm.videoEl = video;
       video.srcObject = stream;
       box.style.display = 'block';
+      if (btn) btn.innerHTML = '<i data-lucide="camera-off" style="width:15px;height:15px;"></i> Apagar Cámara';
+      safeIcons();
+
+      const handleDetected = async (rawVal) => {
+        const norm = normalizeScannerInput(rawVal);
+        const now = Date.now();
+        if (!norm || (norm === cm.lastCode && now - cm.lastCodeAt < 3000)) return;
+        cm.lastCode = norm;
+        cm.lastCodeAt = now;
+        await processDoorScan(norm, 'QR_CAM');
+      };
+
       if ('BarcodeDetector' in window) {
-        const detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128'] });
+        const detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] });
         const tick = async () => {
-          if (!state.qrScannerStream) return;
+          if (!cm.activeStream) return;
           try {
             const codes = await detector.detect(video);
-            if (codes.length > 0) {
-              await processDoorScan(codes[0].rawValue, 'QR_CAM');
-              window.toggleQrCamera();
-              return;
-            }
-          } catch {
-            // ignore frame error
-          }
-          requestAnimationFrame(tick);
+            if (codes.length > 0) await handleDetected(codes[0].rawValue);
+          } catch { /* ignore */ }
+          cm.rafId = requestAnimationFrame(tick);
         };
-        requestAnimationFrame(tick);
-      } else {
-        showToast('Cámara activa. Si su navegador no soporta BarcodeDetector, use la pistola USB o ingrese el código.');
+        cm.rafId = requestAnimationFrame(tick);
+      } else if (window.jsQR && canvas) {
+        const ctx = canvas.getContext('2d');
+        cm.intervalId = setInterval(async () => {
+          if (!cm.activeStream || video.readyState < 2) return;
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = window.jsQR(imgData.data, imgData.width, imgData.height);
+          if (code && code.data) await handleDetected(code.data);
+        }, 220);
       }
     } catch {
+      stopAllCameras();
       showToast('No se pudo acceder a la cámara.', true);
     }
   };
@@ -1187,6 +1476,7 @@
   };
 
   function openModal(title, bodyHtml, onMount) {
+    stopAllCameras();
     const root = document.getElementById('modalRoot');
     root.style.display = 'flex';
     root.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(10,10,10,0.45);display:flex;align-items:center;justify-content:center;padding:18px;';

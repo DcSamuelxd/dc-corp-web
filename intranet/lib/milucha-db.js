@@ -245,6 +245,7 @@ function initMiluchaDb() {
     await safeAlter(`ALTER TABLE users ADD COLUMN hourly_rate REAL DEFAULT 40`);
     await safeAlter(`ALTER TABLE students ADD COLUMN target_career TEXT DEFAULT 'Medicina Humana UNMSM'`);
     await safeAlter(`ALTER TABLE students ADD COLUMN target_score REAL DEFAULT 1550`);
+    await safeAlter(`ALTER TABLE attendance ADD COLUMN late_minutes INTEGER DEFAULT 0`);
 
     // Module 1: Teacher schedules & attendance
     await run(`CREATE TABLE IF NOT EXISTS teacher_schedules (

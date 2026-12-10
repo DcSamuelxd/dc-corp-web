@@ -81,24 +81,94 @@
     }
   }
 
+  const CODE39_TABLE = {
+    '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn',
+    '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw',
+    '8': 'wnnwnnwnn', '9': 'nnwwnnwnn', 'A': 'wnnnnwnnw', 'B': 'nnwnnwnnw',
+    'C': 'wnwnnwnnn', 'D': 'nnnnwwnnw', 'E': 'wnnnwwnnn', 'F': 'nnwnwwnnn',
+    'G': 'nnnnnwwnw', 'H': 'wnnnnwwnn', 'I': 'nnwnnwwnn', 'J': 'nnnnwwwnn',
+    'K': 'wnnnnnnww', 'L': 'nnwnnnnww', 'M': 'wnwnnnnwn', 'N': 'nnnnwnnww',
+    'O': 'wnnnwnnwn', 'P': 'nnwnwnnwn', 'Q': 'nnnnnnwww', 'R': 'wnnnnnwwn',
+    'S': 'nnwnnnwwn', 'T': 'nnnnwnwwn', 'U': 'wwnnnnnnw', 'V': 'nwwnnnnnw',
+    'W': 'wwwnnnnnn', 'X': 'nwnnwnnnw', 'Y': 'wwnnwnnnn', 'Z': 'nwwnwnnnn',
+    '-': 'nwnnnnwnw', '.': 'wwnnnnwnn', ' ': 'nwwnnnwnn', '$': 'nwnwnwnnn',
+    '/': 'nwnwnnnwn', '+': 'nwnnnwnwn', '%': 'nnnwnwnwn', '*': 'nwnnwnwnn'
+  };
+
   function renderBarcodeSvg(code) {
-    const text = String(code || 'ML-DUNAS-001');
-    let x = 8;
-    const bars = [];
-    bars.push(`<rect x="${x}" y="4" width="2" height="44" fill="#0a0a0a"/>`); x += 4;
-    bars.push(`<rect x="${x}" y="4" width="1" height="44" fill="#0a0a0a"/>`); x += 3;
-    for (let i = 0; i < text.length; i++) {
-      const ch = text.charCodeAt(i);
-      for (let b = 0; b < 4; b++) {
-        const w = ((ch >> (b * 2)) & 3) + 1;
-        const gap = ((ch >> (b + 1)) & 1) + 1;
-        bars.push(`<rect x="${x}" y="4" width="${w}" height="40" fill="#0a0a0a"/>`);
-        x += w + gap;
+    const clean = String(code || 'ML-DUNAS-001').toUpperCase().replace(/[^0-9A-Z\-. $/+%]/g, '');
+    const full = `*${clean}*`;
+    const narrow = 1.6;
+    const wide = 4.0;
+    const gap = 1.6;
+    let x = 10;
+    const rects = [];
+
+    for (let i = 0; i < full.length; i++) {
+      const pattern = CODE39_TABLE[full[i]] || CODE39_TABLE['-'];
+      for (let j = 0; j < 9; j++) {
+        const w = pattern[j] === 'w' ? wide : narrow;
+        if (j % 2 === 0) {
+          rects.push(`<rect x="${x.toFixed(1)}" y="4" width="${w.toFixed(1)}" height="38" fill="#000000"/>`);
+        }
+        x += w;
       }
+      x += gap;
     }
-    bars.push(`<rect x="${x}" y="4" width="1" height="44" fill="#0a0a0a"/>`); x += 3;
-    bars.push(`<rect x="${x}" y="4" width="2" height="44" fill="#0a0a0a"/>`); x += 10;
-    return `<svg viewBox="0 0 ${x} 62" width="220" height="58" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${x}" height="62" fill="#fff" rx="6"/>${bars.join('')}<text x="${x / 2}" y="57" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" fill="#0a0a0a">${text}</text></svg>`;
+    const totalW = Math.ceil(x + 10);
+    return `<svg viewBox="0 0 ${totalW} 56" width="220" height="52" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Código de barras ${clean}"><rect x="0" y="0" width="${totalW}" height="56" fill="#ffffff" rx="4"/>${rects.join('')}<text x="${totalW / 2}" y="52" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#000000">${clean}</text></svg>`;
+  }
+
+  function normalizeScannerInput(raw) {
+    let s = String(raw || '').replace(/[\r\n\t\u200B-\u200D\uFEFF]/g, '').trim();
+    if (!s) return '';
+    if (s.startsWith('{') && s.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(s);
+        if (parsed && (parsed.code || parsed.codigo)) s = String(parsed.code || parsed.codigo);
+      } catch { /* ignore */ }
+    } else if (s.includes('?code=') || s.includes('&code=')) {
+      try {
+        const u = new URL(s.startsWith('http') ? s : `https://dccorp.lat/${s.replace(/^\/+/, '')}`);
+        const c = u.searchParams.get('code');
+        if (c) s = c;
+      } catch { /* ignore */ }
+    }
+    const parts = s.split('|').map((p) => p.trim());
+    if (parts.length >= 2 && parts[0].toUpperCase() === 'MILUCHA') s = parts[1];
+    return s.replace(/'/g, '-').replace(/\s+/g, '').toUpperCase();
+  }
+
+  let audioCtx = null;
+  function playScanTone(type) {
+    try {
+      const Ctx = global.AudioContext || global.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const beep = (freq, startOffset, duration) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type === 'alert' ? 'sawtooth' : 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + startOffset);
+        osc.stop(audioCtx.currentTime + startOffset + duration);
+      };
+
+      if (type === 'puntual') {
+        beep(1046, 0, 0.08);
+        beep(1318, 0.1, 0.09);
+      } else if (type === 'tardanza') {
+        beep(660, 0, 0.16);
+      } else {
+        beep(240, 0, 0.25);
+      }
+    } catch { /* ignore audio errors */ }
   }
 
   function safeIcons() {
@@ -129,6 +199,8 @@
     enqueueOfflineAttendance,
     syncOfflineQueue,
     renderBarcodeSvg,
+    normalizeScannerInput,
+    playScanTone,
     safeIcons
   };
 })(window);
