@@ -8,7 +8,8 @@ const {
   all,
   initMiluchaDb,
   getLimaNow,
-  getPilotStatus
+  getPilotStatus,
+  getWhatsappAddonEnabled
 } = require('../lib/milucha-db');
 
 const router = express.Router();
@@ -115,7 +116,8 @@ router.get('/status', async (req, res) => {
   try {
     await initMiluchaDb();
     const pilot = await getPilotStatus();
-    res.json({ sede: 'Sede Dunas', district: 'Manchay, Pachacámac', pilot });
+    const whatsappAddonEnabled = await getWhatsappAddonEnabled();
+    res.json({ sede: 'Sede Dunas', district: 'Manchay, Pachacámac', pilot, whatsappAddonEnabled });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -177,6 +179,7 @@ router.post('/auth/login', async (req, res) => {
     if (user.student_id) {
       student = await get(`SELECT * FROM students WHERE id = ?`, [user.student_id]);
     }
+    const whatsappAddonEnabled = await getWhatsappAddonEnabled();
 
     res.json({
       token,
@@ -187,10 +190,12 @@ router.post('/auth/login', async (req, res) => {
         role: user.role,
         sede: user.sede,
         phone: user.phone,
-        studentId: user.student_id
+        studentId: user.student_id,
+        teacherCode: user.teacher_code || ''
       },
       student,
-      pilot
+      pilot,
+      whatsappAddonEnabled
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -208,6 +213,7 @@ router.get('/auth/me', miluchaAuth, enforcePilotActive, async (req, res) => {
     if (req.miluchaUser.student_id) {
       student = await get(`SELECT * FROM students WHERE id = ?`, [req.miluchaUser.student_id]);
     }
+    const whatsappAddonEnabled = await getWhatsappAddonEnabled();
     res.json({
       user: {
         id: req.miluchaUser.id,
@@ -216,10 +222,12 @@ router.get('/auth/me', miluchaAuth, enforcePilotActive, async (req, res) => {
         role: req.miluchaUser.role,
         sede: req.miluchaUser.sede,
         phone: req.miluchaUser.phone,
-        studentId: req.miluchaUser.student_id
+        studentId: req.miluchaUser.student_id,
+        teacherCode: req.miluchaUser.teacher_code || ''
       },
       student,
-      pilot: req.pilotStatus
+      pilot: req.pilotStatus,
+      whatsappAddonEnabled
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -595,6 +603,31 @@ async function recordSingleAttendance(payload, registrarUsername) {
 
 router.post('/attendance', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'coordinadora', 'profesor'), async (req, res) => {
   try {
+    const raw = String(req.body.code || req.body.codigo || '').trim().toUpperCase();
+    if (raw.startsWith('DOC-')) {
+      const teacher = await get(`SELECT * FROM users WHERE UPPER(teacher_code) = ? AND role = 'profesor'`, [raw]);
+      if (!teacher) return res.status(404).json({ error: `Docente no encontrado para código "${raw}"` });
+      const lima = getLimaNow();
+      const sched = await get(`SELECT * FROM teacher_schedules WHERE user_id = ? LIMIT 1`, [teacher.id]);
+      const startTime = (sched && sched.start_time) || '08:00';
+      const lateMinutes = diffMinutes(startTime, lima.timeStr);
+      const status = lateMinutes > 5 ? 'Tardanza' : 'Puntual';
+      const ins = await run(
+        `INSERT INTO teacher_attendance (user_id, teacher_code, teacher_name, fecha, check_in, status, late_minutes, method, recorded_by, sede)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Sede Dunas')`,
+        [teacher.id, teacher.teacher_code || raw, teacher.full_name, lima.dateStr, lima.timeStr, status, Math.max(0, lateMinutes), req.body.metodo || 'USB_HID', req.miluchaUser.username]
+      );
+      return res.status(201).json({
+        isTeacher: true,
+        id: ins.lastID,
+        teacher: { id: teacher.id, full_name: teacher.full_name, teacher_code: teacher.teacher_code || raw },
+        fecha: lima.dateStr,
+        hora: lima.timeStr,
+        estado: status,
+        lateMinutes: Math.max(0, lateMinutes)
+      });
+    }
+
     const out = await recordSingleAttendance(req.body, req.miluchaUser.username);
     if (out.error) return res.status(404).json({ error: out.error });
     res.status(201).json(out);
@@ -973,6 +1006,26 @@ router.get('/export', miluchaAuth, enforcePilotActive, requireRoles('admin_dccor
         ['Fecha', 'Boleta', 'Código', 'Alumno', 'Concepto', 'Periodo', 'Método', 'Monto (S/)', 'Referencia', 'Estado', 'Validado Por'],
         rows.map((r) => [r.fecha, r.receipt_no, r.code, r.full_name, r.concepto, r.periodo, r.metodo, r.monto, r.referencia, r.estado, r.validated_by])
       );
+    } else if (type === 'expenses') {
+      const rows = await all(`SELECT * FROM expenses ORDER BY fecha DESC, id DESC`);
+      csv = toCsv(
+        ['Fecha', 'Categoría', 'Descripción', 'Método', 'Monto (S/)', 'Comprobante', 'Registrado Por'],
+        rows.map((r) => [r.fecha, r.categoria, r.descripcion, r.metodo, r.monto, r.comprobante, r.registrado_por])
+      );
+    } else if (type === 'payroll') {
+      const rows = await all(
+        `SELECT u.teacher_code, u.full_name, COALESCE(u.hourly_rate, 40) AS hourly_rate,
+                COALESCE(SUM(ta.effective_hours), 0) AS total_hours,
+                COUNT(ta.id) AS sessions
+         FROM users u
+         LEFT JOIN teacher_attendance ta ON ta.user_id = u.id
+         WHERE u.role = 'profesor'
+         GROUP BY u.id`
+      );
+      csv = toCsv(
+        ['Código Docente', 'Docente', 'Sesiones', 'Horas Efectivas', 'Tarifa/Hora (S/)', 'Total a Pagar (S/)'],
+        rows.map((r) => [r.teacher_code || '-', r.full_name, r.sessions, Number(r.total_hours).toFixed(2), r.hourly_rate, (Number(r.total_hours) * Number(r.hourly_rate)).toFixed(2)])
+      );
     } else {
       const rows = await all(`SELECT * FROM students WHERE sede = 'Sede Dunas' ORDER BY full_name ASC`);
       csv = toCsv(
@@ -984,6 +1037,412 @@ router.get('/export', miluchaAuth, enforcePilotActive, requireRoles('admin_dccor
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(csv);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================================================
+// HELPERS FOR MODULES 1-4
+// ============================================================================
+function diffMinutes(startHHMM, endHHMM) {
+  const [sh, sm] = String(startHHMM || '08:00').split(':').map(Number);
+  const [eh, em] = String(endHHMM || '08:00').split(':').map(Number);
+  return (eh * 60 + em) - (sh * 60 + sm);
+}
+
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+// ============================================================================
+// MODULE 1: TEACHER ATTENDANCE & PAYROLL
+// ============================================================================
+router.get('/teacher-attendance', miluchaAuth, enforcePilotActive, async (req, res) => {
+  try {
+    const fecha = req.query.fecha ? String(req.query.fecha) : getLimaNow().dateStr;
+    const records = await all(`SELECT * FROM teacher_attendance WHERE fecha = ? ORDER BY id DESC`, [fecha]);
+    const teachers = await all(
+      `SELECT u.id, u.username, u.full_name, u.teacher_code, u.hourly_rate,
+              ts.course, ts.aula, ts.start_time, ts.end_time
+       FROM users u
+       LEFT JOIN teacher_schedules ts ON ts.user_id = u.id
+       WHERE u.role = 'profesor' AND u.active = 1
+       ORDER BY u.full_name ASC`
+    );
+    res.json({ fecha, records, teachers });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/teacher-attendance/checkin', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'coordinadora', 'profesor'), async (req, res) => {
+  try {
+    const lima = getLimaNow();
+    let targetUser = req.miluchaUser;
+    if (req.body.teacherCode && req.miluchaUser.role !== 'profesor') {
+      targetUser = await get(`SELECT * FROM users WHERE UPPER(teacher_code) = UPPER(?) AND role = 'profesor'`, [String(req.body.teacherCode).trim()]);
+      if (!targetUser) return res.status(404).json({ error: 'Docente no encontrado' });
+    }
+    const sched = await get(`SELECT * FROM teacher_schedules WHERE user_id = ? LIMIT 1`, [targetUser.id]);
+    const startTime = (sched && sched.start_time) || '08:00';
+    const lateMinutes = Math.max(0, diffMinutes(startTime, lima.timeStr));
+    const status = lateMinutes > 5 ? 'Tardanza' : 'Puntual';
+
+    let gpsDistance = null;
+    const lat = req.body.lat !== undefined ? Number(req.body.lat) : null;
+    const lng = req.body.lng !== undefined ? Number(req.body.lng) : null;
+    if (lat !== null && lng !== null && !Number.isNaN(lat) && !Number.isNaN(lng)) {
+      const sLat = await get(`SELECT value FROM settings WHERE key = 'sede_lat'`);
+      const sLng = await get(`SELECT value FROM settings WHERE key = 'sede_lng'`);
+      gpsDistance = haversineMeters(lat, lng, Number((sLat && sLat.value) || -12.1195), Number((sLng && sLng.value) || -76.8722));
+    }
+
+    const ins = await run(
+      `INSERT INTO teacher_attendance (user_id, teacher_code, teacher_name, fecha, check_in, status, late_minutes, gps_lat, gps_lng, gps_distance_m, method, recorded_by, sede)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Sede Dunas')`,
+      [targetUser.id, targetUser.teacher_code || 'DOC-001', targetUser.full_name, lima.dateStr, lima.timeStr, status, lateMinutes, lat, lng, gpsDistance, req.body.method || 'WEB', req.miluchaUser.username]
+    );
+    res.status(201).json({ id: ins.lastID, fecha: lima.dateStr, checkIn: lima.timeStr, status, lateMinutes, gpsDistance });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/teacher-attendance/checkout', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'coordinadora', 'profesor'), async (req, res) => {
+  try {
+    const lima = getLimaNow();
+    const id = req.body.id ? Number(req.body.id) : null;
+    const topic = String(req.body.topic || '').trim();
+    const record = id
+      ? await get(`SELECT * FROM teacher_attendance WHERE id = ?`, [id])
+      : await get(`SELECT * FROM teacher_attendance WHERE user_id = ? AND fecha = ? AND check_out = '' ORDER BY id DESC LIMIT 1`, [req.miluchaUser.id, lima.dateStr]);
+
+    if (!record) return res.status(404).json({ error: 'No hay ingreso abierto para cerrar' });
+
+    const mins = Math.max(0, diffMinutes(record.check_in || lima.timeStr, lima.timeStr) - Number(record.late_minutes || 0));
+    const effectiveHours = Number((mins / 60).toFixed(2));
+
+    await run(
+      `UPDATE teacher_attendance SET check_out = ?, topic = ?, effective_hours = ? WHERE id = ?`,
+      [lima.timeStr, topic, effectiveHours, record.id]
+    );
+    res.json({ ok: true, checkOut: lima.timeStr, effectiveHours, topic });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/teacher-attendance/quick', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'coordinadora'), async (req, res) => {
+  try {
+    const lima = getLimaNow();
+    const userId = Number(req.body.userId);
+    const status = String(req.body.status || 'Puntual');
+    const teacher = await get(`SELECT * FROM users WHERE id = ? AND role = 'profesor'`, [userId]);
+    if (!teacher) return res.status(404).json({ error: 'Docente no encontrado' });
+
+    const effectiveHours = status === 'Falta' ? 0 : 2;
+    const ins = await run(
+      `INSERT INTO teacher_attendance (user_id, teacher_code, teacher_name, fecha, check_in, status, effective_hours, method, recorded_by, sede)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'MANUAL_GRID', ?, 'Sede Dunas')`,
+      [teacher.id, teacher.teacher_code || 'DOC-001', teacher.full_name, lima.dateStr, lima.timeStr, status, effectiveHours, req.miluchaUser.username]
+    );
+    res.status(201).json({ id: ins.lastID, status });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/teacher-payroll', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'contabilidad'), async (req, res) => {
+  try {
+    const month = String(req.query.month || getLimaNow().dateStr.slice(0, 7));
+    const rows = await all(
+      `SELECT u.id, u.teacher_code, u.full_name, COALESCE(u.hourly_rate, 40) AS hourly_rate,
+              COALESCE(SUM(ta.effective_hours), 0) AS total_hours,
+              COUNT(ta.id) AS sessions
+       FROM users u
+       LEFT JOIN teacher_attendance ta ON ta.user_id = u.id AND substr(ta.fecha, 1, 7) = ?
+       WHERE u.role = 'profesor'
+       GROUP BY u.id`,
+      [month]
+    );
+    const payroll = rows.map((r) => ({
+      ...r,
+      total_hours: Number(Number(r.total_hours).toFixed(2)),
+      total_pagar: Number((Number(r.total_hours) * Number(r.hourly_rate)).toFixed(2))
+    }));
+    res.json({ month, payroll });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================================================
+// MODULE 2: VIRTUALIZED WHATSAPP BOT + COMMERCIAL SWITCH
+// ============================================================================
+router.post('/settings/whatsapp-toggle', miluchaAuth, requireRoles('admin_dccorp'), async (req, res) => {
+  try {
+    const enabled = req.body.enabled ? '1' : '0';
+    await run(
+      `INSERT INTO settings (key, value) VALUES ('whatsapp_addon_enabled', ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [enabled]
+    );
+    res.json({ ok: true, whatsappAddonEnabled: enabled === '1' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/whatsapp/overview', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'coordinadora', 'contabilidad'), async (req, res) => {
+  try {
+    const enabled = await getWhatsappAddonEnabled();
+    const templates = await all(`SELECT * FROM whatsapp_templates ORDER BY id ASC`);
+    const queue = enabled ? await all(`SELECT * FROM whatsapp_queue ORDER BY id DESC LIMIT 100`) : [];
+    res.json({ enabled, templates, queue });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/whatsapp/templates/:id', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'coordinadora'), async (req, res) => {
+  try {
+    const enabled = await getWhatsappAddonEnabled();
+    if (!enabled) {
+      return res.status(403).json({ error: 'Módulo WhatsApp Bot inactivo. Solicite activación a DC Corp.', code: 'WHATSAPP_ADDON_DISABLED' });
+    }
+    await run(`UPDATE whatsapp_templates SET body = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [String(req.body.body || ''), Number(req.params.id)]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/whatsapp/queue', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'coordinadora', 'contabilidad'), async (req, res) => {
+  try {
+    const enabled = await getWhatsappAddonEnabled();
+    if (!enabled) {
+      return res.status(403).json({ error: 'Módulo WhatsApp Bot inactivo. Solicite activación a DC Corp.', code: 'WHATSAPP_ADDON_DISABLED' });
+    }
+    const { recipientName, phone, type, message } = req.body;
+    if (!phone || !message) return res.status(400).json({ error: 'Teléfono y mensaje obligatorios' });
+    const ins = await run(
+      `INSERT INTO whatsapp_queue (recipient_name, phone, type, message, status, created_by, sent_at)
+       VALUES (?, ?, ?, ?, 'ENVIADO', ?, CURRENT_TIMESTAMP)`,
+      [String(recipientName || 'Apoderado'), String(phone), String(type || 'Manual'), String(message), req.miluchaUser.username]
+    );
+    res.status(201).json({ id: ins.lastID, status: 'ENVIADO' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================================================
+// MODULE 3: STUDENT EVOLUTION KPIs & ANALYTICS
+// ============================================================================
+router.get('/student-analytics', miluchaAuth, enforcePilotActive, async (req, res) => {
+  try {
+    const studentId = req.miluchaUser.role === 'alumno'
+      ? req.miluchaUser.student_id
+      : Number(req.query.studentId || 1);
+    const student = await get(`SELECT * FROM students WHERE id = ?`, [studentId]);
+    if (!student) return res.status(404).json({ error: 'Alumno no encontrado' });
+
+    const mySims = await all(`SELECT * FROM simulacros WHERE student_id = ? ORDER BY numero ASC`, [studentId]);
+    const lastSim = mySims.length ? mySims[mySims.length - 1] : null;
+    const prevSim = mySims.length > 1 ? mySims[mySims.length - 2] : null;
+    const lastScore = lastSim ? Number(lastSim.puntaje) : 0;
+    const scoreDelta = lastSim && prevSim ? Number((lastSim.puntaje - prevSim.puntaje).toFixed(1)) : 0;
+
+    const aulaAvgs = await all(
+      `SELECT sim.numero, AVG(sim.puntaje) AS aula_avg
+       FROM simulacros sim
+       JOIN students s ON s.id = sim.student_id
+       WHERE s.aula = ?
+       GROUP BY sim.numero`,
+      [student.aula]
+    );
+    const avgMap = Object.fromEntries(aulaAvgs.map((a) => [a.numero, Number(Number(a.aula_avg).toFixed(1))]));
+    const simulacroCurve = mySims.map((s) => ({
+      numero: s.numero,
+      fecha: s.fecha,
+      puntaje: Number(s.puntaje),
+      aulaAvg: avgMap[s.numero] || Number(s.puntaje)
+    }));
+
+    const courseTotals = {};
+    const courseCounts = {};
+    for (const sim of mySims) {
+      try {
+        const obj = JSON.parse(sim.aciertos_curso_json || '{}');
+        for (const [k, v] of Object.entries(obj)) {
+          courseTotals[k] = (courseTotals[k] || 0) + Number(v || 0);
+          courseCounts[k] = (courseCounts[k] || 0) + 1;
+        }
+      } catch {
+        // ignore invalid json
+      }
+    }
+    const courseAverages = Object.keys(courseTotals).map((k) => ({
+      course: k,
+      avg: Number((courseTotals[k] / courseCounts[k]).toFixed(1))
+    })).sort((a, b) => b.avg - a.avg);
+
+    const attRows = await all(`SELECT estado FROM attendance WHERE student_id = ? ORDER BY fecha DESC, id DESC`, [studentId]);
+    const totalAtt = attRows.length;
+    const punctualCount = attRows.filter((a) => a.estado === 'PUNTUAL').length;
+    const attendancePct = totalAtt ? Math.round((punctualCount / totalAtt) * 100) : 100;
+    let punctualStreak = 0;
+    for (const a of attRows) {
+      if (a.estado === 'PUNTUAL') punctualStreak++;
+      else break;
+    }
+
+    const totalSedeRow = await get(`SELECT COUNT(*) AS cnt FROM students WHERE sede = 'Sede Dunas' AND active = 1`);
+    const totalAulaRow = await get(`SELECT COUNT(*) AS cnt FROM students WHERE sede = 'Sede Dunas' AND aula = ? AND active = 1`, [student.aula]);
+
+    res.json({
+      student,
+      lastScore,
+      scoreDelta,
+      rankSede: lastSim ? (lastSim.puesto || 1) : 1,
+      totalSede: totalSedeRow ? totalSedeRow.cnt : 1,
+      rankAula: lastSim ? (lastSim.puesto || 1) : 1,
+      totalAula: totalAulaRow ? totalAulaRow.cnt : 1,
+      attendancePct,
+      punctualStreak,
+      simulacroCurve,
+      courseAverages,
+      strongestCourses: courseAverages.slice(0, 2),
+      weakestCourses: courseAverages.slice(-2).reverse()
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/student-goal', miluchaAuth, enforcePilotActive, async (req, res) => {
+  try {
+    const studentId = req.miluchaUser.role === 'alumno' ? req.miluchaUser.student_id : Number(req.body.studentId);
+    await run(
+      `UPDATE students SET target_career = ?, target_score = ? WHERE id = ?`,
+      [String(req.body.targetCareer || 'Medicina Humana UNMSM'), Number(req.body.targetScore || 1550), studentId]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================================================
+// MODULE 4: EXTENDED ACCOUNTING SUITE
+// ============================================================================
+router.get('/accounting/summary', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'contabilidad'), async (req, res) => {
+  try {
+    const lima = getLimaNow();
+    const from = String(req.query.from || lima.dateStr.slice(0, 7) + '-01');
+    const to = String(req.query.to || lima.dateStr);
+
+    const payRows = await all(
+      `SELECT metodo, SUM(monto) AS total, COUNT(*) AS count
+       FROM payments WHERE estado = 'VALIDADO' AND fecha >= ? AND fecha <= ?
+       GROUP BY metodo`,
+      [from, to]
+    );
+    const expRow = await get(
+      `SELECT COALESCE(SUM(monto), 0) AS total FROM expenses WHERE fecha >= ? AND fecha <= ?`,
+      [from, to]
+    );
+    const totalIngresos = payRows.reduce((acc, r) => acc + Number(r.total || 0), 0);
+    const totalEgresos = expRow ? Number(expRow.total) : 0;
+    const overdueStudents = await all(`SELECT * FROM students WHERE sede = 'Sede Dunas' AND estado_pago != 'Al día' ORDER BY full_name ASC`);
+
+    res.json({
+      from,
+      to,
+      byMethod: payRows,
+      totalIngresos: Number(totalIngresos.toFixed(2)),
+      totalEgresos: Number(totalEgresos.toFixed(2)),
+      balanceNeto: Number((totalIngresos - totalEgresos).toFixed(2)),
+      overdueStudents
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/expenses', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'contabilidad'), async (req, res) => {
+  try {
+    const rows = await all(`SELECT * FROM expenses ORDER BY fecha DESC, id DESC LIMIT 200`);
+    res.json({ expenses: rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/expenses', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'contabilidad'), async (req, res) => {
+  try {
+    const fecha = String(req.body.fecha || getLimaNow().dateStr);
+    const categoria = String(req.body.categoria || 'Otros');
+    const descripcion = String(req.body.descripcion || '').trim();
+    const monto = Number(req.body.monto || 0);
+    const metodo = String(req.body.metodo || 'Efectivo');
+    const comprobante = String(req.body.comprobante || '');
+    if (!descripcion || monto <= 0) return res.status(400).json({ error: 'Descripción y monto válido obligatorios' });
+
+    const ins = await run(
+      `INSERT INTO expenses (fecha, categoria, descripcion, monto, metodo, comprobante, registrado_por, sede)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'Sede Dunas')`,
+      [fecha, categoria, descripcion, monto, metodo, comprobante, req.miluchaUser.username]
+    );
+    res.status(201).json({ id: ins.lastID });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/commitments', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'contabilidad'), async (req, res) => {
+  try {
+    const rows = await all(
+      `SELECT c.*, s.code AS student_code, s.full_name AS student_name, s.apoderado, s.whatsapp_apoderado
+       FROM payment_commitments c
+       JOIN students s ON s.id = c.student_id
+       ORDER BY c.fecha_compromiso ASC`
+    );
+    res.json({ commitments: rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/commitments', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'contabilidad'), async (req, res) => {
+  try {
+    const studentId = Number(req.body.studentId);
+    const fechaCompromiso = String(req.body.fechaCompromiso || '').trim();
+    const montoPendiente = Number(req.body.montoPendiente || 0);
+    const nota = String(req.body.nota || '').trim();
+    if (!studentId || !fechaCompromiso) return res.status(400).json({ error: 'Alumno y fecha de compromiso obligatorios' });
+
+    const ins = await run(
+      `INSERT INTO payment_commitments (student_id, fecha_compromiso, monto_pendiente, nota, estado, registrado_por)
+       VALUES (?, ?, ?, ?, 'PENDIENTE', ?)`,
+      [studentId, fechaCompromiso, montoPendiente, nota, req.miluchaUser.username]
+    );
+    res.status(201).json({ id: ins.lastID });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/commitments/:id', miluchaAuth, enforcePilotActive, requireRoles('admin_dccorp', 'direccion', 'contabilidad'), async (req, res) => {
+  try {
+    await run(`UPDATE payment_commitments SET estado = ? WHERE id = ?`, [String(req.body.estado || 'CUMPLIDO'), Number(req.params.id)]);
+    res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -917,3 +917,56 @@ tr:last-child td {
   display: block;
   margin: 0 auto;
 }
+
+
+/* === EXPANSION MODULES 1-4 STYLES === */
+.subtab-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.subtab-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.subtab-btn.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.wa-lock-banner {
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.receipt-80mm {
+  width: 300px;
+  margin: 0 auto;
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  background: #fff;
+}
+@media print {
+  .receipt-80mm {
+    border: none;
+    width: 80mm;
+    padding: 0;
+  }
+}

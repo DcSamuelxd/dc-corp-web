@@ -32,6 +32,7 @@ server {
     }
 
     # Frontend estático servido desde Express (/milucha-dunas/)
+    # / -> index.html (Landing Institucional) | /intranet.html -> Intranet SaaS
     location / {
         proxy_pass http://127.0.0.1:3001/milucha-dunas/;
         proxy_http_version 1.1;

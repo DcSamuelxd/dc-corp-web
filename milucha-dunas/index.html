@@ -3,161 +3,217 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Intranet Sede Dunas | Academia Preuniversitaria MI LUCHA</title>
-  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=20261209a" />
-  <link rel="stylesheet" href="./styles.css?v=20261209a" />
+  <title>Academia Preuniversitaria MI LUCHA | Sede Dunas — Manchay</title>
+  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=20261210b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./landing.css?v=20261210b" />
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-  <!-- LOGIN VIEW -->
-  <div id="loginView" style="min-height:100vh; display:flex; flex-direction:column; justify-content:space-between; background:radial-gradient(circle at 80% 10%, #f4f4f5 0%, #ffffff 60%);">
-    <header class="glass-header">
-      <div class="container header-inner">
-        <div class="brand-lockup">
-          <img src="./logo.jpg?v=20261209a" alt="Mi Lucha" class="brand-logo" />
-          <div class="brand-text">
-            <strong>MI LUCHA · Sede Dunas</strong>
-            <span>Manchay, Pachacámac · Intranet Académica</span>
-          </div>
+  <div class="container">
+    <nav class="landing-nav">
+      <a href="#" class="nav-brand">
+        <img src="./logo.jpg?v=20261210b" alt="Logo MI LUCHA" />
+        <div>
+          <strong>MI LUCHA</strong>
+          <span>Academia Preuniversitaria · Manchay</span>
         </div>
-        <span class="pilot-pill">
-          <i data-lucide="shield-check" style="width:14px;height:14px;"></i>
-          Sede Dunas · Operado por DC Corp
+      </a>
+      <div class="nav-links">
+        <a href="#ciclos">Ciclos</a>
+        <a href="#metodologia">Metodología</a>
+        <a href="#sedes">Sedes Manchay</a>
+        <a href="#simulador">Resultados</a>
+        <a href="#contacto">Contacto</a>
+      </div>
+      <a href="./intranet.html" class="btn-cta">
+        Intranet Sede Dunas →
+      </a>
+    </nav>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero-section">
+    <div class="container hero-grid">
+      <div>
+        <span class="live-pill">
+          <span class="dot"></span>
+          EN VIVO · DESPLIEGUE PILOTO SEDE DUNAS OPERADO POR DC CORP
         </span>
-      </div>
-    </header>
-
-    <main class="container" style="padding:36px 18px; display:flex; justify-content:center; align-items:center;">
-      <div class="card" style="max-width:440px; width:100%; padding:30px; box-shadow:var(--shadow-md);">
-        <div style="text-align:center; margin-bottom:22px;">
-          <img src="./logo.jpg?v=20261209a" alt="Logo Mi Lucha" style="width:74px;height:74px;border-radius:999px;margin:0 auto 12px;border:1px solid var(--border);object-fit:cover;" />
-          <h1 style="margin:0 0 4px; font-size:21px; letter-spacing:-0.02em;">Academia Preuniversitaria MI LUCHA</h1>
-          <p style="margin:0; font-size:13px; color:var(--ink-soft);">Sede Dunas (Manchay) · Acceso Autorizado</p>
+        <h1 class="hero-title">Disciplina, método y tecnología para conquistar tu vacante universitaria.</h1>
+        <p class="hero-sub">
+          Preparación preuniversitaria de alto rendimiento en Manchay para <strong>UNMSM, UNI, UNFV y Callao</strong>, ahora respaldada por nuestra plataforma digital en tiempo real para alumnos, padres y docentes.
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <a href="./intranet.html" class="btn-cta">Ingresar a Intranet Sede Dunas</a>
+          <a href="#simulador" class="btn-outline">Simular mi puntaje</a>
         </div>
-
-        <form id="loginForm" style="display:grid; gap:14px;">
-          <div>
-            <label class="label" for="loginUser">Usuario o Código de Alumno</label>
-            <input class="input" id="loginUser" type="text" autocomplete="username" placeholder="Ej. direccion.dunas o ML-DUNAS-001" required />
-          </div>
-          <div>
-            <label class="label" for="loginPass">Contraseña</label>
-            <input class="input" id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required />
-          </div>
-          <div id="loginError" style="display:none; padding:10px 12px; border-radius:10px; background:var(--rose-bg); color:var(--rose-ink); border:1px solid var(--rose-border); font-size:13px;"></div>
-          <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%;">
-            <i data-lucide="log-in" style="width:16px;height:16px;"></i>
-            Ingresar a Sede Dunas
-          </button>
-        </form>
       </div>
-    </main>
 
-    <footer class="dc-footer">
-      Plataforma SaaS operada por DC Corp — <strong>dccorp.lat</strong> · Entorno Piloto Sede Dunas
-    </footer>
-  </div>
-
-  <!-- PILOT EXPIRED LOCKOUT VIEW -->
-  <div id="expiredView" class="expired-shell" style="display:none;">
-    <div class="expired-card">
-      <img src="./logo.jpg?v=20261209a" alt="Logo Mi Lucha" style="width:72px;height:72px;border-radius:999px;margin:0 auto 16px;border:1px solid var(--border);object-fit:cover;" />
-      <span class="badge badge-warn" style="margin-bottom:12px;">Piloto Sede Dunas · 31 Dic 2026</span>
-      <h1 style="margin:0 0 10px; font-size:22px; letter-spacing:-0.02em;">Periodo Piloto Finalizado (31 Dic 2026)</h1>
-      <p style="margin:0 0 20px; font-size:14.5px; color:var(--ink-muted); line-height:1.6;">
-        Contacte a <strong>DC Corp (+51 992 507 489)</strong> para activar su plan comercial y conservar todos los registros de Sede Dunas (alumnos, asistencias, cobranzas y simulacros).
-      </p>
-      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-        <a href="https://wa.me/51992507489?text=Hola%20DC%20Corp%2C%20deseamos%20activar%20el%20plan%20comercial%20de%20MI%20LUCHA%20Sede%20Dunas." target="_blank" rel="noopener" class="btn btn-primary">
-          <i data-lucide="message-circle" style="width:16px;height:16px;"></i>
-          Contactar a DC Corp (+51 992 507 489)
-        </a>
-        <button type="button" class="btn btn-outline" onclick="showAdminUnlockLogin()">
-          <i data-lucide="key-round" style="width:16px;height:16px;"></i>
-          Acceso Soporte DC Corp
-        </button>
+      <div class="preview-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="mono" style="font-size:12px;color:#a1a1aa;">ECOSISTEMA DIGITAL MI LUCHA</span>
+          <span style="padding:3px 9px;border-radius:999px;background:rgba(5,150,105,0.2);color:#34d399;font-size:11.5px;font-weight:700;">SEDE DUNAS ACTIVA</span>
+        </div>
+        <div class="qr-scanner-box">
+          <div class="qr-laser"></div>
+          <div style="width:52px;height:52px;border-radius:12px;background:#09090b;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i data-lucide="qr-code" style="width:28px;height:28px;"></i>
+          </div>
+          <div>
+            <strong style="display:block;font-size:14.5px;">Carné Digital 3D · ML-DUNAS-001</strong>
+            <span style="font-size:12.5px;color:#52525b;">Ingreso Puntual 07:41 a.m. · Alerta enviada al apoderado</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+          <div style="padding:12px;border-radius:14px;background:#18181b;border:1px solid #27272a;">
+            <span style="font-size:12px;color:#a1a1aa;display:block;">Simulacros DECO / UNI</span>
+            <strong style="font-size:18px;">Semanales</strong>
+          </div>
+          <div style="padding:12px;border-radius:14px;background:#18181b;border:1px solid #27272a;">
+            <span style="font-size:12px;color:#a1a1aa;display:block;">Portal Padres 24/7</span>
+            <strong style="font-size:18px;">Notas y Pagos</strong>
+          </div>
+        </div>
       </div>
     </div>
-    <footer class="dc-footer" style="margin-top:24px; background:transparent; border:none;">
-      Plataforma SaaS operada por DC Corp — <strong>dccorp.lat</strong> · Entorno Piloto Sede Dunas
-    </footer>
-  </div>
+  </section>
 
-  <!-- APP SHELL -->
-  <div id="appView" class="app-shell" style="display:none;">
-    <div id="renewalBanner" class="renewal-banner no-print" style="display:none;"></div>
-
-    <header class="glass-header no-print">
-      <div class="container header-inner" style="max-width:none; padding:8px 18px; flex-wrap:wrap; gap:10px;">
-        <div class="brand-lockup">
-          <img src="./logo.jpg?v=20261209a" alt="Mi Lucha" class="brand-logo" />
-          <div class="brand-text">
-            <strong id="activeUserName">MI LUCHA</strong>
-            <span id="roleSubtitle">Sede Dunas · Manchay</span>
-          </div>
+  <!-- BENTO METODOLOGIA -->
+  <section id="metodologia" class="section section-gray">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title">Cuatro pilares que marcan la diferencia en Manchay</h2>
+      </div>
+      <div class="bento-grid">
+        <div class="bento-card bento-7">
+          <i data-lucide="scan-barcode" style="width:26px;height:26px;color:var(--crimson);margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 8px;">Control Biométrico / QR en Puerta</h3>
+          <p style="margin:0;color:var(--ink-muted);">Registro instantáneo con pistola USB y cámara QR al ingresar a Sede Dunas, con respaldo offline y aviso oportuno de puntualidad a los padres.</p>
         </div>
-
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span id="pilotStatusPill" class="pilot-pill" style="display:none;">
-            <i data-lucide="calendar-check" style="width:13px;height:13px;"></i>
-            Piloto Sede Dunas · Activo hasta 31 Dic 2026
-          </span>
-
-          <div id="sedeSelectorWrap" style="display:none;">
-            <select id="sedeUpsellSelect" class="sede-upsell-select" onchange="handleSedeSelect(this)">
-              <option value="dunas" selected>Sede Dunas (Piloto Activo)</option>
-              <option value="3-marias">🔒 Sede 3 Marías — Disponible en Plan Multi-Sede</option>
-              <option value="portada">🔒 Sede Portada — Disponible en Plan Multi-Sede</option>
-            </select>
-          </div>
-
-          <div id="adminPreviewWrap" class="admin-preview-bar" style="display:none;">
-            <span style="color:var(--ink-soft); font-weight:600;">Vista Previa como Rol:</span>
-            <select id="adminPreviewSelect" class="input" style="padding:3px 8px; font-size:12px; width:auto;" onchange="switchAdminPreview(this.value)">
-              <option value="admin_dccorp">Admin DC Corp</option>
-              <option value="direccion">Dirección</option>
-              <option value="contabilidad">Contabilidad</option>
-              <option value="coordinadora">Coordinadora Puerta</option>
-              <option value="profesor">Profesor</option>
-              <option value="alumno">Alumno</option>
-            </select>
-          </div>
-
-          <button id="offlineQueueBadge" class="offline-badge" style="display:none;" onclick="manualSyncOfflineQueue()" title="Sincronizar marcaciones pendientes">
-            <i data-lucide="wifi-off" style="width:14px;height:14px;"></i>
-            <span id="offlineQueueText">Modo Offline — 0 pendientes</span>
-          </button>
-
-          <button id="topChatBtn" class="btn btn-outline btn-sm" onclick="openTopChat()" title="Chat Interno">
-            <i data-lucide="message-square" style="width:15px;height:15px;"></i>
-          </button>
-
-          <button class="btn btn-outline btn-sm" onclick="logout()">
-            <i data-lucide="log-out" style="width:15px;height:15px;"></i>
-            Salir
-          </button>
+        <div class="bento-card bento-5">
+          <i data-lucide="trending-up" style="width:26px;height:26px;color:var(--gold);margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 8px;">Simulacros Tipo DECO / UNI</h3>
+          <p style="margin:0;color:var(--ink-muted);">Evaluaciones semanales con ranking por aula, evolución histórica y diagnóstico automático de cursos.</p>
+        </div>
+        <div class="bento-card bento-5">
+          <i data-lucide="graduation-cap" style="width:26px;height:26px;color:var(--obsidian);margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 8px;">Plana Docente Especializada</h3>
+          <p style="margin:0;color:var(--ink-muted);">Profesores con experiencia en admisión nacional, control de avance silábico y seminarios prácticos.</p>
+        </div>
+        <div class="bento-card bento-7">
+          <i data-lucide="smartphone" style="width:26px;height:26px;color:var(--emerald);margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 8px;">Portal de Alumnos y Apoderados 24/7</h3>
+          <p style="margin:0;color:var(--ink-muted);">Acceso directo a carné digital 3D, asistencias, materiales PDF, boletas y estado de cuenta desde cualquier celular.</p>
         </div>
       </div>
-    </header>
-
-    <div class="app-body">
-      <aside id="desktopSidebar" class="desktop-sidebar no-print"></aside>
-      <main id="appMain" class="app-main"></main>
     </div>
+  </section>
 
-    <nav id="mobileNav" class="mobile-bottom-nav no-print"></nav>
+  <!-- CICLOS -->
+  <section id="ciclos" class="section">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title">Elige el programa ideal para tu meta universitaria</h2>
+      </div>
+      <div class="cycle-tabs">
+        <button class="cycle-tab active" data-cycle="anual">Anual San Marcos</button>
+        <button class="cycle-tab" data-cycle="uni">Semestral UNI</button>
+        <button class="cycle-tab" data-cycle="repaso">Repaso Intensivo</button>
+        <button class="cycle-tab" data-cycle="escolar">Ciclo Escolar / Pre-Cadete</button>
+      </div>
+      <div id="cycleDetailBox" class="bento-card"></div>
+    </div>
+  </section>
 
-    <footer class="dc-footer no-print">
-      Plataforma SaaS operada por DC Corp — <strong>dccorp.lat</strong> · Entorno Piloto Sede Dunas
-    </footer>
-  </div>
+  <!-- SIMULADOR -->
+  <section id="simulador" class="section section-gray">
+    <div class="container">
+      <div class="sim-box">
+        <div>
+          <h2 style="margin:0 0 12px;font-size:30px;line-height:1.15;">¿Cuánto te falta para tu carrera?</h2>
+          <p style="margin:0 0 20px;color:#a1a1aa;font-size:15px;">Selecciona tu carrera objetivo, ajusta tu puntaje actual en simulacros y descubre el plan recomendado en MI LUCHA.</p>
+          <div style="display:grid;gap:14px;">
+            <div>
+              <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Carrera Objetivo</label>
+              <select id="simCareer" style="width:100%;padding:11px 14px;border-radius:12px;border:1px solid #3f3f46;background:#18181b;color:#fff;">
+                <option value="1650">Medicina Humana — UNMSM (1650 pts)</option>
+                <option value="1520">Ingeniería Civil — UNI (1520 pts)</option>
+                <option value="1380">Derecho — UNMSM (1380 pts)</option>
+                <option value="1240">Contabilidad — UNMSM / UNFV (1240 pts)</option>
+                <option value="1320">Enfermería — UNMSM (1320 pts)</option>
+              </select>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+                <span>Tu puntaje actual</span>
+                <strong id="simCurrentLabel" class="mono">1120 pts</strong>
+              </div>
+              <input id="simScore" type="range" min="500" max="1800" step="10" value="1120" style="width:100%;" />
+            </div>
+          </div>
+        </div>
+        <div id="simResult" style="padding:24px;border-radius:18px;background:#18181b;border:1px solid #27272a;"></div>
+      </div>
+    </div>
+  </section>
 
-  <!-- MODAL -->
-  <div id="modalRoot" style="display:none;"></div>
+  <!-- SEDES -->
+  <section id="sedes" class="section">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title">Cerca de ti en Pachacámac</h2>
+      </div>
+      <div class="sedes-grid">
+        <div class="sede-card active-pilot">
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:var(--emerald-soft);color:var(--emerald);font-size:12px;font-weight:700;margin-bottom:10px;">Sede Piloto Digital Activa</span>
+          <h3 style="margin:0 0 6px;">Sede Dunas</h3>
+          <p style="margin:0 0 12px;font-size:14px;color:var(--ink-muted);">Zona Dunas, Manchay · Pachacámac<br>Lun–Sáb: 7:30 a.m. – 8:00 p.m.</p>
+          <a href="https://wa.me/51992507489?text=Informes%20Sede%20Dunas%20MI%20LUCHA" target="_blank" rel="noopener" class="btn-outline">WhatsApp Informes</a>
+        </div>
+        <div class="sede-card">
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:var(--arch-gray);color:var(--ink-muted);font-size:12px;font-weight:700;margin-bottom:10px;">Sede Tradicional</span>
+          <h3 style="margin:0 0 6px;">Sede 3 Marías</h3>
+          <p style="margin:0 0 12px;font-size:14px;color:var(--ink-muted);">Av. Víctor Malásquez, 3 Marías · Manchay<br>Lun–Sáb: 7:30 a.m. – 8:00 p.m.</p>
+          <a href="https://wa.me/51992507489?text=Informes%20Sede%203%20Marias%20MI%20LUCHA" target="_blank" rel="noopener" class="btn-outline">WhatsApp Informes</a>
+        </div>
+        <div class="sede-card">
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:var(--arch-gray);color:var(--ink-muted);font-size:12px;font-weight:700;margin-bottom:10px;">Sede Tradicional</span>
+          <h3 style="margin:0 0 6px;">Sede Portada</h3>
+          <p style="margin:0 0 12px;font-size:14px;color:var(--ink-muted);">Portada de Manchay · Pachacámac<br>Lun–Sáb: 7:30 a.m. – 8:00 p.m.</p>
+          <a href="https://wa.me/51992507489?text=Informes%20Sede%20Portada%20MI%20LUCHA" target="_blank" rel="noopener" class="btn-outline">WhatsApp Informes</a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <script src="./api.js?v=20261209a"></script>
-  <script src="./app.js?v=20261209a"></script>
+  <!-- ALLIANCE BANNER -->
+  <section id="contacto" class="section" style="padding-top:10px;">
+    <div class="container">
+      <div class="alliance-banner">
+        <span class="mono" style="font-size:12px;color:var(--gold);letter-spacing:0.08em;">ALIANZA TECNOLÓGICA OFICIAL</span>
+        <p style="margin:12px auto 0;max-width:780px;font-size:17px;line-height:1.6;">
+          <strong>Despliegue Tecnológico Oficial en Sede Dunas</strong> — Plataforma Web e Intranet Académica SaaS desarrollada, implementada y operada por <strong>DC Corp (dccorp.lat)</strong>, transformando la gestión educativa en Manchay.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+      <div>
+        <strong>Academia Preuniversitaria MI LUCHA</strong> · Manchay, Pachacámac<br>
+        <span>Desarrollado e implementado por <strong>DC Corp · Soluciones de Software & TI (dccorp.lat)</strong></span>
+      </div>
+      <div style="display:flex;gap:16px;font-weight:600;">
+        <a href="./intranet.html">Intranet Sede Dunas</a>
+        <a href="./intranet.html">Portal Alumnos</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./landing.js?v=20261210b"></script>
 </body>
 </html>

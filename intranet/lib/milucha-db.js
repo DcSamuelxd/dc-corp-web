@@ -85,6 +85,21 @@ async function getPilotStatus() {
   };
 }
 
+async function getWhatsappAddonEnabled() {
+  const row = await get(`SELECT value FROM settings WHERE key = 'whatsapp_addon_enabled'`).catch(() => null);
+  return row ? row.value === '1' : false;
+}
+
+async function safeAlter(sql) {
+  try {
+    await run(sql);
+  } catch (err) {
+    if (!String(err.message).toLowerCase().includes('duplicate column')) {
+      throw err;
+    }
+  }
+}
+
 let initPromise = null;
 
 function initMiluchaDb() {
@@ -225,13 +240,103 @@ function initMiluchaDb() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`);
 
+    // Defensive non-destructive column migrations
+    await safeAlter(`ALTER TABLE users ADD COLUMN teacher_code TEXT DEFAULT ''`);
+    await safeAlter(`ALTER TABLE users ADD COLUMN hourly_rate REAL DEFAULT 40`);
+    await safeAlter(`ALTER TABLE students ADD COLUMN target_career TEXT DEFAULT 'Medicina Humana UNMSM'`);
+    await safeAlter(`ALTER TABLE students ADD COLUMN target_score REAL DEFAULT 1550`);
+
+    // Module 1: Teacher schedules & attendance
+    await run(`CREATE TABLE IF NOT EXISTS teacher_schedules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      teacher_code TEXT NOT NULL,
+      course TEXT NOT NULL DEFAULT 'Matemática',
+      aula TEXT NOT NULL DEFAULT 'Aula 301',
+      start_time TEXT NOT NULL DEFAULT '08:00',
+      end_time TEXT NOT NULL DEFAULT '10:00',
+      hourly_rate REAL NOT NULL DEFAULT 40,
+      sede TEXT NOT NULL DEFAULT 'Sede Dunas'
+    )`);
+
+    await run(`CREATE TABLE IF NOT EXISTS teacher_attendance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      teacher_code TEXT NOT NULL,
+      teacher_name TEXT NOT NULL,
+      fecha TEXT NOT NULL,
+      check_in TEXT DEFAULT '',
+      check_out TEXT DEFAULT '',
+      topic TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Puntual',
+      late_minutes INTEGER NOT NULL DEFAULT 0,
+      effective_hours REAL NOT NULL DEFAULT 0,
+      gps_lat REAL,
+      gps_lng REAL,
+      gps_distance_m REAL,
+      method TEXT NOT NULL DEFAULT 'WEB',
+      recorded_by TEXT DEFAULT '',
+      sede TEXT NOT NULL DEFAULT 'Sede Dunas',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    // Module 2: Virtualized WhatsApp Bot
+    await run(`CREATE TABLE IF NOT EXISTS whatsapp_templates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      key TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      body TEXT NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await run(`CREATE TABLE IF NOT EXISTS whatsapp_queue (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipient_name TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      type TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'EN_COLA',
+      created_by TEXT DEFAULT '',
+      sent_at DATETIME,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    // Module 4: Extended Accounting (Expenses & Commitments)
+    await run(`CREATE TABLE IF NOT EXISTS expenses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      fecha TEXT NOT NULL,
+      categoria TEXT NOT NULL,
+      descripcion TEXT NOT NULL,
+      monto REAL NOT NULL,
+      metodo TEXT NOT NULL DEFAULT 'Efectivo',
+      comprobante TEXT DEFAULT '',
+      registrado_por TEXT NOT NULL,
+      sede TEXT NOT NULL DEFAULT 'Sede Dunas',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await run(`CREATE TABLE IF NOT EXISTS payment_commitments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL,
+      fecha_compromiso TEXT NOT NULL,
+      monto_pendiente REAL NOT NULL DEFAULT 0,
+      nota TEXT DEFAULT '',
+      estado TEXT NOT NULL DEFAULT 'PENDIENTE',
+      registrado_por TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
     // Seed settings idempotently
     const defaultSettings = [
       ['pilot_expires_at', PILOT_EXPIRES_AT],
       ['license_active', '0'],
       ['sede_name', 'Sede Dunas'],
       ['sede_district', 'Manchay, Pachacámac'],
-      ['late_cutoff', '07:50']
+      ['late_cutoff', '07:50'],
+      ['whatsapp_addon_enabled', '0'],
+      ['sede_lat', '-12.1195'],
+      ['sede_lng', '-76.8722']
     ];
     for (const [k, v] of defaultSettings) {
       await run(`INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)`, [k, v]);
@@ -288,6 +393,36 @@ function initMiluchaDb() {
         );
       }
     }
+
+    // Seed teacher_code & schedule for docente.dunas idempotently
+    const docUser = await get(`SELECT id, teacher_code FROM users WHERE username = 'docente.dunas'`);
+    if (docUser) {
+      if (!docUser.teacher_code) {
+        await run(`UPDATE users SET teacher_code = 'DOC-001', hourly_rate = 40 WHERE id = ?`, [docUser.id]);
+      }
+      const schedCount = await get(`SELECT COUNT(*) AS cnt FROM teacher_schedules WHERE user_id = ?`, [docUser.id]);
+      if (!schedCount || schedCount.cnt === 0) {
+        await run(
+          `INSERT INTO teacher_schedules (user_id, teacher_code, course, aula, start_time, end_time, hourly_rate, sede)
+           VALUES (?, 'DOC-001', 'Álgebra / Razonamiento Matemático', 'Aula 301', '08:00', '10:00', 40, 'Sede Dunas')`,
+          [docUser.id]
+        );
+      }
+    }
+
+    // Seed default WhatsApp templates idempotently
+    const defaultTemplates = [
+      ['ingreso_puntual', 'Ingreso Puntual a Puerta', '🦉 *Academia MI LUCHA - Sede Dunas*: Estimado(a) {{apoderado}}, su hijo(a) {{alumno}} registró ingreso *PUNTUAL* a las {{hora}} ({{fecha}}).'],
+      ['tardanza', 'Alerta de Tardanza', '🦉 *Academia MI LUCHA - Sede Dunas*: Estimado(a) {{apoderado}}, su hijo(a) {{alumno}} ingresó con *TARDANZA* a las {{hora}} ({{fecha}}).'],
+      ['recordatorio_cuota', 'Recordatorio de Pensión', '🦉 *Academia MI LUCHA - Sede Dunas*: Estimado(a) {{apoderado}}, le recordamos que la pensión de {{alumno}} (S/ {{monto}}) se encuentra pendiente.'],
+      ['nota_simulacro', 'Resultado de Simulacro', '🦉 *Academia MI LUCHA - Sede Dunas*: {{alumno}} obtuvo *{{puntaje}} pts* (Puesto #{{puesto}}) en el Simulacro #{{numero}}.']
+    ];
+    for (const [key, name, body] of defaultTemplates) {
+      await run(
+        `INSERT OR IGNORE INTO whatsapp_templates (key, name, body, active) VALUES (?, ?, ?, 1)`,
+        [key, name, body]
+      );
+    }
   })();
 
   return initPromise;
@@ -301,6 +436,7 @@ module.exports = {
   initMiluchaDb,
   getLimaNow,
   getPilotStatus,
+  getWhatsappAddonEnabled,
   PILOT_EXPIRES_AT,
   MILUCHA_DB_PATH
 };

@@ -37,38 +37,47 @@
       { id: 'users', label: 'Usuarios y Accesos', icon: 'users' },
       { id: 'students', label: 'Alumnos e Importación', icon: 'graduation-cap' },
       { id: 'scanner', label: 'Puerta USB/QR', icon: 'scan-barcode' },
-      { id: 'payments', label: 'Cobranzas', icon: 'wallet' },
-      { id: 'license', label: 'Licencia Piloto', icon: 'shield-check' }
+      { id: 'teacher_attendance', label: 'Asistencia Docente', icon: 'user-check' },
+      { id: 'payments', label: 'Suite Contable', icon: 'wallet' },
+      { id: 'whatsapp', label: 'WhatsApp Bot', icon: 'message-circle' },
+      { id: 'license', label: 'Licencia y Add-ons', icon: 'shield-check' }
     ],
     direccion: [
       { id: 'dashboard', label: 'Dirección Sede Dunas', icon: 'layout-dashboard' },
       { id: 'students', label: 'Alumnos e Importación', icon: 'graduation-cap' },
       { id: 'attendance', label: 'Asistencias', icon: 'calendar-check' },
+      { id: 'teacher_attendance', label: 'Asistencia Docente', icon: 'user-check' },
       { id: 'simulacros', label: 'Simulacros', icon: 'trending-up' },
+      { id: 'whatsapp', label: 'WhatsApp Bot', icon: 'message-circle' },
       { id: 'communications', label: 'Comunicados', icon: 'megaphone' },
       { id: 'justifications', label: 'Justificaciones', icon: 'file-check' },
       { id: 'users', label: 'Personal', icon: 'users' }
     ],
     contabilidad: [
-      { id: 'payments', label: 'Caja y Cobranzas', icon: 'wallet' },
+      { id: 'payments', label: 'Suite Contable', icon: 'wallet' },
       { id: 'students', label: 'Estado de Alumnos', icon: 'graduation-cap' },
+      { id: 'whatsapp', label: 'WhatsApp Bot', icon: 'message-circle' },
       { id: 'dashboard', label: 'Resumen Sede Dunas', icon: 'bar-chart-3' }
     ],
     coordinadora: [
       { id: 'scanner', label: 'Puerta USB/QR', icon: 'scan-barcode' },
+      { id: 'teacher_attendance', label: 'Asistencia Docente', icon: 'user-check' },
       { id: 'attendance', label: 'Asistencia Hoy', icon: 'calendar-check' },
+      { id: 'whatsapp', label: 'WhatsApp Bot', icon: 'message-circle' },
       { id: 'justifications', label: 'Justificaciones', icon: 'file-check' },
       { id: 'communications', label: 'Comunicados', icon: 'megaphone' }
     ],
     profesor: [
+      { id: 'teacher_attendance', label: 'Mi Asistencia Aula', icon: 'user-check' },
       { id: 'materials', label: 'Materiales de Clase', icon: 'book-open' },
       { id: 'simulacros', label: 'Notas Simulacros', icon: 'trending-up' },
       { id: 'students', label: 'Lista de Alumnos', icon: 'users' }
     ],
     alumno: [
+      { id: 'analytics', label: 'Mi Evolución y KPIs', icon: 'trending-up' },
       { id: 'carne', label: 'Mi Carné 3D', icon: 'qr-code' },
       { id: 'attendance', label: 'Mis Asistencias', icon: 'calendar-check' },
-      { id: 'simulacros', label: 'Mis Simulacros', icon: 'trending-up' },
+      { id: 'simulacros', label: 'Mis Simulacros', icon: 'award' },
       { id: 'payments', label: 'Mis Pagos', icon: 'wallet' },
       { id: 'materials', label: 'Materiales', icon: 'book-open' },
       { id: 'justifications', label: 'Justificaciones', icon: 'file-check' }
@@ -308,9 +317,19 @@
       } else if (tab === 'license') {
         const st = await apiFetch('/status');
         state.pilot = st.pilot;
+        state.whatsappAddonEnabled = st.whatsappAddonEnabled;
         renderLicense();
       } else if (tab === 'carne') {
         renderCarne3D();
+      } else if (tab === 'teacher_attendance') {
+        const res = await apiFetch('/teacher-attendance');
+        renderTeacherAttendance(res);
+      } else if (tab === 'whatsapp') {
+        const res = await apiFetch('/whatsapp/overview');
+        renderWhatsappBot(res);
+      } else if (tab === 'analytics') {
+        const res = await apiFetch('/student-analytics');
+        renderStudentAnalytics(res);
       }
       safeIcons();
     } catch (err) {
@@ -1072,20 +1091,40 @@
 
   function renderLicense() {
     const p = state.pilot || {};
+    const waOn = Boolean(state.whatsappAddonEnabled);
     const main = document.getElementById('appMain');
     main.innerHTML = `
-      <div class="card" style="padding:24px;max-width:560px;">
-        <h2 style="margin:0 0 8px;font-size:20px;">Control de Licencia Piloto · Sede Dunas</h2>
-        <p style="margin:0 0 16px;color:var(--ink-muted);font-size:14px;">
-          Fecha límite del piloto: <strong>${esc(p.expiresAt || '2026-12-31 23:59:59')}</strong> (America/Lima)<br>
-          Estado comercial: <strong>${p.licenseActive ? 'LICENCIA COMERCIAL ACTIVA' : 'MODO PILOTO (Expira 31 Dic 2026)'}</strong>
-        </p>
-        <button class="btn ${p.licenseActive ? 'btn-outline' : 'btn-primary'}" onclick="toggleCommercialLicense(${p.licenseActive ? 'false' : 'true'})">
-          ${p.licenseActive ? 'Volver a Modo Piloto' : 'Activar Licencia Comercial (license_active = 1)'}
-        </button>
+      <div style="display:grid;gap:18px;max-width:620px;">
+        <div class="card" style="padding:24px;">
+          <h2 style="margin:0 0 8px;font-size:20px;">Control de Licencia Piloto · Sede Dunas</h2>
+          <p style="margin:0 0 16px;color:var(--ink-muted);font-size:14px;">
+            Fecha límite del piloto: <strong>${esc(p.expiresAt || '2026-12-31 23:59:59')}</strong> (America/Lima)<br>
+            Estado comercial: <strong>${p.licenseActive ? 'LICENCIA COMERCIAL ACTIVA' : 'MODO PILOTO (Expira 31 Dic 2026)'}</strong>
+          </p>
+          <button class="btn ${p.licenseActive ? 'btn-outline' : 'btn-primary'}" onclick="toggleCommercialLicense(${p.licenseActive ? 'false' : 'true'})">
+            ${p.licenseActive ? 'Volver a Modo Piloto' : 'Activar Licencia Comercial (license_active = 1)'}
+          </button>
+        </div>
+
+        <div class="card" style="padding:24px;">
+          <h2 style="margin:0 0 8px;font-size:18px;">Módulo Add-on: Bot de WhatsApp Virtualizado</h2>
+          <p style="margin:0 0 14px;color:var(--ink-muted);font-size:14px;">
+            Estado actual en Sede Dunas: <span class="badge ${waOn ? 'badge-ok' : 'badge-warn'}">${waOn ? 'ACTIVO (Desbloqueado)' : 'INACTIVO (Vista Previa Comercial)'}</span>
+          </p>
+          <button class="btn ${waOn ? 'btn-outline' : 'btn-primary'}" onclick="toggleWhatsappAddon(${waOn ? 'false' : 'true'})">
+            ${waOn ? 'Desactivar Módulo WhatsApp Bot' : 'Activar Módulo Add-on WhatsApp Bot para Sede Dunas'}
+          </button>
+        </div>
       </div>
     `;
   }
+
+  window.toggleWhatsappAddon = async function (enabled) {
+    const res = await apiFetch('/settings/whatsapp-toggle', { method: 'POST', body: JSON.stringify({ enabled }) });
+    state.whatsappAddonEnabled = res.whatsappAddonEnabled;
+    showToast(enabled ? 'Módulo WhatsApp Bot ACTIVADO para Sede Dunas.' : 'Módulo WhatsApp Bot desactivado.');
+    renderLicense();
+  };
 
   window.toggleCommercialLicense = async function (activate) {
     const res = await apiFetch('/license', { method: 'PUT', body: JSON.stringify({ licenseActive: activate }) });
@@ -1170,6 +1209,278 @@
     root.innerHTML = '';
   };
 
+  // ==========================================================================
+  // MODULE 1: TEACHER ATTENDANCE
+  // ==========================================================================
+  function renderTeacherAttendance(data) {
+    const role = effectiveRole();
+    const isProf = role === 'profesor';
+    const records = data.records || [];
+    const teachers = data.teachers || [];
+    const main = document.getElementById('appMain');
+
+    main.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div>
+          <h2 style="margin:0;font-size:20px;">${isProf ? 'Mi Asistencia a Aula · Sede Dunas' : 'Asistencia Docente del Día'}</h2>
+          <span style="font-size:13px;color:var(--ink-soft);">Fecha: ${esc(data.fecha)} · Conectado a Planilla Contable</span>
+        </div>
+        ${isProf ? `
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="teacherCheckInWithGps()">Marcar Ingreso a Aula</button>
+            <button class="btn btn-outline btn-sm" onclick="openTeacherCheckoutModal()">Marcar Salida + Tema Dictado</button>
+          </div>
+        ` : ''}
+      </div>
+
+      ${!isProf ? `
+        <div class="card" style="padding:16px;margin-bottom:16px;">
+          <h3 style="margin:0 0 10px;font-size:15.5px;">Marcación Rápida en 1 Clic</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Código</th><th>Docente</th><th>Curso / Aula</th><th>Horario</th><th>Acción Rápida</th></tr></thead>
+              <tbody>
+                ${teachers.map((t) => `
+                  <tr>
+                    <td><strong>${esc(t.teacher_code || 'DOC-001')}</strong></td>
+                    <td>${esc(t.full_name)}</td>
+                    <td>${esc(t.course || 'General')} · ${esc(t.aula || 'Aula 301')}</td>
+                    <td>${esc(t.start_time || '08:00')} - ${esc(t.end_time || '10:00')}</td>
+                    <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button class="btn btn-sm btn-primary" onclick="quickTeacherMark(${t.id}, 'Puntual')">Puntual</button>
+                      <button class="btn btn-sm btn-outline" onclick="quickTeacherMark(${t.id}, 'Tardanza')">Tardanza</button>
+                      <button class="btn btn-sm btn-outline" onclick="quickTeacherMark(${t.id}, 'Reemplazo')">Reemplazo</button>
+                      <button class="btn btn-sm btn-outline" onclick="quickTeacherMark(${t.id}, 'Falta')">Falta</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="card" style="padding:16px;">
+        <h3 style="margin:0 0 10px;font-size:15.5px;">Registros de Hoy</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Docente</th><th>Ingreso</th><th>Salida</th><th>Tema Dictado</th><th>Tardanza</th><th>Horas Efec.</th><th>Estado</th></tr></thead>
+            <tbody>
+              ${records.length ? records.map((r) => `
+                <tr>
+                  <td><strong>${esc(r.teacher_name)}</strong><br><span style="font-size:11px;color:var(--ink-soft);">${esc(r.teacher_code)}</span></td>
+                  <td>${esc(r.check_in || '-')}</td>
+                  <td>${esc(r.check_out || '-')}</td>
+                  <td>${esc(r.topic || '-')}</td>
+                  <td>${r.late_minutes || 0} min</td>
+                  <td><strong>${r.effective_hours || 0} h</strong></td>
+                  <td><span class="badge ${r.status === 'Puntual' ? 'badge-ok' : 'badge-warn'}">${esc(r.status)}</span></td>
+                </tr>
+              `).join('') : `<tr><td colspan="7" style="color:var(--ink-soft);">Sin marcaciones docentes hoy.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  window.teacherCheckInWithGps = function () {
+    const send = async (lat, lng) => {
+      try {
+        const res = await apiFetch('/teacher-attendance/checkin', { method: 'POST', body: JSON.stringify({ lat, lng }) });
+        showToast(`Ingreso registrado (${res.checkIn}) · ${res.status}${res.gpsDistance !== null ? ` · ${res.gpsDistance}m de Sede Dunas` : ''}`);
+        loadAndRenderTab();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => send(pos.coords.latitude, pos.coords.longitude),
+        () => send(undefined, undefined),
+        { timeout: 3500 }
+      );
+    } else {
+      send(undefined, undefined);
+    }
+  };
+
+  window.openTeacherCheckoutModal = function () {
+    openModal('Marcar Salida y Tema Dictado', `
+      <form id="tCheckoutForm" style="display:grid;gap:10px;">
+        <div><label class="label">Tema Dictado en Clase</label><input class="input" name="topic" placeholder="Ej. Polinomios y Factorización" required /></div>
+        <button type="submit" class="btn btn-primary">Cerrar Sesión de Clase</button>
+      </form>
+    `, () => {
+      document.getElementById('tCheckoutForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const topic = new FormData(e.target).get('topic');
+        try {
+          const res = await apiFetch('/teacher-attendance/checkout', { method: 'POST', body: JSON.stringify({ topic }) });
+          closeModal();
+          showToast(`Salida registrada (${res.checkOut}) · ${res.effectiveHours} h efectivas`);
+          loadAndRenderTab();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      };
+    });
+  };
+
+  window.quickTeacherMark = async function (userId, status) {
+    try {
+      await apiFetch('/teacher-attendance/quick', { method: 'POST', body: JSON.stringify({ userId, status }) });
+      showToast(`Docente marcado como ${status}.`);
+      loadAndRenderTab();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  // ==========================================================================
+  // MODULE 2: VIRTUALIZED WHATSAPP BOT
+  // ==========================================================================
+  function renderWhatsappBot(data) {
+    const enabled = Boolean(data.enabled);
+    const templates = data.templates || [];
+    const queue = data.queue || [];
+    const main = document.getElementById('appMain');
+
+    main.innerHTML = `
+      <div style="margin-bottom:16px;">
+        <h2 style="margin:0;font-size:20px;">WhatsApp Bot & Automatización · Sede Dunas</h2>
+        <span style="font-size:13px;color:var(--ink-soft);">Instancia Virtualizada DC Corp sin costo de API Meta</span>
+      </div>
+
+      ${!enabled ? `
+        <div class="wa-lock-banner">
+          <div>
+            <strong>Módulo Premium Inactivo</strong> — Solicite a <strong>DC Corp (+51 992 507 489)</strong> la activación de su instancia dedicada de WhatsApp ilimitado para esta sede.
+          </div>
+          <a href="https://wa.me/51992507489?text=Hola%20DC%20Corp%2C%20deseamos%20activar%20el%20Bot%20de%20WhatsApp%20para%20Sede%20Dunas." target="_blank" rel="noopener" class="btn btn-sm btn-primary">Solicitar Activación</a>
+        </div>
+      ` : ''}
+
+      <div class="grid-2">
+        <div class="card" style="padding:18px;">
+          <h3 style="margin:0 0 12px;font-size:16px;">Plantillas Automáticas (${templates.length})</h3>
+          <div style="display:grid;gap:10px;">
+            ${templates.map((t) => `
+              <div style="padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);">
+                <strong style="display:block;font-size:13.5px;margin-bottom:4px;">${esc(t.name)}</strong>
+                <p style="margin:0;font-size:12.5px;color:var(--ink-muted);">${esc(t.body)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="card" style="padding:18px;">
+          <h3 style="margin:0 0 12px;font-size:16px;">${enabled ? 'Cola de Envíos Reales' : 'Simulador Local (Demo 1 Mensaje)'}</h3>
+          ${!enabled ? `
+            <div style="display:grid;gap:10px;">
+              <input id="waDemoPhone" class="input" placeholder="987654321" value="921876543" />
+              <textarea id="waDemoMsg" class="input" rows="3">🦉 *Academia MI LUCHA - Sede Dunas*: Estimada Carmen, Daniela Vásquez registró ingreso PUNTUAL a las 07:41.</textarea>
+              <button class="btn btn-outline" onclick="runWaDemoSim()">Simular Vista Previa</button>
+              <div id="waDemoOut"></div>
+            </div>
+          ` : `
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Destino</th><th>Tipo</th><th>Estado</th></tr></thead>
+                <tbody>
+                  ${queue.length ? queue.map((q) => `<tr><td>${esc(q.recipient_name)} (${esc(q.phone)})</td><td>${esc(q.type)}</td><td><span class="badge badge-ok">${esc(q.status)}</span></td></tr>`).join('') : `<tr><td colspan="3" style="color:var(--ink-soft);">Cola vacía.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  window.runWaDemoSim = function () {
+    const phone = document.getElementById('waDemoPhone').value;
+    const msg = document.getElementById('waDemoMsg').value;
+    document.getElementById('waDemoOut').innerHTML = `
+      <div style="padding:10px;border-radius:10px;background:var(--emerald-bg);color:var(--emerald-ink);font-size:12.5px;">
+        <strong>Vista previa generada para ${esc(phone)}:</strong><br>${esc(msg)}
+      </div>
+    `;
+  };
+
+  // ==========================================================================
+  // MODULE 3: STUDENT EVOLUTION KPIs & ANALYTICS
+  // ==========================================================================
+  function renderStudentAnalytics(data) {
+    const s = data.student || {};
+    const delta = Number(data.scoreDelta || 0);
+    const main = document.getElementById('appMain');
+
+    main.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div>
+          <h2 style="margin:0;font-size:20px;">Mi Evolución y KPIs · ${esc(s.full_name || '')}</h2>
+          <span style="font-size:13px;color:var(--ink-soft);">Meta: <strong>${esc(s.target_career || 'Medicina Humana UNMSM')}</strong> (${s.target_score || 1550} pts)</span>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="card" style="padding:16px;">
+          <span class="label">Último Simulacro</span>
+          <strong style="font-size:26px;display:block;">${data.lastScore || 0} pts</strong>
+          <span style="font-size:12px;color:${delta >= 0 ? 'var(--emerald-ink)' : 'var(--rose-ink)'};">${delta >= 0 ? `+${delta} pts ▲` : `${delta} pts ▼`} vs anterior</span>
+        </div>
+        <div class="card" style="padding:16px;">
+          <span class="label">Ranking Sede Dunas</span>
+          <strong style="font-size:26px;display:block;">#${data.rankSede || 1} <span style="font-size:14px;color:var(--ink-soft);">/ ${data.totalSede || 1}</span></strong>
+          <span style="font-size:12px;color:var(--ink-soft);">Aula ${esc(s.aula || '')}</span>
+        </div>
+        <div class="card" style="padding:16px;">
+          <span class="label">Asistencia y Racha</span>
+          <strong style="font-size:26px;display:block;">${data.attendancePct || 100}%</strong>
+          <span style="font-size:12px;color:var(--emerald-ink);">Racha puntual: ${data.punctualStreak || 0} días</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="padding:18px;">
+          <h3 style="margin:0 0 10px;font-size:16px;">Curva de Evolución vs Promedio Aula</h3>
+          <canvas id="studentCurveChart" height="190"></canvas>
+        </div>
+        <div class="card" style="padding:18px;">
+          <h3 style="margin:0 0 10px;font-size:16px;">Diagnóstico por Curso</h3>
+          <div style="margin-bottom:12px;">
+            <span class="label">2 Cursos Más Fuertes</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${(data.strongestCourses || []).map((c) => `<span class="badge badge-ok">${esc(c.course)}: ${c.avg} aciertos</span>`).join('') || '<span style="font-size:12px;color:var(--ink-soft);">Sin datos aún</span>'}
+            </div>
+          </div>
+          <div>
+            <span class="label">2 Cursos a Reforzar</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${(data.weakestCourses || []).map((c) => `<span class="badge badge-warn">${esc(c.course)}: ${c.avg} aciertos</span>`).join('') || '<span style="font-size:12px;color:var(--ink-soft);">Sin datos aún</span>'}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const ctx = document.getElementById('studentCurveChart');
+    if (ctx && window.Chart) {
+      if (state.chartInstance) state.chartInstance.destroy();
+      const curve = data.simulacroCurve || [];
+      state.chartInstance = new window.Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: curve.map((c) => `Sim #${c.numero}`),
+          datasets: [
+            { label: 'Mi Puntaje', data: curve.map((c) => c.puntaje), borderColor: '#0a0a0a', tension: 0.3 },
+            { label: 'Promedio Aula', data: curve.map((c) => c.aulaAvg), borderColor: '#71717a', borderDash: [5, 5], tension: 0.3 }
+          ]
+        }
+      });
+    }
+  }
   // Login form handler
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
