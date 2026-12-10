@@ -1,0 +1,152 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.1cm,right=2.1cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\definecolor{dcBlack}{HTML}{0A0A0A}
+\definecolor{dcSlate}{HTML}{475569}
+\definecolor{dcLight}{HTML}{F8FAFC}
+\definecolor{dcBorder}{HTML}{E2E8F0}
+\definecolor{dcAccent}{HTML}{0F172A}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=dcBlack,
+  urlcolor=dcSlate,
+  pdftitle={Cotización Talleres de Robótica - Academia Preuniversitaria MI LUCHA},
+  pdfauthor={DC Corp}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{dcSlate}\textbf{DC Corp} $\times$ \textbf{Academia Preuniversitaria MI LUCHA}}
+\fancyhead[R]{\small\color{dcSlate}Propuesta Comercial — Robótica Educativa}
+\fancyfoot[L]{\small\color{dcSlate}www.dccorp.lat · Soluciones Tecnológicas y Educación STEM}
+\fancyfoot[R]{\small\color{dcSlate}Pág. \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\titleformat{\section}
+  {\Large\bfseries\color{dcBlack}}
+  {\thesection.}{0.5em}{}
+  [\vspace{0.2em}\titlerule]
+
+\begin{document}
+
+% ==================== PORTADA EJECUTIVA ====================
+\begin{titlepage}
+  \centering
+  \vspace*{1.2cm}
+  \includegraphics[width=3.4cm]{../logo.jpg}\\[0.8cm]
+  {\small\bfseries\color{dcSlate}\MakeUppercase{Propuesta Técnica y Cotización Comercial}}\\[0.5cm]
+  {\Huge\bfseries\color{dcBlack} TALLERES DE ROBÓTICA EDUCATIVA}\\[0.3cm]
+  {\Large\color{dcSlate} Programa Práctico de Arduino, Algoritmos y Robot Sumo (8 Sesiones)}\\[1.2cm]
+
+  \begin{tcolorbox}[colback=dcLight,colframe=dcBlack,width=0.92\textwidth,arc=5pt,boxrule=0.9pt]
+    \begin{tabularx}{\textwidth}{lX}
+      \textbf{Cliente:} & \textbf{Academia Preuniversitaria MI LUCHA} \\
+      \textbf{Sedes (Manchay – Pachacámac):} & Sede 3 Marías · Sede Portada · Sede Dunas \\
+      \textbf{Proveedor:} & \textbf{DC Corp} (\texttt{www.dccorp.lat}) \\
+      \textbf{Duración del Programa:} & 8 sesiones prácticas (16 horas · 2 meses, turnos sábado o escolar) \\
+      \textbf{Validez de la Oferta:} & 15 días calendario \\
+    \end{tabularx}
+  \end{tcolorbox}
+
+  \vfill
+  {\small\color{dcSlate} Documento preparado exclusivamente para la Dirección de Academia Preuniversitaria MI LUCHA.}
+  \vspace*{0.6cm}
+\end{titlepage}
+
+% ==================== 1. RESUMEN EJECUTIVO ====================
+\section{Resumen Ejecutivo y Oportunidad Comercial}
+
+La incorporación de un \textbf{Programa Oficial de Robótica Educativa} permite a la \textbf{Academia Preuniversitaria MI LUCHA} abrir una nueva línea de ingresos recurrentes (ciclo escolar, sábados o vacaciones útiles) y diferenciarse de las academias tradicionales en \textbf{Manchay – Pachacámac}.
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Diferenciación inmediata:} Posiciona a \textit{Mi Lucha} como una institución moderna que combina preparación preuniversitaria con tecnología STEM (Arduino, programación y robótica).
+  \item \textbf{Evento de cierre con padres de familia:} Al finalizar la Sesión 8 se realiza una \textbf{Competencia Interna de Robot Sumo}, generando alta fidelización y matrícula orgánica para el siguiente ciclo.
+  \item \textbf{Integración con Intranet Mi Lucha:} Asistencia, notas y constancias del taller se gestionan directamente desde la intranet desarrollada por \textbf{DC Corp}.
+\end{itemize}
+
+% ==================== 2. PLAN CURRICULAR ====================
+\section{Plan Curricular del Taller (8 Sesiones · 16 Horas)}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{clX}
+  \toprule
+  \textbf{Sesión} & \textbf{Tema Principal} & \textbf{Proyecto Práctico y Logro del Alumno} \\
+  \midrule
+  1 & Arduino UNO y Primer LED & Reconocimiento de pines digitales/analógicos y encendido de LED. \\
+  2 & Algoritmos, Condiciones y Botón & Lógica \texttt{if/else}, diagramas de flujo y control de LED con pulsador. \\
+  3 & Máquinas, OLED y LCD 5$\times$8 & Programación por pasos y diseño de íconos en pantalla LCD/OLED. \\
+  4 & Servomotor y Mini Parking & Control de ángulos ($0^\circ$–$180^\circ$) y barrera automática con ultrasonido. \\
+  5 & Entradas Analógicas y LED RGB & Lectura de potenciómetros (\texttt{analogRead}) y mezcla de colores RGB. \\
+  6 & Grúa con Servos y Joystick & Control simultáneo de 2 ejes (X/Y) para brazo mecánico. \\
+  7 & Sistema de Alarma Láser & Detección de interrupción de haz láser y activación de alerta. \\
+  8 & Armado y Reto Robot Sumo & Ensamblaje completo (L298N + HC-SR04 + IR) y competencia final. \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================== 3. INVERSIÓN Y MODALIDADES ====================
+\section{Inversión y Modalidades Comerciales (PEN)}
+
+Presentamos tres modalidades flexibles para adaptarse a la estrategia comercial de \textbf{Mi Lucha} (grupos recomendados de hasta 20 estudiantes por aula):
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lXl}
+  \toprule
+  \textbf{Modalidad} & \textbf{Incluye} & \textbf{Inversión Referencial} \\
+  \midrule
+  \textbf{A. Dictado + Material} & Docente especialista DC Corp, 8 sesiones (2 h c/u), manual PDF oficial y certificados digitales. \textit{(Sin kits)} & \textbf{S/ 1,400 / mes} por sede \\
+  \addlinespace
+  \textbf{B. Llave en Mano} & Todo lo anterior \textbf{+ 10 kits completos en préstamo} (Arduino UNO, sensores y Robot Sumo) para trabajo en parejas. & \textbf{S/ 2,200 / mes} o \textbf{S/ 3,900} ciclo completo (8 ses.) \\
+  \addlinespace
+  \textbf{C. Kit Individual (Opcional)} & Kit propio para que el alumno se lleve su Robot Sumo a casa (pedido mínimo 15 kits). & \textbf{S/ 195 / kit} \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{tcolorbox}[colback=dcLight,colframe=dcBlack,arc=4pt,boxrule=0.7pt]
+  \textbf{Beneficio Multi-Sede (3 Sedes):} Al activar el programa simultáneamente en las sedes \textbf{3 Marías, Portada y Dunas}, se aplica un \textbf{15\% de descuento} sobre la tarifa mensual de dictado en Modalidad A o B.
+\end{tcolorbox}
+
+% ==================== 4. CONDICIONES Y VALOR AGREGADO ====================
+\section{Valor Agregado DC Corp y Condiciones}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Sin costo adicional:} Creación del módulo de taller en la \textbf{Intranet Mi Lucha}, diseño de afiche digital para difusión en WhatsApp/redes y emisión de constancias digitales.
+  \item \textbf{Requerimientos de la Academia:} Aula con proyector/televisor, mesas de trabajo y conexión eléctrica (los alumnos pueden traer laptop o trabajar en parejas).
+  \item \textbf{Inicio rápido:} Lanzamiento en \textbf{1 semana} tras la aprobación de la propuesta.
+  \item \textbf{Forma de pago:} 50\% al inicio del mes/ciclo y 50\% en la cuarta sesión.
+\end{itemize}
+
+\vspace{1.2cm}
+\noindent
+\begin{minipage}{0.45\textwidth}
+  \centering
+  \rule{6cm}{0.4pt}\\
+  \textbf{DC Corp}\\
+  \small Dirección Técnica · \texttt{www.dccorp.lat}
+\end{minipage}
+\hfill
+\begin{minipage}{0.45\textwidth}
+  \centering
+  \rule{6cm}{0.4pt}\\
+  \textbf{Academia Preuniversitaria MI LUCHA}\\
+  \small Conformidad de Dirección
+\end{minipage}
+
+\end{document}

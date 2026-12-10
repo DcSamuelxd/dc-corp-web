@@ -13,6 +13,8 @@ const tiRoutes = require('./routes/ti');
 const advisoriesRoutes = require('./routes/advisories');
 const whatsappRoutes = require('./routes/whatsapp');
 const { router: projectsRoutes } = require('./routes/projects');
+const { initMiluchaDb } = require('./lib/milucha-db');
+const miluchaRoutes = require('./routes/milucha');
 const { startReminderScheduler } = require('./lib/notifications');
 const { initWhatsAppIfLinked } = require('./lib/whatsapp');
 
@@ -33,6 +35,7 @@ app.get('/intranet/login.html', (req, res) => res.redirect(301, '/intranet'));
 
 app.use('/intranet', express.static(path.join(__dirname, 'public')));
 app.use('/proyectos', express.static(path.join(__dirname, '..', 'proyectos')));
+app.use('/milucha-dunas', express.static(path.join(__dirname, '..', 'milucha-dunas')));
 
 app.use(authRoutes);
 app.use(usersRoutes);
@@ -44,6 +47,9 @@ app.use(tiRoutes);
 app.use(advisoriesRoutes);
 app.use(whatsappRoutes);
 app.use(projectsRoutes);
+app.use('/api/milucha', miluchaRoutes);
+
+initMiluchaDb().catch((err) => console.error('Error initMiluchaDb:', err));
 
 startReminderScheduler();
 initWhatsAppIfLinked();
@@ -82,6 +88,10 @@ app.get('/intranet/demo', (req, res) => {
 
 app.get('/intranet/avance/:token', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'avance.html'));
+});
+
+app.get('/milucha-dunas', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'milucha-dunas', 'index.html'));
 });
 
 app.listen(PORT, '127.0.0.1', () => {

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intranet Sede Dunas | Academia Preuniversitaria MI LUCHA</title>
+  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=20261209a" />
+  <link rel="stylesheet" href="./styles.css?v=20261209a" />
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="loginView" style="min-height:100vh; display:flex; flex-direction:column; justify-content:space-between; background:radial-gradient(circle at 80% 10%, #f4f4f5 0%, #ffffff 60%);">
+    <header class="glass-header">
+      <div class="container header-inner">
+        <div class="brand-lockup">
+          <img src="./logo.jpg?v=20261209a" alt="Mi Lucha" class="brand-logo" />
+          <div class="brand-text">
+            <strong>MI LUCHA · Sede Dunas</strong>
+            <span>Manchay, Pachacámac · Intranet Académica</span>
+          </div>
+        </div>
+        <span class="pilot-pill">
+          <i data-lucide="shield-check" style="width:14px;height:14px;"></i>
+          Sede Dunas · Operado por DC Corp
+        </span>
+      </div>
+    </header>
+
+    <main class="container" style="padding:36px 18px; display:flex; justify-content:center; align-items:center;">
+      <div class="card" style="max-width:440px; width:100%; padding:30px; box-shadow:var(--shadow-md);">
+        <div style="text-align:center; margin-bottom:22px;">
+          <img src="./logo.jpg?v=20261209a" alt="Logo Mi Lucha" style="width:74px;height:74px;border-radius:999px;margin:0 auto 12px;border:1px solid var(--border);object-fit:cover;" />
+          <h1 style="margin:0 0 4px; font-size:21px; letter-spacing:-0.02em;">Academia Preuniversitaria MI LUCHA</h1>
+          <p style="margin:0; font-size:13px; color:var(--ink-soft);">Sede Dunas (Manchay) · Acceso Autorizado</p>
+        </div>
+
+        <form id="loginForm" style="display:grid; gap:14px;">
+          <div>
+            <label class="label" for="loginUser">Usuario o Código de Alumno</label>
+            <input class="input" id="loginUser" type="text" autocomplete="username" placeholder="Ej. direccion.dunas o ML-DUNAS-001" required />
+          </div>
+          <div>
+            <label class="label" for="loginPass">Contraseña</label>
+            <input class="input" id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+          <div id="loginError" style="display:none; padding:10px 12px; border-radius:10px; background:var(--rose-bg); color:var(--rose-ink); border:1px solid var(--rose-border); font-size:13px;"></div>
+          <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%;">
+            <i data-lucide="log-in" style="width:16px;height:16px;"></i>
+            Ingresar a Sede Dunas
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <footer class="dc-footer">
+      Plataforma SaaS operada por DC Corp — <strong>dccorp.lat</strong> · Entorno Piloto Sede Dunas
+    </footer>
+  </div>
+
+  <!-- PILOT EXPIRED LOCKOUT VIEW -->
+  <div id="expiredView" class="expired-shell" style="display:none;">
+    <div class="expired-card">
+      <img src="./logo.jpg?v=20261209a" alt="Logo Mi Lucha" style="width:72px;height:72px;border-radius:999px;margin:0 auto 16px;border:1px solid var(--border);object-fit:cover;" />
+      <span class="badge badge-warn" style="margin-bottom:12px;">Piloto Sede Dunas · 31 Dic 2026</span>
+      <h1 style="margin:0 0 10px; font-size:22px; letter-spacing:-0.02em;">Periodo Piloto Finalizado (31 Dic 2026)</h1>
+      <p style="margin:0 0 20px; font-size:14.5px; color:var(--ink-muted); line-height:1.6;">
+        Contacte a <strong>DC Corp (+51 992 507 489)</strong> para activar su plan comercial y conservar todos los registros de Sede Dunas (alumnos, asistencias, cobranzas y simulacros).
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <a href="https://wa.me/51992507489?text=Hola%20DC%20Corp%2C%20deseamos%20activar%20el%20plan%20comercial%20de%20MI%20LUCHA%20Sede%20Dunas." target="_blank" rel="noopener" class="btn btn-primary">
+          <i data-lucide="message-circle" style="width:16px;height:16px;"></i>
+          Contactar a DC Corp (+51 992 507 489)
+        </a>
+        <button type="button" class="btn btn-outline" onclick="showAdminUnlockLogin()">
+          <i data-lucide="key-round" style="width:16px;height:16px;"></i>
+          Acceso Soporte DC Corp
+        </button>
+      </div>
+    </div>
+    <footer class="dc-footer" style="margin-top:24px; background:transparent; border:none;">
+      Plataforma SaaS operada por DC Corp — <strong>dccorp.lat</strong> · Entorno Piloto Sede Dunas
+    </footer>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="appView" class="app-shell" style="display:none;">
+    <div id="renewalBanner" class="renewal-banner no-print" style="display:none;"></div>
+
+    <header class="glass-header no-print">
+      <div class="container header-inner" style="max-width:none; padding:8px 18px; flex-wrap:wrap; gap:10px;">
+        <div class="brand-lockup">
+          <img src="./logo.jpg?v=20261209a" alt="Mi Lucha" class="brand-logo" />
+          <div class="brand-text">
+            <strong id="activeUserName">MI LUCHA</strong>
+            <span id="roleSubtitle">Sede Dunas · Manchay</span>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="pilotStatusPill" class="pilot-pill" style="display:none;">
+            <i data-lucide="calendar-check" style="width:13px;height:13px;"></i>
+            Piloto Sede Dunas · Activo hasta 31 Dic 2026
+          </span>
+
+          <div id="sedeSelectorWrap" style="display:none;">
+            <select id="sedeUpsellSelect" class="sede-upsell-select" onchange="handleSedeSelect(this)">
+              <option value="dunas" selected>Sede Dunas (Piloto Activo)</option>
+              <option value="3-marias">🔒 Sede 3 Marías — Disponible en Plan Multi-Sede</option>
+              <option value="portada">🔒 Sede Portada — Disponible en Plan Multi-Sede</option>
+            </select>
+          </div>
+
+          <div id="adminPreviewWrap" class="admin-preview-bar" style="display:none;">
+            <span style="color:var(--ink-soft); font-weight:600;">Vista Previa como Rol:</span>
+            <select id="adminPreviewSelect" class="input" style="padding:3px 8px; font-size:12px; width:auto;" onchange="switchAdminPreview(this.value)">
+              <option value="admin_dccorp">Admin DC Corp</option>
+              <option value="direccion">Dirección</option>
+              <option value="contabilidad">Contabilidad</option>
+              <option value="coordinadora">Coordinadora Puerta</option>
+              <option value="profesor">Profesor</option>
+              <option value="alumno">Alumno</option>
+            </select>
+          </div>
+
+          <button id="offlineQueueBadge" class="offline-badge" style="display:none;" onclick="manualSyncOfflineQueue()" title="Sincronizar marcaciones pendientes">
+            <i data-lucide="wifi-off" style="width:14px;height:14px;"></i>
+            <span id="offlineQueueText">Modo Offline — 0 pendientes</span>
+          </button>
+
+          <button id="topChatBtn" class="btn btn-outline btn-sm" onclick="openTopChat()" title="Chat Interno">
+            <i data-lucide="message-square" style="width:15px;height:15px;"></i>
+          </button>
+
+          <button class="btn btn-outline btn-sm" onclick="logout()">
+            <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside id="desktopSidebar" class="desktop-sidebar no-print"></aside>
+      <main id="appMain" class="app-main"></main>
+    </div>
+
+    <nav id="mobileNav" class="mobile-bottom-nav no-print"></nav>
+
+    <footer class="dc-footer no-print">
+      Plataforma SaaS operada por DC Corp — <strong>dccorp.lat</strong> · Entorno Piloto Sede Dunas
+    </footer>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalRoot" style="display:none;"></div>
+
+  <script src="./api.js?v=20261209a"></script>
+  <script src="./app.js?v=20261209a"></script>
+</body>
+</html>

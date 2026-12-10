@@ -795,3 +795,99 @@ body[data-day-phase="noche"] {
 .att-pill:active {
   transform: scale(0.92);
 }
+
+/* ==================== MOBILE-NATIVE POLISH & ANIMACIONES ==================== */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  overscroll-behavior-y: none;
+}
+button, a, .att-pill, .att-pill-mobile, .aula-subtab-btn, .uni-tab-btn, .kpi-tile-btn, .mob-dock-btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (pointer: coarse) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kpi-tile-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.25);
+  }
+}
+.kpi-tile-btn:active,
+.mob-dock-btn:active,
+.att-pill-mobile:active {
+  transform: scale(0.96);
+}
+
+#mobileBottomDock {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+}
+.mob-dock-btn {
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.14s ease;
+}
+.mob-dock-btn.is-active {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+@keyframes dockPop {
+  0% { transform: scale(0.9); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.mob-dock-btn.is-active i {
+  animation: dockPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 639px) {
+  .aula-subtab-btn,
+  .uni-tab-btn {
+    font-size: 11px;
+    padding: 8px 4px;
+    gap: 4px;
+  }
+  @keyframes sheetSlideUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .mobile-sheet-anim {
+    animation: sheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.grades-scroll-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+.sticky-stu-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #ffffff;
+  box-shadow: 4px 0 10px -6px rgba(15, 23, 42, 0.16);
+}
+thead th.sticky-stu-col {
+  background: #0a1628;
+  z-index: 3;
+}
+
+.att-pill-mobile {
+  min-height: 40px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.att-pill-mobile.active-P { background: #047857; color: #ffffff; border-color: #047857; }
+.att-pill-mobile.active-T { background: #b45309; color: #ffffff; border-color: #b45309; }
+.att-pill-mobile.active-J { background: #0369a1; color: #ffffff; border-color: #0369a1; }
+.att-pill-mobile.active-F { background: #be123c; color: #ffffff; border-color: #be123c; }

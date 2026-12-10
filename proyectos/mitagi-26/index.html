@@ -16,7 +16,7 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261209d">
+  <link rel="stylesheet" href="./styles.css?v=20261209h">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -688,16 +688,16 @@
             <div id="aulaInnerTabsBar" class="aula-subtab-bar" data-active-idx="0">
               <span class="aula-subtab-indicator" aria-hidden="true"></span>
               <button type="button" onclick="switchAulaInnerTab('asistencia', 0)" data-aulatab="asistencia" class="aula-subtab-btn is-active">
-                <i class="fa-solid fa-clipboard-user"></i><span>Asistencia</span>
+                <i class="fa-solid fa-clipboard-user"></i><span class="hidden sm:inline">Asistencia</span><span class="sm:hidden">Asist.</span>
               </button>
               <button type="button" onclick="switchAulaInnerTab('notas', 1)" data-aulatab="notas" class="aula-subtab-btn">
                 <i class="fa-solid fa-award"></i><span>Notas</span>
               </button>
               <button type="button" onclick="switchAulaInnerTab('temas', 2)" data-aulatab="temas" class="aula-subtab-btn">
-                <i class="fa-solid fa-book-open"></i><span>Temas &amp; Clases</span>
+                <i class="fa-solid fa-book-open"></i><span class="hidden sm:inline">Temas &amp; Clases</span><span class="sm:hidden">Temas</span>
               </button>
               <button type="button" onclick="switchAulaInnerTab('config', 3)" data-aulatab="config" class="aula-subtab-btn">
-                <i class="fa-solid fa-users-gear"></i><span>Alumnos &amp; Config</span>
+                <i class="fa-solid fa-users-gear"></i><span class="hidden sm:inline">Alumnos &amp; Config</span><span class="sm:hidden">Config</span>
               </button>
             </div>
 
@@ -714,7 +714,8 @@
                 </div>
               </div>
               <div id="aulaAttQuickKpis" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
-              <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <div id="aulaAttMobileCards" class="md:hidden space-y-2.5"></div>
+              <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
                 <table class="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
@@ -871,6 +872,34 @@
                 <div id="activeWeekMaterialsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
               </div>
             </div>
+            </div>
+            </div>
+
+            <!-- SUB-TAB 4: ALUMNOS & CONFIGURACIÓN -->
+            <div id="aulaSubConfig" class="hidden space-y-4 panel-fade-in">
+              <div class="mitagi-card p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="font-mono-tech text-xs font-bold text-emerald-700">GESTIÓN DE ALUMNOS DEL AULA</span>
+                    <h3 class="font-display font-bold text-base text-slate-900">Padrón, Importación Excel y Pegado Rápido</h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="toggleAddStudentAulaBox()" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno</button>
+                    <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-paste"></i><span>Pegar Excel</span></button>
+                    <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Ordenar A-Z</button>
+                    <label class="px-3.5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
+                      <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelRosterFile(event)">
+                    </label>
+                  </div>
+                </div>
+                <form id="addStudentAulaForm" onsubmit="event.preventDefault(); submitNewStudentFromAulaConfig();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
+                  <input type="text" id="aulaNsName" required placeholder="Apellidos y Nombres *" class="sm:col-span-6 rounded-lg bg-white border border-slate-300 px-3 py-2">
+                  <input type="text" id="aulaNsCode" placeholder="Código" class="sm:col-span-4 rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono">
+                  <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-[#1d4ed8] text-white font-bold">Guardar</button>
+                </form>
+                <div id="aulaConfigMetaSummary" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
+              </div>
             </div>
             </div>
 
@@ -1266,46 +1295,17 @@
                 </div>
               </div>
             </div>
-            </div>
-
-            <!-- SUB-TAB 4: ALUMNOS & CONFIGURACIÓN -->
-            <div id="aulaSubConfig" class="hidden space-y-4 panel-fade-in">
-              <div class="mitagi-card p-5 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span class="font-mono-tech text-xs font-bold text-emerald-700">GESTIÓN DE ALUMNOS DEL AULA</span>
-                    <h3 class="font-display font-bold text-base text-slate-900">Padrón, Importación Excel y Pegado Rápido</h3>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="toggleAddStudentAulaBox()" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno</button>
-                    <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-paste"></i><span>Pegar Excel</span></button>
-                    <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Ordenar A-Z</button>
-                    <label class="px-3.5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
-                      <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
-                      <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelRosterFile(event)">
-                    </label>
-                  </div>
-                </div>
-                <form id="addStudentAulaForm" onsubmit="event.preventDefault(); submitNewStudentFromAulaConfig();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
-                  <input type="text" id="aulaNsName" required placeholder="Apellidos y Nombres *" class="sm:col-span-6 rounded-lg bg-white border border-slate-300 px-3 py-2">
-                  <input type="text" id="aulaNsCode" placeholder="Código" class="sm:col-span-4 rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono">
-                  <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-[#1d4ed8] text-white font-bold">Guardar</button>
-                </form>
-                <div id="aulaConfigMetaSummary" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
-              </div>
-            </div>
           </div>
         </section>
       </main>
     </div>
 
-    <!-- Dock inferior móvil -->
-    <nav class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-1 py-1.5 grid grid-cols-5 gap-1 text-xs font-bold">
-      <button type="button" onclick="switchWorkspaceTab('hub')" class="py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-800"><i class="fa-solid fa-building-columns text-sm"></i><span>Hub</span></button>
-      <button type="button" onclick="switchWorkspaceTab('classroom')" class="py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-800"><i class="fa-solid fa-chalkboard text-sm"></i><span>Aulas</span></button>
-      <button type="button" onclick="switchWorkspaceTab('schedule')" class="py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-800"><i class="fa-solid fa-calendar-days text-sm"></i><span>Horario</span></button>
-      <button type="button" onclick="switchWorkspaceTab('grades')" class="py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-800"><i class="fa-solid fa-award text-sm"></i><span>Notas</span></button>
-      <button type="button" onclick="switchWorkspaceTab('attendance')" class="py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-800"><i class="fa-solid fa-file-excel text-sm"></i><span>Asist.</span></button>
+    <!-- Dock inferior móvil nativo -->
+    <nav id="mobileBottomDock" class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 px-2 pt-1.5 grid grid-cols-4 gap-1 text-[11px] font-bold">
+      <button type="button" data-mobtab="classroom" onclick="switchWorkspaceTab('classroom')" class="mob-dock-btn is-active py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-700"><i class="fa-solid fa-chalkboard text-sm"></i><span>Aulas</span></button>
+      <button type="button" data-mobtab="schedule" onclick="switchWorkspaceTab('schedule')" class="mob-dock-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-700"><i class="fa-solid fa-calendar-days text-sm"></i><span>Horarios</span></button>
+      <button type="button" data-mobtab="library" onclick="switchWorkspaceTab('library')" class="mob-dock-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-700"><i class="fa-solid fa-book-open text-sm"></i><span>Biblioteca</span></button>
+      <button type="button" data-mobtab="support" onclick="switchWorkspaceTab('support')" class="mob-dock-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-700"><i class="fa-solid fa-shield-halved text-sm"></i><span>Soporte</span></button>
     </nav>
   </div>
 
@@ -1340,8 +1340,8 @@
   </div>
 
   <!-- ==================== MODAL OAUTH (GOOGLE / OUTLOOK) ==================== -->
-  <div id="oauthModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeOAuthModal()">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-4 shadow-2xl modal-card-anim" onclick="event.stopPropagation()">
+  <div id="oauthModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeOAuthModal()">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl modal-card-anim mobile-sheet-anim" onclick="event.stopPropagation()">
       <div class="flex items-start justify-between">
         <div>
           <span id="oauthProviderBadge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-bold uppercase">Google</span>
@@ -1394,8 +1394,8 @@
   </button>
 
   <!-- ==================== MODAL PEGAR LISTA DESDE EXCEL ==================== -->
-  <div id="pasteRosterModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePasteRosterModal()">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl modal-card-anim" onclick="event.stopPropagation()">
+  <div id="pasteRosterModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closePasteRosterModal()">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl modal-card-anim mobile-sheet-anim" onclick="event.stopPropagation()">
       <div class="flex items-start justify-between">
         <div>
           <span class="font-mono-tech text-[10px] font-bold text-[#1d4ed8]">IMPORTACIÓN RÁPIDA</span>
@@ -1423,9 +1423,9 @@
   <div id="mitagiToast" class="hidden no-print fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-[#0a1628] text-white text-xs font-bold shadow-2xl border border-sky-400/30"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="./data.js?v=20261209d"></script>
-  <script src="./excel-import.js?v=20261209d"></script>
-  <script src="./reports.js?v=20261209g"></script>
-  <script src="./app.js?v=20261209g"></script>
+  <script src="./data.js?v=20261209h"></script>
+  <script src="./excel-import.js?v=20261209h"></script>
+  <script src="./reports.js?v=20261209h"></script>
+  <script src="./app.js?v=20261209h"></script>
 </body>
 </html>

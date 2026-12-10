@@ -576,6 +576,9 @@ function switchWorkspaceTab(tab) {
     document.getElementById(`tab${cap}`)?.classList.toggle('hidden', t !== tab);
     document.getElementById(`navTab${cap}`)?.classList.toggle('is-active', t === tab);
   });
+  document.querySelectorAll('#mobileBottomDock .mob-dock-btn').forEach(btn => {
+    btn.classList.toggle('is-active', btn.getAttribute('data-mobtab') === tab);
+  });
 
   if (tab === 'hub') renderHubTab();
   if (tab === 'classroom') {
@@ -1437,7 +1440,7 @@ function renderTeacherGradesPanel() {
   document.getElementById('gradeTableHead').innerHTML = `
     <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
       <th class="py-2.5 px-3">#</th>
-      <th class="py-2.5 px-3">Estudiante</th>
+      <th class="py-2.5 px-3 sticky-stu-col">Estudiante</th>
       ${practices.map(p => `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
       <th class="py-2.5 px-2 text-center bg-blue-950">Prom. Práct.</th>
       <th class="py-2.5 px-2 text-center">PA</th>
@@ -2633,6 +2636,31 @@ function renderAulaAsistenciaSub() {
       <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200"><span class="block text-[11px] text-rose-800">Faltas</span><strong class="font-mono-tech text-base text-rose-800">${cntF}</strong></div>
     `;
   }
+
+  const mobBox = document.getElementById('aulaAttMobileCards');
+  if (mobBox && activeSlot) {
+    mobBox.innerHTML = roster.map((stu, idx) => {
+      const cur = getAttendanceSlotValue(c, activeSlot, stu.id);
+      const m = computeUnfvAttendanceMetrics(c, stu.id);
+      return `
+        <div class="stagger-item rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5" style="--stagger-i:${idx}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-sm text-slate-900 truncate">${idx + 1}. ${esc(stu.name)}</p>
+              <p class="font-mono-tech text-xs text-slate-500">${esc(stu.code)} · ${m.pctAsist}% (F.Eq: ${m.faltasEquiv}/${m.totalSes})</p>
+              ${m.inhabilitado ? '<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">INHABILITADO</span>' : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0 text-xs font-bold">
+              <button type="button" onclick="editStudentInline('${esc(stu.id)}'); renderAulaAsistenciaSub();" class="p-1.5 rounded-lg bg-slate-100 text-[#1d4ed8]" aria-label="Editar"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" onclick="removeStudentFromCourse('${esc(stu.id)}'); renderAulaAsistenciaSub(); renderAulaHeaderAndKpis();" class="p-1.5 rounded-lg bg-rose-50 text-rose-600" aria-label="Quitar"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            ${['P', 'T', 'J', 'F'].map(s => `<button type="button" onclick="setAulaStudentAttendance('${esc(stu.id)}','${s}')" class="att-pill-mobile ${cur === s ? `active-${s}` : ''}">${s}</button>`).join('')}
+          </div>
+        </div>`;
+    }).join('') || '<p class="text-xs text-slate-500 text-center py-4">Sin estudiantes inscritos.</p>';
+  }
 }
 
 function onAulaAttFilterChange() {
@@ -2689,7 +2717,7 @@ function renderAulaNotasSub() {
   thead.innerHTML = `
     <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
       <th class="py-2.5 px-3">#</th>
-      <th class="py-2.5 px-3">Estudiante</th>
+      <th class="py-2.5 px-3 sticky-stu-col">Estudiante</th>
       ${practices.map(p => `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
       <th class="py-2.5 px-2 text-center bg-blue-950">Prom. Práct.</th>
       <th class="py-2.5 px-2 text-center">PA</th>
@@ -2712,8 +2740,8 @@ function renderAulaNotasSub() {
     return `
       <tr>
         <td class="py-2 px-3 font-mono-tech text-slate-500">${i + 1}</td>
-        <td class="py-2 px-3 font-bold">${esc(stu.name)}<span class="block text-xs font-normal text-slate-500">${esc(stu.code)}</span></td>
-        ${practices.map(p => `<td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.practices?.[p.id] ?? ''}" onchange="setPracticeScore('${esc(stu.id)}','${esc(p.id)}',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.practices?.[p.id])}"></td>`).join('')}
+        <td class="py-2 px-3 font-bold sticky-stu-col min-w-[150px]">${esc(stu.name)}<span class="block text-xs font-normal text-slate-500">${esc(stu.code)}</span></td>
+        ${practices.map(p => `<td class="py-1.5 px-1 text-center"><input type="number" inputmode="decimal" min="0" max="20" step="0.5" value="${entry.practices?.[p.id] ?? ''}" onchange="setPracticeScore('${esc(stu.id)}','${esc(p.id)}',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.practices?.[p.id])}"></td>`).join('')}
         <td class="py-2 px-2 text-center font-mono-tech bg-blue-50/60 ${gCls(sum.pp)}">${sum.pp ?? '—'}</td>
         <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.pa ?? ''}" onchange="setExamScore('${esc(stu.id)}','pa',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.pa)}"></td>
         <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.ep ?? ''}" onchange="setExamScore('${esc(stu.id)}','ep',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.ep)}"></td>

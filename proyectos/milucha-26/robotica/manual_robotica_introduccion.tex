@@ -1,0 +1,577 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.1cm,right=2.1cm]{geometry}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+% Paleta corporativa limpia DC Corp
+\definecolor{dcBlack}{HTML}{0A0A0A}
+\definecolor{dcNavy}{HTML}{0F172A}
+\definecolor{dcBlue}{HTML}{1D4ED8}
+\definecolor{dcSlate}{HTML}{475569}
+\definecolor{dcLight}{HTML}{F8FAFC}
+\definecolor{dcBorder}{HTML}{E2E8F0}
+\definecolor{dcAmber}{HTML}{B45309}
+\definecolor{dcGreen}{HTML}{047857}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=dcNavy,
+  urlcolor=dcBlue,
+  pdftitle={Manual de Robótica Educativa - Introducción a la Robótica},
+  pdfauthor={DC Corp}
+}
+
+% Estilo de encabezados y pies de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{dcSlate}\textbf{DC Corp} · Programa de Robótica Educativa}
+\fancyhead[R]{\small\color{dcSlate}\textit{Introducción a la Robótica}}
+\fancyfoot[L]{\small\color{dcSlate}www.dccorp.lat}
+\fancyfoot[R]{\small\color{dcSlate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Formato de secciones
+\titleformat{\section}
+  {\Large\bfseries\color{dcNavy}}
+  {\thesection.}{0.6em}{}
+  [\vspace{0.2em}\titlerule]
+\titleformat{\subsection}
+  {\large\bfseries\color{dcBlue}}
+  {\thesubsection}{0.5em}{}
+
+% Cajas pedagógicas
+\newtcolorbox{cajaNota}[1][Nota Clave]{
+  colback=dcLight,
+  colframe=dcBlue,
+  boxrule=0.8pt,
+  arc=4pt,
+  left=10pt,right=10pt,top=8pt,bottom=8pt,
+  fonttitle=\bfseries\color{white},
+  title=#1,
+  breakable
+}
+
+\newtcolorbox{cajaActividad}[1][¡Hazlo Tú!]{
+  colback=white,
+  colframe=dcAmber,
+  boxrule=1pt,
+  arc=4pt,
+  left=10pt,right=10pt,top=8pt,bottom=8pt,
+  fonttitle=\bfseries\color{white},
+  title=#1,
+  breakable
+}
+
+% Estilo de código Arduino C++
+\lstdefinestyle{arduinoStyle}{
+  language=C++,
+  basicstyle=\ttfamily\small\color{dcNavy},
+  keywordstyle=\bfseries\color{dcBlue},
+  commentstyle=\itshape\color{dcSlate},
+  stringstyle=\color{dcGreen},
+  backgroundcolor=\color{dcLight},
+  frame=single,
+  rulecolor=\color{dcBorder},
+  numbers=left,
+  numberstyle=\tiny\color{dcSlate},
+  numbersep=8pt,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2
+}
+\lstset{style=arduinoStyle}
+
+% Estilos TikZ para diagramas de flujo
+\tikzstyle{flowStart} = [ellipse, draw=dcNavy, fill=dcLight, text=dcNavy, font=\bfseries\small, minimum width=2.6cm, minimum height=0.9cm, align=center, line width=1pt]
+\tikzstyle{flowProc}  = [rectangle, draw=dcNavy, fill=white, text=dcNavy, font=\small, minimum width=3.8cm, minimum height=0.9cm, align=center, line width=0.9pt]
+\tikzstyle{flowDec}   = [diamond, aspect=2.1, draw=dcBlue, fill=dcLight, text=dcNavy, font=\small, align=center, line width=0.9pt, inner sep=2pt]
+\tikzstyle{flowArrow} = [->, >=Stealth, thick, color=dcNavy]
+
+\begin{document}
+
+% ==================== PORTADA ====================
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\small\bfseries\color{dcBlue}\MakeUppercase{Programa de Transformación Digital y Robótica Educativa}}\\[0.8cm]
+  {\Huge\bfseries\color{dcBlack} INTRODUCCIÓN A LA ROBÓTICA}\\[0.5cm]
+  {\Large\color{dcSlate} Manual Práctico de Arduino, Algoritmos y Armado de Robot Sumo}\\[1.5cm]
+
+  \begin{tcolorbox}[colback=dcLight,colframe=dcBorder,width=0.88\textwidth,arc=6pt,boxrule=0.8pt]
+    \centering
+    \vspace{0.3cm}
+    \textbf{\large Contenido del Programa (8 Sesiones)}\\[0.4cm]
+    \begin{tabular}{rl}
+      \textbf{Sesión 1:} & Arduino UNO y Mi Primer LED \\
+      \textbf{Sesión 2:} & Algoritmos, Condiciones y Botón \\
+      \textbf{Sesión 3:} & Programar una Máquina, OLED y LCD 5$\times$8 \\
+      \textbf{Sesión 4:} & Servomotor y Mini Parking Automático \\
+      \textbf{Sesión 5:} & Entradas Analógicas: LED RGB y Potenciómetros \\
+      \textbf{Sesión 6:} & Grúa con Servomotores y Joystick \\
+      \textbf{Sesión 7:} & Sistema de Alarma Láser \\
+      \textbf{Sesión 8:} & Armado Completo del Robot Sumo \\
+    \end{tabular}
+    \vspace{0.3cm}
+  \end{tcolorbox}
+
+  \vfill
+  {\large\bfseries\color{dcNavy} DC Corp — Soluciones Tecnológicas y Educación STEM}\\
+  {\small\color{dcSlate} \texttt{www.dccorp.lat} · Material Didáctico Oficial}
+  \vspace*{0.8cm}
+\end{titlepage}
+
+% ==================== ÍNDICE ====================
+\tableofcontents
+\newpage
+
+% ==================== SESIÓN 1 ====================
+\section{Sesión 1: Arduino UNO y Mi Primer LED}
+
+En esta primera sesión aprenderemos qué es la placa \textbf{Arduino UNO}, cuáles son sus partes principales y cómo encender un diodo emisor de luz (\textbf{LED}) mediante código.
+
+\subsection{Partes del Arduino UNO}
+
+\begin{center}
+  \includegraphics[width=0.86\textwidth]{img/arduino_uno.png}
+\end{center}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Pines Digitales (0--13):} Se usan para conectar sensores, LEDs o motores. Solo reciben o envían dos señales: encendido (\texttt{HIGH} / 1) o apagado (\texttt{LOW} / 0).
+  \item \textbf{Pines Analógicos (A0--A5):} Se usan para sensores que miden magnitudes continuas como temperatura, luz o humedad (por ejemplo, $25^\circ\text{C}$ o $30\%$ de luz).
+  \item \textbf{Salida de energía:} Alimenta los componentes conectados. El pin \texttt{GND} corresponde al polo negativo ($-$) y el pin \texttt{5V} al polo positivo ($+$).
+  \item \textbf{Batería / Jack:} Permite alimentar la placa de forma autónoma (por ejemplo, con una batería de $9\text{V}$).
+  \item \textbf{Puerto USB:} Conecta la placa a la computadora para cargar el programa.
+\end{itemize}
+
+\subsection{Componentes de Entrada, Salida y Protoboard}
+
+\begin{center}
+  \includegraphics[width=0.58\textwidth]{img/entrada_salida.png}
+\end{center}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Entrada (Input):} Sensores o botones que capturan información del entorno y la envían a Arduino.
+  \item \textbf{Salida (Output):} Actuadores (motores, LEDs, pantallas) que ejecutan una acción en respuesta a las instrucciones de Arduino.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.82\textwidth]{img/protoboard.png}
+\end{center}
+
+\begin{cajaNota}[Conexiones en el Protoboard]
+  Los puntos ubicados en una misma columna interna están conectados eléctricamente entre sí, lo que permite armar circuitos sin necesidad de soldar.
+\end{cajaNota}
+
+\subsection{Mi Primer LED}
+
+\begin{center}
+  \includegraphics[width=0.86\textwidth]{img/circuito_led.png}
+\end{center}
+
+\textbf{Conexiones:}
+\begin{itemize}[leftmargin=1.5em]
+  \item Pata más larga del LED ($+$) $\rightarrow$ Resistencia ($220\,\Omega$) $\rightarrow$ \textbf{PIN 13}.
+  \item Pata más corta del LED ($-$) $\rightarrow$ \textbf{GND}.
+\end{itemize}
+
+\textbf{¿Cómo funciona una resistencia?} Es un componente que limita la cantidad de corriente eléctrica que circula por el circuito, evitando que el LED se queme.
+
+\subsection{Estructura de un programa en Arduino}
+
+Todo programa en Arduino se divide en tres partes principales:
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Configuración inicial (variables y pines):} Se declaran los pines y librerías antes de iniciar.
+\begin{lstlisting}
+int LED = 13; // Indicamos que el LED esta conectado al Pin 13
+\end{lstlisting}
+  \item \textbf{Preparación (\texttt{void setup() \{\}}):} Se ejecuta una sola vez al encender la placa.
+\begin{lstlisting}
+void setup() {
+  pinMode(LED, OUTPUT); // Configuramos el LED como salida
+}
+\end{lstlisting}
+  \item \textbf{Bucle de instrucciones (\texttt{void loop() \{\}}):} Se repite continuamente mientras Arduino esté encendido.
+\begin{lstlisting}
+void loop() {
+  digitalWrite(LED, HIGH); // Enciende el LED
+  delay(1000);             // Espera 1 segundo (1000 ms)
+  digitalWrite(LED, LOW);  // Apaga el LED
+  delay(1000);             // Espera 1 segundo
+}
+\end{lstlisting}
+\end{enumerate}
+
+\newpage
+
+% ==================== SESIÓN 2 ====================
+\section{Sesión 2: Algoritmos, Condiciones y Botón}
+
+\subsection{¿Qué es un algoritmo y qué son las condiciones?}
+
+Un \textbf{algoritmo} es una serie ordenada de instrucciones que le damos a una computadora o a Arduino para resolver un problema. Para tomar decisiones usamos estructuras condicionales (\texttt{if}, \texttt{else if}, \texttt{else}):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Si} (\texttt{if}) el día está soleado $\rightarrow$ lleva lentes de sol.
+  \item \textbf{Si no, si} (\texttt{else if}) el día está lluvioso $\rightarrow$ lleva paraguas.
+  \item \textbf{Si no} (\texttt{else}) $\rightarrow$ lleva gorra.
+\end{itemize}
+
+\begin{cajaActividad}[Ejercicios de Condiciones]
+  Completa las siguientes condiciones con acciones lógicas:
+  \begin{enumerate}
+    \item \texttt{if ('encuentras un objeto perdido') \{ entonces, \underline{\hspace{5.5cm}} \}}
+    \item \texttt{if ('el semáforo está en verde') \{ \underline{\hspace{3cm}} \} else \{ \underline{\hspace{3cm}} \}}
+    \item \texttt{if ('hoy es un día soleado') \{ \underline{\hspace{3cm}} \} else \{ \underline{\hspace{3cm}} \}}
+    \item \texttt{if ('tengo examen mañana') \{ \underline{\hspace{3cm}} \} else \{ \underline{\hspace{3cm}} \}}
+    \item \texttt{if ('olvidé hacer la tarea') \{ \underline{\hspace{3cm}} \} else \{ \underline{\hspace{3cm}} \}}
+  \end{enumerate}
+\end{cajaActividad}
+
+\subsection{Diagramas de flujo}
+
+Un diagrama de flujo nos ayuda a planear qué hacer primero, qué hacer después y qué decisiones tomar.
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.85cm]
+  \node (ini) [flowStart] {INICIO};
+  \node (p1)  [flowProc, below of=ini, yshift=-0.2cm] {Quiero salir a jugar fútbol};
+  \node (dec) [flowDec, below of=p1, yshift=-0.5cm] {¿Tengo tarea?};
+  \node (si)  [flowProc, below left=0.8cm and 0.7cm of dec] {Me quedo en casa};
+  \node (no)  [flowProc, below right=0.8cm and 0.7cm of dec] {Salgo a jugar};
+
+  \draw [flowArrow] (ini) -- (p1);
+  \draw [flowArrow] (p1) -- (dec);
+  \draw [flowArrow] (dec.west) -| node[above, pos=0.25]{\small Sí} (si.north);
+  \draw [flowArrow] (dec.east) -| node[above, pos=0.25]{\small No} (no.north);
+\end{tikzpicture}
+\end{center}
+
+\begin{cajaActividad}[Diagrama de Flujo: LED con Botón]
+  Completa el diagrama para que el LED se encienda cuando se pulse el botón:
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.8cm]
+    \node (ini) [flowStart] {INICIO};
+    \node (p1)  [flowProc, below of=ini, yshift=-0.2cm] {Definir LED como salida\\Definir botón como entrada};
+    \node (dec) [flowDec, below of=p1, yshift=-0.55cm] {\hspace{1.8cm}};
+    \node (si)  [flowProc, below left=0.75cm and 0.6cm of dec] {\hspace{2.8cm}};
+    \node (no)  [flowProc, below right=0.75cm and 0.6cm of dec] {\hspace{2.8cm}};
+    \draw [flowArrow] (ini) -- (p1);
+    \draw [flowArrow] (p1) -- (dec);
+    \draw [flowArrow] (dec.west) -| node[above, pos=0.25]{\small Sí} (si.north);
+    \draw [flowArrow] (dec.east) -| node[above, pos=0.25]{\small No} (no.north);
+  \end{tikzpicture}
+  \end{center}
+\end{cajaActividad}
+
+\subsection{Circuito: Controlar un LED con Botón}
+
+\begin{center}
+  \includegraphics[width=0.84\textwidth]{img/circuito_boton.png}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{0.92\textwidth}{lX}
+  \toprule
+  \textbf{Componente} & \textbf{Conexión en Arduino UNO} \\
+  \midrule
+  LED (Pata positiva $+$) & PIN 7 \\
+  LED (Pata negativa $-$) & Resistencia $220\,\Omega$ $\rightarrow$ GND \\
+  Botón (1.ª pata) & $5\text{V}$ \\
+  Botón (2.ª pata) & Resistencia $10\,\text{k}\Omega \rightarrow \text{GND}$ y cable al PIN 8 \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\newpage
+
+% ==================== SESIÓN 3 ====================
+\section{Sesión 3: Programar una Máquina, OLED y LCD}
+
+\subsection{¡A Dibujar! Lenguaje de flechas}
+
+Programaremos una máquina de dibujar sobre una grilla de $4\times 4$ usando cinco instrucciones: $\rightarrow$ (derecha), $\leftarrow$ (izquierda), $\uparrow$ (arriba), $\downarrow$ (abajo) y \textbf{P} (pintar cuadrado).
+
+\begin{cajaActividad}[Reto de Grillas]
+  Escribe la secuencia de pasos para reproducir una diagonal de $4$ cuadrados desde la esquina superior izquierda ($\star$) hasta la inferior derecha, y verifica qué dibujo resulta del programa: $\rightarrow$, \textbf{P}, $\rightarrow$, $\downarrow$, \textbf{P}, $\leftarrow$, $\downarrow$, \textbf{P}, $\rightarrow$, $\downarrow$, \textbf{P}.
+  \begin{center}
+  \begin{tikzpicture}[scale=0.55]
+    \draw[step=1cm, color=dcNavy, thick] (0,0) grid (4,4);
+    \node at (0.5,3.5) {$\star$};
+  \end{tikzpicture}
+  \end{center}
+\end{cajaActividad}
+
+\subsection{Conexión de Pantalla OLED (7 pines)}
+
+\begin{center}
+  \includegraphics[width=0.82\textwidth]{img/circuito_oled.png}
+\end{center}
+
+\begin{center}
+\begin{tabular}{ll|ll}
+  \toprule
+  \textbf{Pin OLED} & \textbf{Arduino UNO} & \textbf{Pin OLED} & \textbf{Arduino UNO} \\
+  \midrule
+  GND & GND & RES & Pin 5 \\
+  VCC & 5V  & DC  & Pin 4 \\
+  D0  & Pin 7 & CS & Pin 3 \\
+  D1  & Pin 6 & & \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Pantalla LCD y Caracteres Personalizados ($5\times 8$)}
+
+La pantalla LCD (\textit{Liquid Crystal Display}) permite mostrar texto y gráficos simples comunicándose con Arduino mediante el protocolo I2C. Podemos diseñar íconos en una matriz de $5\times 8$ píxeles usando \texttt{1} (encendido) y \texttt{0} (apagado):
+
+\begin{minipage}{0.46\textwidth}
+\begin{lstlisting}
+byte dino[8] = {
+  0b00000,
+  0b01010,
+  0b01010,
+  0b01010,
+  0b00000,
+  0b10001,
+  0b01110,
+  0b00000
+};
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{img/circuito_lcd.png}
+\end{minipage}
+
+\newpage
+
+% ==================== SESIÓN 4 ====================
+\section{Sesión 4: Práctica 1 — Servomotor y Mini Parking}
+
+\subsection{¿Qué es un Servomotor?}
+
+Un \textbf{servomotor} es un motor especial que puede posicionarse en ángulos exactos ($0^\circ$, $90^\circ$, $180^\circ$).
+
+\begin{center}
+  \includegraphics[width=0.62\textwidth]{img/circuito_servo.png}
+\end{center}
+
+\subsection{Proyecto: Mini Parking Automático}
+
+Cuando el vehículo pasa frente al sensor ultrasónico (\texttt{HC-SR04}), el servomotor abre la barrera automáticamente.
+
+\begin{center}
+  \includegraphics[width=0.86\textwidth]{img/circuito_parking.png}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{0.92\textwidth}{lX}
+  \toprule
+  \textbf{Módulo} & \textbf{Conexiones} \\
+  \midrule
+  Servomotor & Señal $\rightarrow$ PIN 9 · VCC $\rightarrow$ 5V · GND $\rightarrow$ GND \\
+  Ultrasonido HC-SR04 & GND $\rightarrow$ GND · ECHO $\rightarrow$ PIN 11 · TRIG $\rightarrow$ PIN 12 · VCC $\rightarrow$ 5V \\
+  Pantalla OLED & GND $\rightarrow$ GND · VCC $\rightarrow$ 5V · D0 $\rightarrow$ 7 · D1 $\rightarrow$ 6 · RES $\rightarrow$ 5 · DC $\rightarrow$ 4 · CS $\rightarrow$ 3 \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\newpage
+
+% ==================== SESIÓN 5 ====================
+\section{Sesión 5: Entradas Analógicas — LED RGB y Potenciómetros}
+
+\subsection{Entradas Digitales vs. Analógicas}
+
+A diferencia de las entradas digitales (solo \texttt{HIGH}/\texttt{LOW}), las entradas analógicas detectan valores continuos.
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{LED RGB:} Emite distintos colores combinando Rojo (R), Verde (G) y Azul (B) en una escala de \texttt{0} a \texttt{255}.
+  \item \textbf{Potenciómetro:} Entrega un valor analógico entre \texttt{0} y \texttt{1023} al girar la perilla.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.52\textwidth]{img/led_rgb_esquema.png}
+\end{center}
+
+\subsection{Circuito y Funciones de Programación}
+
+\begin{center}
+  \includegraphics[width=0.84\textwidth]{img/circuito_rgb.png}
+\end{center}
+
+\textbf{Conexiones del LED RGB:} Pata más larga $\rightarrow$ 5V · PIN Rojo $\rightarrow$ Resistencia $\rightarrow$ PIN 2 · PIN Verde $\rightarrow$ Resistencia $\rightarrow$ PIN 3 · PIN Azul $\rightarrow$ Resistencia $\rightarrow$ PIN 4.
+
+\begin{lstlisting}
+int valorRojo = analogRead(potRojo);            // Lee valor entre 0 y 1023
+valorRojo = map(valorRojo, 0, 1023, 0, 255);    // Convierte a escala 0..255
+analogWrite(pinRojo, valorRojo);                // Ajusta intensidad del color
+\end{lstlisting}
+
+\newpage
+
+% ==================== SESIÓN 6 ====================
+\section{Sesión 6: Grúa con Servomotores y Joystick}
+
+\subsection{Funcionamiento del Joystick}
+
+El joystick contiene dos potenciómetros internos: uno para el eje horizontal (\textbf{X}) y otro para el eje vertical (\textbf{Y}), entregando valores de \texttt{0} a \texttt{1023}.
+
+\begin{center}
+  \includegraphics[width=0.38\textwidth]{img/joystick_ejes.png}
+  \hspace{0.5cm}
+  \includegraphics[width=0.45\textwidth]{img/grua_foto.png}
+\end{center}
+
+\subsection{Circuito de la Grúa (2 Servomotores)}
+
+\begin{center}
+  \includegraphics[width=0.84\textwidth]{img/circuito_grua.png}
+\end{center}
+
+\subsection{Código Completo Paso a Paso}
+
+\begin{lstlisting}
+#include <Servo.h>
+Servo servoBase;
+Servo servoBrazo;
+
+int ejeX = 90;
+int ejeY = 90;
+int pinX = A0;
+int pinY = A1;
+int anguloMin = 0;
+int anguloMax = 180;
+
+void setup() {
+  servoBase.attach(9);
+  servoBrazo.attach(10);
+  servoBase.write(ejeX);
+  servoBrazo.write(ejeY);
+}
+
+void loop() {
+  int valorX = analogRead(pinX);
+  int valorY = analogRead(pinY);
+
+  // Control del Eje X (Base)
+  if (valorX < 200 && ejeX < anguloMax) {
+    ejeX++;
+  } else if (valorX > 700 && ejeX > anguloMin) {
+    ejeX--;
+  }
+  servoBase.write(ejeX);
+
+  // Control del Eje Y (Brazo)
+  if (valorY < 200 && ejeY > anguloMin) {
+    ejeY--;
+  } else if (valorY > 700 && ejeY < anguloMax) {
+    ejeY++;
+  }
+  servoBrazo.write(ejeY);
+  delay(15);
+}
+\end{lstlisting}
+
+\newpage
+
+% ==================== SESIÓN 7 ====================
+\section{Sesión 7: Sistema de Alarma Láser}
+
+En los sistemas de seguridad con láser, un haz de luz apunta continuamente a un sensor fotosensible. Cuando un objeto interrumpe el rayo, el sensor detecta la caída de luz y activa la alarma sonora y visual.
+
+\begin{cajaActividad}[Diagrama de Flujo: Alarma Láser]
+  Completa el diagrama indicando qué ocurre si el láser es interrumpido (\textbf{Sí}) o si continúa llegando al sensor (\textbf{No}).
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.8cm]
+    \node (ini) [flowStart] {INICIO};
+    \node (dec) [flowDec, below of=ini, yshift=-0.5cm] {\hspace{2.2cm}};
+    \node (si)  [flowProc, below left=0.75cm and 0.6cm of dec] {\hspace{2.8cm}};
+    \node (no)  [flowProc, below right=0.75cm and 0.6cm of dec] {\hspace{2.8cm}};
+    \draw [flowArrow] (ini) -- (dec);
+    \draw [flowArrow] (dec.west) -| node[above, pos=0.25]{\small Sí} (si.north);
+    \draw [flowArrow] (dec.east) -| node[above, pos=0.25]{\small No} (no.north);
+  \end{tikzpicture}
+  \end{center}
+\end{cajaActividad}
+
+\begin{center}
+  \includegraphics[width=0.86\textwidth]{img/circuito_laser.png}
+\end{center}
+
+\newpage
+
+% ==================== SESIÓN 8 ====================
+\section{Sesión 8: Armado Completo del Robot Sumo}
+
+Sigue paso a paso la secuencia de ensamblaje mecánico y cableado electrónico para construir tu \textbf{Robot Sumo} autónomo.
+
+\subsection{Ensamblaje Mecánico (Pasos 1 al 7)}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Colocar los soportes en la base del robot.}
+  \begin{center}\includegraphics[width=0.42\textwidth]{img/robot_paso1.png}\end{center}
+  \item \textbf{Fijar los motores con tornillos M3$\times$30mm y tuercas M3.}
+  \begin{center}\includegraphics[width=0.68\textwidth]{img/robot_paso2.png}\end{center}
+  \item \textbf{Colocar las ruedas en los ejes de los motores.}
+  \begin{center}\includegraphics[width=0.65\textwidth]{img/robot_paso3.png}\end{center}
+  \item \textbf{Instalar los espaciadores de cobre M3$\times$40mm.}
+  \begin{center}\includegraphics[width=0.68\textwidth]{img/robot_paso4.png}\end{center}
+  \item \textbf{Fijar los sensores infrarrojos de línea en la parte delantera.}
+  \begin{center}\includegraphics[width=0.68\textwidth]{img/robot_paso5.png}\end{center}
+  \item \textbf{Colocar la tapa superior con los tornillos M3$\times$6mm.}
+  \begin{center}\includegraphics[width=0.65\textwidth]{img/robot_paso6.png}\end{center}
+  \item \textbf{Verificar el chasis armado (vista superior e inferior).}
+  \begin{center}\includegraphics[width=0.72\textwidth]{img/robot_paso7.png}\end{center}
+\end{enumerate}
+
+\subsection{Electrónica y Conexiones (Pasos 8 al 11)}
+
+\begin{enumerate}[leftmargin=1.5em, start=8]
+  \item \textbf{Conectar los motores a las salidas \texttt{OUT1--OUT4} del puente H L298N.}
+  \begin{center}\includegraphics[width=0.58\textwidth]{img/robot_paso8.png}\end{center}
+  \item \textbf{Conectar el portabatería: cable rojo ($+$) a \texttt{+12V} y negro ($-$) a \texttt{GND} del L298N.}
+  \begin{center}\includegraphics[width=0.72\textwidth]{img/robot_paso9.png}\end{center}
+  \item \textbf{Realizar el cableado completo según el diagrama y la tabla oficial:}
+  \begin{center}\includegraphics[width=0.78\textwidth]{img/robot_paso10.png}\end{center}
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{0.95\textwidth}{lX}
+  \toprule
+  \textbf{Módulo} & \textbf{Conexiones Exactas} \\
+  \midrule
+  Portabatería & Cable positivo ($+$) $\rightarrow$ \texttt{+12V} (L298N) · Negativo ($-$) $\rightarrow$ \texttt{GND} (L298N) \\
+  L298N $\rightarrow$ Arduino & \texttt{GND} $\rightarrow$ \texttt{GND} · \texttt{5V} $\rightarrow$ \texttt{IOREF} · \texttt{ENA} $\rightarrow$ 9 · \texttt{IN1} $\rightarrow$ 13 · \texttt{IN2} $\rightarrow$ 12 · \texttt{IN3} $\rightarrow$ 11 · \texttt{IN4} $\rightarrow$ 10 · \texttt{ENB} $\rightarrow$ 5 \\
+  Ultrasonido HC-SR04 & \texttt{GND} $\rightarrow$ Columna GND · \texttt{ECHO} $\rightarrow$ PIN 3 · \texttt{TRIG} $\rightarrow$ PIN 2 · \texttt{VCC} $\rightarrow$ Columna 5V \\
+  IR Izquierdo & \texttt{D0} $\rightarrow$ PIN 7 · \texttt{GND} $\rightarrow$ Columna GND · \texttt{VCC} $\rightarrow$ Columna 5V \\
+  IR Derecho & \texttt{D0} $\rightarrow$ PIN 6 · \texttt{GND} $\rightarrow$ Columna GND · \texttt{VCC} $\rightarrow$ Columna 5V \\
+  Protoboard & Columna 1 ($\text{5V}$): VCC de ultrasonido, IR izq., IR der. y \texttt{5V} de Arduino. Columna 4 ($\text{GND}$): GND de sensores y \texttt{GND} de Arduino. \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{enumerate}[leftmargin=1.5em, start=11]
+  \item \textbf{Resultado final: ¡Tu Robot Sumo listo para competir!}
+  \begin{center}\includegraphics[width=0.68\textwidth]{img/robot_final.png}\end{center}
+\end{enumerate}
+
+\end{document}
