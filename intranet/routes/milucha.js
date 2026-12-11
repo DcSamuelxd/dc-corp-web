@@ -1011,6 +1011,15 @@ router.get('/dashboard', miluchaAuth, enforcePilotActive, async (req, res) => {
     const pendingPayRow = await get(`SELECT COUNT(*) AS cnt FROM payments WHERE estado = 'PENDIENTE_VALIDACION'`);
     const avgSimRow = await get(`SELECT COALESCE(AVG(puntaje), 0) AS avg_pts FROM simulacros`);
     const pendingJustRow = await get(`SELECT COUNT(*) AS cnt FROM justifications WHERE estado = 'PENDIENTE'`);
+    const teachersTodayRow = await get(`SELECT COUNT(DISTINCT user_id) AS cnt FROM teacher_attendance WHERE fecha = ?`, [lima.dateStr]);
+    const totalTeachersRow = await get(`SELECT COUNT(*) AS cnt FROM users WHERE role = 'profesor' AND active = 1`);
+    const overdueRow = await get(`SELECT COUNT(*) AS cnt FROM students WHERE sede = 'Sede Dunas' AND active = 1 AND estado_pago != 'Al día'`);
+    const expMonthRow = await get(
+      `SELECT COALESCE(SUM(monto), 0) AS total FROM expenses WHERE substr(fecha, 1, 7) = ?`,
+      [lima.dateStr.slice(0, 7)]
+    );
+    const collectionMonth = payMonthRow ? Number(payMonthRow.total.toFixed(2)) : 0;
+    const expensesMonth = expMonthRow ? Number(expMonthRow.total.toFixed(2)) : 0;
     const cicloBreakdown = await all(
       `SELECT ciclo, COUNT(*) AS total FROM students WHERE sede = 'Sede Dunas' AND active = 1 GROUP BY ciclo`
     );
@@ -1026,10 +1035,15 @@ router.get('/dashboard', miluchaAuth, enforcePilotActive, async (req, res) => {
       attendanceToday: attTodayRows.length,
       puntualToday,
       tardanzaToday,
-      collectionMonth: payMonthRow ? Number(payMonthRow.total.toFixed(2)) : 0,
+      collectionMonth,
+      expensesMonth,
+      netBalanceMonth: Number((collectionMonth - expensesMonth).toFixed(2)),
       pendingPayments: pendingPayRow ? pendingPayRow.cnt : 0,
       avgSimulacro: avgSimRow ? Number(avgSimRow.avg_pts.toFixed(1)) : 0,
       pendingJustifications: pendingJustRow ? pendingJustRow.cnt : 0,
+      teachersToday: teachersTodayRow ? teachersTodayRow.cnt : 0,
+      totalTeachers: totalTeachersRow ? totalTeachersRow.cnt : 0,
+      overdueCount: overdueRow ? overdueRow.cnt : 0,
       cicloBreakdown,
       recentAttendance,
       pilot: req.pilotStatus
@@ -1305,11 +1319,17 @@ router.post('/whatsapp/queue', miluchaAuth, enforcePilotActive, requireRoles('ad
 // ============================================================================
 router.get('/student-analytics', miluchaAuth, enforcePilotActive, async (req, res) => {
   try {
-    const studentId = req.miluchaUser.role === 'alumno'
-      ? req.miluchaUser.student_id
-      : Number(req.query.studentId || 1);
-    const student = await get(`SELECT * FROM students WHERE id = ?`, [studentId]);
-    if (!student) return res.status(404).json({ error: 'Alumno no encontrado' });
+    let student = null;
+    if (req.miluchaUser.role === 'alumno') {
+      student = await get(`SELECT * FROM students WHERE id = ?`, [req.miluchaUser.student_id]);
+    } else if (req.query.studentId) {
+      student = await get(`SELECT * FROM students WHERE id = ?`, [Number(req.query.studentId)]);
+    }
+    if (!student) {
+      student = await get(`SELECT * FROM students WHERE sede = 'Sede Dunas' ORDER BY id ASC LIMIT 1`);
+    }
+    if (!student) return res.status(404).json({ error: 'No hay alumnos registrados en Sede Dunas' });
+    const studentId = student.id;
 
     const mySims = await all(`SELECT * FROM simulacros WHERE student_id = ? ORDER BY numero ASC`, [studentId]);
     const lastSim = mySims.length ? mySims[mySims.length - 1] : null;

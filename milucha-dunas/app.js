@@ -330,10 +330,24 @@
         state.attendance = res.attendance || [];
         renderAttendance();
       } else if (tab === 'payments') {
-        const [payRes, stRes] = await Promise.all([apiFetch('/payments'), apiFetch('/students')]);
-        state.payments = payRes.payments || [];
-        state.students = stRes.students || [];
-        renderPayments();
+        if (effectiveRole() === 'alumno') {
+          const payRes = await apiFetch('/payments');
+          state.payments = payRes.payments || [];
+          renderPayments();
+        } else {
+          const [payRes, stRes, accRes, expRes, comRes, payRollRes] = await Promise.all([
+            apiFetch('/payments'),
+            apiFetch('/students'),
+            apiFetch('/accounting/summary'),
+            apiFetch('/expenses'),
+            apiFetch('/commitments'),
+            apiFetch('/teacher-payroll')
+          ]);
+          state.payments = payRes.payments || [];
+          state.students = stRes.students || [];
+          state.accounting = { summary: accRes, expenses: expRes.expenses || [], commitments: comRes.commitments || [], payroll: payRollRes.payroll || [] };
+          renderPayments();
+        }
       } else if (tab === 'simulacros') {
         const [simRes, stRes] = await Promise.all([apiFetch('/simulacros'), apiFetch('/students')]);
         state.simulacros = simRes.simulacros || [];
@@ -404,31 +418,49 @@
 
   function renderDashboard() {
     const d = state.dashboard || {};
+    const totalSt = Number(d.totalStudents || 0);
+    const attToday = Number(d.attendanceToday || 0);
+    const attPct = totalSt > 0 ? Math.round((attToday / totalSt) * 100) : 0;
     const main = document.getElementById('appMain');
     main.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
         <div>
           <h2 style="margin:0;font-size:20px;">Panel Operativo · Sede Dunas (Manchay)</h2>
-          <span style="font-size:13px;color:var(--ink-soft);">Datos en tiempo real · Fecha Lima: ${esc(d.limaDate || '')}</span>
+          <span style="font-size:13px;color:var(--ink-soft);">KPIs en tiempo real · Fecha Lima: ${esc(d.limaDate || '')}</span>
         </div>
         ${renderExportButtons()}
       </div>
 
       <div class="grid-3" style="margin-bottom:18px;">
         <div class="card" style="padding:18px;">
-          <span class="label">Alumnos Activos (Sede Dunas)</span>
-          <strong style="font-size:28px;display:block;">${d.totalStudents || 0}</strong>
-          <span style="font-size:12px;color:var(--ink-soft);">Base real SQLite</span>
+          <span class="label">1. Alumnos Activos</span>
+          <strong style="font-size:28px;display:block;">${totalSt}</strong>
+          <span style="font-size:12px;color:var(--ink-soft);">Sede Dunas · Base real SQLite</span>
         </div>
         <div class="card" style="padding:18px;">
-          <span class="label">Asistencia Hoy</span>
-          <strong style="font-size:28px;display:block;">${d.attendanceToday || 0}</strong>
-          <span style="font-size:12px;color:var(--emerald-ink);">${d.puntualToday || 0} puntuales · ${d.tardanzaToday || 0} tardanzas</span>
+          <span class="label">2. Asistencia Hoy</span>
+          <strong style="font-size:28px;display:block;">${attPct}% <span style="font-size:14px;color:var(--ink-soft);">(${attToday}/${totalSt})</span></strong>
+          <span style="font-size:12px;color:var(--emerald-ink);">${d.puntualToday || 0} punt. · ${d.tardanzaToday || 0} tard.</span>
         </div>
         <div class="card" style="padding:18px;">
-          <span class="label">Recaudación del Mes</span>
+          <span class="label">3. Promedio Simulacros</span>
+          <strong style="font-size:28px;display:block;">${d.avgSimulacro || 0} pts</strong>
+          <span style="font-size:12px;color:var(--ink-soft);">Evaluaciones semanales Sede Dunas</span>
+        </div>
+        <div class="card" style="padding:18px;">
+          <span class="label">4. Personal Docente Hoy</span>
+          <strong style="font-size:28px;display:block;">${d.teachersToday || 0}/${d.totalTeachers || 0}</strong>
+          <span style="font-size:12px;color:var(--ink-soft);">Control de aula y planilla</span>
+        </div>
+        <div class="card" style="padding:18px;">
+          <span class="label">5. Recaudación & Balance Neto</span>
           <strong style="font-size:28px;display:block;">S/ ${Number(d.collectionMonth || 0).toFixed(2)}</strong>
-          <span style="font-size:12px;color:var(--amber-ink);">${d.pendingPayments || 0} pagos por validar</span>
+          <span style="font-size:12px;color:var(--ink-soft);">Egresos: S/ ${Number(d.expensesMonth || 0).toFixed(2)} · Neto: <strong>S/ ${Number(d.netBalanceMonth || 0).toFixed(2)}</strong></span>
+        </div>
+        <div class="card" style="padding:18px;">
+          <span class="label">6. Alertas Operativas</span>
+          <strong style="font-size:28px;display:block;">${d.overdueCount || 0} <span style="font-size:14px;color:var(--ink-soft);">cuotas pend.</span></strong>
+          <span style="font-size:12px;color:var(--amber-ink);">${d.pendingPayments || 0} pagos por validar · ${d.pendingJustifications || 0} justif.</span>
         </div>
       </div>
 
@@ -997,43 +1029,242 @@
     `;
   }
 
+  let accountingSubtab = 'cobranzas';
+
   function renderPayments() {
     const role = effectiveRole();
     const isAlumno = role === 'alumno';
     const main = document.getElementById('appMain');
+
+    if (isAlumno) {
+      main.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+          <h2 style="margin:0;font-size:20px;">Mi Estado de Cuenta y Pagos</h2>
+          <button class="btn btn-primary btn-sm" onclick="openPaymentModal()">
+            <i data-lucide="plus" style="width:14px;height:14px;"></i> Reportar Pago
+          </button>
+        </div>
+        <div class="card" style="padding:16px;">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Boleta</th><th>Fecha</th><th>Concepto</th><th>Método</th><th>Monto</th><th>Estado</th></tr></thead>
+              <tbody>
+                ${state.payments.map((p) => `
+                  <tr>
+                    <td><strong>${esc(p.receipt_no)}</strong></td>
+                    <td>${esc(p.fecha)}</td>
+                    <td>${esc(p.concepto)}</td>
+                    <td>${esc(p.metodo)}</td>
+                    <td><strong>S/ ${Number(p.monto).toFixed(2)}</strong></td>
+                    <td><span class="badge ${p.estado === 'VALIDADO' ? 'badge-ok' : (p.estado === 'RECHAZADO' ? 'badge-bad' : 'badge-warn')}">${esc(p.estado)}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const acc = state.accounting || { summary: {}, expenses: [], commitments: [], payroll: [] };
+    const sum = acc.summary || {};
+    const payrollTotal = (acc.payroll || []).reduce((a, r) => a + Number(r.total_pagar || 0), 0);
+
     main.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
-        <h2 style="margin:0;font-size:20px;">${isAlumno ? 'Mi Estado de Cuenta y Pagos' : 'Caja y Cobranzas · Sede Dunas'}</h2>
+        <div>
+          <h2 style="margin:0;font-size:20px;">Suite Contable · Sede Dunas</h2>
+          <span style="font-size:13px;color:var(--ink-soft);">Periodo: ${esc(sum.from || '')} al ${esc(sum.to || '')}</span>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-primary btn-sm" onclick="openPaymentModal()">
-            <i data-lucide="plus" style="width:14px;height:14px;"></i> ${isAlumno ? 'Reportar Pago' : 'Registrar Cobro'}
-          </button>
-          ${renderExportButtons()}
+          <button class="btn btn-primary btn-sm" onclick="openPaymentModal()">+ Registrar Cobro</button>
+          <button class="btn btn-outline btn-sm" onclick="openExpenseModal()">+ Registrar Egreso</button>
+          <button class="btn btn-outline btn-sm" onclick="downloadBackup('payments')">Exportar Pagos (.csv)</button>
+          <button class="btn btn-outline btn-sm" onclick="downloadBackup('expenses')">Exportar Egresos (.csv)</button>
+          <button class="btn btn-outline btn-sm" onclick="downloadBackup('payroll')">Exportar Planilla (.csv)</button>
         </div>
       </div>
-      <div class="card" style="padding:16px;">
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Boleta</th><th>Fecha</th><th>Alumno</th><th>Concepto</th><th>Método</th><th>Monto</th><th>Estado</th>${!isAlumno ? '<th>Acción</th>' : ''}</tr></thead>
-            <tbody>
-              ${state.payments.map((p) => `
-                <tr>
-                  <td><strong>${esc(p.receipt_no)}</strong></td>
-                  <td>${esc(p.fecha)}</td>
-                  <td>${esc(p.student_name)}</td>
-                  <td>${esc(p.concepto)}</td>
-                  <td>${esc(p.metodo)}</td>
-                  <td><strong>S/ ${Number(p.monto).toFixed(2)}</strong></td>
-                  <td><span class="badge ${p.estado === 'VALIDADO' ? 'badge-ok' : (p.estado === 'RECHAZADO' ? 'badge-bad' : 'badge-warn')}">${esc(p.estado)}</span></td>
-                  ${!isAlumno ? `<td>${p.estado === 'PENDIENTE_VALIDACION' ? `<button class="btn btn-sm btn-primary" onclick="validatePayment(${p.id}, 'VALIDADO')">Validar</button>` : '-'}</td>` : ''}
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
+
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="card" style="padding:16px;">
+          <span class="label">Ingresos Validados</span>
+          <strong style="font-size:24px;color:var(--emerald-ink);">S/ ${Number(sum.totalIngresos || 0).toFixed(2)}</strong>
+        </div>
+        <div class="card" style="padding:16px;">
+          <span class="label">Egresos Caja Chica</span>
+          <strong style="font-size:24px;color:var(--rose-ink);">S/ ${Number(sum.totalEgresos || 0).toFixed(2)}</strong>
+        </div>
+        <div class="card" style="padding:16px;">
+          <span class="label">Balance Neto / Planilla Est.</span>
+          <strong style="font-size:24px;">S/ ${Number(sum.balanceNeto || 0).toFixed(2)}</strong>
+          <span style="font-size:11.5px;color:var(--ink-soft);display:block;">Planilla Docente: S/ ${payrollTotal.toFixed(2)}</span>
         </div>
       </div>
+
+      <div class="subtab-bar">
+        <button class="subtab-btn ${accountingSubtab === 'cobranzas' ? 'active' : ''}" onclick="setAccountingSubtab('cobranzas')">Cobranzas y Recibo 80mm</button>
+        <button class="subtab-btn ${accountingSubtab === 'arqueo' ? 'active' : ''}" onclick="setAccountingSubtab('arqueo')">Arqueo Multi-Método</button>
+        <button class="subtab-btn ${accountingSubtab === 'egresos' ? 'active' : ''}" onclick="setAccountingSubtab('egresos')">Caja Chica y Egresos</button>
+        <button class="subtab-btn ${accountingSubtab === 'morosidad' ? 'active' : ''}" onclick="setAccountingSubtab('morosidad')">Morosidad y Compromisos</button>
+        <button class="subtab-btn ${accountingSubtab === 'planilla' ? 'active' : ''}" onclick="setAccountingSubtab('planilla')">Planilla Docente</button>
+      </div>
+
+      <div id="accountingBody"></div>
     `;
+
+    const body = document.getElementById('accountingBody');
+    if (accountingSubtab === 'cobranzas') {
+      body.innerHTML = `
+        <div class="card" style="padding:16px;">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Boleta</th><th>Fecha</th><th>Alumno</th><th>Concepto</th><th>Método</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead>
+              <tbody>
+                ${state.payments.map((p) => `
+                  <tr>
+                    <td><strong>${esc(p.receipt_no)}</strong></td>
+                    <td>${esc(p.fecha)}</td>
+                    <td>${esc(p.student_name)}</td>
+                    <td>${esc(p.concepto)}</td>
+                    <td>${esc(p.metodo)}</td>
+                    <td><strong>S/ ${Number(p.monto).toFixed(2)}</strong></td>
+                    <td><span class="badge ${p.estado === 'VALIDADO' ? 'badge-ok' : (p.estado === 'RECHAZADO' ? 'badge-bad' : 'badge-warn')}">${esc(p.estado)}</span></td>
+                    <td style="display:flex;gap:6px;">
+                      ${p.estado === 'PENDIENTE_VALIDACION' ? `<button class="btn btn-sm btn-primary" onclick="validatePayment(${p.id}, 'VALIDADO')">Validar</button>` : ''}
+                      <button class="btn btn-sm btn-outline" onclick="openReceipt80mm(${p.id})">Recibo 80mm</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (accountingSubtab === 'arqueo') {
+      const methods = sum.byMethod || [];
+      body.innerHTML = `
+        <div class="card" style="padding:18px;">
+          <h3 style="margin:0 0 12px;font-size:16px;">Desglose por Método de Pago</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Método</th><th>Operaciones</th><th>Total Recaudado</th></tr></thead>
+              <tbody>
+                ${methods.length ? methods.map((m) => `<tr><td><strong>${esc(m.metodo)}</strong></td><td>${m.count}</td><td><strong>S/ ${Number(m.total).toFixed(2)}</strong></td></tr>`).join('') : `<tr><td colspan="3" style="color:var(--ink-soft);">Sin ingresos en el periodo.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (accountingSubtab === 'egresos') {
+      body.innerHTML = `
+        <div class="card" style="padding:16px;">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th>Método</th><th>Monto</th></tr></thead>
+              <tbody>
+                ${acc.expenses.length ? acc.expenses.map((e) => `<tr><td>${esc(e.fecha)}</td><td><span class="badge">${esc(e.categoria)}</span></td><td>${esc(e.descripcion)}</td><td>${esc(e.metodo)}</td><td><strong>S/ ${Number(e.monto).toFixed(2)}</strong></td></tr>`).join('') : `<tr><td colspan="5" style="color:var(--ink-soft);">Sin egresos registrados.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (accountingSubtab === 'morosidad') {
+      const overdue = sum.overdueStudents || [];
+      body.innerHTML = `
+        <div class="grid-2">
+          <div class="card" style="padding:16px;">
+            <h3 style="margin:0 0 10px;font-size:15.5px;">Alumnos con Cuota Pendiente (${overdue.length})</h3>
+            ${overdue.length ? overdue.map((s) => `<div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;"><span><strong>${esc(s.full_name)}</strong> (${esc(s.estado_pago)})</span><button class="btn btn-sm btn-outline" onclick="openCommitmentModal(${s.id})">+ Compromiso</button></div>`).join('') : '<p style="color:var(--ink-soft);font-size:13px;">Todos los alumnos están al día.</p>'}
+          </div>
+          <div class="card" style="padding:16px;">
+            <h3 style="margin:0 0 10px;font-size:15.5px;">Compromisos de Pago (${acc.commitments.length})</h3>
+            ${acc.commitments.length ? acc.commitments.map((c) => `<div style="padding:8px 0;border-bottom:1px solid var(--border);"><strong>${esc(c.student_name)}</strong> · ${esc(c.fecha_compromiso)} · S/ ${c.monto_pendiente} <span class="badge ${c.estado === 'CUMPLIDO' ? 'badge-ok' : 'badge-warn'}">${esc(c.estado)}</span></div>`).join('') : '<p style="color:var(--ink-soft);font-size:13px;">Sin compromisos registrados.</p>'}
+          </div>
+        </div>
+      `;
+    } else if (accountingSubtab === 'planilla') {
+      body.innerHTML = `
+        <div class="card" style="padding:16px;">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Código</th><th>Docente</th><th>Sesiones</th><th>Horas Efectivas</th><th>Tarifa/Hora</th><th>Total a Pagar</th></tr></thead>
+              <tbody>
+                ${acc.payroll.map((r) => `<tr><td>${esc(r.teacher_code || '-')}</td><td><strong>${esc(r.full_name)}</strong></td><td>${r.sessions}</td><td>${r.total_hours} h</td><td>S/ ${r.hourly_rate}</td><td><strong>S/ ${Number(r.total_pagar).toFixed(2)}</strong></td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
   }
+
+  window.setAccountingSubtab = function (tab) {
+    accountingSubtab = tab;
+    renderPayments();
+    safeIcons();
+  };
+
+  window.openReceipt80mm = function (paymentId) {
+    const p = state.payments.find((x) => x.id === paymentId);
+    if (!p) return;
+    openModal(`Recibo Interno · ${p.receipt_no}`, `
+      <div class="receipt-80mm" id="receiptPrintArea">
+        <div style="text-align:center;border-bottom:1px dashed #9ca3af;padding-bottom:8px;margin-bottom:8px;">
+          <strong>ACADEMIA MI LUCHA</strong><br>Sede Dunas · Manchay<br><strong>${esc(p.receipt_no)}</strong>
+        </div>
+        <div><strong>Fecha:</strong> ${esc(p.fecha)}</div>
+        <div><strong>Alumno:</strong> ${esc(p.student_name)}</div>
+        <div><strong>Concepto:</strong> ${esc(p.concepto)}</div>
+        <div><strong>Método:</strong> ${esc(p.metodo)}</div>
+        <div style="font-size:15px;margin-top:8px;border-top:1px dashed #9ca3af;padding-top:6px;"><strong>TOTAL: S/ ${Number(p.monto).toFixed(2)}</strong></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="window.print()">Imprimir Recibo (80mm)</button>
+    `);
+  };
+
+  window.openExpenseModal = function () {
+    openModal('Registrar Egreso · Caja Chica', `
+      <form id="expenseForm" style="display:grid;gap:10px;">
+        <div class="grid-2">
+          <div><label class="label">Categoría</label><select class="input" name="categoria"><option>Impresiones</option><option>Limpieza</option><option>Servicios</option><option>Movilidad</option><option>Materiales</option><option>Otros</option></select></div>
+          <div><label class="label">Monto (S/)</label><input class="input" type="number" step="0.01" name="monto" required /></div>
+        </div>
+        <div><label class="label">Descripción</label><input class="input" name="descripcion" required /></div>
+        <button type="submit" class="btn btn-primary">Guardar Egreso</button>
+      </form>
+    `, () => {
+      document.getElementById('expenseForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = Object.fromEntries(new FormData(e.target).entries());
+        await apiFetch('/expenses', { method: 'POST', body: JSON.stringify(fd) });
+        closeModal();
+        showToast('Egreso registrado.');
+        loadAndRenderTab();
+      };
+    });
+  };
+
+  window.openCommitmentModal = function (studentId) {
+    openModal('Registrar Compromiso de Pago', `
+      <form id="commitForm" style="display:grid;gap:10px;">
+        <input type="hidden" name="studentId" value="${studentId}" />
+        <div><label class="label">Fecha Compromiso</label><input class="input" type="date" name="fechaCompromiso" required /></div>
+        <div><label class="label">Monto Pendiente (S/)</label><input class="input" type="number" name="montoPendiente" value="240" required /></div>
+        <div><label class="label">Nota</label><input class="input" name="nota" /></div>
+        <button type="submit" class="btn btn-primary">Guardar Compromiso</button>
+      </form>
+    `, () => {
+      document.getElementById('commitForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = Object.fromEntries(new FormData(e.target).entries());
+        await apiFetch('/commitments', { method: 'POST', body: JSON.stringify(fd) });
+        closeModal();
+        showToast('Compromiso guardado.');
+        loadAndRenderTab();
+      };
+    });
+  };
 
   window.validatePayment = async function (id, estado) {
     try {
@@ -1732,7 +1963,7 @@
         </div>
       </div>
 
-      <div class="grid-2">
+      <div class="grid-2" style="margin-bottom:16px;">
         <div class="card" style="padding:18px;">
           <h3 style="margin:0 0 10px;font-size:16px;">Curva de Evolución vs Promedio Aula</h3>
           <canvas id="studentCurveChart" height="190"></canvas>
@@ -1745,11 +1976,17 @@
               ${(data.strongestCourses || []).map((c) => `<span class="badge badge-ok">${esc(c.course)}: ${c.avg} aciertos</span>`).join('') || '<span style="font-size:12px;color:var(--ink-soft);">Sin datos aún</span>'}
             </div>
           </div>
-          <div>
+          <div style="margin-bottom:16px;">
             <span class="label">2 Cursos a Reforzar</span>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${(data.weakestCourses || []).map((c) => `<span class="badge badge-warn">${esc(c.course)}: ${c.avg} aciertos</span>`).join('') || '<span style="font-size:12px;color:var(--ink-soft);">Sin datos aún</span>'}
             </div>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:12px;">
+            <span class="label">Calculadora de Aciertos hacia tu Meta</span>
+            <p style="margin:4px 0 0;font-size:13px;color:var(--ink-muted);">
+              Te faltan <strong>${Math.max(0, Number(s.target_score || 1550) - Number(data.lastScore || 0)).toFixed(1)} pts</strong> (aprox. <strong>${Math.ceil(Math.max(0, Number(s.target_score || 1550) - Number(data.lastScore || 0)) / 20)} preguntas buenas adicionales</strong>).
+            </p>
           </div>
         </div>
       </div>
