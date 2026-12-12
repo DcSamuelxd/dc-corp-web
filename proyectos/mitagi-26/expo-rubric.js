@@ -122,19 +122,22 @@ function addExpoPracticeColumn() {
   c.practices.push(newPrac);
   uiState.activeExpoPracticeId = newPrac.id;
   saveAcademyState();
-  renderTeacherGradesPanel();
+  if (typeof renderTeacherGradesPanel === 'function') renderTeacherGradesPanel();
+  if (typeof renderAulaNotasSub === 'function' && uiState.tab === 'classroom') renderAulaNotasSub();
   showMitagiToast(`${newPrac.name} (Rúbrica UNFV) añadida.`);
 }
 
 function openExpoRubricPanel(practiceId) {
   uiState.activeExpoPracticeId = practiceId;
   renderExpoRubricPanel();
-  document.getElementById('expoRubricPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const target = document.getElementById('aulaExpoRubricPanel') || document.getElementById('expoRubricPanel');
+  target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function closeExpoRubricPanel() {
   uiState.activeExpoPracticeId = null;
   document.getElementById('expoRubricPanel')?.classList.add('hidden');
+  document.getElementById('aulaExpoRubricPanel')?.classList.add('hidden');
 }
 
 function toggleExpoCriteriaGuide() {
@@ -162,7 +165,8 @@ function setExpoCriterion(stuId, critKey, rawVal) {
   gEntry.practices[pId] = total;
 
   saveAcademyState();
-  renderTeacherGradesPanel();
+  if (typeof renderTeacherGradesPanel === 'function') renderTeacherGradesPanel();
+  if (typeof renderAulaNotasSub === 'function' && uiState.tab === 'classroom') renderAulaNotasSub();
 }
 
 function setExpoObs(stuId, val) {
@@ -370,21 +374,24 @@ async function exportExpoRubricUnfvExcel() {
 }
 
 function renderExpoRubricPanel() {
-  const panel = document.getElementById('expoRubricPanel');
-  if (!panel) return;
+  const panels = [
+    document.getElementById('aulaExpoRubricPanel'),
+    document.getElementById('expoRubricPanel')
+  ].filter(Boolean);
+  if (!panels.length) return;
   const c = db.courses.find(x => x.id === uiState.gradeCourseId);
   const pId = uiState.activeExpoPracticeId;
   if (!c || c.university !== 'UNFV' || !pId) {
-    panel.classList.add('hidden');
+    panels.forEach(p => p.classList.add('hidden'));
     return;
   }
   const prac = (c.practices || []).find(p => p.id === pId);
   if (!prac) {
-    panel.classList.add('hidden');
+    panels.forEach(p => p.classList.add('hidden'));
     return;
   }
 
-  panel.classList.remove('hidden');
+  panels.forEach(p => p.classList.remove('hidden'));
   const roster = getCourseRosterStudents(c.id);
   let sumGroup = 0, cntGroup = 0, passCount = 0, failCount = 0;
 
@@ -437,7 +444,7 @@ function renderExpoRubricPanel() {
 
   const avgGroup = cntGroup ? (sumGroup / cntGroup).toFixed(2) : '—';
 
-  panel.innerHTML = `
+  const html = `
     <div class="mitagi-card dash-panel-enter p-5 sm:p-6 space-y-4 border-2 border-[#c2410c]/30">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -507,6 +514,7 @@ function renderExpoRubricPanel() {
       </div>
     </div>
   `;
+  panels.forEach(p => { p.innerHTML = html; });
 }
 
 function openRubricScorePicker(event, stuId, critKey, max) {
