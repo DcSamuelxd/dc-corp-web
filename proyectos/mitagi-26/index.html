@@ -945,17 +945,31 @@
             </button>
           </div>
 
-          <form id="scheduleSlotForm" onsubmit="event.preventDefault(); addScheduleSlot();" class="hidden mitagi-card p-5 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end text-xs">
+          <form id="scheduleSlotForm" onsubmit="event.preventDefault(); addScheduleSlot();" class="hidden mitagi-card modal-pop-in p-5 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end text-xs">
             <div class="sm:col-span-2"><label class="block font-bold mb-1">Curso</label><select id="schCourseSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"></select></div>
-            <div><label class="block font-bold mb-1">Día</label>
-              <select id="schDaySelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
-                <option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option>
+            <div><label class="block font-bold mb-1">Tipo</label>
+              <select id="schTypeSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                <option value="Teoría">Teoría</option>
+                <option value="Práctica">Práctica</option>
+                <option value="Laboratorio">Laboratorio</option>
+                <option value="Asesoría">Asesoría</option>
               </select>
             </div>
             <div><label class="block font-bold mb-1">Inicio</label><input type="time" id="schStartInput" value="18:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
             <div><label class="block font-bold mb-1">Fin</label><input type="time" id="schEndInput" value="20:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
             <div><label class="block font-bold mb-1">Aula / Meet</label><input type="text" id="schRoomInput" required placeholder="Aula 204" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
-            <div class="sm:col-span-6 flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-[#0a1628] text-white font-bold">Guardar Horario</button></div>
+            <div class="sm:col-span-6 flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-700">Días (puedes elegir varios):</span>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Lunes" checked> Lun</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Martes"> Mar</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Miércoles"> Mié</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Jueves"> Jue</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Viernes"> Vie</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Sábado"> Sáb</label>
+              </div>
+              <button type="submit" class="px-5 py-2 rounded-full bg-[#0a1628] text-white font-bold">Guardar Horario</button>
+            </div>
           </form>
 
           <div id="scheduleGridBoard" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -989,8 +1003,9 @@
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <div id="stdGradeActions" class="flex items-center gap-2">
+                  <div id="stdGradeActions" class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="addPracticeColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">+ Práctica</button>
+                    <button type="button" id="btnAddExpoPractice" onclick="addExpoPracticeColumn()" class="hidden px-3.5 py-2 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold">+ Exposición UNFV</button>
                     <button type="button" onclick="removePracticeColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">− Práctica</button>
                   </div>
                   <div id="ucvGradeActions" class="hidden flex flex-wrap items-center gap-2">
@@ -1015,6 +1030,8 @@
                   <tbody id="gradeTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
                 </table>
               </div>
+
+              <div id="expoRubricPanel" class="hidden"></div>
             </div>
           </div>
 
@@ -1422,10 +1439,21 @@
 
   <div id="mitagiToast" class="hidden no-print fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-[#0a1628] text-white text-xs font-bold shadow-2xl border border-sky-400/30"></div>
 
+  <div id="expoBoletaModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl modal-pop-in">
+      <div class="no-print flex items-center justify-between">
+        <span class="font-mono-tech text-xs font-bold text-[#c2410c]">BOLETA INDIVIDUAL DE EXPOSICIÓN</span>
+        <button type="button" onclick="closeExpoBoletaModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">✕</button>
+      </div>
+      <div id="expoBoletaContent" class="space-y-4"></div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="./data.js?v=20261209h"></script>
   <script src="./excel-import.js?v=20261209h"></script>
   <script src="./reports.js?v=20261209h"></script>
-  <script src="./app.js?v=20261209h"></script>
+  <script src="./expo-rubric.js?v=20261212"></script>
+  <script src="./app.js?v=20261212"></script>
 </body>
 </html>
