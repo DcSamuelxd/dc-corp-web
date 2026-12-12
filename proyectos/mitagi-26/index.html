@@ -16,7 +16,7 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261212c">
+  <link rel="stylesheet" href="./styles.css?v=20261212d">
 </head>
 <body class="min-h-screen flex flex-col">
   <div id="appleAmbientBg" class="apple-ambient-bg no-print" aria-hidden="true"><span class="ambient-orb orb-1"></span><span class="ambient-orb orb-2"></span><span class="ambient-orb orb-3"></span></div>
@@ -464,9 +464,9 @@
             class="hidden md:inline-flex toggle-focus-btn px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold items-center gap-1.5">
             <i class="fa-solid fa-expand text-sky-300"></i><span>Ancho completo</span>
           </button>
-          <button type="button" id="mitagiThemeBtn" onclick="toggleDayPalettePopover(event)"
+          <button type="button" id="mitagiThemeBtn" onclick="toggleIntranetLightDark()"
             class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-palette text-sky-300"></i><span class="hidden sm:inline day-phase-label">Auto</span>
+            <i id="intranetThemeIcon" class="fa-solid fa-moon text-sky-300"></i><span id="intranetThemeLabel" class="hidden sm:inline">Oscuro</span>
           </button>
           <span id="sessionUserBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-xs font-semibold"></span>
           <button type="button" onclick="goToPublicLanding()" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold">
@@ -1460,6 +1460,6 @@
   <script src="./reports.js?v=20261212c"></script>
   <script src="./ui-glass.js?v=20261212c"></script>
   <script src="./expo-rubric.js?v=20261212c"></script>
-  <script src="./app.js?v=20261212c"></script>
+  <script src="./app.js?v=20261212d"></script>
 </body>
 </html>
