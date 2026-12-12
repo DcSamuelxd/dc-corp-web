@@ -2917,6 +2917,14 @@ function renderAulaHeaderAndKpis() {
 
 function switchAulaInnerTab(subTab, idx = 0) {
   uiState.aulaInnerTab = subTab;
+function switchAulaInnerTab(subTab, idx) {
+  const staff = isStaffRole();
+  document.getElementById('aulaInnerTabsBar')?.classList.toggle('hidden', !staff);
+  document.getElementById('aulaLiveKpisBar')?.classList.toggle('hidden', !staff);
+  if (!staff) {
+    subTab = 'temas';
+    idx = 2;
+  }
   uiState.attCourseId = uiState.classroomCourseId;
   uiState.gradeCourseId = uiState.classroomCourseId;
 
