@@ -1732,7 +1732,12 @@ function renderTeacherGradesPanel() {
     <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Con Sustitutorio</span><strong class="font-mono-tech text-lg text-amber-900">${sustCnt}</strong></div>
   `;
   document.getElementById('btnAddExpoPractice')?.classList.toggle('hidden', course.university !== 'UNFV');
+  if (course.university === 'UNFV' && !uiState.activeExpoPracticeId) {
+    const firstExpo = (course.practices || []).find(p => p.kind === 'expo');
+    if (firstExpo) uiState.activeExpoPracticeId = firstExpo.id;
+  }
   if (typeof renderExpoRubricPanel === 'function') renderExpoRubricPanel();
+  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(course.university);
   safeIcons();
 }
 
