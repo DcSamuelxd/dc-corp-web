@@ -1150,6 +1150,8 @@ function openCourseCreatorDrawer(editCourseId = '') {
   document.getElementById('ncName').value = existing ? existing.name : '';
   document.getElementById('ncSection').value = existing ? existing.section : 'A';
   document.getElementById('ncCiclo').value = existing ? existing.ciclo : 'II';
+  const ncBaseEl = document.getElementById('ncBase');
+  if (ncBaseEl) ncBaseEl.value = existing ? (existing.base || 'Base 2025') : 'Base 2025';
   document.getElementById('ncCreditos').value = existing ? existing.creditos : 4;
   document.getElementById('ncHorario').value = existing ? existing.horario : '';
   document.getElementById('ncAulaModalidad').value = existing ? existing.aulaModalidad : 'Presencial';
@@ -1207,6 +1209,7 @@ function saveNewCourseFromDrawer() {
   const name = document.getElementById('ncName').value.trim();
   const section = document.getElementById('ncSection').value.trim() || 'A';
   const ciclo = document.getElementById('ncCiclo').value.trim() || 'II';
+  const base = document.getElementById('ncBase')?.value.trim() || 'Base 2025';
   const creditos = Number(document.getElementById('ncCreditos').value || 4);
   const horario = document.getElementById('ncHorario').value.trim() || 'Por definir';
   const aulaModalidad = document.getElementById('ncAulaModalidad').value.trim() || 'Presencial';
@@ -1427,17 +1430,52 @@ function openResourceItem(url, title) {
 }
 
 // ==================== TAB 3: HORARIOS SEMANALES ====================
+function setScheduleViewMode(mode) {
+  uiState.scheduleViewMode = mode === 'calendar' ? 'calendar' : 'cards';
+  document.getElementById('btnSchModeCards')?.classList.toggle('bg-[#0a1628]', uiState.scheduleViewMode === 'cards');
+  document.getElementById('btnSchModeCards')?.classList.toggle('text-white', uiState.scheduleViewMode === 'cards');
+  document.getElementById('btnSchModeCards')?.classList.toggle('bg-slate-100', uiState.scheduleViewMode !== 'cards');
+  document.getElementById('btnSchModeCal')?.classList.toggle('bg-[#0a1628]', uiState.scheduleViewMode === 'calendar');
+  document.getElementById('btnSchModeCal')?.classList.toggle('text-white', uiState.scheduleViewMode === 'calendar');
+  document.getElementById('btnSchModeCal')?.classList.toggle('bg-slate-100', uiState.scheduleViewMode !== 'calendar');
+  renderScheduleTab();
+}
+
 function renderScheduleTab() {
   document.getElementById('btnToggleScheduleForm')?.classList.toggle('hidden', !isStaffRole());
   const cSel = document.getElementById('schCourseSelect');
-  if (cSel) {
-    cSel.innerHTML = db.courses.map(c => `<option value="${esc(c.id)}">[${esc(c.university)}] ${esc(c.code)} — ${esc(c.name)}</option>`).join('');
+  if (cSel && !cSel.value && db.courses[0]) cSel.value = db.courses[0].id;
+  if (typeof createGlassDropdown === 'function') {
+    createGlassDropdown('schCourseDropdown', {
+      searchable: true,
+      value: cSel?.value || db.courses[0]?.id || '',
+      options: db.courses.map(c => ({
+        value: c.id,
+        label: `${c.code} — ${c.name}`,
+        badge: c.university,
+        badgeClass: (UNIVERSITIES[c.university] || UNIVERSITIES.UNFV).badgeClass
+      })),
+      onChange: (val) => { if (cSel) cSel.value = val; }
+    });
+    const tSel = document.getElementById('schTypeSelect');
+    createGlassDropdown('schTypeDropdown', {
+      value: tSel?.value || 'Teoría',
+      options: ['Teoría', 'Práctica', 'Laboratorio', 'Asesoría'].map(k => ({ value: k, label: k })),
+      onChange: (val) => { if (tSel) tSel.value = val; }
+    });
   }
 
-  const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const courses = getFilteredCourses();
   const board = document.getElementById('scheduleGridBoard');
   if (!board) return;
+
+  if (uiState.scheduleViewMode === 'calendar' && typeof renderScheduleCalendarGrid === 'function') {
+    board.className = 'block';
+    board.innerHTML = renderScheduleCalendarGrid(courses);
+    return;
+  }
+  board.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
+  const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
   board.innerHTML = days.map((day, dIdx) => {
     const items = [];
@@ -1609,7 +1647,12 @@ function renderTeacherGradesPanel() {
     <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
       <th class="py-2.5 px-3">#</th>
       <th class="py-2.5 px-3 sticky-stu-col">Estudiante</th>
-      ${practices.map(p => `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
+      ${practices.map(p => p.kind === 'expo'
+        ? `<th class="py-2.5 px-2 text-center bg-[#c2410c]/90">
+             <span>${esc(p.name)}</span>
+             <button type="button" onclick="openExpoRubricPanel('${esc(p.id)}')" class="block mx-auto mt-0.5 px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 text-[10px] font-bold">Rúbrica C1–C7</button>
+           </th>`
+        : `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
       <th class="py-2.5 px-2 text-center bg-blue-950">Prom. Práct.</th>
       <th class="py-2.5 px-2 text-center">PA</th>
       <th class="py-2.5 px-2 text-center">EP</th>
@@ -2888,7 +2931,12 @@ function renderAulaNotasSub() {
     <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
       <th class="py-2.5 px-3">#</th>
       <th class="py-2.5 px-3 sticky-stu-col">Estudiante</th>
-      ${practices.map(p => `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
+      ${practices.map(p => p.kind === 'expo'
+        ? `<th class="py-2.5 px-2 text-center bg-[#c2410c]/90">
+             <span>${esc(p.name)}</span>
+             <button type="button" onclick="openExpoRubricPanel('${esc(p.id)}')" class="block mx-auto mt-0.5 px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 text-[10px] font-bold">Rúbrica C1–C7</button>
+           </th>`
+        : `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
       <th class="py-2.5 px-2 text-center bg-blue-950">Prom. Práct.</th>
       <th class="py-2.5 px-2 text-center">PA</th>
       <th class="py-2.5 px-2 text-center">EP</th>
