@@ -407,13 +407,17 @@ function renderExpoRubricPanel() {
         <td class="py-1.5 px-2 font-mono-tech text-slate-500">${String(idx + 1).padStart(3, '0')}</td>
         <td class="py-1.5 px-2 font-mono-tech text-slate-700">${esc(stu.code)}</td>
         <td class="py-1.5 px-2.5 font-semibold text-slate-900 whitespace-nowrap">${esc(stu.name)}</td>
-        ${UNFV_EXPO_CRITERIA.map(cr => `
+        ${UNFV_EXPO_CRITERIA.map(cr => {
+          const val = entry[cr.key];
+          const valStr = (val !== null && val !== undefined && val !== '') ? String(val) : '—';
+          return `
           <td class="py-1 px-1 text-center">
-            <input type="number" min="0" max="${cr.max}" step="0.5" value="${entry[cr.key] ?? ''}"
-              onchange="setExpoCriterion('${esc(stu.id)}','${cr.key}',this.value)"
-              class="w-12 text-center font-mono-tech rounded border border-slate-300 py-1 text-xs focus:border-[#1d4ed8]">
-          </td>
-        `).join('')}
+            <button type="button" onclick="openRubricScorePicker(event,'${esc(stu.id)}','${cr.key}',${cr.max})"
+              class="w-12 py-1 rounded-lg border border-slate-300 bg-white/90 hover:border-[#c2410c] font-mono-tech text-xs font-bold text-slate-900">
+              ${valStr}
+            </button>
+          </td>`;
+        }).join('')}
         <td class="py-1.5 px-2 text-center font-mono-tech ${totalCls}">${total !== null ? total : '—'}</td>
         <td class="py-1.5 px-2 text-center">
           ${total === null ? '<span class="text-slate-400">—</span>'
@@ -503,4 +507,54 @@ function renderExpoRubricPanel() {
       </div>
     </div>
   `;
+}
+
+function openRubricScorePicker(event, stuId, critKey, max) {
+  event.stopPropagation();
+  document.getElementById('floatingRubricPicker')?.remove();
+
+  const btn = event.currentTarget;
+  const rect = btn.getBoundingClientRect();
+  const menu = document.createElement('div');
+  menu.id = 'floatingRubricPicker';
+  menu.className = 'rubric-picker-menu';
+  menu.style.top = `${Math.min(window.innerHeight - 180, rect.bottom + 6)}px`;
+  menu.style.left = `${Math.min(window.innerWidth - 190, Math.max(12, rect.left - 40))}px`;
+
+  const steps = [];
+  for (let v = 0; v <= max + 0.001; v += 0.5) {
+    steps.push(Number(v.toFixed(1)));
+  }
+
+  steps.forEach((val) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    const ratio = val / max;
+    const tone = ratio >= 0.75
+      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+      : ratio >= 0.45
+        ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+        : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100';
+    chip.className = `rubric-chip-btn ${tone}`;
+    chip.textContent = String(val);
+    chip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.remove();
+      setExpoCriterion(stuId, critKey, val);
+    });
+    menu.appendChild(chip);
+  });
+
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'rubric-chip-btn bg-slate-100 text-slate-700 col-span-3';
+  clearBtn.textContent = 'Limpiar (—)';
+  clearBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.remove();
+    setExpoCriterion(stuId, critKey, '');
+  });
+  menu.appendChild(clearBtn);
+
+  document.body.appendChild(menu);
 }
