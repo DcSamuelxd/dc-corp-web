@@ -12,8 +12,8 @@
   --border-strong: #D6D6D1;
 
   --text-primary: #141413;
-  --text-secondary: #73736E;
-  --text-tertiary: #9B9B95;
+  --text-secondary: #686862;
+  --text-tertiary: #6E6E68;
 
   --accent-emerald: #15803D;
   --accent-emerald-bg: #F0FDF4;
@@ -211,7 +211,7 @@ button {
 
 .kbd {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   padding: 1px 5px;
   border-radius: 3px;
   background: var(--bg-subtle);
@@ -234,7 +234,7 @@ button {
   justify-content: space-between;
   width: 100%;
   padding: 4px 8px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -298,7 +298,7 @@ button {
 
 .nav-badge {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-tertiary);
   flex-shrink: 0;
 }
@@ -310,7 +310,7 @@ button {
 
 .course-code-tag {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-tertiary);
   flex-shrink: 0;
 }
@@ -969,7 +969,7 @@ button {
   align-items: center;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
