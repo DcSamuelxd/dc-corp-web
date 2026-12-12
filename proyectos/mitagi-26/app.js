@@ -562,7 +562,7 @@ function renderAuthenticatedShell() {
   if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-300' : 'fa-solid fa-moon text-sky-600';
   if (label) label.textContent = isDark ? 'Claro' : 'Oscuro';
   if (typeof applyUniversityAtmosphere === 'function') {
-    applyUniversityAtmosphere(uiState.uniFilter === 'TODAS' ? 'UNFV' : uiState.uniFilter);
+    applyUniversityAtmosphere(uiState.uniFilter === 'TODAS' ? (uiState.teacherUniTab || 'UNFV') : uiState.uniFilter);
   }
   const s = uiState.session;
   if (!s) return;
@@ -904,6 +904,7 @@ function getUnitLabel(uni, plural = false) {
 
 function selectTeacherUniTab(uniCode, idx) {
   uiState.teacherUniTab = uniCode;
+  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(uniCode);
   const bar = document.getElementById('teacherUniTabsBar');
   if (bar) {
     bar.setAttribute('data-active-idx', String(idx));
@@ -1310,6 +1311,7 @@ function saveNewCourseFromDrawer() {
   saveAcademyState();
   toggleCourseCreatorDrawer();
   uiState.teacherUniTab = university;
+  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(university);
   uiState.classroomCourseId = newId;
   uiState.classroomWeekIdx = 0;
   renderAuthenticatedShell();
