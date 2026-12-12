@@ -195,7 +195,10 @@ function getInitialSeedData() {
       ],
       weekPrefix: 'Semana',
       passingGrade: 11,
-      practices: defaultPractices(),
+      practices: [
+        ...defaultPractices(),
+        { id: 'expo1', name: 'Exposición', kind: 'expo', topic: 'EXPOSICIÓN EN PIZARRA: INTEGRAL INDEFINIDA (3 EJERCICIOS - < 10 MIN)', date: '17/09/2026' }
+      ],
       description: 'Técnicas de integración, Teorema Fundamental del Cálculo, volúmenes e integrales impropias.',
       exams: [{ id: 'ex-3', title: 'Prácticas Calificadas UNFV', url: '' }],
       weeks: buildWeeksFromTopics([
@@ -236,7 +239,10 @@ function getInitialSeedData() {
       scheduleSlots: [],
       weekPrefix: 'Semana',
       passingGrade: 11,
-      practices: defaultPractices(),
+      practices: [
+        ...defaultPractices(),
+        { id: 'expo1', name: 'Exposición', kind: 'expo', topic: 'EXPOSICIÓN EN PIZARRA: INTEGRAL INDEFINIDA (3 EJERCICIOS - < 10 MIN)', date: '17/09/2026' }
+      ],
       description: 'Lógica proposicional, conjuntos, números reales, relaciones, funciones e inducción.',
       exams: [],
       weeks: buildWeeksFromTopics([
@@ -255,7 +261,10 @@ function getInitialSeedData() {
       scheduleSlots: [],
       weekPrefix: 'Semana',
       passingGrade: 11,
-      practices: defaultPractices(),
+      practices: [
+        ...defaultPractices(),
+        { id: 'expo1', name: 'Exposición', kind: 'expo', topic: 'EXPOSICIÓN EN PIZARRA: INTEGRAL INDEFINIDA (3 EJERCICIOS - < 10 MIN)', date: '17/09/2026' }
+      ],
       description: 'Series de Fourier, variable compleja, funciones analíticas y teorema de residuos.',
       exams: [],
       weeks: buildWeeksFromTopics([
@@ -274,7 +283,10 @@ function getInitialSeedData() {
       scheduleSlots: [],
       weekPrefix: 'Semana',
       passingGrade: 11,
-      practices: defaultPractices(),
+      practices: [
+        ...defaultPractices(),
+        { id: 'expo1', name: 'Exposición', kind: 'expo', topic: 'EXPOSICIÓN EN PIZARRA: INTEGRAL INDEFINIDA (3 EJERCICIOS - < 10 MIN)', date: '17/09/2026' }
+      ],
       description: 'Cálculo vectorial en R3, campos conservativos, teoremas de Green, Stokes y Gauss.',
       exams: [],
       weeks: buildWeeksFromTopics([
@@ -293,7 +305,10 @@ function getInitialSeedData() {
       scheduleSlots: [],
       weekPrefix: 'Semana',
       passingGrade: 11,
-      practices: defaultPractices(),
+      practices: [
+        ...defaultPractices(),
+        { id: 'expo1', name: 'Exposición', kind: 'expo', topic: 'EXPOSICIÓN EN PIZARRA: INTEGRAL INDEFINIDA (3 EJERCICIOS - < 10 MIN)', date: '17/09/2026' }
+      ],
       description: 'Búsqueda de raíces, interpolación, integración numérica y EDO con Runge-Kutta.',
       exams: [],
       weeks: buildWeeksFromTopics([

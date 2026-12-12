@@ -614,9 +614,10 @@
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
                 <div><label class="block font-bold mb-1">Ciclo</label><input type="text" id="ncCiclo" value="II" placeholder="II" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Base / Promoción</label><input type="text" id="ncBase" value="Base 2025" placeholder="Base 2025" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
                 <div><label class="block font-bold mb-1">Créditos</label><input type="number" id="ncCreditos" min="1" max="10" value="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
                 <div><label class="block font-bold mb-1">Horario</label><input type="text" id="ncHorario" placeholder="Martes (9:40 - 11:20) Jueves (8:00 - 11:20)" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
-                <div><label class="block font-bold mb-1">Aula / Modalidad</label><input type="text" id="ncAulaModalidad" value="Presencial" placeholder="Aula 304 / Presencial" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div class="sm:col-span-4"><label class="block font-bold mb-1">Aula / Modalidad</label><input type="text" id="ncAulaModalidad" value="Presencial" placeholder="Aula 304 / Presencial" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
                 <div class="col-span-2"><label class="block font-bold mb-1">Plantilla / Frecuencia</label>
@@ -939,21 +940,26 @@
               <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">PLANIFICACIÓN SEMANAL</span>
               <h2 class="font-display text-2xl font-bold text-slate-900">Horarios por Universidad y Aula</h2>
             </div>
-            <button type="button" id="btnToggleScheduleForm" onclick="toggleScheduleSlotForm()"
-              class="hidden px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">
-              + Agregar Bloque Horario
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="setScheduleViewMode('cards')" id="btnSchModeCards" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">Tarjetas por Día</button>
+              <button type="button" onclick="setScheduleViewMode('calendar')" id="btnSchModeCal" class="px-3.5 py-2 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">Calendario (07:00–22:00)</button>
+              <button type="button" id="btnToggleScheduleForm" onclick="toggleScheduleSlotForm()"
+                class="hidden px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">
+                + Agregar Bloque Horario
+              </button>
+            </div>
           </div>
 
           <form id="scheduleSlotForm" onsubmit="event.preventDefault(); addScheduleSlot();" class="hidden mitagi-card modal-pop-in p-5 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end text-xs">
-            <div class="sm:col-span-2"><label class="block font-bold mb-1">Curso</label><select id="schCourseSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"></select></div>
-            <div><label class="block font-bold mb-1">Tipo</label>
-              <select id="schTypeSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
-                <option value="Teoría">Teoría</option>
-                <option value="Práctica">Práctica</option>
-                <option value="Laboratorio">Laboratorio</option>
-                <option value="Asesoría">Asesoría</option>
-              </select>
+            <div class="sm:col-span-2">
+              <label class="block font-bold mb-1">Curso</label>
+              <input type="hidden" id="schCourseSelect" value="">
+              <div id="schCourseDropdown"></div>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Tipo</label>
+              <input type="hidden" id="schTypeSelect" value="Teoría">
+              <div id="schTypeDropdown"></div>
             </div>
             <div><label class="block font-bold mb-1">Inicio</label><input type="time" id="schStartInput" value="18:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
             <div><label class="block font-bold mb-1">Fin</label><input type="time" id="schEndInput" value="20:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
@@ -1004,8 +1010,8 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <div id="stdGradeActions" class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="addPracticeColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">+ Práctica</button>
-                    <button type="button" id="btnAddExpoPractice" onclick="addExpoPracticeColumn()" class="hidden px-3.5 py-2 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold">+ Exposición UNFV</button>
+                    <button type="button" onclick="addPracticeColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">+ Práctica Clásica</button>
+                    <button type="button" id="btnAddExpoPractice" onclick="addExpoPracticeColumn()" class="hidden px-3.5 py-2 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold">+ Exposición (Rúbrica UNFV)</button>
                     <button type="button" onclick="removePracticeColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">− Práctica</button>
                   </div>
                   <div id="ucvGradeActions" class="hidden flex flex-wrap items-center gap-2">
@@ -1453,7 +1459,8 @@
   <script src="./data.js?v=20261209h"></script>
   <script src="./excel-import.js?v=20261209h"></script>
   <script src="./reports.js?v=20261209h"></script>
-  <script src="./expo-rubric.js?v=20261212"></script>
+  <script src="./ui-glass.js?v=20261212b"></script>
+  <script src="./expo-rubric.js?v=20261212b"></script>
   <script src="./app.js?v=20261212"></script>
 </body>
 </html>
