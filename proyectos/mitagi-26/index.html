@@ -490,7 +490,7 @@
           </div>
           <nav class="space-y-1">
             <button type="button" id="navTabHub" onclick="switchWorkspaceTab('hub')" class="mitagi-sidebar-btn is-active">
-              <i class="fa-solid fa-building-columns w-4 text-center"></i><span>Hub Universitario</span>
+              <i data-lucide="layout-dashboard" class="w-4 h-4"></i><i class="fa-solid fa-chart-pie w-4 text-center"></i><span>Dashboard</span>
             </button>
             <button type="button" id="navTabClassroom" onclick="switchWorkspaceTab('classroom')" class="mitagi-sidebar-btn">
               <i class="fa-solid fa-chalkboard w-4 text-center"></i><span>Mis Aulas</span>
@@ -738,7 +738,8 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">HOJA DE NOTAS EN VIVO (AZUL ≥ 10.5 · ROJO &lt; 10.5)</span>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" onclick="addPracticeColumn(); renderAulaNotasSub();" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">+ Práctica</button>
+                  <button type="button" onclick="addPracticeColumn(); renderAulaNotasSub();" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">+ Práctica Normal</button>
+                  <button type="button" id="btnAulaAddExpoPractice" onclick="addExpoPracticeColumn(); renderAulaNotasSub();" class="hidden px-3 py-1.5 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold">+ Exposición (Rúbrica UNFV)</button>
                   <button type="button" onclick="removePracticeColumn(); renderAulaNotasSub();" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">− Práctica</button>
                   <button type="button" onclick="exportCourseGradesExcel()" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold">Acta Simple</button>
                 </div>
@@ -749,6 +750,7 @@
                   <tbody id="aulaGradeTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
                 </table>
               </div>
+              <div id="aulaExpoRubricPanel" class="hidden pt-2"></div>
             </div>
 
             <!-- SUB-TAB 3: TEMAS & CLASES -->
@@ -1459,7 +1461,7 @@
   <script src="./excel-import.js?v=20261212c"></script>
   <script src="./reports.js?v=20261212c"></script>
   <script src="./ui-glass.js?v=20261212c"></script>
-  <script src="./expo-rubric.js?v=20261212c"></script>
-  <script src="./app.js?v=20261212e"></script>
+  <script src="./expo-rubric.js?v=20261212f"></script>
+  <script src="./app.js?v=20261212f"></script>
 </body>
 </html>
