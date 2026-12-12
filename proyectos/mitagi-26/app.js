@@ -573,12 +573,21 @@ function switchWorkspaceTab(tab) {
   const tabs = ['hub', 'classroom', 'schedule', 'grades', 'attendance', 'library', 'support'];
   tabs.forEach(t => {
     const cap = t[0].toUpperCase() + t.slice(1);
-    document.getElementById(`tab${cap}`)?.classList.toggle('hidden', t !== tab);
+    const sec = document.getElementById(`tab${cap}`);
+    if (sec) {
+      sec.classList.toggle('hidden', t !== tab);
+      if (t === tab) {
+        sec.classList.remove('tab-panel-reveal');
+        void sec.offsetWidth;
+        sec.classList.add('tab-panel-reveal');
+      }
+    }
     document.getElementById(`navTab${cap}`)?.classList.toggle('is-active', t === tab);
   });
   document.querySelectorAll('#mobileBottomDock .mob-dock-btn').forEach(btn => {
     btn.classList.toggle('is-active', btn.getAttribute('data-mobtab') === tab);
   });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 
   if (tab === 'hub') renderHubTab();
   if (tab === 'classroom') {
@@ -684,16 +693,144 @@ function renderHubTab() {
   }
 
   const courses = getFilteredCourses();
-  const totalWeeks = courses.reduce((sum, c) => sum + (c.weeks?.length || 0), 0);
-  const stuCount = isStudent ? 1 : (uiState.uniFilter === 'TODAS' ? db.students.length : db.students.filter(st => st.uni === uiState.uniFilter).length);
-  const totalSlots = courses.reduce((sum, c) => sum + (c.scheduleSlots?.length || 0), 0);
+  const stuMap = new Map();
+  let attSum = 0;
+  let attCount = 0;
+  let gradeSum = 0;
+  let gradeCount = 0;
+  let approvedCount = 0;
+  let processCount = 0;
+  let riskOrFailCount = 0;
+  const rankingPool = [];
+  const riskAlerts = [];
+
+  courses.forEach(c => {
+    const roster = isStudent
+      ? db.students.filter(st => st.id === s.studentId)
+      : getCourseRosterStudents(c.id);
+    roster.forEach(stu => {
+      if (!stuMap.has(stu.id)) stuMap.set(stu.id, stu);
+      const aSum = computeStudentAttendanceSummary(c, stu.id);
+      const gSum = computeUniversityGrade(c, stu.id);
+      if (aSum.pct !== null) {
+        attSum += aSum.pct;
+        attCount++;
+      }
+      if (aSum.pct !== null && aSum.pct < 80) {
+        riskAlerts.push({ name: stu.name, course: c.code, pct: aSum.pct, blocked: aSum.pct < 70 });
+      }
+      if (gSum.average !== null && !Number.isNaN(Number(gSum.average))) {
+        const avg = Number(gSum.average);
+        gradeSum += avg;
+        gradeCount++;
+        rankingPool.push({ name: stu.name, course: c.code, avg });
+        if (aSum.pct !== null && aSum.pct < 70) riskOrFailCount++;
+        else if (avg >= 10.5) approvedCount++;
+        else if (avg >= 7) processCount++;
+        else riskOrFailCount++;
+      } else {
+        processCount++;
+      }
+    });
+  });
+
+  const totalStu = isStudent ? 1 : stuMap.size;
+  const avgAtt = attCount ? (attSum / attCount) : 100;
+  const avgGrade = gradeCount ? (gradeSum / gradeCount) : 0;
+  const totalEval = Math.max(1, approvedCount + processCount + riskOrFailCount);
+  const pctApp = (approvedCount / totalEval) * 100;
+  const pctProc = (processCount / totalEval) * 100;
+  const pctRisk = (riskOrFailCount / totalEval) * 100;
 
   document.getElementById('hubKpisRow').innerHTML = `
-    <div class="mitagi-card p-4"><span class="text-xs text-slate-600 block">Cursos Activos</span><strong class="font-display text-2xl font-bold">${courses.length}</strong></div>
-    <div class="mitagi-card p-4"><span class="text-xs text-slate-600 block">Semanas / Sesiones</span><strong class="font-display text-2xl font-bold text-[#1d4ed8]">${totalWeeks}</strong></div>
-    <div class="mitagi-card p-4"><span class="text-xs text-slate-600 block">${isStudent ? 'Tu Perfil' : 'Estudiantes'}</span><strong class="font-display text-2xl font-bold text-emerald-700">${isStudent ? esc(s.uni || 'Activo') : stuCount}</strong></div>
-    <div class="mitagi-card p-4"><span class="text-xs text-slate-600 block">Bloques Horarios</span><strong class="font-display text-2xl font-bold">${totalSlots}</strong></div>
+    <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:0">
+      <span class="text-xs text-slate-600 block">Alumnos Matriculados</span>
+      <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${totalStu}" data-decimals="0">0</strong>
+      <span class="text-[11px] text-slate-500 block mt-0.5">${courses.length} aula(s) activa(s)</span>
+    </div>
+    <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:1">
+      <span class="text-xs text-slate-600 block">Asistencia Promedio</span>
+      <strong class="font-display text-2xl font-bold text-emerald-700 tabular-nums" data-countup="${avgAtt.toFixed(1)}" data-decimals="1" data-suffix="%">0%</strong>
+      <span class="text-[11px] text-slate-500 block mt-0.5">Mínimo reglamento: 70%</span>
+    </div>
+    <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:2">
+      <span class="text-xs text-slate-600 block">Promedio General</span>
+      <strong class="font-display text-2xl font-bold text-[#1d4ed8] tabular-nums" data-countup="${avgGrade.toFixed(2)}" data-decimals="2">0.00</strong>
+      <span class="text-[11px] text-slate-500 block mt-0.5">Base vigesimal (00–20)</span>
+    </div>
+    <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:3">
+      <span class="text-xs text-slate-600 block">En Riesgo / Inhabilitados</span>
+      <strong class="font-display text-2xl font-bold ${riskAlerts.length ? 'text-rose-700' : 'text-slate-900'} tabular-nums" data-countup="${riskAlerts.length}" data-decimals="0">0</strong>
+      <span class="text-[11px] text-slate-500 block mt-0.5">&lt;80% asistencia o &lt;10.5</span>
+    </div>
   `;
+
+  document.querySelectorAll('#hubKpisRow [data-countup]').forEach(el => {
+    animateCountUp(el, Number(el.dataset.countup || 0), {
+      decimals: Number(el.dataset.decimals || 0),
+      suffix: el.dataset.suffix || ''
+    });
+  });
+
+  const analyticsBox = document.getElementById('hubAnalyticsGrid');
+  if (analyticsBox) {
+    const top5 = rankingPool.sort((a, b) => b.avg - a.avg).slice(0, 5);
+    analyticsBox.innerHTML = `
+      <div class="lg:col-span-7 mitagi-card dash-panel-enter p-5 space-y-4" style="--stagger-i:1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-900">Avance del Ciclo y Distribución</h2>
+            <p class="text-xs text-slate-600">Estado académico consolidado en ${courses.length} aula(s)</p>
+          </div>
+          <span class="font-mono-tech text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">${esc(uiState.uniFilter)}</span>
+        </div>
+        <div class="dash-seg-bar" role="img" aria-label="Distribución de rendimiento">
+          <div class="dash-seg-part bg-emerald-600" data-target-w="${pctApp.toFixed(1)}%" style="width:0%"></div>
+          <div class="dash-seg-part bg-amber-500" data-target-w="${pctProc.toFixed(1)}%" style="width:0%"></div>
+          <div class="dash-seg-part bg-rose-600" data-target-w="${pctRisk.toFixed(1)}%" style="width:0%"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-200 text-xs">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Aprobados</span>
+            <strong class="block font-mono-tech text-lg font-bold text-slate-900 mt-0.5">${approvedCount} <span class="text-xs font-normal text-slate-500">(${pctApp.toFixed(0)}%)</span></strong>
+          </div>
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-amber-500"></span>En Proceso</span>
+            <strong class="block font-mono-tech text-lg font-bold text-slate-900 mt-0.5">${processCount} <span class="text-xs font-normal text-slate-500">(${pctProc.toFixed(0)}%)</span></strong>
+          </div>
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-rose-600"></span>Riesgo / Desap.</span>
+            <strong class="block font-mono-tech text-lg font-bold text-slate-900 mt-0.5">${riskOrFailCount} <span class="text-xs font-normal text-slate-500">(${pctRisk.toFixed(0)}%)</span></strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 mitagi-card dash-panel-enter p-5 space-y-3" style="--stagger-i:2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-base text-slate-900">Top 5 Rendimiento</h2>
+          <span class="font-mono-tech text-xs text-slate-500">Promedio</span>
+        </div>
+        <div class="space-y-2.5">
+          ${top5.map((r, idx) => `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-800 truncate"><span class="font-mono-tech text-slate-500 mr-1.5">#${idx + 1}</span>${esc(r.name)}</span>
+                <span class="font-mono-tech font-bold text-slate-900">${r.avg.toFixed(1)}</span>
+              </div>
+              <div class="dash-bar-track">
+                <div class="dash-bar-fill bg-[#1d4ed8]" data-target-w="${Math.min(100, (r.avg / 20) * 100).toFixed(1)}%" style="width:0%"></div>
+              </div>
+            </div>
+          `).join('') || '<p class="text-xs text-slate-500">Sin calificaciones registradas aún.</p>'}
+        </div>
+      </div>
+    `;
+    requestAnimationFrame(() => {
+      analyticsBox.querySelectorAll('[data-target-w]').forEach(el => {
+        el.style.width = el.dataset.targetW;
+      });
+    });
+  }
 
   const targetUni = isStudent ? (s.uni || 'UNMSM') : uiState.uniFilter;
   const notices = (db.notices || []).filter(n => targetUni === 'TODAS' || n.university === 'TODAS' || n.university === targetUni);
