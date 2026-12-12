@@ -111,10 +111,22 @@ table th {
 }
 
 /* ==================== APPLE DESIGN: AMBIENT MESH & VIBRANCY ==================== */
-#workspaceView {
+#appShell {
   background: transparent !important;
   position: relative;
   z-index: 1;
+}
+
+body.in-intranet {
+  background-image: none !important;
+}
+
+body.in-intranet.theme-dark {
+  background-color: #0b0f19 !important;
+}
+
+body:not(.in-intranet) #appleAmbientBg {
+  display: none !important;
 }
 
 .apple-ambient-bg {
@@ -161,19 +173,19 @@ table th {
 }
 
 body[data-uni-theme="UNFV"] { background-color: #FAF7F4; }
-body[data-uni-theme="UNFV"] .orb-1 { background: radial-gradient(circle, rgba(255, 140, 66, 0.42) 0%, rgba(234, 88, 12, 0.16) 55%, transparent 75%); }
-body[data-uni-theme="UNFV"] .orb-2 { background: radial-gradient(circle, rgba(255, 184, 108, 0.36) 0%, rgba(245, 158, 11, 0.14) 55%, transparent 75%); }
-body[data-uni-theme="UNFV"] .orb-3 { background: radial-gradient(circle, rgba(234, 88, 12, 0.24) 0%, transparent 72%); }
+body[data-uni-theme="UNFV"] .orb-1 { background: radial-gradient(circle, rgba(255, 130, 50, 0.50) 0%, rgba(234, 88, 12, 0.22) 55%, transparent 75%); }
+body[data-uni-theme="UNFV"] .orb-2 { background: radial-gradient(circle, rgba(255, 178, 92, 0.44) 0%, rgba(245, 158, 11, 0.18) 55%, transparent 75%); }
+body[data-uni-theme="UNFV"] .orb-3 { background: radial-gradient(circle, rgba(234, 88, 12, 0.34) 0%, transparent 72%); }
 
 body[data-uni-theme="UNMSM"] { background-color: #FAF6F6; }
-body[data-uni-theme="UNMSM"] .orb-1 { background: radial-gradient(circle, rgba(153, 27, 45, 0.38) 0%, rgba(127, 29, 29, 0.16) 55%, transparent 75%); }
-body[data-uni-theme="UNMSM"] .orb-2 { background: radial-gradient(circle, rgba(190, 56, 78, 0.28) 0%, rgba(107, 15, 34, 0.14) 55%, transparent 75%); }
-body[data-uni-theme="UNMSM"] .orb-3 { background: radial-gradient(circle, rgba(107, 15, 34, 0.24) 0%, transparent 72%); }
+body[data-uni-theme="UNMSM"] .orb-1 { background: radial-gradient(circle, rgba(153, 27, 45, 0.46) 0%, rgba(127, 29, 29, 0.22) 55%, transparent 75%); }
+body[data-uni-theme="UNMSM"] .orb-2 { background: radial-gradient(circle, rgba(190, 48, 72, 0.36) 0%, rgba(107, 15, 34, 0.18) 55%, transparent 75%); }
+body[data-uni-theme="UNMSM"] .orb-3 { background: radial-gradient(circle, rgba(107, 15, 34, 0.34) 0%, transparent 72%); }
 
 body[data-uni-theme="UCV"] { background-color: #F6F8FC; }
-body[data-uni-theme="UCV"] .orb-1 { background: radial-gradient(circle, rgba(225, 45, 72, 0.34) 0%, rgba(220, 38, 38, 0.12) 55%, transparent 75%); }
-body[data-uni-theme="UCV"] .orb-2 { background: radial-gradient(circle, rgba(37, 99, 235, 0.38) 0%, rgba(29, 78, 216, 0.14) 55%, transparent 75%); }
-body[data-uni-theme="UCV"] .orb-3 { background: radial-gradient(circle, rgba(99, 132, 245, 0.24) 0%, transparent 72%); }
+body[data-uni-theme="UCV"] .orb-1 { background: radial-gradient(circle, rgba(220, 38, 38, 0.42) 0%, rgba(220, 38, 38, 0.16) 55%, transparent 75%); }
+body[data-uni-theme="UCV"] .orb-2 { background: radial-gradient(circle, rgba(29, 78, 216, 0.46) 0%, rgba(29, 78, 216, 0.18) 55%, transparent 75%); }
+body[data-uni-theme="UCV"] .orb-3 { background: radial-gradient(circle, rgba(59, 130, 246, 0.30) 0%, transparent 72%); }
 
 body[data-uni-theme="TODAS"] { background-color: #F5F6F8; }
 body[data-uni-theme="TODAS"] .orb-1 { background: radial-gradient(circle, rgba(147, 197, 253, 0.30) 0%, transparent 72%); }
@@ -212,26 +224,35 @@ body[data-uni-theme="TODAS"] .orb-3 { background: radial-gradient(circle, rgba(1
 }
 
 body:not(.theme-dark) .mitagi-sidebar,
-body:not(.theme-dark) #workspaceView > header {
-  background: rgba(255, 255, 255, 0.62) !important;
+body:not(.theme-dark) #appShell > header {
+  background: rgba(255, 255, 255, 0.65) !important;
   backdrop-filter: blur(28px) saturate(190%);
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   border-color: rgba(15, 23, 42, 0.08) !important;
   color: #1d1d1f !important;
 }
 
+body:not(.theme-dark) .mitagi-sidebar-btn {
+  color: #334155 !important;
+}
+
+body:not(.theme-dark) .mitagi-sidebar-btn:hover {
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: #0f172a !important;
+}
+
 body:not(.theme-dark) .mitagi-sidebar .text-white,
-body:not(.theme-dark) #workspaceView > header .text-white {
+body:not(.theme-dark) #appShell > header .text-white {
   color: #1d1d1f !important;
 }
 
 body:not(.theme-dark) .mitagi-sidebar .text-slate-300,
-body:not(.theme-dark) #workspaceView > header .text-slate-300 {
+body:not(.theme-dark) #appShell > header .text-slate-300 {
   color: #6e6e73 !important;
 }
 
-body:not(.theme-dark) #workspaceView > header .bg-rose-700,
-body:not(.theme-dark) #workspaceView > header .bg-\[\#1d4ed8\],
+body:not(.theme-dark) #appShell > header .bg-rose-700,
+body:not(.theme-dark) #appShell > header .bg-\[\#1d4ed8\],
 body:not(.theme-dark) .mitagi-sidebar-btn.is-active,
 body:not(.theme-dark) .mitagi-sidebar-btn.is-active * {
   color: #ffffff !important;
@@ -273,7 +294,7 @@ body[data-uni-theme="UCV"] .mitagi-sidebar-btn.is-active {
 @media (prefers-reduced-transparency: reduce) {
   .mitagi-card,
   body:not(.theme-dark) .mitagi-sidebar,
-  body:not(.theme-dark) #workspaceView > header {
+  body:not(.theme-dark) #appShell > header {
     background: #ffffff !important;
     backdrop-filter: none !important;
   }
@@ -395,15 +416,15 @@ body[data-uni-theme="UCV"] .mitagi-sidebar-btn.is-active {
   transform: scale(1.06);
 }
 
-#workspaceView button {
+#appShell button {
   transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background-color 150ms ease;
 }
 
-#workspaceView button:hover {
+#appShell button:hover {
   transform: translateY(-1px);
 }
 
-#workspaceView button:active {
+#appShell button:active {
   transform: scale(0.97);
 }
 
