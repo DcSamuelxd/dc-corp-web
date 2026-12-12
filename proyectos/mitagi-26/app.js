@@ -544,6 +544,7 @@ function renderUniFilterBars() {
 }
 
 function renderAuthenticatedShell() {
+  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(uiState.uniFilter);
   const s = uiState.session;
   if (!s) return;
   const roleLabel = s.role === 'teacher' ? 'DOCENTE PRINCIPAL' : (s.role === 'admin' ? 'ADMIN SOPORTE' : 'ESTUDIANTE');
