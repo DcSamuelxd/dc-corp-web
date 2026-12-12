@@ -2250,6 +2250,12 @@ function openMitagiVignettes(triggerEl) {
   void portal.offsetWidth;
   requestAnimationFrame(() => portal.classList.add('is-open'));
   if (window.innerWidth >= 768 && search) setTimeout(() => search.focus(), 180);
+  document.querySelectorAll('#mitagiVignetteTilesGrid .dc-flip-tile').forEach((tile, idx) => {
+    tile.classList.remove('vignette-card-anim');
+    tile.style.setProperty('--stagger-i', String(idx));
+    void tile.offsetWidth;
+    tile.classList.add('vignette-card-anim');
+  });
 }
 
 function closeMitagiVignettes() {
@@ -2304,6 +2310,7 @@ function openUniFlipPortal(uniCode, triggerEl) {
   activeUniFlipCode = uniCode;
   lastUniFlipTrigger = triggerEl || lastUniFlipTrigger;
   portal.setAttribute('data-uni', uniCode);
+  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(uniCode);
 
   document.getElementById('uniFlipLogo').innerHTML = getUniLogoSvg(uniCode, 44);
   document.getElementById('uniFlipTitle').textContent = `${u.code} — ${u.fullName}`;
