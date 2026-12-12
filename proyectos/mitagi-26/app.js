@@ -581,6 +581,11 @@ function renderAuthenticatedShell() {
   document.getElementById('navTabSupport')?.classList.toggle('hidden', !showSupport);
   document.getElementById('vigTileSupport')?.classList.toggle('hidden', !showSupport);
 
+  const gradesNavSpan = document.querySelector('#navTabGrades span');
+  const attNavSpan = document.querySelector('#navTabAttendance span');
+  if (gradesNavSpan) gradesNavSpan.textContent = staff ? 'Notas & Registro' : 'Mis Notas';
+  if (attNavSpan) attNavSpan.textContent = staff ? 'Asistencia & Excel' : 'Mi Asistencia';
+
   if (staff && (uiState.tab === 'grades' || uiState.tab === 'attendance')) {
     uiState.tab = 'classroom';
   }
@@ -1242,6 +1247,10 @@ function toggleCourseCreatorDrawer() {
 }
 
 function openCourseCreatorDrawer(editCourseId = '') {
+  if (!isStaffRole()) {
+    showMitagiToast('Acción reservada solo para docentes.');
+    return;
+  }
   const drawer = document.getElementById('courseCreatorDrawer');
   if (!drawer) return;
   drawer.classList.remove('hidden');
@@ -1844,7 +1853,8 @@ function renderTeacherGradesPanel() {
     <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-xs text-emerald-800">Aprobados</span><strong class="font-mono-tech text-lg text-emerald-900">${passedCnt} (${gradedCnt ? Math.round((passedCnt / gradedCnt) * 100) : 0}%)</strong></div>
     <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Con Sustitutorio</span><strong class="font-mono-tech text-lg text-amber-900">${sustCnt}</strong></div>
   `;
-  document.getElementById('btnAddExpoPractice')?.classList.toggle('hidden', course.university !== 'UNFV');
+  document.getElementById('btnExportGradeUnfv')?.classList.toggle('hidden', !(isStaffRole() && course.university === 'UNFV'));
+  document.getElementById('btnAddExpoPractice')?.classList.toggle('hidden', !(isStaffRole() && course.university === 'UNFV'));
   if (course.university === 'UNFV' && !uiState.activeExpoPracticeId) {
     const firstExpo = (course.practices || []).find(p => p.kind === 'expo');
     if (firstExpo) uiState.activeExpoPracticeId = firstExpo.id;
@@ -2918,6 +2928,10 @@ function renderAulaHeaderAndKpis() {
 function switchAulaInnerTab(subTab, idx = 0) {
   uiState.aulaInnerTab = subTab;
   const staff = isStaffRole();
+  const isUnfv = c && c.university === 'UNFV';
+  document.getElementById('btnEditActiveCourse')?.classList.toggle('hidden', !staff);
+  document.getElementById('btnExportAulaUnfv')?.classList.toggle('hidden', !(staff && isUnfv));
+  document.getElementById('btnExportAllUnfv')?.classList.toggle('hidden', !(staff && (uiState.teacherUniTab || 'UNFV') === 'UNFV'));
   document.getElementById('aulaInnerTabsBar')?.classList.toggle('hidden', !staff);
   document.getElementById('aulaLiveKpisBar')?.classList.toggle('hidden', !staff);
   if (!staff) {

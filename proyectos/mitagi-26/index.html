@@ -554,7 +554,7 @@
                 <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Aulas y Temas por Universidad</h2>
               </div>
               <div id="classroomManageBtns" class="hidden flex flex-wrap items-center gap-2">
-                <button type="button" onclick="exportAllCoursesOfficialUnfvExcel()" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                <button type="button" id="btnExportAllUnfv" onclick="exportAllCoursesOfficialUnfvExcel()" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
                   <i class="fa-solid fa-file-excel"></i><span>Exportar Todas las Aulas (.xlsx)</span>
                 </button>
                 <button type="button" onclick="openCourseCreatorDrawer()" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold">
@@ -673,10 +673,10 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openCourseCreatorDrawer(uiState.classroomCourseId)" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
+                <button type="button" id="btnEditActiveCourse" onclick="openCourseCreatorDrawer(uiState.classroomCourseId)" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
                   <i class="fa-solid fa-pen"></i><span>Editar</span>
                 </button>
-                <button type="button" onclick="exportCourseOfficialUnfvExcel(uiState.classroomCourseId, false, this)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+                <button type="button" id="btnExportAulaUnfv" onclick="exportCourseOfficialUnfvExcel(uiState.classroomCourseId, false, this)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
                   <i class="fa-solid fa-file-excel"></i><span>Descargar Excel Oficial UNFV (.xlsx)</span>
                 </button>
               </div>
@@ -1020,7 +1020,7 @@
                     <button type="button" onclick="renameUcvColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Renombrar</button>
                     <button type="button" onclick="removeUcvColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">− Quitar</button>
                   </div>
-                  <button type="button" onclick="exportCourseOfficialUnfvExcel(uiState.gradeCourseId)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                  <button type="button" id="btnExportGradeUnfv" onclick="exportCourseOfficialUnfvExcel(uiState.gradeCourseId)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-file-excel"></i><span>Descargar Excel Oficial UNFV (.xlsx)</span>
                   </button>
                   <button type="button" onclick="exportCourseGradesExcel()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5">
@@ -1085,7 +1085,7 @@
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" onclick="exportCourseOfficialUnfvExcel(uiState.attCourseId)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                  <button type="button" id="btnExportAttUnfv" onclick="exportCourseOfficialUnfvExcel(uiState.attCourseId)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-file-excel"></i><span>Descargar Excel Oficial UNFV (.xlsx)</span>
                   </button>
                   <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
@@ -1459,9 +1459,9 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="./data.js?v=20261212c"></script>
   <script src="./excel-import.js?v=20261212c"></script>
-  <script src="./reports.js?v=20261212c"></script>
+  <script src="./reports.js?v=20261212h"></script>
   <script src="./ui-glass.js?v=20261212c"></script>
   <script src="./expo-rubric.js?v=20261212f"></script>
-  <script src="./app.js?v=20261212g"></script>
+  <script src="./app.js?v=20261212h"></script>
 </body>
 </html>

@@ -373,8 +373,16 @@ async function resolveWorkbookSheetPaths(zip) {
 }
 
 async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBtn = null) {
+  if (typeof isStaffRole === 'function' && !isStaffRole()) {
+    showMitagiToast('Acción reservada solo para docentes.');
+    return;
+  }
   const course = normalizeCourseMetadata(db.courses.find(c => c.id === courseId) || db.courses[0]);
   if (!course) { showMitagiToast('No hay aula seleccionada.'); return; }
+  if (course.university !== 'UNFV') {
+    if (!silent) showMitagiToast('La plantilla oficial UNFV aplica únicamente a cursos UNFV.');
+    return;
+  }
   if (!window.JSZip) {
     showMitagiToast('Librería JSZip aún cargando. Intenta en un segundo.');
     return;
