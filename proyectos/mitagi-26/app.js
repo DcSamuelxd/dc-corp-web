@@ -602,6 +602,25 @@ function switchWorkspaceTab(tab) {
   updateMitagiGuide(tab);
 }
 
+function animateCountUp(el, target, opts = {}) {
+  const decimals = opts.decimals ?? 0;
+  const suffix = opts.suffix ?? '';
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = Number(target).toFixed(decimals) + suffix;
+    return;
+  }
+  const duration = 480;
+  const start = performance.now();
+  function frame(now) {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = (target * eased).toFixed(decimals) + suffix;
+    if (p < 1) requestAnimationFrame(frame);
+    else el.textContent = Number(target).toFixed(decimals) + suffix;
+  }
+  requestAnimationFrame(frame);
+}
+
 // ==================== TAB 1: HUB UNIVERSITARIO CON LOGOS ====================
 function renderHubTab() {
   const s = uiState.session;
