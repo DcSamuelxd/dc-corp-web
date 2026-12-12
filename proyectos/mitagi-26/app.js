@@ -575,17 +575,17 @@ function renderAuthenticatedShell() {
   const isAdmin = s.role === 'admin';
   const staff = isStaffRole();
   const showSupport = isAdmin || s.role === 'teacher';
-  document.getElementById('navTabHub')?.classList.toggle('hidden', staff);
+  document.getElementById('navTabHub')?.classList.remove('hidden');
   document.getElementById('navTabGrades')?.classList.toggle('hidden', staff);
   document.getElementById('navTabAttendance')?.classList.toggle('hidden', staff);
   document.getElementById('navTabSupport')?.classList.toggle('hidden', !showSupport);
   document.getElementById('vigTileSupport')?.classList.toggle('hidden', !showSupport);
 
-  if (staff && (!uiState.tab || uiState.tab === 'hub' || uiState.tab === 'grades' || uiState.tab === 'attendance')) {
+  if (staff && (uiState.tab === 'grades' || uiState.tab === 'attendance')) {
     uiState.tab = 'classroom';
   }
   renderUniFilterBars();
-  switchWorkspaceTab(uiState.tab || (staff ? 'classroom' : 'hub'));
+  switchWorkspaceTab(uiState.tab || 'hub');
 }
 
 function switchWorkspaceTab(tab) {
@@ -732,6 +732,96 @@ function renderHubTab() {
   }
 
   const courses = getFilteredCourses();
+
+  if (isStudent) {
+    let attSum = 0, attCount = 0, gradeSum = 0, gradeCount = 0, approvedCount = 0, minMargin = null;
+    const myCourseRows = courses.map(c => {
+      const aSum = computeStudentAttendanceSummary(c, s.studentId);
+      const gSum = computeUniversityGrade(c, s.studentId);
+      if (aSum.pct !== null) { attSum += aSum.pct; attCount++; }
+      const totalSes = Number(c.frecuenciaSemanal) === 2 ? 32 : 16;
+      const maxFaltas = Math.floor(totalSes * Number(c.maxInasistencia ?? 0.30));
+      const margin = Math.max(0, maxFaltas - (aSum.equivFaltas ?? aSum.F ?? 0));
+      if (minMargin === null || margin < minMargin) minMargin = margin;
+      const avg = (gSum.average !== null && !Number.isNaN(Number(gSum.average))) ? Number(gSum.average) : null;
+      if (avg !== null) {
+        gradeSum += avg;
+        gradeCount++;
+        if (avg >= 10.5 && (aSum.pct === null || aSum.pct >= 70)) approvedCount++;
+      }
+      return { course: c, aSum, gSum, avg };
+    });
+
+    const myAvg = gradeCount ? (gradeSum / gradeCount) : 0;
+    const myAtt = attCount ? (attSum / attCount) : 100;
+
+    document.getElementById('hubKpisRow').innerHTML = `
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:0">
+        <span class="text-xs text-slate-600 block">Mi Promedio General</span>
+        <strong class="font-display text-2xl font-bold text-[#1d4ed8] tabular-nums" data-countup="${myAvg.toFixed(2)}" data-decimals="2">0.00</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Base vigesimal (00–20)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:1">
+        <span class="text-xs text-slate-600 block">Mi Asistencia</span>
+        <strong class="font-display text-2xl font-bold text-emerald-700 tabular-nums" data-countup="${myAtt.toFixed(1)}" data-decimals="1" data-suffix="%">0%</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Mínimo reglamento: 70%</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:2">
+        <span class="text-xs text-slate-600 block">Cursos Aprobados</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${approvedCount}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">De ${courses.length} matriculado(s)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:3">
+        <span class="text-xs text-slate-600 block">Margen de Faltas</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${minMargin ?? 0}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Antes del límite 30%</span>
+      </div>
+    `;
+    document.querySelectorAll('#hubKpisRow [data-countup]').forEach(el => {
+      animateCountUp(el, Number(el.dataset.countup || 0), {
+        decimals: Number(el.dataset.decimals || 0),
+        suffix: el.dataset.suffix || ''
+      });
+    });
+
+    const analyticsBox = document.getElementById('hubAnalyticsGrid');
+    if (analyticsBox) {
+      analyticsBox.innerHTML = `
+        <div class="lg:col-span-7 mitagi-card dash-panel-enter p-5 space-y-3" style="--stagger-i:1">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900">Mi Rendimiento por Curso</h2>
+            <span class="font-mono-tech text-xs text-slate-500">Notas &amp; Estado</span>
+          </div>
+          <div class="space-y-3">
+            ${myCourseRows.map(r => `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-800 truncate">${esc(r.course.code)} · ${esc(r.course.name)}</span>
+                  <span class="font-mono-tech font-bold text-slate-900">${r.avg !== null ? r.avg.toFixed(1) : '—'} <span class="text-[11px] font-normal text-slate-500">(${r.aSum.pct ?? 100}% asist.)</span></span>
+                </div>
+                <div class="dash-bar-track">
+                  <div class="dash-bar-fill bg-[#1d4ed8]" data-target-w="${r.avg !== null ? Math.min(100, (r.avg / 20) * 100).toFixed(1) : 0}%" style="width:0%"></div>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-500">Sin cursos matriculados.</p>'}
+          </div>
+        </div>
+        <div class="lg:col-span-5 mitagi-card dash-panel-enter p-5 space-y-3 flex flex-col justify-between" style="--stagger-i:2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-900">Accesos Rápidos</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Consulta tu boleta oficial o récord de asistencia</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="switchWorkspaceTab('grades')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Ver Mis Notas</button>
+            <button type="button" onclick="switchWorkspaceTab('attendance')" class="px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">Ver Mi Asistencia</button>
+          </div>
+        </div>
+      `;
+      requestAnimationFrame(() => {
+        analyticsBox.querySelectorAll('[data-target-w]').forEach(el => { el.style.width = el.dataset.targetW; });
+      });
+    }
+  } else {
   const stuMap = new Map();
   let attSum = 0;
   let attCount = 0;
@@ -869,6 +959,7 @@ function renderHubTab() {
         el.style.width = el.dataset.targetW;
       });
     });
+  }
   }
 
   const targetUni = isStudent ? (s.uni || 'UNMSM') : uiState.uniFilter;
@@ -1015,6 +1106,96 @@ function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOver
 // ==================== TAB 2: AULAS, CURSOS & TEMAS ====================
 function renderClassroomTab() {
   const courses = getFilteredCourses();
+
+  if (isStudent) {
+    let attSum = 0, attCount = 0, gradeSum = 0, gradeCount = 0, approvedCount = 0, minMargin = null;
+    const myCourseRows = courses.map(c => {
+      const aSum = computeStudentAttendanceSummary(c, s.studentId);
+      const gSum = computeUniversityGrade(c, s.studentId);
+      if (aSum.pct !== null) { attSum += aSum.pct; attCount++; }
+      const totalSes = Number(c.frecuenciaSemanal) === 2 ? 32 : 16;
+      const maxFaltas = Math.floor(totalSes * Number(c.maxInasistencia ?? 0.30));
+      const margin = Math.max(0, maxFaltas - (aSum.equivFaltas ?? aSum.F ?? 0));
+      if (minMargin === null || margin < minMargin) minMargin = margin;
+      const avg = (gSum.average !== null && !Number.isNaN(Number(gSum.average))) ? Number(gSum.average) : null;
+      if (avg !== null) {
+        gradeSum += avg;
+        gradeCount++;
+        if (avg >= 10.5 && (aSum.pct === null || aSum.pct >= 70)) approvedCount++;
+      }
+      return { course: c, aSum, gSum, avg };
+    });
+
+    const myAvg = gradeCount ? (gradeSum / gradeCount) : 0;
+    const myAtt = attCount ? (attSum / attCount) : 100;
+
+    document.getElementById('hubKpisRow').innerHTML = `
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:0">
+        <span class="text-xs text-slate-600 block">Mi Promedio General</span>
+        <strong class="font-display text-2xl font-bold text-[#1d4ed8] tabular-nums" data-countup="${myAvg.toFixed(2)}" data-decimals="2">0.00</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Base vigesimal (00–20)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:1">
+        <span class="text-xs text-slate-600 block">Mi Asistencia</span>
+        <strong class="font-display text-2xl font-bold text-emerald-700 tabular-nums" data-countup="${myAtt.toFixed(1)}" data-decimals="1" data-suffix="%">0%</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Mínimo reglamento: 70%</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:2">
+        <span class="text-xs text-slate-600 block">Cursos Aprobados</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${approvedCount}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">De ${courses.length} matriculado(s)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:3">
+        <span class="text-xs text-slate-600 block">Margen de Faltas</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${minMargin ?? 0}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Antes del límite 30%</span>
+      </div>
+    `;
+    document.querySelectorAll('#hubKpisRow [data-countup]').forEach(el => {
+      animateCountUp(el, Number(el.dataset.countup || 0), {
+        decimals: Number(el.dataset.decimals || 0),
+        suffix: el.dataset.suffix || ''
+      });
+    });
+
+    const analyticsBox = document.getElementById('hubAnalyticsGrid');
+    if (analyticsBox) {
+      analyticsBox.innerHTML = `
+        <div class="lg:col-span-7 mitagi-card dash-panel-enter p-5 space-y-3" style="--stagger-i:1">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900">Mi Rendimiento por Curso</h2>
+            <span class="font-mono-tech text-xs text-slate-500">Notas &amp; Estado</span>
+          </div>
+          <div class="space-y-3">
+            ${myCourseRows.map(r => `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-800 truncate">${esc(r.course.code)} · ${esc(r.course.name)}</span>
+                  <span class="font-mono-tech font-bold text-slate-900">${r.avg !== null ? r.avg.toFixed(1) : '—'} <span class="text-[11px] font-normal text-slate-500">(${r.aSum.pct ?? 100}% asist.)</span></span>
+                </div>
+                <div class="dash-bar-track">
+                  <div class="dash-bar-fill bg-[#1d4ed8]" data-target-w="${r.avg !== null ? Math.min(100, (r.avg / 20) * 100).toFixed(1) : 0}%" style="width:0%"></div>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-500">Sin cursos matriculados.</p>'}
+          </div>
+        </div>
+        <div class="lg:col-span-5 mitagi-card dash-panel-enter p-5 space-y-3 flex flex-col justify-between" style="--stagger-i:2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-900">Accesos Rápidos</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Consulta tu boleta oficial o récord de asistencia</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="switchWorkspaceTab('grades')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Ver Mis Notas</button>
+            <button type="button" onclick="switchWorkspaceTab('attendance')" class="px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">Ver Mi Asistencia</button>
+          </div>
+        </div>
+      `;
+      requestAnimationFrame(() => {
+        analyticsBox.querySelectorAll('[data-target-w]').forEach(el => { el.style.width = el.dataset.targetW; });
+      });
+    }
+  } else {
   if (!courses.length) return;
   if (!courses.some(c => c.id === uiState.classroomCourseId)) uiState.classroomCourseId = courses[0].id;
 
@@ -1488,6 +1669,96 @@ function renderScheduleTab() {
   }
 
   const courses = getFilteredCourses();
+
+  if (isStudent) {
+    let attSum = 0, attCount = 0, gradeSum = 0, gradeCount = 0, approvedCount = 0, minMargin = null;
+    const myCourseRows = courses.map(c => {
+      const aSum = computeStudentAttendanceSummary(c, s.studentId);
+      const gSum = computeUniversityGrade(c, s.studentId);
+      if (aSum.pct !== null) { attSum += aSum.pct; attCount++; }
+      const totalSes = Number(c.frecuenciaSemanal) === 2 ? 32 : 16;
+      const maxFaltas = Math.floor(totalSes * Number(c.maxInasistencia ?? 0.30));
+      const margin = Math.max(0, maxFaltas - (aSum.equivFaltas ?? aSum.F ?? 0));
+      if (minMargin === null || margin < minMargin) minMargin = margin;
+      const avg = (gSum.average !== null && !Number.isNaN(Number(gSum.average))) ? Number(gSum.average) : null;
+      if (avg !== null) {
+        gradeSum += avg;
+        gradeCount++;
+        if (avg >= 10.5 && (aSum.pct === null || aSum.pct >= 70)) approvedCount++;
+      }
+      return { course: c, aSum, gSum, avg };
+    });
+
+    const myAvg = gradeCount ? (gradeSum / gradeCount) : 0;
+    const myAtt = attCount ? (attSum / attCount) : 100;
+
+    document.getElementById('hubKpisRow').innerHTML = `
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:0">
+        <span class="text-xs text-slate-600 block">Mi Promedio General</span>
+        <strong class="font-display text-2xl font-bold text-[#1d4ed8] tabular-nums" data-countup="${myAvg.toFixed(2)}" data-decimals="2">0.00</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Base vigesimal (00–20)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:1">
+        <span class="text-xs text-slate-600 block">Mi Asistencia</span>
+        <strong class="font-display text-2xl font-bold text-emerald-700 tabular-nums" data-countup="${myAtt.toFixed(1)}" data-decimals="1" data-suffix="%">0%</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Mínimo reglamento: 70%</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:2">
+        <span class="text-xs text-slate-600 block">Cursos Aprobados</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${approvedCount}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">De ${courses.length} matriculado(s)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:3">
+        <span class="text-xs text-slate-600 block">Margen de Faltas</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${minMargin ?? 0}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Antes del límite 30%</span>
+      </div>
+    `;
+    document.querySelectorAll('#hubKpisRow [data-countup]').forEach(el => {
+      animateCountUp(el, Number(el.dataset.countup || 0), {
+        decimals: Number(el.dataset.decimals || 0),
+        suffix: el.dataset.suffix || ''
+      });
+    });
+
+    const analyticsBox = document.getElementById('hubAnalyticsGrid');
+    if (analyticsBox) {
+      analyticsBox.innerHTML = `
+        <div class="lg:col-span-7 mitagi-card dash-panel-enter p-5 space-y-3" style="--stagger-i:1">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900">Mi Rendimiento por Curso</h2>
+            <span class="font-mono-tech text-xs text-slate-500">Notas &amp; Estado</span>
+          </div>
+          <div class="space-y-3">
+            ${myCourseRows.map(r => `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-800 truncate">${esc(r.course.code)} · ${esc(r.course.name)}</span>
+                  <span class="font-mono-tech font-bold text-slate-900">${r.avg !== null ? r.avg.toFixed(1) : '—'} <span class="text-[11px] font-normal text-slate-500">(${r.aSum.pct ?? 100}% asist.)</span></span>
+                </div>
+                <div class="dash-bar-track">
+                  <div class="dash-bar-fill bg-[#1d4ed8]" data-target-w="${r.avg !== null ? Math.min(100, (r.avg / 20) * 100).toFixed(1) : 0}%" style="width:0%"></div>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-500">Sin cursos matriculados.</p>'}
+          </div>
+        </div>
+        <div class="lg:col-span-5 mitagi-card dash-panel-enter p-5 space-y-3 flex flex-col justify-between" style="--stagger-i:2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-900">Accesos Rápidos</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Consulta tu boleta oficial o récord de asistencia</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="switchWorkspaceTab('grades')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Ver Mis Notas</button>
+            <button type="button" onclick="switchWorkspaceTab('attendance')" class="px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">Ver Mi Asistencia</button>
+          </div>
+        </div>
+      `;
+      requestAnimationFrame(() => {
+        analyticsBox.querySelectorAll('[data-target-w]').forEach(el => { el.style.width = el.dataset.targetW; });
+      });
+    }
+  } else {
   const board = document.getElementById('scheduleGridBoard');
   if (!board) return;
 
@@ -1589,6 +1860,96 @@ function renderGradesTab() {
 
 function renderTeacherGradesPanel() {
   const courses = getFilteredCourses();
+
+  if (isStudent) {
+    let attSum = 0, attCount = 0, gradeSum = 0, gradeCount = 0, approvedCount = 0, minMargin = null;
+    const myCourseRows = courses.map(c => {
+      const aSum = computeStudentAttendanceSummary(c, s.studentId);
+      const gSum = computeUniversityGrade(c, s.studentId);
+      if (aSum.pct !== null) { attSum += aSum.pct; attCount++; }
+      const totalSes = Number(c.frecuenciaSemanal) === 2 ? 32 : 16;
+      const maxFaltas = Math.floor(totalSes * Number(c.maxInasistencia ?? 0.30));
+      const margin = Math.max(0, maxFaltas - (aSum.equivFaltas ?? aSum.F ?? 0));
+      if (minMargin === null || margin < minMargin) minMargin = margin;
+      const avg = (gSum.average !== null && !Number.isNaN(Number(gSum.average))) ? Number(gSum.average) : null;
+      if (avg !== null) {
+        gradeSum += avg;
+        gradeCount++;
+        if (avg >= 10.5 && (aSum.pct === null || aSum.pct >= 70)) approvedCount++;
+      }
+      return { course: c, aSum, gSum, avg };
+    });
+
+    const myAvg = gradeCount ? (gradeSum / gradeCount) : 0;
+    const myAtt = attCount ? (attSum / attCount) : 100;
+
+    document.getElementById('hubKpisRow').innerHTML = `
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:0">
+        <span class="text-xs text-slate-600 block">Mi Promedio General</span>
+        <strong class="font-display text-2xl font-bold text-[#1d4ed8] tabular-nums" data-countup="${myAvg.toFixed(2)}" data-decimals="2">0.00</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Base vigesimal (00–20)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:1">
+        <span class="text-xs text-slate-600 block">Mi Asistencia</span>
+        <strong class="font-display text-2xl font-bold text-emerald-700 tabular-nums" data-countup="${myAtt.toFixed(1)}" data-decimals="1" data-suffix="%">0%</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Mínimo reglamento: 70%</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:2">
+        <span class="text-xs text-slate-600 block">Cursos Aprobados</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${approvedCount}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">De ${courses.length} matriculado(s)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:3">
+        <span class="text-xs text-slate-600 block">Margen de Faltas</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${minMargin ?? 0}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Antes del límite 30%</span>
+      </div>
+    `;
+    document.querySelectorAll('#hubKpisRow [data-countup]').forEach(el => {
+      animateCountUp(el, Number(el.dataset.countup || 0), {
+        decimals: Number(el.dataset.decimals || 0),
+        suffix: el.dataset.suffix || ''
+      });
+    });
+
+    const analyticsBox = document.getElementById('hubAnalyticsGrid');
+    if (analyticsBox) {
+      analyticsBox.innerHTML = `
+        <div class="lg:col-span-7 mitagi-card dash-panel-enter p-5 space-y-3" style="--stagger-i:1">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900">Mi Rendimiento por Curso</h2>
+            <span class="font-mono-tech text-xs text-slate-500">Notas &amp; Estado</span>
+          </div>
+          <div class="space-y-3">
+            ${myCourseRows.map(r => `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-800 truncate">${esc(r.course.code)} · ${esc(r.course.name)}</span>
+                  <span class="font-mono-tech font-bold text-slate-900">${r.avg !== null ? r.avg.toFixed(1) : '—'} <span class="text-[11px] font-normal text-slate-500">(${r.aSum.pct ?? 100}% asist.)</span></span>
+                </div>
+                <div class="dash-bar-track">
+                  <div class="dash-bar-fill bg-[#1d4ed8]" data-target-w="${r.avg !== null ? Math.min(100, (r.avg / 20) * 100).toFixed(1) : 0}%" style="width:0%"></div>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-500">Sin cursos matriculados.</p>'}
+          </div>
+        </div>
+        <div class="lg:col-span-5 mitagi-card dash-panel-enter p-5 space-y-3 flex flex-col justify-between" style="--stagger-i:2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-900">Accesos Rápidos</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Consulta tu boleta oficial o récord de asistencia</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="switchWorkspaceTab('grades')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Ver Mis Notas</button>
+            <button type="button" onclick="switchWorkspaceTab('attendance')" class="px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">Ver Mi Asistencia</button>
+          </div>
+        </div>
+      `;
+      requestAnimationFrame(() => {
+        analyticsBox.querySelectorAll('[data-target-w]').forEach(el => { el.style.width = el.dataset.targetW; });
+      });
+    }
+  } else {
   if (!courses.length) return;
   if (!courses.some(c => c.id === uiState.gradeCourseId)) uiState.gradeCourseId = courses[0].id;
 
@@ -1760,6 +2121,16 @@ function renderTeacherGradesPanel() {
   }
   if (typeof renderExpoRubricPanel === 'function') renderExpoRubricPanel();
   if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(course.university);
+  document.getElementById('btnAulaAddExpoPractice')?.classList.toggle('hidden', c.university !== 'UNFV');
+  if (c.university === 'UNFV') {
+    if (!uiState.activeExpoPracticeId) {
+      const firstExpo = (c.practices || []).find(p => p.kind === 'expo');
+      if (firstExpo) uiState.activeExpoPracticeId = firstExpo.id;
+    }
+    if (typeof renderExpoRubricPanel === 'function') renderExpoRubricPanel();
+  } else {
+    document.getElementById('aulaExpoRubricPanel')?.classList.add('hidden');
+  }
   safeIcons();
 }
 
@@ -1923,6 +2294,96 @@ function renderAttendanceTab() {
 
 function renderTeacherAttendancePanel() {
   const courses = getFilteredCourses();
+
+  if (isStudent) {
+    let attSum = 0, attCount = 0, gradeSum = 0, gradeCount = 0, approvedCount = 0, minMargin = null;
+    const myCourseRows = courses.map(c => {
+      const aSum = computeStudentAttendanceSummary(c, s.studentId);
+      const gSum = computeUniversityGrade(c, s.studentId);
+      if (aSum.pct !== null) { attSum += aSum.pct; attCount++; }
+      const totalSes = Number(c.frecuenciaSemanal) === 2 ? 32 : 16;
+      const maxFaltas = Math.floor(totalSes * Number(c.maxInasistencia ?? 0.30));
+      const margin = Math.max(0, maxFaltas - (aSum.equivFaltas ?? aSum.F ?? 0));
+      if (minMargin === null || margin < minMargin) minMargin = margin;
+      const avg = (gSum.average !== null && !Number.isNaN(Number(gSum.average))) ? Number(gSum.average) : null;
+      if (avg !== null) {
+        gradeSum += avg;
+        gradeCount++;
+        if (avg >= 10.5 && (aSum.pct === null || aSum.pct >= 70)) approvedCount++;
+      }
+      return { course: c, aSum, gSum, avg };
+    });
+
+    const myAvg = gradeCount ? (gradeSum / gradeCount) : 0;
+    const myAtt = attCount ? (attSum / attCount) : 100;
+
+    document.getElementById('hubKpisRow').innerHTML = `
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:0">
+        <span class="text-xs text-slate-600 block">Mi Promedio General</span>
+        <strong class="font-display text-2xl font-bold text-[#1d4ed8] tabular-nums" data-countup="${myAvg.toFixed(2)}" data-decimals="2">0.00</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Base vigesimal (00–20)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:1">
+        <span class="text-xs text-slate-600 block">Mi Asistencia</span>
+        <strong class="font-display text-2xl font-bold text-emerald-700 tabular-nums" data-countup="${myAtt.toFixed(1)}" data-decimals="1" data-suffix="%">0%</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Mínimo reglamento: 70%</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:2">
+        <span class="text-xs text-slate-600 block">Cursos Aprobados</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${approvedCount}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">De ${courses.length} matriculado(s)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:3">
+        <span class="text-xs text-slate-600 block">Margen de Faltas</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${minMargin ?? 0}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Antes del límite 30%</span>
+      </div>
+    `;
+    document.querySelectorAll('#hubKpisRow [data-countup]').forEach(el => {
+      animateCountUp(el, Number(el.dataset.countup || 0), {
+        decimals: Number(el.dataset.decimals || 0),
+        suffix: el.dataset.suffix || ''
+      });
+    });
+
+    const analyticsBox = document.getElementById('hubAnalyticsGrid');
+    if (analyticsBox) {
+      analyticsBox.innerHTML = `
+        <div class="lg:col-span-7 mitagi-card dash-panel-enter p-5 space-y-3" style="--stagger-i:1">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900">Mi Rendimiento por Curso</h2>
+            <span class="font-mono-tech text-xs text-slate-500">Notas &amp; Estado</span>
+          </div>
+          <div class="space-y-3">
+            ${myCourseRows.map(r => `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-800 truncate">${esc(r.course.code)} · ${esc(r.course.name)}</span>
+                  <span class="font-mono-tech font-bold text-slate-900">${r.avg !== null ? r.avg.toFixed(1) : '—'} <span class="text-[11px] font-normal text-slate-500">(${r.aSum.pct ?? 100}% asist.)</span></span>
+                </div>
+                <div class="dash-bar-track">
+                  <div class="dash-bar-fill bg-[#1d4ed8]" data-target-w="${r.avg !== null ? Math.min(100, (r.avg / 20) * 100).toFixed(1) : 0}%" style="width:0%"></div>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-500">Sin cursos matriculados.</p>'}
+          </div>
+        </div>
+        <div class="lg:col-span-5 mitagi-card dash-panel-enter p-5 space-y-3 flex flex-col justify-between" style="--stagger-i:2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-900">Accesos Rápidos</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Consulta tu boleta oficial o récord de asistencia</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="switchWorkspaceTab('grades')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Ver Mis Notas</button>
+            <button type="button" onclick="switchWorkspaceTab('attendance')" class="px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">Ver Mi Asistencia</button>
+          </div>
+        </div>
+      `;
+      requestAnimationFrame(() => {
+        analyticsBox.querySelectorAll('[data-target-w]').forEach(el => { el.style.width = el.dataset.targetW; });
+      });
+    }
+  } else {
   const wSel = document.getElementById('attWeekSelect');
   if (!wSel || !courses.length) return;
   if (!courses.some(c => c.id === uiState.attCourseId)) uiState.attCourseId = courses[0].id;
@@ -2069,6 +2530,16 @@ function renderAttendanceRosterTable() {
     <div class="p-3 rounded-xl bg-sky-50 border border-sky-200"><span class="block text-xs text-sky-800">Justificados</span><strong class="font-mono-tech text-base text-sky-800">${cntJ}</strong></div>
     <div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><span class="block text-xs text-rose-800">Faltas</span><strong class="font-mono-tech text-base text-rose-800">${cntF}</strong></div>
   `;
+  document.getElementById('btnAulaAddExpoPractice')?.classList.toggle('hidden', c.university !== 'UNFV');
+  if (c.university === 'UNFV') {
+    if (!uiState.activeExpoPracticeId) {
+      const firstExpo = (c.practices || []).find(p => p.kind === 'expo');
+      if (firstExpo) uiState.activeExpoPracticeId = firstExpo.id;
+    }
+    if (typeof renderExpoRubricPanel === 'function') renderExpoRubricPanel();
+  } else {
+    document.getElementById('aulaExpoRubricPanel')?.classList.add('hidden');
+  }
   safeIcons();
 }
 
