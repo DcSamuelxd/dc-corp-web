@@ -1461,6 +1461,7 @@ function renderScheduleTab() {
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                 <div class="flex items-center justify-between gap-2">
                   <span class="px-2 py-0.5 rounded text-xs font-bold ${u.badgeClass}">${esc(course.university)}</span>
+                  <span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 text-[11px] font-semibold">${esc(slot.kind || 'Teoría')}</span>
                   <span class="font-mono-tech text-xs font-bold text-slate-800">${esc(slot.start)} – ${esc(slot.end)}</span>
                 </div>
                 <p class="font-bold text-xs text-slate-900">${esc(course.code)} · ${esc(course.name)}</p>
@@ -1479,20 +1480,31 @@ function toggleScheduleSlotForm() { document.getElementById('scheduleSlotForm')?
 
 function addScheduleSlot() {
   const cId = document.getElementById('schCourseSelect').value;
-  const day = document.getElementById('schDaySelect').value;
+  const kind = document.getElementById('schTypeSelect')?.value || 'Teoría';
+  const days = Array.from(document.querySelectorAll('input[name="schDays"]:checked')).map(el => el.value);
   const start = document.getElementById('schStartInput').value;
   const end = document.getElementById('schEndInput').value;
   const room = document.getElementById('schRoomInput').value.trim();
   const c = db.courses.find(x => x.id === cId);
   if (!c || !room) return;
+  if (!days.length) {
+    showMitagiToast('Selecciona al menos un día de la semana.');
+    return;
+  }
 
-  const conflict = db.courses.some(other =>
-    (other.scheduleSlots || []).some(s => s.day === day && !(end <= s.start || start >= s.end))
-  );
-  if (conflict) showMitagiToast('Aviso: cruce de horario detectado con otra cátedra.');
-
+  let hasConflict = false;
   if (!c.scheduleSlots) c.scheduleSlots = [];
-  c.scheduleSlots.push({ id: makeId('sl'), day, start, end, room });
+  days.forEach(day => {
+    const conflict = db.courses.some(other =>
+      (other.scheduleSlots || []).some(s => s.day === day && !(end <= s.start || start >= s.end))
+    );
+    if (conflict) hasConflict = true;
+    c.scheduleSlots.push({ id: makeId('sl'), day, kind, start, end, room });
+  });
+
+  if (hasConflict) showMitagiToast('Aviso: cruce de horario detectado con otra cátedra.');
+  else showMitagiToast(`${days.length} bloque(s) de horario guardados (${kind}).`);
+
   saveAcademyState();
   toggleScheduleSlotForm();
   renderScheduleTab();
@@ -1676,6 +1688,8 @@ function renderTeacherGradesPanel() {
     <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-xs text-emerald-800">Aprobados</span><strong class="font-mono-tech text-lg text-emerald-900">${passedCnt} (${gradedCnt ? Math.round((passedCnt / gradedCnt) * 100) : 0}%)</strong></div>
     <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Con Sustitutorio</span><strong class="font-mono-tech text-lg text-amber-900">${sustCnt}</strong></div>
   `;
+  document.getElementById('btnAddExpoPractice')?.classList.toggle('hidden', course.university !== 'UNFV');
+  if (typeof renderExpoRubricPanel === 'function') renderExpoRubricPanel();
   safeIcons();
 }
 
