@@ -543,8 +543,27 @@ function renderUniFilterBars() {
   }
 }
 
+function toggleIntranetLightDark() {
+  const isDark = document.body.classList.toggle('theme-dark');
+  try { localStorage.setItem('mitagi_intranet_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+  const icon = document.getElementById('intranetThemeIcon');
+  const label = document.getElementById('intranetThemeLabel');
+  if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-300' : 'fa-solid fa-moon text-sky-600';
+  if (label) label.textContent = isDark ? 'Claro' : 'Oscuro';
+}
+
 function renderAuthenticatedShell() {
-  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(uiState.uniFilter);
+  document.body.classList.add('in-intranet');
+  const savedTheme = (() => { try { return localStorage.getItem('mitagi_intranet_theme'); } catch (_) { return null; } })();
+  const isDark = savedTheme === 'dark';
+  document.body.classList.toggle('theme-dark', isDark);
+  const icon = document.getElementById('intranetThemeIcon');
+  const label = document.getElementById('intranetThemeLabel');
+  if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-300' : 'fa-solid fa-moon text-sky-600';
+  if (label) label.textContent = isDark ? 'Claro' : 'Oscuro';
+  if (typeof applyUniversityAtmosphere === 'function') {
+    applyUniversityAtmosphere(uiState.uniFilter === 'TODAS' ? 'UNFV' : uiState.uniFilter);
+  }
   const s = uiState.session;
   if (!s) return;
   const roleLabel = s.role === 'teacher' ? 'DOCENTE PRINCIPAL' : (s.role === 'admin' ? 'ADMIN SOPORTE' : 'ESTUDIANTE');
