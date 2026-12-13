@@ -12,7 +12,7 @@ db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
 function initSchema() {
-  const schemaPath = path.join(__dirname, '..', 'schema.sql');
+  const schemaPath = path.join(__dirname, 'schema.sql');
   const sql = fs.readFileSync(schemaPath, 'utf8');
   db.exec(sql);
 }
