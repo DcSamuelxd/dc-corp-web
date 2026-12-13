@@ -10,14 +10,11 @@ const adminPass = process.env.ADMIN_INIT_PASS || 'DcCorpAdmin2026!';
 const docenteHash = bcrypt.hashSync(docentePass, 10);
 const adminHash = bcrypt.hashSync(adminPass, 10);
 
-db.run(
-  `INSERT OR IGNORE INTO users (username, full_name, role, password) VALUES (?, ?, ?, ?)`,
-  ['mtarazona', 'Mg. Miguel Ángel Tarazona Giraldo', 'docente', docenteHash]
+const insertUser = db.prepare(
+  'INSERT OR IGNORE INTO users (username, full_name, role, password_hash) VALUES (?, ?, ?, ?)'
 );
-db.run(
-  `INSERT OR IGNORE INTO users (username, full_name, role, password) VALUES (?, ?, ?, ?)`,
-  ['dccorp', 'Soporte DC Corp', 'admin', adminHash]
-);
+insertUser.run('mtarazona', 'Mg. Miguel Ángel Tarazona Giraldo', 'docente', docenteHash);
+insertUser.run('dccorp', 'Soporte DC Corp', 'admin', adminHash);
 
 const mode = db.pragma('journal_mode', { simple: true });
 console.log(`journal_mode: ${mode}`);
