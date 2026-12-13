@@ -409,7 +409,7 @@ function renderGrades() {
   var table = el('grades-table');
   if (table) {
     var head = '<tr><th>Alumno</th>';
-    (data.students && data.students[0] && data.students[0].practices) {
+    if (data.students && data.students[0] && data.students[0].practices) {
       data.students[0].practices.forEach(function (p) { head += '<th>' + esc(p.name) + '</th>'; });
     }
     head += '<th>Nota Final</th></tr>';
