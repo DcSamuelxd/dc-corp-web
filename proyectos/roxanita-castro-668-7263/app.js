@@ -496,32 +496,54 @@
 
       main.innerHTML =
         '<div class="page-head"><div><h2>Estación de Asistencia — Modo Puerta</h2>' +
-        '<p>Escanea el sticker de código de barras con pistola USB o cámara.</p></div>' +
+        '<p>Elige entre lector de código de barras (USB) o cámara, o usa el simulador para presentar la maqueta.</p></div>' +
         '<div class="panel-actions">' +
           (canManage(session, ['admin_soporte', 'presidente', 'apafa']) ? '<button type="button" class="btn-secondary-app" id="btn-new-ev">+ Nueva asamblea/faena</button>' : '') +
           (canManage(session, ['admin_soporte', 'presidente', 'apafa']) ? '<button type="button" class="btn-secondary-app" id="btn-close-ev">Cerrar evento y acta</button>' : '') +
         '</div></div>' +
         '<div class="kiosk-grid">' +
           '<div class="panel-card">' +
-            '<div class="scanner-status"><span class="scanner-dot"></span><span>Listo para pistola USB / Escáner</span></div>' +
+            '<div class="scanner-status"><span class="scanner-dot"></span><span id="scanner-status-txt">Pistola USB lista — escanea el sticker</span></div>' +
             '<div class="field"><label for="att-event">Evento activo</label><select id="att-event">' +
               events.map(function (ev) {
                 return '<option value="' + ev.id + '">' + esc(ev.title) + ' (' + esc(ev.event_date) + ' · ' + esc(ev.status) + ')</option>';
               }).join('') +
             '</select></div>' +
-            '<div class="seg-control" id="mode-seg">' +
-              '<button type="button" class="seg-btn active" data-mode="entrada">Entrada</button>' +
-              '<button type="button" class="seg-btn" data-mode="presente">Presente</button>' +
-              '<button type="button" class="seg-btn" data-mode="salida">Salida</button>' +
+            '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">' +
+              '<div class="seg-control" id="method-seg">' +
+                '<button type="button" class="seg-btn active" data-method="usb">Lector USB</button>' +
+                '<button type="button" class="seg-btn" data-method="cam">Cámara</button>' +
+              '</div>' +
+              '<div class="seg-control" id="mode-seg">' +
+                '<button type="button" class="seg-btn active" data-mode="entrada">Entrada</button>' +
+                '<button type="button" class="seg-btn" data-mode="presente">Presente</button>' +
+                '<button type="button" class="seg-btn" data-mode="salida">Salida</button>' +
+              '</div>' +
             '</div>' +
             '<form id="scan-form" class="scan-form">' +
               '<input id="scan-input" class="scan-input-lg" type="text" placeholder="Escanea sticker (6687263XXXX) o DNI..." autocomplete="off" autofocus>' +
               '<button type="submit">Marcar</button>' +
-              '<button type="button" class="btn-secondary-app" id="btn-cam">Cámara</button>' +
             '</form>' +
-            '<div id="cam-wrap" hidden class="cam-wrap"><video id="cam-video" autoplay playsinline muted></video><button type="button" class="btn-secondary-app" id="btn-cam-stop">Detener</button></div>' +
+            '<div id="cam-wrap" hidden class="cam-wrap">' +
+              '<div class="cam-viewport">' +
+                '<video id="cam-video" autoplay playsinline muted hidden></video>' +
+                '<div id="cam-placeholder" class="cam-placeholder">Visor de cámara listo.<br>Activa la cámara real o simula una lectura.</div>' +
+                '<div class="cam-overlay"><div class="scan-laser"></div></div>' +
+              '</div>' +
+              '<div class="panel-actions">' +
+                '<button type="button" id="btn-cam-start">Activar cámara real</button>' +
+                '<button type="button" class="btn-secondary-app" id="btn-cam-sim">Simular lectura cámara</button>' +
+                '<button type="button" class="btn-secondary-app" id="btn-cam-stop" hidden>Detener</button>' +
+              '</div>' +
+            '</div>' +
             '<div id="scan-feedback" class="scan-feedback">Esperando lectura de tarjeta APAFA...</div>' +
-            (canManage(session, ['admin_soporte', 'presidente', 'apafa']) ? '<div style="margin-top:12px;"><button type="button" class="btn-secondary-app" id="btn-justify">Justificar falta</button></div>' : '') +
+            '<div class="demo-sim-bar">' +
+              '<span>Demo cliente:</span>' +
+              '<button type="button" class="btn-secondary-app" id="sim-ok">Simular válido</button>' +
+              '<button type="button" class="btn-secondary-app" id="sim-dup">Simular duplicado</button>' +
+              '<button type="button" class="btn-secondary-app" id="sim-anulado">Simular anulado</button>' +
+              (canManage(session, ['admin_soporte', 'presidente', 'apafa']) ? '<button type="button" class="btn-secondary-app" id="btn-justify">Justificar falta</button>' : '') +
+            '</div>' +
           '</div>' +
           '<div class="panel-card">' +
             '<h3>Últimas entradas (Live Feed)</h3>' +
@@ -704,10 +726,27 @@
 
       var camWrap = document.getElementById('cam-wrap');
       var camVideo = document.getElementById('cam-video');
-      document.getElementById('btn-cam').addEventListener('click', function () {
+      var camPlaceholder = document.getElementById('cam-placeholder');
+      var btnCamStart = document.getElementById('btn-cam-start');
+      var btnCamStop = document.getElementById('btn-cam-stop');
+      var statusTxt = document.getElementById('scanner-status-txt');
+
+      document.querySelectorAll('#method-seg .seg-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          document.querySelectorAll('#method-seg .seg-btn').forEach(function (x) { x.classList.remove('active'); });
+          b.classList.add('active');
+          var isCam = b.getAttribute('data-method') === 'cam';
+          camWrap.hidden = !isCam;
+          if (statusTxt) statusTxt.textContent = isCam ? 'Modo Cámara activo — apunta al sticker' : 'Pistola USB lista — escanea el sticker';
+          if (!isCam) { stopCamera(); camVideo.hidden = true; camPlaceholder.hidden = false; btnCamStop.hidden = true; scanInput.focus(); }
+        });
+      });
+
+      btnCamStart.addEventListener('click', function () {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Cámara no disponible', 'err'); return; }
         navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (stream) {
-          cameraStream = stream; camVideo.srcObject = stream; camWrap.hidden = false;
+          cameraStream = stream; camVideo.srcObject = stream;
+          camVideo.hidden = false; camPlaceholder.hidden = true; btnCamStop.hidden = false;
           if ('BarcodeDetector' in window) {
             var det = new window.BarcodeDetector({ formats: ['code_128', 'ean_13', 'qr_code'] });
             cameraTimer = setInterval(function () {
@@ -716,7 +755,36 @@
           }
         }).catch(function () { showToast('No se pudo abrir la cámara', 'err'); });
       });
-      document.getElementById('btn-cam-stop').addEventListener('click', function () { stopCamera(); camWrap.hidden = true; });
+
+      btnCamStop.addEventListener('click', function () {
+        stopCamera(); camVideo.hidden = true; camPlaceholder.hidden = false; btnCamStop.hidden = true;
+      });
+
+      function simulateValidScan() {
+        var d = localEnsureData().data;
+        var s = (d.socios || [])[Math.floor(Math.random() * Math.min(20, (d.socios || []).length))];
+        if (!s) return;
+        scanInput.value = s.barcode;
+        markCode(s.barcode);
+      }
+
+      document.getElementById('btn-cam-sim').addEventListener('click', simulateValidScan);
+      document.getElementById('sim-ok').addEventListener('click', simulateValidScan);
+      document.getElementById('sim-dup').addEventListener('click', function () {
+        var d = localEnsureData().data;
+        var s = (d.socios || [])[0];
+        if (!s) return;
+        scanInput.value = s.barcode;
+        markCode(s.barcode);
+        setTimeout(function () { markCode(s.barcode); }, 180);
+      });
+      document.getElementById('sim-anulado').addEventListener('click', function () {
+        var d = localEnsureData().data;
+        var bad = '66872639999';
+        if (d.blockedBarcodes.indexOf(bad) === -1) d.blockedBarcodes.push(bad);
+        scanInput.value = bad;
+        markCode(bad);
+      });
 
       loadAttendanceList();
     });
