@@ -112,7 +112,7 @@
           '</div>' +
           '<div class="aurea-kpi-actions">' +
             '<button type="button" class="aurea-kpi-btn" id="aureaKpiRefresh"><i class="fa-solid fa-rotate-right"></i><span>Actualizar</span></button>' +
-            '<button type="button" class="aurea-kpi-btn" id="aureaKpiToggle"><i class="fa-solid ' + (collapsed ? 'fa-chevron-down' : 'fa-chevron-up') + '"></i><span>' + (collapsed ? 'Mostrar KPIs' : 'Ocultar KPIs') + '</span></button>' +
+            '<button type="button" class="aurea-kpi-btn" id="aureaGoAsistencia"><i class="fa-solid fa-calendar-week"></i><span>Ir a Asistencia</span></button>' +
           '</div>' +
         '</div>' +
         '<div id="aureaKpiBody" style="' + (collapsed ? 'display:none;' : '') + '">' +
@@ -152,12 +152,8 @@
       });
 
       document.getElementById('aureaKpiRefresh').addEventListener('click', loadAndRender);
-      document.getElementById('aureaKpiToggle').addEventListener('click', function () {
-        collapsed = !collapsed;
-        localStorage.setItem('aurea_kpi_collapsed', collapsed ? '1' : '0');
-        var body = document.getElementById('aureaKpiBody');
-        if (body) body.style.display = collapsed ? 'none' : '';
-        this.querySelector('span').textContent = collapsed ? 'Mostrar KPIs' : 'Ocultar KPIs';
+      document.getElementById('aureaGoAsistencia').addEventListener('click', function () {
+        if (typeof switchTab === 'function') switchTab('asistencia');
       });
 
       if (typeof Chart !== 'undefined' && !collapsed) {
@@ -233,6 +229,7 @@
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
+  window.refreshAureaKpis = loadAndRender;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadAndRender);
   else loadAndRender();
 })();

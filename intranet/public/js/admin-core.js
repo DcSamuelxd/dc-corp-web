@@ -244,7 +244,10 @@ function switchTab(tab, pushHistory = true) {
     const dDot = document.getElementById('drawerUnreadChatDot');
     if (dDot) dDot.classList.add('hidden');
   }
-  ['asistencia', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes', 'asesorias'].forEach(t => {
+  if (tab === 'dashboard' && typeof window.refreshAureaKpis === 'function') {
+    window.refreshAureaKpis();
+  }
+  ['dashboard', 'asistencia', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes', 'asesorias'].forEach(t => {
     const panel = document.getElementById(`panel-${t}`);
     if (panel) {
       if (t === tab) {

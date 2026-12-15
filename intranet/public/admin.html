@@ -279,8 +279,13 @@
           <nav class="space-y-5">
             <div class="space-y-1">
               <span class="block px-3 pb-1 font-mono-tech text-[11px] font-semibold uppercase tracking-widest text-slate-400">Académico</span>
-              <button type="button" onclick="switchTab('asistencia')" id="tab-asistencia"
+              <button type="button" onclick="switchTab('dashboard')" id="tab-dashboard"
                 class="tab-btn sidebar-item sidebar-item-active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left">
+                <i class="fa-solid fa-chart-pie w-4 text-center"></i>
+                <span class="flex-1">Dashboard</span>
+              </button>
+              <button type="button" onclick="switchTab('asistencia')" id="tab-asistencia"
+                class="tab-btn sidebar-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left">
                 <i class="fa-solid fa-calendar-week w-4 text-center"></i>
                 <span class="flex-1">Asistencia Semanal</span>
               </button>
@@ -426,10 +431,12 @@
         <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
         <main class="flex-1 p-4 sm:p-6 md:p-7 space-y-6 md:overflow-y-auto aurora-scroll">
 
-    <section id="aureaExecutiveKpis" class="aurea-kpi-shell"></section>
+    <section id="panel-dashboard" class="section-enter space-y-6">
+      <div id="aureaExecutiveKpis" class="aurea-kpi-shell"></div>
+    </section>
 
     <!-- ==================== SECCIÓN 1: GRILLA SEMANAL GRÁFICA ==================== -->
-    <section id="panel-asistencia" class="section-enter space-y-6">
+    <section id="panel-asistencia" class="hidden section-enter space-y-6">
       <div class="glass-bento p-5 sm:p-8 max-w-full overflow-hidden space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-black/[0.06]">
           <div>
@@ -2008,13 +2015,13 @@
   <!-- ==================== SCRIPTS ==================== -->
   <script src="/intranet/js/media-viewer.js?v=20261205-06"></script>
   <script src="/intranet/js/dc-ux.js?v=20261207-09"></script>
-  <script src="/intranet/js/admin-core.js?v=20261207-14"></script>
+  <script src="/intranet/js/admin-core.js?v=20261215-03"></script>
   <script src="/intranet/js/admin-attendance.js?v=20261205-07"></script>
   <script src="/intranet/js/admin-users.js?v=20261205-06"></script>
   <script src="/intranet/js/admin-materials.js?v=20261207-08"></script>
   <script src="/intranet/js/admin-advisories.js?v=20261208-02"></script>
   <script src="/intranet/js/wa-floating.js?v=20261205-06"></script>
-  <script src="/intranet/js/admin-kpis.js?v=20261215-02"></script>
+  <script src="/intranet/js/admin-kpis.js?v=20261215-03"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bottom-dock">
