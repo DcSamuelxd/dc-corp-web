@@ -1,0 +1,344 @@
+/* ==========================================================================
+   AUREA — Upgrade Visual MITAGI (Precision Operate + Bento KPIs)
+   ========================================================================== */
+
+:root {
+  --aurea-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --aurea-blue: #0066FF;
+  --aurea-emerald: #059669;
+  --aurea-amber: #D97706;
+  --aurea-sky: #0284C7;
+  --aurea-red: #DC2626;
+}
+
+.page-admin .aurora-canvas,
+.page-student .aurora-canvas {
+  background-image:
+    radial-gradient(at 10% 8%, rgba(0, 102, 255, 0.05) 0px, transparent 45%),
+    radial-gradient(at 90% 90%, rgba(5, 150, 105, 0.04) 0px, transparent 45%);
+}
+
+@keyframes aureaEnter {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.aurea-stagger {
+  animation: aureaEnter 320ms var(--aurea-ease) calc(var(--stagger-i, 0) * 45ms) both;
+}
+
+@keyframes aureaPulse {
+  0% { transform: scale(0.98); opacity: 0.75; }
+  60% { transform: scale(1.015); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.aurea-pulse {
+  animation: aureaPulse 300ms var(--aurea-ease) both;
+}
+
+.aurea-kpi-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aurea-kpi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.aurea-kpi-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.aurea-kpi-title h2 {
+  font-family: 'Sora', 'DM Sans', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0;
+  color: #0b1120;
+}
+
+.aurea-kpi-badge {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 102, 255, 0.1);
+  color: var(--aurea-blue);
+}
+
+.aurea-kpi-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aurea-kpi-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d2dce8;
+  background: #ffffff;
+  color: #0b1120;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s var(--aurea-ease), border-color 0.15s ease;
+}
+
+.aurea-kpi-btn:active { transform: scale(0.97); }
+
+@media (hover: hover) and (pointer: fine) {
+  .aurea-kpi-btn:hover { border-color: var(--aurea-blue); color: var(--aurea-blue); }
+}
+
+.aurea-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+}
+
+.aurea-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 0.18s var(--aurea-ease), box-shadow 0.18s var(--aurea-ease), border-color 0.18s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aurea-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+    border-color: rgba(0, 102, 255, 0.3);
+  }
+  .aurea-kpi-card:hover .aurea-kpi-icon {
+    transform: scale(1.07);
+  }
+}
+
+.aurea-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.aurea-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  background: rgba(0, 102, 255, 0.1);
+  color: var(--aurea-blue);
+  transition: transform 0.18s var(--aurea-ease);
+}
+
+.aurea-kpi-icon.emerald { background: rgba(5, 150, 105, 0.12); color: var(--aurea-emerald); }
+.aurea-kpi-icon.amber { background: rgba(217, 119, 6, 0.12); color: var(--aurea-amber); }
+.aurea-kpi-icon.sky { background: rgba(2, 132, 199, 0.12); color: var(--aurea-sky); }
+.aurea-kpi-icon.red { background: rgba(220, 38, 38, 0.12); color: var(--aurea-red); }
+
+.aurea-kpi-trend {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.aurea-kpi-val {
+  display: block;
+  font-family: 'Sora', 'DM Sans', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #0b1120;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.aurea-kpi-sub {
+  display: block;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.aurea-kpi-bar {
+  height: 5px;
+  background: #eef2f8;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.aurea-kpi-bar > span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--aurea-blue);
+  transition: width 850ms var(--aurea-ease);
+}
+
+.aurea-kpi-bar.emerald > span { background: var(--aurea-emerald); }
+.aurea-student-bar { margin-top: 6px; width: 100%; }
+
+/* Gráficos */
+.aurea-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.aurea-chart-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.aurea-chart-head h3 {
+  font-family: 'Sora', 'DM Sans', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0 0 2px;
+  color: #0b1120;
+}
+
+.aurea-chart-head p {
+  margin: 0 0 12px;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.aurea-chart-box {
+  position: relative;
+  height: 220px;
+  width: 100%;
+}
+
+.aurea-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.aurea-donut-center strong {
+  font-family: 'Sora', 'DM Sans', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0b1120;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.aurea-donut-center span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.aurea-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.aurea-legend-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.aurea-legend-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #475569;
+  font-weight: 500;
+}
+
+.aurea-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Dark Mode */
+html.dark .aurea-kpi-title h2,
+html.dark .aurea-kpi-val,
+html.dark .aurea-chart-head h3,
+html.dark .aurea-donut-center strong,
+html[data-theme="dark"] .aurea-kpi-title h2,
+html[data-theme="dark"] .aurea-kpi-val,
+html[data-theme="dark"] .aurea-chart-head h3,
+html[data-theme="dark"] .aurea-donut-center strong {
+  color: #f8fafc;
+}
+
+html.dark .aurea-kpi-card,
+html.dark .aurea-chart-card,
+html.dark .aurea-kpi-btn,
+html[data-theme="dark"] .aurea-kpi-card,
+html[data-theme="dark"] .aurea-chart-card,
+html[data-theme="dark"] .aurea-kpi-btn {
+  background: #111827;
+  border-color: #1f2937;
+  color: #f8fafc;
+}
+
+html.dark .aurea-legend-pill,
+html.dark .aurea-kpi-bar,
+html[data-theme="dark"] .aurea-legend-pill,
+html[data-theme="dark"] .aurea-kpi-bar {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+@media (max-width: 900px) {
+  .aurea-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurea-stagger,
+  .aurea-pulse {
+    animation: none !important;
+  }
+  .aurea-kpi-bar > span {
+    transition: none !important;
+  }
+}
