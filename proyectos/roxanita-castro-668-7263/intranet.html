@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Intranet APAFA — I.E. 7263 Roxanita Castro Witting (668-7263)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<link rel="stylesheet" href="styles.css?v=20261215g">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intranet APAFA — I.E. 7263 Roxanita Castro Witting (668-7263)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="styles.css?v=20261215h">
 </head>
 <body>
 
@@ -33,17 +33,21 @@
         </div>
         <span class="login-aside-ref">668-7263 · UGEL 01 · HUERTOS DE MANCHAY</span>
         <h1>Intranet APAFA</h1>
-        <p>Acceso unificado para administración de soporte, directiva APAFA y padres de familia de Inicial 668, Primaria 7263 y Secundaria 7263.</p>
+        <p>Control de asistencia por stickers de código de barras, padrón familiar, cuotas y comunicados para Inicial 668, Primaria 7263 y Secundaria 7263.</p>
       </div>
+
       <div class="login-aside-foot">
-        <p>Gestión comunitaria, padrón de socios, convocatorias y carné digital.</p>
+        <button type="button" id="btn-open-dni-public" class="btn-dni-public">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <span>Consulta rápida por DNI (Padres)</span>
+        </button>
       </div>
     </aside>
 
     <div class="login-form-pane">
       <div class="login-brand">
         <h2>Iniciar sesión</h2>
-        <p>Selecciona tu perfil o ingresa directamente con tu usuario.</p>
+        <p>Selecciona tu perfil o ingresa con tu usuario asignado.</p>
       </div>
 
       <div class="role-selector">
@@ -56,15 +60,19 @@
           <span>APAFA</span>
         </label>
         <label class="role-option">
+          <input type="radio" name="role" value="vocal_puerta">
+          <span>Vocal Puerta</span>
+        </label>
+        <label class="role-option">
           <input type="radio" name="role" value="padres_familia">
-          <span>Padres de Familia</span>
+          <span>Padres</span>
         </label>
       </div>
 
       <form id="login-form" novalidate>
         <div class="field">
           <label for="login-user">Usuario</label>
-          <input type="text" id="login-user" name="username" required autocomplete="username" placeholder="Ej: admin, apafa o padre">
+          <input type="text" id="login-user" name="username" required autocomplete="username" placeholder="Ej: admin, apafa, vocal o padre">
         </div>
         <div class="field">
           <label for="login-pass">Contraseña</label>
@@ -92,6 +100,10 @@
             <strong>APAFA</strong>
             <span>apafa / 1234</span>
           </button>
+          <button type="button" class="demo-quick-btn" data-demo-role="vocal_puerta" data-demo-user="vocal" data-demo-pass="1234">
+            <strong>Vocal</strong>
+            <span>vocal / 1234</span>
+          </button>
           <button type="button" class="demo-quick-btn" data-demo-role="padres_familia" data-demo-user="padre" data-demo-pass="1234">
             <strong>Padre</strong>
             <span>padre / 1234</span>
@@ -104,83 +116,104 @@
 
 <aside id="app-shell" hidden>
   <header class="app-topbar">
-    <div class="app-brand">Intranet APAFA</div>
+    <div class="topbar-left">
+      <button type="button" id="mobile-nav-btn" class="mobile-nav-btn" aria-label="Menú">
+        <i data-lucide="menu" aria-hidden="true"></i>
+      </button>
+      <div class="app-brand">
+        <span class="app-brand-dot"></span>
+        <span>Intranet APAFA · 668-7263</span>
+      </div>
+    </div>
+
     <div class="app-user">
+      <span id="sync-badge" class="sync-badge online">En línea</span>
       <span id="active-user">Usuario</span>
       <span id="active-role">Rol</span>
+      <button id="btn-logout" class="btn-logout">Salir</button>
     </div>
-    <button id="btn-logout" class="btn-logout">Cerrar sesión</button>
   </header>
 
   <div class="app-body">
-    <nav class="app-sidebar">
+    <nav id="app-sidebar" class="app-sidebar">
       <div class="sidebar-profile">
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1C1917" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-5a4 4 0 0 0-4 4v2a2 2 0 0 1-2 2z" /><path d="M9 21v-2a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2" /></svg>
-        <p id="sidebar-welcome">Bienvenido al portal</p>
+        <div class="sidebar-avatar"><i data-lucide="shield-check" aria-hidden="true"></i></div>
+        <div>
+          <p id="sidebar-welcome">Bienvenido</p>
+          <span class="sidebar-sub">I.E. 7263 Roxanita Castro</span>
+        </div>
       </div>
 
       <ul class="sidebar-nav">
+        <li class="nav-group-label">Operación</li>
+        <li>
+          <a href="#" data-nav="dashboard" data-role="admin_soporte,presidente,tesorero,vocal_puerta,apafa,padres_familia" class="nav-link">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Panel y KPIs</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="asistencia" data-role="admin_soporte,presidente,vocal_puerta,apafa" class="nav-link">
+            <i data-lucide="scan-barcode"></i>
+            <span>Marcar asistencia</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="stickers" data-role="admin_soporte,presidente,apafa" class="nav-link">
+            <i data-lucide="printer"></i>
+            <span>Stickers y tarjetas</span>
+          </a>
+        </li>
+
+        <li class="nav-group-label">Gestión</li>
+        <li>
+          <a href="#" data-nav="cuotas" data-role="admin_soporte,presidente,tesorero,apafa,padres_familia" class="nav-link">
+            <i data-lucide="users"></i>
+            <span>Padrón y familias</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="tesoreria" data-role="admin_soporte,presidente,tesorero,apafa" class="nav-link">
+            <i data-lucide="wallet"></i>
+            <span>Cuotas y multas</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="documentos" data-role="admin_soporte,presidente,tesorero,vocal_puerta,apafa,padres_familia" class="nav-link">
+            <i data-lucide="megaphone"></i>
+            <span>Comunicados</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="reportes" data-role="admin_soporte,presidente,tesorero,apafa" class="nav-link">
+            <i data-lucide="bar-chart-3"></i>
+            <span>Reportes</span>
+          </a>
+        </li>
+
+        <li class="nav-group-label">Sistema</li>
+        <li>
+          <a href="#" data-nav="usuarios" data-role="admin_soporte,presidente" class="nav-link">
+            <i data-lucide="shield"></i>
+            <span>Auditoría y Backup</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="perfil" data-role="admin_soporte,presidente,tesorero,vocal_puerta,apafa,padres_familia" class="nav-link">
+            <i data-lucide="user"></i>
+            <span>Mi perfil</span>
+          </a>
+        </li>
         <li>
           <a href="index.html" data-nav="index" class="nav-link nav-external">
             <i data-lucide="arrow-left"></i>
-            Volver a index.html
-          </a>
-        </li>
-        <li>
-          <a href="#" data-nav="dashboard" data-role="admin_soporte,apafa,padres_familia" class="nav-link">
-            <i data-lucide="layout-dashboard"></i>
-            Panel principal
-          </a>
-        </li>
-        <li>
-          <a href="#" data-nav="asistencia" data-role="admin_soporte,apafa" class="nav-link">
-            <i data-lucide="scan-barcode"></i>
-            Marcar asistencia
-          </a>
-        </li>
-        <li>
-          <a href="#" data-nav="stickers" data-role="admin_soporte,apafa" class="nav-link">
-            <i data-lucide="printer"></i>
-            Stickers y tarjetas
-          </a>
-        </li>
-        <li>
-          <a href="#" data-nav="documentos" data-role="admin_soporte,apafa,padres_familia" class="nav-link">
-            <i data-lucide="file-text"></i>
-            Comunicados
-          </a>
-        </li>
-        <li>
-          <a href="#" data-nav="cuotas" data-role="admin_soporte,apafa,padres_familia" class="nav-link">
-            <i data-lucide="credit-card"></i>
-            Padrón y tarjetas
-          </a>
-        </li>
-        <li>
-          <a href="#" data-nav="reportes" data-role="admin_soporte,apafa" class="nav-link">
-            <i data-lucide="bar-chart-3"></i>
-            Reportes
-          </a>
-        </li>
-        <li>
-          <a href="#" data-nav="usuarios" data-role="admin_soporte" class="nav-link">
-            <i data-lucide="users"></i>
-            Usuarios
-          </a>
-        </li>
-        <li>
-          <a href="#" data-nav="perfil" data-role="admin_soporte,apafa,padres_familia" class="nav-link">
-            <i data-lucide="user"></i>
-            Perfil
+            <span>Volver al sitio web</span>
           </a>
         </li>
       </ul>
     </nav>
 
-    <section id="main-content" class="app-main">
-      <h2>Bienvenido a la Intranet APAFA</h2>
-      <p>Selecciona una sección del menú lateral según tu rol activo.</p>
-    </section>
+    <main id="main-content" class="app-main"></main>
   </div>
 </aside>
 
@@ -188,7 +221,7 @@
 <div id="printable-card"></div>
 <div id="toast-root"></div>
 
-<script src="data.js?v=20261215g"></script>
-<script src="app.js?v=20261215g"></script>
+<script src="data.js?v=20261215h"></script>
+<script src="app.js?v=20261215h"></script>
 </body>
 </html>
