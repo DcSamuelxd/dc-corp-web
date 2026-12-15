@@ -41,6 +41,25 @@
     try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch (e) {}
   }
 
+  function animateCountUp(el, target, prefix, decimals) {
+    if (!el) return;
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      el.textContent = (prefix || '') + Number(target).toFixed(decimals || 0);
+      return;
+    }
+    var start = performance.now();
+    var duration = 650;
+    function step(now) {
+      var p = Math.min(1, (now - start) / duration);
+      var eased = 1 - Math.pow(1 - p, 3);
+      var val = target * eased;
+      el.textContent = (prefix || '') + (decimals ? val.toFixed(decimals) : Math.round(val).toLocaleString('es-PE'));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
   function getStore() {
     return window.RoxanitaStore || { data: { socios: [], events: [], attendance: [], comunicados: [], auditLogs: [] } };
   }
@@ -379,17 +398,46 @@
           '</div>' +
         '</div>' +
         '<div class="kpi-grid">' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:0"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="users"></i></span><span class="kpi-trend">Padrón</span></div><strong>' + (kpis.totalSocios || 0) + '</strong><span class="kpi-sub">Familias registradas</span></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:1"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="calendar-check"></i></span><span class="kpi-trend">Activos</span></div><strong>' + ((kpis.eventos && kpis.eventos.abiertos) || 0) + '</strong><span class="kpi-sub">Asambleas y faenas</span></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:2"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="check-circle-2"></i></span><span class="kpi-trend">' + pctAsist + '%</span></div><strong>' + attMap.puntual + '</strong><span class="kpi-sub">Asistencias puntuales</span><div class="kpi-progress"><span style="width:' + pctAsist + '%"></span></div></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:3"><div class="kpi-top"><span class="kpi-icon amber"><i data-lucide="clock"></i></span><span class="kpi-trend">Total ' + totalAtt + '</span></div><strong>' + (attMap.tardanza + attMap.justificado) + '</strong><span class="kpi-sub">Tardanzas y justificados</span></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:4"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="wallet"></i></span><span class="kpi-trend">' + pctRec + '%</span></div><strong>S/ ' + rec.toFixed(2) + '</strong><span class="kpi-sub">Recaudado APAFA</span><div class="kpi-progress"><span style="width:' + pctRec + '%"></span></div></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:5"><div class="kpi-top"><span class="kpi-icon danger"><i data-lucide="alert-circle"></i></span><span class="kpi-trend">Por cobrar</span></div><strong>S/ ' + pend.toFixed(2) + '</strong><span class="kpi-sub">Saldo pendiente</span></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:0"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="users"></i></span><span class="kpi-trend">Padrón</span></div><strong data-count-target="' + (kpis.totalSocios || 0) + '">0</strong><span class="kpi-sub">Familias registradas</span></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:1"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="calendar-check"></i></span><span class="kpi-trend">Activos</span></div><strong data-count-target="' + ((kpis.eventos && kpis.eventos.abiertos) || 0) + '">0</strong><span class="kpi-sub">Asambleas y faenas</span></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:2"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="check-circle-2"></i></span><span class="kpi-trend">' + pctAsist + '%</span></div><strong data-count-target="' + attMap.puntual + '">0</strong><span class="kpi-sub">Asistencias puntuales</span><div class="kpi-progress"><span style="width:0%" data-target-width="' + pctAsist + '%"></span></div></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:3"><div class="kpi-top"><span class="kpi-icon amber"><i data-lucide="clock"></i></span><span class="kpi-trend">Total ' + totalAtt + '</span></div><strong data-count-target="' + (attMap.tardanza + attMap.justificado) + '">0</strong><span class="kpi-sub">Tardanzas y justificados</span></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:4"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="wallet"></i></span><span class="kpi-trend">' + pctRec + '%</span></div><strong data-count-target="' + rec + '" data-count-prefix="S/ " data-count-decimals="2">S/ 0.00</strong><span class="kpi-sub">Recaudado APAFA</span><div class="kpi-progress"><span style="width:0%" data-target-width="' + pctRec + '%"></span></div></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:5"><div class="kpi-top"><span class="kpi-icon danger"><i data-lucide="alert-circle"></i></span><span class="kpi-trend">Por cobrar</span></div><strong data-count-target="' + pend + '" data-count-prefix="S/ " data-count-decimals="2">S/ 0.00</strong><span class="kpi-sub">Saldo pendiente</span></div>' +
         '</div>' +
         '<div class="panel-grid">' +
-          '<div class="panel-card"><h3>Estudiantes por nivel educativo</h3><canvas id="chart-niveles" height="175"></canvas></div>' +
-          '<div class="panel-card"><h3>Distribución de asistencias</h3><canvas id="chart-asistencia" height="175"></canvas></div>' +
+          '<div class="panel-card chart-card stagger-item" style="--stagger-i:6">' +
+            '<div><h3>Estudiantes por nivel educativo</h3><p class="chart-sub">Distribución actual del padrón escolar</p></div>' +
+            '<div class="chart-box"><canvas id="chart-niveles"></canvas></div>' +
+          '</div>' +
+          '<div class="panel-card chart-card stagger-item" style="--stagger-i:7">' +
+            '<div><h3>Distribución de asistencias</h3><p class="chart-sub">Resumen consolidado de marcas registradas</p></div>' +
+            '<div class="chart-box">' +
+              '<canvas id="chart-asistencia"></canvas>' +
+              '<div class="donut-center"><strong>' + totalAtt + '</strong><span>Marcas</span></div>' +
+            '</div>' +
+            '<div class="chart-legend-grid">' +
+              '<div class="legend-pill"><span class="legend-left"><span class="legend-dot" style="background:#059669"></span>Puntual</span><strong>' + attMap.puntual + '</strong></div>' +
+              '<div class="legend-pill"><span class="legend-left"><span class="legend-dot" style="background:#D97706"></span>Tardanza</span><strong>' + attMap.tardanza + '</strong></div>' +
+              '<div class="legend-pill"><span class="legend-left"><span class="legend-dot" style="background:#DC2626"></span>Falta</span><strong>' + attMap.falta + '</strong></div>' +
+              '<div class="legend-pill"><span class="legend-left"><span class="legend-dot" style="background:#2563EB"></span>Justificado</span><strong>' + attMap.justificado + '</strong></div>' +
+            '</div>' +
+          '</div>' +
         '</div>';
+
+      main.querySelectorAll('[data-count-target]').forEach(function (el) {
+        animateCountUp(
+          el,
+          parseFloat(el.getAttribute('data-count-target') || '0'),
+          el.getAttribute('data-count-prefix') || '',
+          parseInt(el.getAttribute('data-count-decimals') || '0', 10)
+        );
+      });
+      requestAnimationFrame(function () {
+        main.querySelectorAll('[data-target-width]').forEach(function (bar) {
+          bar.style.width = bar.getAttribute('data-target-width');
+        });
+      });
 
       var b1 = document.getElementById('kpi-go-asist');
       if (b1) b1.addEventListener('click', function () { navigate('asistencia', session); });
@@ -403,13 +451,34 @@
         var nivelesData = (kpis.porNivel || []).map(function (n) { return n.total; });
         chartNiveles = new Chart(document.getElementById('chart-niveles'), {
           type: 'bar',
-          data: { labels: nivelesLabels.length ? nivelesLabels : ['Inicial 668', 'Primaria 7263', 'Secundaria 7263'], datasets: [{ data: nivelesData.length ? nivelesData : [0, 0, 0], backgroundColor: ['#059669', '#10B981', '#34D399'], borderRadius: 8 }] },
-          options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
+          data: {
+            labels: nivelesLabels.length ? nivelesLabels : ['Inicial 668', 'Primaria 7263', 'Secundaria 7263'],
+            datasets: [{ data: nivelesData.length ? nivelesData : [0, 0, 0], backgroundColor: ['#059669', '#10B981', '#34D399'], borderRadius: 8, maxBarThickness: 44 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 850, easing: 'easeOutQuart' },
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false } },
+              y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.16)' } }
+            }
+          }
         });
         chartAsistencia = new Chart(document.getElementById('chart-asistencia'), {
           type: 'doughnut',
-          data: { labels: ['Puntual', 'Tardanza', 'Falta', 'Justificado'], datasets: [{ data: [attMap.puntual, attMap.tardanza, attMap.falta, attMap.justificado], backgroundColor: ['#059669', '#D97706', '#DC2626', '#2563EB'], borderWidth: 0 }] },
-          options: { cutout: '68%' }
+          data: {
+            labels: ['Puntual', 'Tardanza', 'Falta', 'Justificado'],
+            datasets: [{ data: [attMap.puntual, attMap.tardanza, attMap.falta, attMap.justificado], backgroundColor: ['#059669', '#D97706', '#DC2626', '#2563EB'], borderWidth: 0 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '76%',
+            animation: { duration: 850, easing: 'easeOutQuart' },
+            plugins: { legend: { display: false } }
+          }
         });
       }
       safeIcons();
