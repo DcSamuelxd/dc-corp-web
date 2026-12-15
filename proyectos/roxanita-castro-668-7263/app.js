@@ -314,7 +314,25 @@
     if (!main) return;
     main.innerHTML = '<div class="page-head"><div><h2>Panel y KPIs — ' + esc(ROLE_LABELS[session.role] || session.role) + '</h2><p>Cargando indicadores en tiempo real...</p></div></div>';
 
-    apiFetch('/kpis').then(function (kpis) {
+    apiFetch('/kpis').catch(function () {
+      var d = localEnsureData().data;
+      var lvlCounts = { 'Inicial 668': 0, 'Primaria 7263': 0, 'Secundaria 7263': 0 };
+      (d.socios || []).forEach(function (s) {
+        if (lvlCounts[s.level] !== undefined) lvlCounts[s.level]++;
+      });
+      var attCounts = { puntual: 0, tardanza: 0, falta: 0, justificado: 0 };
+      (d.attendance || []).forEach(function (a) {
+        var st = a.status || 'puntual';
+        if (attCounts[st] !== undefined) attCounts[st]++;
+      });
+      return {
+        totalSocios: (d.socios || []).length,
+        eventos: { abiertos: (d.events || []).length, cerrados: 0 },
+        porNivel: Object.keys(lvlCounts).map(function (k) { return { level: k, total: lvlCounts[k] }; }),
+        asistenciasPorEstado: Object.keys(attCounts).map(function (k) { return { status: k, total: attCounts[k] }; }),
+        finanzas: { recaudado: 0, pendiente: 0 }
+      };
+    }).then(function (kpis) {
       var attMap = { puntual: 0, tardanza: 0, falta: 0, justificado: 0 };
       (kpis.asistenciasPorEstado || []).forEach(function (r) { attMap[r.status] = r.total; });
       var nivelesLabels = (kpis.porNivel || []).map(function (n) { return n.level; });
@@ -414,7 +432,22 @@
 
       function loadAttendanceList() {
         if (!evSel.value) return;
-        apiFetch('/events/' + evSel.value + '/attendance').then(function (res) {
+        apiFetch('/events/' + evSel.value + '/attendance').catch(function () {
+          var d = localEnsureData().data;
+          var list = (d.attendance || []).filter(function (a) { return String(a.eventId) === String(evSel.value); });
+          return {
+            attendance: list.map(function (a) {
+              var s = (d.socios || []).find(function (item) { return String(item.id) === String(a.socioId); }) || {};
+              return {
+                created_at: a.timestamp || '',
+                code: s.code || a.socioId,
+                barcode: s.barcode || '-',
+                parent_name: s.parentName || s.parent_name || '-',
+                status: a.status || 'puntual'
+              };
+            })
+          };
+        }).then(function (res) {
           var rows = (res.attendance || []).slice(0, 25).map(function (a) {
             var cls = a.status === 'puntual' ? 'badge-ok' : (a.status === 'tardanza' || a.status === 'justificado' ? 'badge-warn' : 'badge-err');
             return '<tr><td>' + esc((a.created_at || '').slice(11, 19)) + '</td><td>' + esc(a.code) + '</td><td><code>' + esc(a.barcode) + '</code></td><td>' + esc(a.parent_name) + '</td><td><span class="badge ' + cls + '">' + esc(a.status) + '</span></td></tr>';
@@ -624,6 +657,13 @@
             apiFetch('/socios/' + id + '/reassign-sticker', {
               method: 'POST',
               body: { newBarcode: val, reason: 'Reasignación desde Intranet' }
+            }).catch(function (err) {
+              if (err.status && err.status !== 404) throw err;
+              var store = localEnsureData();
+              var socio = (store.data.socios || []).find(function (s) { return String(s.id) === String(id); });
+              if (socio && socio.barcode) store.data.blockedBarcodes.push(socio.barcode);
+              if (typeof store.reassignBarcode === 'function') store.reassignBarcode(id, val);
+              return { ok: true };
             }).then(function () {
               showToast('Sticker actualizado y anterior anulado', 'ok');
               loadSocios(searchEl.value);
@@ -765,7 +805,14 @@
     var main = document.getElementById('main-content');
     if (!main) return;
     var isAdmin = canManage(session, ['admin_soporte', 'presidente', 'apafa']);
-    apiFetch('/comunicados').then(function (res) {
+    apiFetch('/comunicados').catch(function () {
+      var d = localEnsureData().data;
+      return {
+        comunicados: (d.comunicados || []).map(function (c) {
+          return { title: c.title, event_date: c.date || c.event_date || '', audience: c.audience || 'Todos', body: c.body || '' };
+        })
+      };
+    }).then(function (res) {
       main.innerHTML =
         '<h2>Comunicados Institucionales</h2>' +
         (isAdmin ? '<form id="form-com" class="panel-card"><h3>Publicar comunicado</h3><div class="field"><label>Título</label><input id="com-t" required></div><div class="field"><label>Público</label><select id="com-a"><option>Todos</option><option>Inicial 668</option><option>Primaria 7263</option><option>Secundaria 7263</option></select></div><div class="field"><label>Detalle</label><textarea id="com-b" rows="3" required></textarea></div><button type="submit">Publicar</button></form>' : '') +
@@ -799,7 +846,14 @@
   function renderUsuarios(session) {
     var main = document.getElementById('main-content');
     if (!main) return;
-    apiFetch('/audit').then(function (res) {
+    apiFetch('/audit').catch(function () {
+      var d = localEnsureData().data;
+      return {
+        logs: (d.auditLogs || []).slice(-30).reverse().map(function (l) {
+          return { created_at: l.timestamp || '', user_name: l.userId || 'system', action: l.action || '', details: l.details || '' };
+        })
+      };
+    }).then(function (res) {
       var rows = (res.logs || []).map(function (l) {
         return '<tr><td>' + esc(l.created_at) + '</td><td>' + esc(l.user_name) + '</td><td>' + esc(l.action) + '</td><td>' + esc(l.details) + '</td></tr>';
       }).join('');
