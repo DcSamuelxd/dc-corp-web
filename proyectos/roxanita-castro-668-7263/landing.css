@@ -1,0 +1,479 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --verde: #15803D;
+  --verde-oscuro: #166534;
+  --amarillo: #EAB308;
+  --amarillo-claro: #FACC15;
+  --fondo: #F8FAFC;
+  --fondo-2: #F4F7F5;
+  --blanco: #FFFFFF;
+  --borde: #E2E8F0;
+  --texto: #1F2937;
+  --texto-suave: #475569;
+  --sombra: 0 4px 12px rgba(0,0,0,0.04);
+  --font-sans: 'Plus Jakarta Sans', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-sans);
+  color: #166534;
+  line-height: 1.2;
+}
+
+/* Navbar */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+  background: var(--blanco);
+  border-bottom: 1px solid var(--borde);
+  box-shadow: var(--sombra);
+}
+
+.navbar__logo,
+.navbar-brand {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 1.25rem;
+  color: var(--verde);
+  text-decoration: none;
+}
+
+.navbar__links,
+.navbar-menu {
+  display: flex;
+  gap: 1.5rem;
+  list-style: none;
+}
+
+.navbar__link,
+.navbar-menu a {
+  color: #334155;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.navbar__link:hover,
+.navbar-menu a:hover {
+  color: var(--verde);
+}
+
+.navbar__cta,
+.btn-primary {
+  background: var(--verde);
+  color: var(--blanco);
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.navbar__cta:hover,
+.btn-primary:hover {
+  background: var(--verde-oscuro);
+}
+
+.navbar__toggle {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: var(--verde);
+  cursor: pointer;
+}
+
+/* Hero */
+.hero {
+  background: linear-gradient(135deg, var(--fondo-2), var(--blanco));
+  padding: 4rem 2rem;
+  text-align: center;
+}
+
+.hero__title {
+  font-size: 2.75rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.hero__subtitle {
+  font-size: 1.125rem;
+  color: var(--texto-suave);
+  max-width: 700px;
+  margin: 0 auto 2rem;
+}
+
+.hero__actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.hero__btn,
+.btn {
+  padding: 0.75rem 1.5rem;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-block;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.hero__btn--primary,
+.btn-primary {
+  background: var(--verde);
+  color: var(--blanco);
+  border: none;
+}
+
+.hero__btn--secondary,
+.btn-secondary {
+  background: var(--amarillo);
+  color: #166534;
+  border: 1px solid var(--amarillo);
+}
+
+.hero__btn:hover,
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sombra);
+}
+
+/* Cards / Tarjetas */
+.cards {
+  padding: 3rem 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.card {
+  background: var(--blanco);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 2rem;
+  box-shadow: var(--sombra);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+}
+
+.card__title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.card__description {
+  color: var(--texto-suave);
+  margin-bottom: 1rem;
+}
+
+.card__badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--fondo-2);
+  color: var(--verde-oscuro);
+  margin-bottom: 1rem;
+}
+
+.tarjeta.inicial,
+.card.inicial,
+.card--inicial,
+.tarjeta-inicial {
+  border-top: 5px solid var(--verde);
+}
+
+.tarjeta.primaria,
+.card.primaria,
+.card--primaria,
+.tarjeta-primaria {
+  border-top: 5px solid var(--amarillo);
+}
+
+.tarjeta.secundaria,
+.card.secundaria,
+.card--secundaria,
+.tarjeta-secundaria {
+  border-top: 5px solid var(--verde-oscuro);
+}
+
+/* Tablon de convocatorias */
+.tablon,
+.tablon-convocatorias,
+.convocatorias {
+  background: var(--fondo-2);
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.tablon__title,
+.tablon-convocatorias h2 {
+  font-size: 2rem;
+  color: var(--verde-oscuro);
+  margin-bottom: 1.5rem;
+}
+
+.tablon__list,
+.tablon-convocatorias__list,
+.convocatorias__list {
+  max-width: 800px;
+  margin: 0 auto;
+  display: grid;
+  gap: 1rem;
+}
+
+.tablon__item,
+.tablon-convocatorias__item,
+.convocatorias__item {
+  background: var(--blanco);
+  border: 1px solid var(--borde);
+  border-left: 5px solid var(--verde);
+  border-radius: 10px;
+  padding: 1rem 1.5rem;
+  text-align: left;
+}
+
+.tablon__item h3,
+.tablon-convocatorias__item h3 {
+  font-size: 1.125rem;
+  margin-bottom: 0.25rem;
+}
+
+.tablon__item p,
+.tablon-convocatorias__item p,
+.convocatorias__item p {
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+/* Contacto */
+.contacto,
+.contact-section,
+.contacto-form {
+  background: var(--fondo);
+  padding: 3rem 2rem;
+}
+
+.contacto__title,
+.contact-section h2 {
+  text-align: center;
+  color: var(--verde-oscuro);
+  margin-bottom: 1rem;
+}
+
+.contacto__subtitle,
+.contact-section p {
+  text-align: center;
+  max-width: 600px;
+  margin: 0 auto 2rem;
+  color: var(--texto-suave);
+}
+
+.contacto__form,
+.contact-form {
+  max-width: 600px;
+  margin: 0 auto;
+  display: grid;
+  gap: 1rem;
+}
+
+.contacto__input,
+.contacto__textarea,
+.contact-form input,
+.contact-form textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  background: var(--blanco);
+  color: var(--texto);
+}
+
+.contacto__input:focus,
+.contacto__textarea:focus,
+.contact-form input:focus,
+.contact-form textarea:focus {
+  outline: 2px solid var(--verde);
+  border-color: var(--verde);
+}
+
+.contacto__button,
+.contact-form button {
+  background: var(--verde);
+  color: var(--blanco);
+  border: none;
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.contacto__button:hover,
+.contact-form button:hover {
+  background: var(--verde-oscuro);
+}
+
+/* Footer DC Corp */
+.footer,
+.footer-dc-corp,
+.dc-corp {
+  background: var(--verde-oscuro);
+  color: var(--blanco);
+  padding: 2rem;
+  text-align: center;
+}
+
+.footer__logo,
+.footer-dc-corp .logo,
+.dc-corp .logo {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  color: var(--amarillo-claro);
+}
+
+.footer__links,
+.footer-dc-corp__links,
+.dc-corp__links {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  list-style: none;
+  margin: 1rem 0;
+}
+
+.footer__link,
+.footer-dc-corp__link,
+.dc-corp__link {
+  color: var(--borde);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.footer__link:hover,
+.footer-dc-corp__link:hover,
+.dc-corp__link:hover {
+  color: var(--amarillo-claro);
+}
+
+.footer__copyright,
+.footer-dc-corp__copyright,
+.dc-corp__copyright {
+  font-size: 0.875rem;
+  color: var(--borde);
+}
+
+/* Responsive movil */
+@media (max-width: 768px) {
+  .navbar {
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .navbar__links {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .navbar__toggle {
+    display: block;
+  }
+
+  .hero {
+    padding: 2rem 1rem;
+  }
+
+  .hero__title {
+    font-size: 2rem;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+    padding: 2rem 1rem;
+  }
+
+  .tablon,
+  .tablon-convocatorias,
+  .convocatorias {
+    padding: 2rem 1rem;
+  }
+
+  .contacto,
+  .contact-section,
+  .contacto-form {
+    padding: 2rem 1rem;
+  }
+
+  .footer,
+  .footer-dc-corp,
+  .dc-corp {
+    padding: 1.5rem 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero__btn,
+  .hero__btn--primary,
+  .hero__btn--secondary,
+  .btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .contacto__form,
+  .contact-form {
+    gap: 0.75rem;
+  }
+
+  .cards {
+    gap: 1rem;
+  }
+
+  .tablon__list,
+  .tablon-convocatorias__list,
+  .convocatorias__list {
+    gap: 0.75rem;
+  }
+}
