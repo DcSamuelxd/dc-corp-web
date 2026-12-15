@@ -22,30 +22,55 @@ function safeIcons() {
 }
 
 function renderConvocatorias() {
-  const list = document.getElementById('convocatorias-list');
+  var list = document.getElementById('convocatorias-list');
   if (!list) return;
 
-  let items = [];
+  var items = [];
   try {
-    const raw = localStorage.getItem('roxanita_apafa_668_7263_v1');
-    if (raw) items = JSON.parse(raw);
+    var raw = localStorage.getItem('roxanita_apafa_668_7263_v1');
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        items = parsed;
+      } else if (parsed && Array.isArray(parsed.convocatorias)) {
+        items = parsed.convocatorias;
+      }
+    }
   } catch (e) {
     items = [];
   }
 
   if (!Array.isArray(items) || items.length === 0) {
-    items = [
-      { titulo: 'Asamblea General', fecha: 'Pronto', descripcion: 'Reunión de apoderados y directiva.' },
-      { titulo: 'Faena de Mantenimiento', fecha: 'Por definir', descripcion: 'Limpieza y mejoras en instalaciones.' }
-    ];
+    return;
   }
 
   list.innerHTML = items.map(function (item) {
+    var titulo = escapeHtml(item.titulo || 'Comunicado institucional');
+    var tipo = escapeHtml(item.tipo || 'Convocatoria APAFA');
+    var estado = escapeHtml(item.estado || 'Vigente');
+    var fecha = escapeHtml(item.fecha || 'Por confirmar en Intranet APAFA');
+    var lugar = escapeHtml(item.lugar || 'Local institucional, Huertos de Manchay');
+    var descripcion = escapeHtml(item.descripcion || '');
+
     return (
-      '<article class="convocatoria">' +
-      '<h3>' + escapeHtml(item.titulo || 'Sin título') + '</h3>' +
-      (item.fecha ? '<time>' + escapeHtml(item.fecha) + '</time>' : '') +
-      (item.descripcion ? '<p>' + escapeHtml(item.descripcion) + '</p>' : '') +
+      '<article class="convocatoria-card">' +
+        '<div class="convocatoria-head">' +
+          '<span class="convocatoria-tag">' +
+            '<i data-lucide="megaphone" aria-hidden="true"></i>' +
+            '<span>' + tipo + '</span>' +
+          '</span>' +
+          '<span class="convocatoria-status status-active">' + estado + '</span>' +
+        '</div>' +
+        '<h3>' + titulo + '</h3>' +
+        (descripcion ? '<p>' + descripcion + '</p>' : '') +
+        '<ul class="convocatoria-meta">' +
+          '<li><i data-lucide="calendar-days" aria-hidden="true"></i><span>' + fecha + '</span></li>' +
+          '<li><i data-lucide="map-pin" aria-hidden="true"></i><span>' + lugar + '</span></li>' +
+        '</ul>' +
+        '<a class="btn btn-outline btn-sm" href="intranet.html">' +
+          '<span>Ver en Intranet APAFA</span>' +
+          '<i data-lucide="arrow-up-right" aria-hidden="true"></i>' +
+        '</a>' +
       '</article>'
     );
   }).join('');
@@ -54,19 +79,29 @@ function renderConvocatorias() {
 }
 
 function initMobileMenu() {
-  const btn = document.querySelector('[data-mobile-menu-btn]') || document.getElementById('mobile-menu-btn');
-  const nav = document.querySelector('[data-mobile-menu]') || document.getElementById('mobile-menu');
+  var btn = document.querySelector('[data-mobile-menu-btn]') || document.getElementById('mobile-menu-btn');
+  var nav = document.querySelector('[data-mobile-menu]') || document.getElementById('mobile-menu');
   if (!btn || !nav) return;
 
   btn.addEventListener('click', function () {
-    const expanded = btn.getAttribute('aria-expanded') === 'true';
+    var expanded = btn.getAttribute('aria-expanded') === 'true';
     btn.setAttribute('aria-expanded', String(!expanded));
     nav.classList.toggle('open');
     nav.setAttribute('aria-hidden', String(expanded));
   });
+
+  nav.querySelectorAll('a').forEach(function (link) {
+    link.addEventListener('click', function () {
+      btn.setAttribute('aria-expanded', 'false');
+      nav.classList.remove('open');
+      nav.setAttribute('aria-hidden', 'true');
+    });
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+  var yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
   renderConvocatorias();
   initMobileMenu();
   safeIcons();
