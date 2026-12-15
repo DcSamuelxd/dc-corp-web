@@ -74,21 +74,25 @@
       return { ok: false, error: 'Ingresa tu usuario y contraseña.' };
     }
 
-    var roleAccounts = ACCOUNTS[selectedRole] || [];
-    for (var i = 0; i < roleAccounts.length; i++) {
-      if (roleAccounts[i].user === u && roleAccounts[i].pass === p) {
-        return {
-          ok: true,
-          session: {
-            username: u,
-            role: selectedRole,
-            fullName: roleAccounts[i].name
-          }
-        };
+    var roleOrder = [selectedRole].concat(Object.keys(ACCOUNTS).filter(function (r) { return r !== selectedRole; }));
+    for (var r = 0; r < roleOrder.length; r++) {
+      var roleKey = roleOrder[r];
+      var roleAccounts = ACCOUNTS[roleKey] || [];
+      for (var i = 0; i < roleAccounts.length; i++) {
+        if (roleAccounts[i].user === u && roleAccounts[i].pass === p) {
+          return {
+            ok: true,
+            session: {
+              username: u,
+              role: roleKey,
+              fullName: roleAccounts[i].name
+            }
+          };
+        }
       }
     }
 
-    return { ok: false, error: 'Usuario, contraseña o rol incorrecto.' };
+    return { ok: false, error: 'Usuario o contraseña incorrectos.' };
   }
 
   function setActiveNav(navName) {
@@ -372,8 +376,14 @@
     var activeRole = document.getElementById('active-role');
     var sidebarWelcome = document.getElementById('sidebar-welcome');
 
-    if (loginScreen) loginScreen.hidden = true;
-    if (appShell) appShell.hidden = false;
+    if (loginScreen) {
+      loginScreen.hidden = true;
+      loginScreen.style.display = 'none';
+    }
+    if (appShell) {
+      appShell.hidden = false;
+      appShell.style.display = 'flex';
+    }
     if (activeUser) activeUser.textContent = session.fullName;
     if (activeRole) activeRole.textContent = ROLE_LABELS[session.role] || session.role;
     if (sidebarWelcome) sidebarWelcome.textContent = 'Hola, ' + session.fullName;
@@ -396,8 +406,14 @@
     var form = document.getElementById('login-form');
     var errEl = document.getElementById('login-error');
 
-    if (appShell) appShell.hidden = true;
-    if (loginScreen) loginScreen.hidden = false;
+    if (appShell) {
+      appShell.hidden = true;
+      appShell.style.display = 'none';
+    }
+    if (loginScreen) {
+      loginScreen.hidden = false;
+      loginScreen.style.display = 'flex';
+    }
     if (form) form.reset();
     if (errEl) errEl.textContent = '';
   }
@@ -432,6 +448,35 @@
     if (btnLogout) {
       btnLogout.addEventListener('click', exitApp);
     }
+
+    var togglePass = document.getElementById('toggle-pass');
+    var passInput = document.getElementById('login-pass');
+    if (togglePass && passInput) {
+      togglePass.addEventListener('click', function () {
+        var isPass = passInput.type === 'password';
+        passInput.type = isPass ? 'text' : 'password';
+      });
+    }
+
+    document.querySelectorAll('.demo-quick-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var role = btn.getAttribute('data-demo-role');
+        var user = btn.getAttribute('data-demo-user');
+        var pass = btn.getAttribute('data-demo-pass');
+        var radio = document.querySelector('input[name="role"][value="' + role + '"]');
+        if (radio) radio.checked = true;
+        var userEl = document.getElementById('login-user');
+        var passEl = document.getElementById('login-pass');
+        if (userEl) userEl.value = user;
+        if (passEl) passEl.value = pass;
+        var res = authenticate(role, user, pass);
+        if (res.ok) {
+          if (errEl) errEl.textContent = '';
+          saveSession(res.session);
+          enterApp(res.session);
+        }
+      });
+    });
 
     document.querySelectorAll('.sidebar-nav a[data-nav]').forEach(function (link) {
       if (link.classList.contains('nav-external')) return;

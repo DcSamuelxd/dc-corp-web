@@ -11,53 +11,94 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<link rel="stylesheet" href="styles.css?v=20261215d">
+<link rel="stylesheet" href="styles.css?v=20261215f">
 </head>
 <body>
 
 <section id="login-screen" class="login-container">
-  <div class="login-card">
-    <div class="login-brand">
-      <span class="login-badge">668-7263 · UGEL 01</span>
-      <h1>Intranet APAFA</h1>
-      <p>I.E. 7263 Roxanita Castro Witting</p>
-    </div>
+  <header class="login-header">
+    <a href="index.html" class="login-pill-link">
+      <i data-lucide="arrow-left" aria-hidden="true"></i>
+      <span>Volver al sitio</span>
+    </a>
+    <span class="login-badge">PORTAL APAFA · 668-7263</span>
+  </header>
 
-    <div class="role-selector">
-      <label class="role-option">
-        <input type="radio" name="role" value="admin_soporte" checked>
-        <span>Admin Soporte</span>
-      </label>
-      <label class="role-option">
-        <input type="radio" name="role" value="apafa">
-        <span>APAFA</span>
-      </label>
-      <label class="role-option">
-        <input type="radio" name="role" value="padres_familia">
-        <span>Padres de Familia</span>
-      </label>
-    </div>
-
-    <form id="login-form" novalidate>
-      <div class="field">
-        <label for="login-user">Usuario</label>
-        <input type="text" id="login-user" name="username" required autocomplete="username">
+  <div class="login-split">
+    <aside class="login-aside">
+      <div class="login-aside-top">
+        <div class="login-aside-brand">
+          <span class="brand-mark-sm" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
+          <span>I.E. 7263 Roxanita Castro Witting</span>
+        </div>
+        <span class="login-aside-ref">668-7263 · UGEL 01 · HUERTOS DE MANCHAY</span>
+        <h1>Intranet APAFA</h1>
+        <p>Acceso unificado para administración de soporte, directiva APAFA y padres de familia de Inicial 668, Primaria 7263 y Secundaria 7263.</p>
       </div>
-      <div class="field">
-        <label for="login-pass">Contraseña</label>
-        <input type="password" id="login-pass" name="password" required autocomplete="current-password">
+      <div class="login-aside-foot">
+        <p>Gestión comunitaria, padrón de socios, convocatorias y carné digital.</p>
       </div>
-      <button type="submit" class="btn-login">Ingresar</button>
-    </form>
+    </aside>
 
-    <div class="demo-credentials">
-      <h4>Acceso rápido (demo)</h4>
-      <p><strong>admin_soporte:</strong> admin / 1234</p>
-      <p><strong>apafa:</strong> apafa / 1234</p>
-      <p><strong>padres_familia:</strong> padre / 1234</p>
+    <div class="login-form-pane">
+      <div class="login-brand">
+        <h2>Iniciar sesión</h2>
+        <p>Selecciona tu perfil o ingresa directamente con tu usuario.</p>
+      </div>
+
+      <div class="role-selector">
+        <label class="role-option">
+          <input type="radio" name="role" value="admin_soporte" checked>
+          <span>Admin Soporte</span>
+        </label>
+        <label class="role-option">
+          <input type="radio" name="role" value="apafa">
+          <span>APAFA</span>
+        </label>
+        <label class="role-option">
+          <input type="radio" name="role" value="padres_familia">
+          <span>Padres de Familia</span>
+        </label>
+      </div>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="login-user">Usuario</label>
+          <input type="text" id="login-user" name="username" required autocomplete="username" placeholder="Ej: admin, apafa o padre">
+        </div>
+        <div class="field">
+          <label for="login-pass">Contraseña</label>
+          <div class="password-wrap">
+            <input type="password" id="login-pass" name="password" required autocomplete="current-password" placeholder="••••••••">
+            <button type="button" id="toggle-pass" class="toggle-pass" aria-label="Mostrar contraseña">
+              <i data-lucide="eye" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="login-error" class="login-error" role="alert"></div>
+
+        <button type="submit" class="btn-login">Ingresar a la Intranet</button>
+      </form>
+
+      <div class="demo-credentials">
+        <h4>Acceso rápido (demo)</h4>
+        <div class="demo-quick-grid">
+          <button type="button" class="demo-quick-btn" data-demo-role="admin_soporte" data-demo-user="admin" data-demo-pass="1234">
+            <strong>Admin</strong>
+            <span>admin / 1234</span>
+          </button>
+          <button type="button" class="demo-quick-btn" data-demo-role="apafa" data-demo-user="apafa" data-demo-pass="1234">
+            <strong>APAFA</strong>
+            <span>apafa / 1234</span>
+          </button>
+          <button type="button" class="demo-quick-btn" data-demo-role="padres_familia" data-demo-user="padre" data-demo-pass="1234">
+            <strong>Padre</strong>
+            <span>padre / 1234</span>
+          </button>
+        </div>
+      </div>
     </div>
-
-    <div id="login-error" class="login-error" role="alert"></div>
   </div>
 </section>
 
@@ -135,7 +176,7 @@
 <div id="printable-card"></div>
 <div id="toast-root"></div>
 
-<script src="data.js?v=20261215e"></script>
-<script src="app.js?v=20261215e"></script>
+<script src="data.js?v=20261215f"></script>
+<script src="app.js?v=20261215f"></script>
 </body>
 </html>
