@@ -21,36 +21,17 @@ function safeIcons() {
   }
 }
 
-function renderConvocatorias() {
+function renderConvocatoriasList(items) {
   var list = document.getElementById('convocatorias-list');
-  if (!list) return;
-
-  var items = [];
-  try {
-    var raw = localStorage.getItem('roxanita_apafa_668_7263_v1');
-    if (raw) {
-      var parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        items = parsed;
-      } else if (parsed && Array.isArray(parsed.convocatorias)) {
-        items = parsed.convocatorias;
-      }
-    }
-  } catch (e) {
-    items = [];
-  }
-
-  if (!Array.isArray(items) || items.length === 0) {
-    return;
-  }
+  if (!list || !Array.isArray(items) || items.length === 0) return;
 
   list.innerHTML = items.map(function (item) {
-    var titulo = escapeHtml(item.titulo || 'Comunicado institucional');
-    var tipo = escapeHtml(item.tipo || 'Convocatoria APAFA');
-    var estado = escapeHtml(item.estado || 'Vigente');
-    var fecha = escapeHtml(item.fecha || 'Por confirmar en Intranet APAFA');
-    var lugar = escapeHtml(item.lugar || 'Local institucional, Huertos de Manchay');
-    var descripcion = escapeHtml(item.descripcion || '');
+    var titulo = escapeHtml(item.title || item.titulo || 'Comunicado institucional');
+    var tipo = escapeHtml(item.type || item.tipo || 'Convocatoria APAFA');
+    var estado = escapeHtml(item.status || item.estado || 'Vigente');
+    var fecha = escapeHtml(item.event_date || item.fecha || 'Por confirmar en Intranet APAFA');
+    var lugar = escapeHtml(item.location || item.lugar || 'Local institucional, Huertos de Manchay');
+    var descripcion = escapeHtml(item.description || item.body || item.descripcion || '');
 
     return (
       '<article class="convocatoria-card">' +
@@ -76,6 +57,34 @@ function renderConvocatorias() {
   }).join('');
 
   safeIcons();
+}
+
+function renderConvocatorias() {
+  fetch('/api/rcw/public/convocatorias')
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (data) {
+      if (data && Array.isArray(data.events) && data.events.length > 0) {
+        renderConvocatoriasList(data.events);
+        return;
+      }
+      throw new Error('empty');
+    })
+    .catch(function () {
+      var items = [];
+      try {
+        var raw = localStorage.getItem('roxanita_apafa_668_7263_v1');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) items = parsed;
+          else if (parsed && Array.isArray(parsed.convocatorias)) items = parsed.convocatorias;
+        }
+      } catch (e) {
+        items = [];
+      }
+      if (Array.isArray(items) && items.length > 0) {
+        renderConvocatoriasList(items);
+      }
+    });
 }
 
 function initMobileMenu() {

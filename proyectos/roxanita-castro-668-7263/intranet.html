@@ -11,7 +11,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<link rel="stylesheet" href="styles.css?v=20261215f">
+<link rel="stylesheet" href="styles.css?v=20261215g">
 </head>
 <body>
 
@@ -133,19 +133,31 @@
           </a>
         </li>
         <li>
-          <a href="#" data-nav="documentos" data-role="admin_soporte,apafa" class="nav-link">
+          <a href="#" data-nav="asistencia" data-role="admin_soporte,apafa" class="nav-link">
+            <i data-lucide="scan-barcode"></i>
+            Marcar asistencia
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="stickers" data-role="admin_soporte,apafa" class="nav-link">
+            <i data-lucide="printer"></i>
+            Stickers y tarjetas
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="documentos" data-role="admin_soporte,apafa,padres_familia" class="nav-link">
             <i data-lucide="file-text"></i>
-            Documentos
+            Comunicados
           </a>
         </li>
         <li>
-          <a href="#" data-nav="cuotas" data-role="apafa,padres_familia" class="nav-link">
+          <a href="#" data-nav="cuotas" data-role="admin_soporte,apafa,padres_familia" class="nav-link">
             <i data-lucide="credit-card"></i>
-            Cuotas y pagos
+            Padrón y tarjetas
           </a>
         </li>
         <li>
-          <a href="#" data-nav="reportes" data-role="admin_soporte" class="nav-link">
+          <a href="#" data-nav="reportes" data-role="admin_soporte,apafa" class="nav-link">
             <i data-lucide="bar-chart-3"></i>
             Reportes
           </a>
@@ -176,7 +188,7 @@
 <div id="printable-card"></div>
 <div id="toast-root"></div>
 
-<script src="data.js?v=20261215f"></script>
-<script src="app.js?v=20261215f"></script>
+<script src="data.js?v=20261215g"></script>
+<script src="app.js?v=20261215g"></script>
 </body>
 </html>

@@ -26,3 +26,15 @@ fi
 find "$BACKUP_DIR" -type f -name "intranet-*.db" -mtime "+$RETENTION_DAYS" -delete
 
 echo "[backup-db] Respaldo creado: $DEST_FILE"
+
+RCW_DB_FILE="$APP_DIR/data/rcw_apafa.db"
+if [ -f "$RCW_DB_FILE" ]; then
+  RCW_DEST="$BACKUP_DIR/rcw_apafa-$STAMP.db"
+  if command -v sqlite3 >/dev/null 2>&1; then
+    sqlite3 "$RCW_DB_FILE" ".backup '$RCW_DEST'"
+  else
+    cp -p "$RCW_DB_FILE" "$RCW_DEST"
+  fi
+  find "$BACKUP_DIR" -type f -name "rcw_apafa-*.db" -mtime "+$RETENTION_DAYS" -delete
+  echo "[backup-db] Respaldo RCW creado: $RCW_DEST"
+fi

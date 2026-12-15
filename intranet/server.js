@@ -15,6 +15,8 @@ const whatsappRoutes = require('./routes/whatsapp');
 const { router: projectsRoutes } = require('./routes/projects');
 const { initMiluchaDb } = require('./lib/milucha-db');
 const miluchaRoutes = require('./routes/milucha');
+const { initRcwDb } = require('./lib/rcw-db');
+const rcwRoutes = require('./routes/rcw');
 const { startReminderScheduler } = require('./lib/notifications');
 const { initWhatsAppIfLinked } = require('./lib/whatsapp');
 
@@ -48,8 +50,10 @@ app.use(advisoriesRoutes);
 app.use(whatsappRoutes);
 app.use(projectsRoutes);
 app.use('/api/milucha', miluchaRoutes);
+app.use('/api/rcw', rcwRoutes);
 
 initMiluchaDb().catch((err) => console.error('Error initMiluchaDb:', err));
+initRcwDb().catch((err) => console.error('Error initRcwDb:', err));
 
 startReminderScheduler();
 initWhatsAppIfLinked();
