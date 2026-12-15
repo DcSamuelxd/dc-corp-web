@@ -1,658 +1,460 @@
 (function () {
-'use strict';
+  'use strict';
 
-// ===== Store =====
-window.RoxanitaStore = window.RoxanitaStore || {};
-const store = window.RoxanitaStore;
-const DATA_KEY = 'roxanita_store_v1';
-store.data = store.data || {};
-let initialized = false;
+  var SESSION_KEY = 'roxanita_session_v1';
 
-function saveStore() { try { localStorage.setItem(DATA_KEY, JSON.stringify(store.data)); } catch (e) {} }
-
-function addLog(level, message) {
-  if (!store.data.logs) store.data.logs = [];
-  store.data.logs.unshift({ time: new Date().toISOString(), level: level, message: message });
-  if (store.data.logs.length > 100) store.data.logs.pop();
-}
-
-function generateSocios() {
-  const arr = [];
-  const total = 1250;
-  for (let i = 1; i <= total; i++) {
-    arr.push({
-      id: i,
-      dni: '00000000-' + String(i).padStart(4, '0'),
-      nombre: 'Socio ' + i,
-      sticker: '',
-      email: '',
-      telefono: ''
-    });
-  }
-  return arr;
-}
-
-function initData() {
-  store.data = {
-    socios: generateSocios(),
-    eventos: [
-      { id: 1, tipo: 'Asamblea', nombre: 'Asamblea Ordinaria', fecha: '2025-01-15', lugar: 'Salon A' },
-      { id: 2, tipo: 'Faena', nombre: 'Faena de Carnaval', fecha: '2025-02-20', lugar: 'Patio B' }
+  var ACCOUNTS = {
+    admin_soporte: [
+      { user: 'admin', pass: '1234', name: 'Administrador de Soporte' },
+      { user: 'admin_soporte', pass: 'admin123', name: 'Administrador de Soporte' }
     ],
-    asistencias: [],
-    marcaciones: [],
-    logs: [],
-    usuarios: [],
-    tablas: ['socios','eventos','asistencias','marcaciones','logs','usuarios','backups'],
-    settings: {}
+    apafa: [
+      { user: 'apafa', pass: '1234', name: 'Directiva APAFA' },
+      { user: 'apafa', pass: 'apafa123', name: 'Directiva APAFA' }
+    ],
+    padres_familia: [
+      { user: 'padre', pass: '1234', name: 'Padre / Apoderado' },
+      { user: 'padres_familia', pass: 'padres123', name: 'Representantes Padres de Familia' }
+    ]
   };
-  addLog('INFO', 'Inicialización de datos');
-  saveStore();
-}
 
-function loadStore() {
-  if (initialized) return;
-  initialized = true;
-  try {
-    const raw = localStorage.getItem(DATA_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.socios)) {
-        store.data = parsed;
-      } else {
-        throw new Error('bad');
-      }
-    }
-  } catch (e) {
-    initData();
-  }
-}
-loadStore();
-
-// ===== escapeHtml & safeIcons =====
-function escapeHtml(s) {
-  if (s === null || s === undefined) return '';
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-function safeIcons() {
-  try {
-    document.querySelectorAll('i[data-fa], .fa, [data-icon], [data-icon]').forEach(function (el) {
-      if (el.getAttribute('data-safe') !== '1') {
-        el.setAttribute('data-safe', '1');
-        if (!el.getAttribute('aria-label')) {
-          el.setAttribute('aria-label', el.getAttribute('data-icon') || el.textContent || 'icon');
-        }
-      }
-    });
-    document.querySelectorAll('img').forEach(function (img) {
-      if (!img.getAttribute('alt')) img.setAttribute('alt', '');
-    });
-  } catch (e) {}
-}
-
-// ===== Utilities =====
-function downloadBlob(content, filename, type) {
-  const blob = new Blob([content], { type: type });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-}
-
-function toCsv(arr) {
-  if (!arr || !arr.length) return '';
-  const headers = Object.keys(arr[0]);
-  let csv = headers.join(',') + '\n';
-  arr.forEach(function (row) {
-    csv += headers.map(function (h) { return escapeHtml(row[h] === null || row[h] === undefined ? '' : row[h]); }).join(',') + '\n';
-  });
-  return csv;
-}
-
-function beep(freq, duration) {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = freq;
-    osc.type = 'sine';
-    gain.gain.value = 0.1;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-    osc.stop(ctx.currentTime + duration);
-  } catch (e) {}
-}
-
-// camera streams
-const cameraStreams = [];
-function stopAllCameraStreams() {
-  cameraStreams.forEach(function (s) {
-    if (s && s.getTracks) {
-      s.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-    }
-  });
-  cameraStreams.length = 0;
-}
-
-// load script helper
-window.loadScript = function (src) {
-  return new Promise(function (resolve, reject) {
-    if (window.__loadedScripts && window.__loadedScripts[src]) { resolve(); return; }
-    const s = document.createElement('script');
-    s.src = src;
-    s.onload = function () {
-      window.__loadedScripts = window.__loadedScripts || {};
-      window.__loadedScripts[src] = true;
-      resolve();
-    };
-    s.onerror = reject;
-    document.head.appendChild(s);
-  });
-};
-
-const SCRIPT_SRC = {
-  chart: 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
-  jsbarcode: 'https://cdn.jsdelivr.net/npm/jsbarcode@3.0.0/dist/JsBarcode.min.js',
-  qrcode: 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'
-};
-
-// ===== Roles =====
-function showRole(role) {
-  window.RoxanitaStore.role = role;
-  document.querySelectorAll('.role-panel').forEach(function (p) {
-    if (p.id === 'role-' + role) p.style.display = 'block';
-    else p.style.display = 'none';
-  });
-  document.querySelectorAll('[data-role]').forEach(function (btn) {
-    if (btn.getAttribute('data-role') === role) btn.classList.add('active');
-    else btn.classList.remove('active');
-  });
-  if (role === 'admin_soporte') initAdmin();
-  if (role === 'apafa') initApafa();
-  if (role === 'padres_familia') initPadres();
-}
-
-// ===== Admin =====
-function initAdmin() {
-  renderAdminKPIs();
-  renderAdminTables();
-  renderLogs();
-  renderUsers();
-  setupAdminEvents();
-}
-
-function renderAdminKPIs() {
-  function setText(id, txt) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = txt;
-  }
-  setText('kpi-socios', '1,250+');
-  setText('kpi-server', 'Online');
-  setText('kpi-latency', '42 ms');
-  setText('kpi-uptime', '99.98%');
-  setText('kpi-storage', '1.2 GB');
-}
-
-function renderAdminTables() {
-  const c = document.getElementById('admin-tables');
-  if (!c) return;
-  let html = '<h3>Tablas</h3><ul>';
-  (store.data.tablas || []).forEach(function (t) { html += '<li>' + escapeHtml(t) + '</li>'; });
-  html += '</ul>';
-  c.innerHTML = html;
-}
-
-function renderLogs() {
-  const c = document.getElementById('admin-logs');
-  if (!c) return;
-  let html = '<ul>';
-  (store.data.logs || []).forEach(function (l) {
-    html += '<li><strong>' + escapeHtml(l.level) + '</strong> ' + escapeHtml(l.message) + ' <span>' + escapeHtml(l.time || '') + '</span></li>';
-  });
-  html += '</ul>';
-  c.innerHTML = html;
-}
-
-function renderUsers() {
-  const c = document.getElementById('admin-users');
-  if (!c) return;
-  let html = '<ul>';
-  (store.data.usuarios || []).forEach(function (u) {
-    html += '<li>' + escapeHtml(u.nombre || '') + ' - ' + escapeHtml(u.rol || '') + '</li>';
-  });
-  html += '</ul>';
-  c.innerHTML = html;
-}
-
-function setupAdminEvents() {
-  const btnGen = document.getElementById('btn-generar-lote');
-  if (btnGen) {
-    btnGen.addEventListener('click', function () {
-      const n = 250;
-      for (let i = 1; i <= n; i++) {
-        const id = store.data.socios.length + 1;
-        store.data.socios.push({
-          id: id,
-          dni: '00000000-' + String(id).padStart(4, '0'),
-          nombre: 'Nuevo Socio ' + id,
-          sticker: ''
-        });
-      }
-      addLog('ADMIN', 'Generado lote de ' + n + ' socios');
-      saveStore();
-      renderAdminKPIs();
-      alert('Lote generado: +250 socios');
-    });
-  }
-  const btnBackupJson = document.getElementById('btn-backup-json');
-  if (btnBackupJson) {
-    btnBackupJson.addEventListener('click', function () { downloadBlob(JSON.stringify(store.data, null, 2), 'backup.json', 'application/json'); });
-  }
-  const btnBackupCsv = document.getElementById('btn-backup-csv');
-  if (btnBackupCsv) {
-    btnBackupCsv.addEventListener('click', function () { downloadBlob(toCsv(store.data.socios), 'socios.csv', 'text/csv'); });
-  }
-  const btnClean = document.getElementById('btn-clean');
-  if (btnClean) {
-    btnClean.addEventListener('click', function () {
-      if (confirm('¿Limpiar todos los datos?')) {
-        localStorage.removeItem(DATA_KEY);
-        location.reload();
-      }
-    });
-  }
-  const inputLog = document.getElementById('admin-log-input');
-  if (inputLog) {
-    inputLog.addEventListener('keyup', function (e) {
-      if (e.key === 'Enter') {
-        addLog('ADMIN', inputLog.value);
-        inputLog.value = '';
-        saveStore();
-        renderLogs();
-      }
-    });
-  }
-  const btnAddUser = document.getElementById('btn-add-user');
-  if (btnAddUser) {
-    btnAddUser.addEventListener('click', function () {
-      const nombre = document.getElementById('user-nombre');
-      const rol = document.getElementById('user-rol');
-      if (nombre && rol) {
-        store.data.usuarios.push({ nombre: nombre.value, rol: rol.value });
-        addLog('ADMIN', 'Usuario creado: ' + nombre.value);
-        saveStore();
-        renderUsers();
-      }
-    });
-  }
-}
-
-// ===== Apafa =====
-function initApafa() {
-  renderApafaKpis();
-  initApafaEvents();
-  loadScript(SCRIPT_SRC.chart).then(function () {
-    initChart();
-  }).catch(function () {});
-  initSearch();
-  initStickerManager();
-  initMeatGenerator();
-  initExportCsv();
-  initUsbReader();
-  initCameraScanner();
-}
-
-function computeKpisApafa() {
-  const totalSocios = store.data.socios ? store.data.socios.length : 0;
-  let asamblea = null;
-  let faena = null;
-  (store.data.eventos || []).forEach(function (e) {
-    if (e.tipo === 'Asamblea') { if (!asamblea || new Date(e.fecha) > new Date(asamblea.fecha)) asamblea = e; }
-    if (e.tipo === 'Faena') { if (!faena || new Date(e.fecha) > new Date(faena.fecha)) faena = e; }
-  });
-  function attendancePct(event) {
-    if (!event) return 0;
-    const ids = (store.data.asistencias || []).filter(function (a) { return a.eventoId === event.id; }).map(function (a) { return a.socioId; });
-    if (!ids.length) return 0;
-    return Math.round((ids.length / (totalSocios || 1)) * 100);
-  }
-  const today = new Date(); today.setHours(0,0,0,0);
-  const marcacionesHoy = (store.data.marcaciones || []).filter(function (m) { return new Date(m.fecha) >= today; }).length;
-  return {
-    totalSocios: totalSocios,
-    asistenciaAsamblea: attendancePct(asamblea),
-    asistenciaFaena: attendancePct(faena),
-    marcacionesHoy: marcacionesHoy
+  var ROLE_LABELS = {
+    admin_soporte: 'Admin Soporte',
+    apafa: 'APAFA',
+    padres_familia: 'Padres de Familia'
   };
-}
 
-function renderApafaKpis() {
-  function setText(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
-  const kpis = computeKpisApafa();
-  setText('apafa-total-socios', kpis.totalSocios + '+');
-  setText('apafa-asistencia-asm', kpis.asistenciaAsamblea + '%');
-  setText('apafa-asistencia-faena', kpis.asistenciaFaena + '%');
-  setText('apafa-marcaciones', kpis.marcacionesHoy);
-}
-
-var chartInstance = null;
-function initChart() {
-  const canvas = document.getElementById('apafa-chart');
-  if (!canvas || typeof Chart === 'undefined') return;
-  const kpis = computeKpisApafa();
-  chartInstance = new Chart(canvas, {
-    type: 'bar',
-    data: {
-      labels: ['Socios', 'Asistencia Asamblea %', 'Asistencia Faena %', 'Marcaciones Hoy'],
-      datasets: [{
-        label: 'KPIs',
-        data: [kpis.totalSocios, kpis.asistenciaAsamblea, kpis.asistenciaFaena, kpis.marcacionesHoy],
-        backgroundColor: ['#888', '#3b82f6', '#22c55e', '#f59e0']
-      }]
-    },
-    options: { responsive: true, scales: { y: { beginAtZero: true } } }
-  });
-}
-
-function initApafaEvents() {
-  const list = document.getElementById('apafa-eventos');
-  const form = document.getElementById('apafa-event-form');
-  if (!list) return;
-  function render() {
-    let html = '';
-    (store.data.eventos || []).forEach(function (e) {
-      html += '<div class="evento"><span>' + escapeHtml(e.tipo) + ' ' + escapeHtml(e.nombre) + '</span><button onclick="window.RoxanitaStore.deleteEvento(' + e.id + ')">Eliminar</button></div>';
-    });
-    list.innerHTML = html;
+  function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
-  render();
-  if (form) {
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      const tipo = document.getElementById('evento-tipo');
-      const nombre = document.getElementById('evento-nombre');
-      const fecha = document.getElementById('evento-fecha');
-      if (tipo && nombre && fecha) {
-        store.data.eventos.push({ id: store.data.eventos.length + 1, tipo: tipo.value, nombre: nombre.value, fecha: fecha.value, lugar: '' });
-        addLog('APAFA', 'Evento creado: ' + nombre.value);
-        saveStore();
-        render();
+
+  function safeIcons() {
+    try {
+      if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
       }
-    });
+    } catch (e) {}
   }
-}
 
-window.RoxanitaStore.deleteEvento = function (id) {
-  store.data.eventos = (store.data.eventos || []).filter(function (e) { return e.id !== id; });
-  addLog('APAFA', 'Evento eliminado: ' + id);
-  saveStore();
-  if (document.getElementById('apafa-eventos')) initApafaEvents();
-};
+  function getStore() {
+    return window.RoxanitaStore || { data: { socios: [], events: [], attendance: [], comunicados: [], users: [], auditLogs: [] } };
+  }
 
-// USB reader
-function initUsbReader() {
-  const input = document.getElementById('usb-reader');
-  if (!input) return;
-  if (input.getAttribute('autofocus') === null) input.setAttribute('autofocus', 'autofocus');
-  if (input.focus) input.focus();
-  input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const code = input.value.trim();
-      if (code) {
-        beep(880, 0.1);
-        processCode(code);
-        input.value = '';
-      }
+  function getSession() {
+    try {
+      var raw = sessionStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
     }
-  });
-}
+  }
 
-// processCode and anti-duplicates
-function processCode(code) {
-  code = code.trim();
-  if (!code) return;
-  const socios = store.data.socios || [];
-  if (socios.some(function (s) { return s.id == code || s.dni == code; })) {
-    addLog('APAFA', 'Código duplicado ignorado: ' + code);
-    return;
+  function saveSession(session) {
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch (e) {}
   }
-  const id = socios.length + 1;
-  socios.push({ id: id, dni: code, nombre: 'Código ' + code, sticker: '', email: '', telefono: '' });
-  addLog('APAFA', 'Socio agregado por código: ' + code);
-  saveStore();
-  if (document.getElementById('apafa-total-socios')) renderApafaKpis();
-  alert('Código escaneado/registrado: ' + code);
-}
 
-// Camera scanner
-function initCameraScanner() {
-  const video = document.getElementById('scanner-video');
-  if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    return;
+  function clearSession() {
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
   }
-  let stream = null;
-  let detector = null;
-  if ('BarcodeDetector' in window) {
-    detector = new window.BarcodeDetector({ formats: ['code_128', 'qr_code'] });
-  }
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (s) {
-    stream = s;
-    cameraStreams.push(s);
-    if (video) {
-      video.srcObject = s;
-      if (video.play) video.play();
+
+  function authenticate(selectedRole, username, password) {
+    var u = (username || '').trim().toLowerCase();
+    var p = (password || '').trim();
+    if (!u || !p) {
+      return { ok: false, error: 'Ingresa tu usuario y contraseña.' };
     }
-    if (detector && video) {
-      const tick = async function () {
-        try {
-          const codes = await detector.detect(video);
-          if (codes && codes.length) {
-            codes.forEach(function (c) { processCode(c.rawValue); });
+
+    var roleAccounts = ACCOUNTS[selectedRole] || [];
+    for (var i = 0; i < roleAccounts.length; i++) {
+      if (roleAccounts[i].user === u && roleAccounts[i].pass === p) {
+        return {
+          ok: true,
+          session: {
+            username: u,
+            role: selectedRole,
+            fullName: roleAccounts[i].name
           }
-        } catch (e) {}
-        setTimeout(tick, 500);
-      };
-      tick();
-    }
-  }).catch(function (e) {
-    console.error(e);
-  });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden && stream) {
-      stopAllCameraStreams();
-      stream = null;
-    }
-  });
-}
-
-// Manual search paginated
-function initSearch() {
-  const input = document.getElementById('apafa-search');
-  const list = document.getElementById('apafa-search-results');
-  const pages = document.getElementById('apafa-pagination');
-  if (!input || !list) return;
-  let query = '';
-  let page = 0;
-  function renderPage() {
-    const all = (store.data.socios || []).filter(function (s) {
-      if (!query) return true;
-      const q = query.toLowerCase();
-      return (s.nombre || '').toLowerCase().includes(q) || (s.dni || '').includes(q) || (s.id || '').toString().includes(q);
-    });
-    const start = page * 25;
-    const slice = all.slice(start, start + 25);
-    let html = '';
-    slice.forEach(function (s) {
-      html += '<div class="socio-result">' + escapeHtml(s.nombre) + ' ' + escapeHtml(s.dni) + ' <button onclick="window.RoxanitaStore.assignSticker(' + s.id + ', \'668-7263\')">Asignar sticker</button></div>';
-    });
-    list.innerHTML = html;
-    if (pages) {
-      let htmlp = '';
-      if (all.length > 25) {
-        const totalPages = Math.ceil(all.length / 25);
-        if (page > 0) htmlp += '<button onclick="window.RoxanitaStore.goSearchPage(' + (page - 1) + ')">Anterior</button>';
-        if (page < totalPages - 1) htmlp += '<button onclick="window.RoxanitaStore.goSearchPage(' + (page + 1) + ')">Siguiente</button>';
+        };
       }
-      pages.innerHTML = htmlp;
     }
-  }
-  if (input) input.addEventListener('input', function () { query = input.value; page = 0; renderPage(); });
-  window.RoxanitaStore.goSearchPage = function (p) { page = p; renderPage(); };
-  window.RoxanitaStore.assignSticker = function (id, sticker) {
-    const s = (store.data.socios || []).find(function (x) { return x.id == id; });
-    if (s) { s.sticker = sticker; addLog('APAFA', 'Sticker asignado a socio ' + id + ': ' + sticker); saveStore(); }
-  };
-  renderPage();
-}
 
-// Sticker manager
-function initStickerManager() {
-  const btn = document.getElementById('btn-asignar-sticker');
-  if (btn) {
-    btn.addEventListener('click', function () {
-      const id = document.getElementById('sticker-socio-id');
-      if (id && id.value) {
-        window.RoxanitaStore.assignSticker(id.value, '668-7263');
-        alert('Sticker asignado');
+    return { ok: false, error: 'Usuario, contraseña o rol incorrecto.' };
+  }
+
+  function setActiveNav(navName) {
+    document.querySelectorAll('.sidebar-nav a[data-nav]').forEach(function (link) {
+      if (link.getAttribute('data-nav') === navName) {
+        link.classList.add('active');
+      } else {
+        link.classList.remove('active');
       }
     });
   }
-}
 
-// Meat generator with JsBarcode and QRCode
-function initMeatGenerator() {
-  const btn = document.getElementById('btn-generar-carne');
-  if (btn) {
-    btn.addEventListener('click', function () {
-      const id = document.getElementById('carne-id');
-      if (id && id.value) {
-        generateMeat(id.value);
+  function renderDashboard(session) {
+    var store = getStore();
+    var data = store.data || {};
+    var socios = data.socios || [];
+    var events = data.events || [];
+    var attendance = data.attendance || [];
+    var comunicados = data.comunicados || [];
+
+    var main = document.getElementById('main-content');
+    if (!main) return;
+
+    var eventsHtml = events.slice(0, 5).map(function (ev) {
+      return (
+        '<div class="evento">' +
+          '<strong>' + escapeHtml(ev.title || ev.nombre || 'Evento') + '</strong>' +
+          '<div>' + escapeHtml(ev.date || ev.fecha || '') + '</div>' +
+          '<p>' + escapeHtml(ev.description || '') + '</p>' +
+        '</div>'
+      );
+    }).join('') || '<p>No hay eventos registrados.</p>';
+
+    var comHtml = comunicados.slice(0, 5).map(function (c) {
+      return (
+        '<div class="evento">' +
+          '<strong>' + escapeHtml(c.title || 'Comunicado') + '</strong>' +
+          '<div>' + escapeHtml(c.date || '') + ' · ' + escapeHtml(c.audience || 'Todos') + '</div>' +
+          '<p>' + escapeHtml(c.body || '') + '</p>' +
+        '</div>'
+      );
+    }).join('') || '<p>No hay comunicados publicados.</p>';
+
+    main.innerHTML =
+      '<h2>Panel principal — ' + escapeHtml(ROLE_LABELS[session.role] || session.role) + '</h2>' +
+      '<p>Bienvenido, <strong>' + escapeHtml(session.fullName) + '</strong>. Resumen institucional de la I.E. 7263 Roxanita Castro Witting (668-7263).</p>' +
+      '<table>' +
+        '<thead><tr><th>Socios registrados</th><th>Eventos</th><th>Asistencias</th><th>Comunicados</th></tr></thead>' +
+        '<tbody><tr><td>' + socios.length + '</td><td>' + events.length + '</td><td>' + attendance.length + '</td><td>' + comunicados.length + '</td></tr></tbody>' +
+      '</table>' +
+      '<h3>Próximas asambleas y faenas</h3>' + eventsHtml +
+      '<h3>Últimos comunicados</h3>' + comHtml;
+  }
+
+  function renderDocumentos(session) {
+    var store = getStore();
+    var comunicados = (store.data && store.data.comunicados) || [];
+    var main = document.getElementById('main-content');
+    if (!main) return;
+
+    var listHtml = comunicados.map(function (c) {
+      return (
+        '<div class="evento">' +
+          '<strong>' + escapeHtml(c.title) + '</strong>' +
+          '<div>' + escapeHtml(c.date || '') + ' · ' + escapeHtml(c.audience || 'Todos') + '</div>' +
+          '<p>' + escapeHtml(c.body || '') + '</p>' +
+        '</div>'
+      );
+    }).join('') || '<p>No hay comunicados registrados.</p>';
+
+    main.innerHTML =
+      '<h2>Documentos y Comunicados</h2>' +
+      '<form id="form-comunicado" class="evento">' +
+        '<h3>Publicar nuevo comunicado</h3>' +
+        '<div class="field"><label for="com-title">Título</label><input id="com-title" type="text" required></div>' +
+        '<div class="field"><label for="com-audience">Dirigido a</label><select id="com-audience"><option value="Todos">Todos</option><option value="Inicial 668">Inicial 668</option><option value="Primaria 7263">Primaria 7263</option><option value="Secundaria 7263">Secundaria 7263</option></select></div>' +
+        '<div class="field"><label for="com-body">Detalle</label><textarea id="com-body" rows="3" required></textarea></div>' +
+        '<button type="submit">Publicar comunicado</button>' +
+      '</form>' +
+      '<h3>Comunicados publicados</h3>' +
+      listHtml;
+
+    var form = document.getElementById('form-comunicado');
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var title = document.getElementById('com-title').value.trim();
+        var audience = document.getElementById('com-audience').value;
+        var body = document.getElementById('com-body').value.trim();
+        if (!title || !body) return;
+        store.data.comunicados.unshift({
+          id: 'com-' + Date.now(),
+          title: title,
+          audience: audience,
+          body: body,
+          date: new Date().toISOString().slice(0, 10)
+        });
+        if (typeof store.save === 'function') store.save();
+        renderDocumentos(session);
+      });
+    }
+  }
+
+  function renderCarne(socio) {
+    var modalRoot = document.getElementById('modal-root');
+    if (!modalRoot || !socio) return;
+
+    modalRoot.innerHTML =
+      '<div class="evento" style="margin:24px; max-width:480px;">' +
+        '<h3>Carné Digital APAFA</h3>' +
+        '<p><strong>Apoderado:</strong> ' + escapeHtml(socio.parentName) + '</p>' +
+        '<p><strong>Estudiante:</strong> ' + escapeHtml(socio.studentName) + '</p>' +
+        '<p><strong>Nivel:</strong> ' + escapeHtml(socio.level) + ' (' + escapeHtml(socio.gradeSection) + ')</p>' +
+        '<p><strong>Código:</strong> ' + escapeHtml(socio.code) + ' · <strong>DNI:</strong> ' + escapeHtml(socio.dni) + '</p>' +
+        '<svg id="carne-barcode"></svg>' +
+        '<div id="carne-qr" style="margin-top:12px;"></div>' +
+        '<button type="button" id="close-carne" style="margin-top:12px;">Cerrar</button>' +
+      '</div>';
+
+    try {
+      if (typeof JsBarcode !== 'undefined') {
+        JsBarcode('#carne-barcode', socio.barcode || socio.code, { format: 'CODE128', width: 2, height: 48 });
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof QRCode !== 'undefined') {
+        var qrEl = document.getElementById('carne-qr');
+        if (qrEl) new QRCode(qrEl, { text: socio.code + '|' + socio.dni, width: 96, height: 96 });
+      }
+    } catch (e) {}
+
+    var closeBtn = document.getElementById('close-carne');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        modalRoot.innerHTML = '';
+      });
+    }
+  }
+
+  function renderCuotas() {
+    var store = getStore();
+    var main = document.getElementById('main-content');
+    if (!main) return;
+
+    main.innerHTML =
+      '<h2>Cuotas, Padrón de Socios y Carné</h2>' +
+      '<div class="field"><label for="socio-search">Buscar por código, DNI, apoderado, estudiante o nivel</label><input id="socio-search" type="search" placeholder="Ej. SOC-0001, Inicial 668..."></div>' +
+      '<div id="socio-table-wrap"></div>';
+
+    var input = document.getElementById('socio-search');
+    var wrap = document.getElementById('socio-table-wrap');
+
+    function updateTable(query) {
+      var res = typeof store.findByQuery === 'function'
+        ? store.findByQuery(query, 1, 20)
+        : { total: 0, results: [] };
+
+      var rows = res.results.map(function (s) {
+        return (
+          '<tr>' +
+            '<td>' + escapeHtml(s.code) + '</td>' +
+            '<td>' + escapeHtml(s.dni) + '</td>' +
+            '<td>' + escapeHtml(s.parentName) + '</td>' +
+            '<td>' + escapeHtml(s.studentName) + '</td>' +
+            '<td>' + escapeHtml(s.level) + '</td>' +
+            '<td>' + escapeHtml(s.status) + '</td>' +
+            '<td><button type="button" data-carne-id="' + escapeHtml(s.id) + '">Carné</button></td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      wrap.innerHTML =
+        '<p>Mostrando ' + res.results.length + ' de ' + res.total + ' socios.</p>' +
+        '<table>' +
+          '<thead><tr><th>Código</th><th>DNI</th><th>Apoderado</th><th>Estudiante</th><th>Nivel</th><th>Estado</th><th>Acción</th></tr></thead>' +
+          '<tbody>' + (rows || '<tr><td colspan="7">Sin resultados.</td></tr>') + '</tbody>' +
+        '</table>';
+
+      wrap.querySelectorAll('[data-carne-id]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-carne-id');
+          var socio = (store.data.socios || []).find(function (item) { return item.id === id; });
+          renderCarne(socio);
+        });
+      });
+    }
+
+    updateTable('');
+    if (input) {
+      input.addEventListener('input', function () {
+        updateTable(input.value);
+      });
+    }
+  }
+
+  function renderReportes() {
+    var store = getStore();
+    var data = store.data || {};
+    var main = document.getElementById('main-content');
+    if (!main) return;
+
+    main.innerHTML =
+      '<h2>Reportes y Exportación</h2>' +
+      '<p>Exporta el padrón completo de socios o revisa las asistencias registradas.</p>' +
+      '<button type="button" id="btn-export-socios">Exportar padrón de socios (CSV)</button>' +
+      '<table>' +
+        '<thead><tr><th>Evento</th><th>Asistencias</th></tr></thead>' +
+        '<tbody>' +
+          (data.events || []).map(function (ev) {
+            var count = (data.attendance || []).filter(function (a) { return a.eventId === ev.id; }).length;
+            return '<tr><td>' + escapeHtml(ev.title) + '</td><td>' + count + '</td></tr>';
+          }).join('') +
+        '</tbody>' +
+      '</table>';
+
+    var btn = document.getElementById('btn-export-socios');
+    if (btn && typeof store.exportCsv === 'function') {
+      btn.addEventListener('click', function () {
+        store.exportCsv(data.socios || [], 'socios_roxanita_668_7263.csv');
+      });
+    }
+  }
+
+  function renderUsuarios() {
+    var store = getStore();
+    var data = store.data || {};
+    var main = document.getElementById('main-content');
+    if (!main) return;
+
+    main.innerHTML =
+      '<h2>Usuarios y Auditoría</h2>' +
+      '<table>' +
+        '<thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th></tr></thead>' +
+        '<tbody>' +
+          (data.users || []).map(function (u) {
+            return '<tr><td>' + escapeHtml(u.username) + '</td><td>' + escapeHtml(u.fullName) + '</td><td>' + escapeHtml(u.role) + '</td><td>' + escapeHtml(u.status) + '</td></tr>';
+          }).join('') +
+        '</tbody>' +
+      '</table>' +
+      '<h3>Últimos registros de auditoría</h3>' +
+      '<table>' +
+        '<thead><tr><th>Acción</th><th>Entidad</th><th>Detalle</th></tr></thead>' +
+        '<tbody>' +
+          (data.auditLogs || []).slice(-10).reverse().map(function (log) {
+            return '<tr><td>' + escapeHtml(log.action) + '</td><td>' + escapeHtml(log.entity) + '</td><td>' + escapeHtml(log.details) + '</td></tr>';
+          }).join('') +
+        '</tbody>' +
+      '</table>';
+  }
+
+  function renderPerfil(session) {
+    var main = document.getElementById('main-content');
+    if (!main) return;
+
+    main.innerHTML =
+      '<h2>Perfil de Usuario</h2>' +
+      '<div class="evento">' +
+        '<p><strong>Nombre:</strong> ' + escapeHtml(session.fullName) + '</p>' +
+        '<p><strong>Usuario:</strong> ' + escapeHtml(session.username) + '</p>' +
+        '<p><strong>Rol activo:</strong> ' + escapeHtml(ROLE_LABELS[session.role] || session.role) + '</p>' +
+        '<p><strong>Institución:</strong> I.E. 7263 Roxanita Castro Witting (668-7263) · UGEL 01</p>' +
+      '</div>';
+  }
+
+  function navigate(navName, session) {
+    setActiveNav(navName);
+    if (navName === 'dashboard') renderDashboard(session);
+    else if (navName === 'documentos') renderDocumentos(session);
+    else if (navName === 'cuotas') renderCuotas();
+    else if (navName === 'reportes') renderReportes();
+    else if (navName === 'usuarios') renderUsuarios();
+    else if (navName === 'perfil') renderPerfil(session);
+    safeIcons();
+  }
+
+  function enterApp(session) {
+    var loginScreen = document.getElementById('login-screen');
+    var appShell = document.getElementById('app-shell');
+    var activeUser = document.getElementById('active-user');
+    var activeRole = document.getElementById('active-role');
+    var sidebarWelcome = document.getElementById('sidebar-welcome');
+
+    if (loginScreen) loginScreen.hidden = true;
+    if (appShell) appShell.hidden = false;
+    if (activeUser) activeUser.textContent = session.fullName;
+    if (activeRole) activeRole.textContent = ROLE_LABELS[session.role] || session.role;
+    if (sidebarWelcome) sidebarWelcome.textContent = 'Hola, ' + session.fullName;
+
+    document.querySelectorAll('.sidebar-nav a[data-role]').forEach(function (link) {
+      var allowed = (link.getAttribute('data-role') || '').split(',');
+      var li = link.closest('li');
+      if (li) {
+        li.hidden = allowed.indexOf(session.role) === -1;
       }
     });
+
+    navigate('dashboard', session);
   }
-}
-function generateMeat(id) {
-  const promises = [];
-  if (typeof JSBarcodesGenerator === 'undefined') promises.push(window.loadScript(SCRIPT_SRC.jsbarcode));
-  if (typeof QRCode === 'undefined') promises.push(window.loadScript(SCRIPT_SRC.qrcode));
-  Promise.all(promises).then(function () {
-    const container = document.getElementById('carne-result');
-    if (!container) return;
-    let html = '';
-    if (typeof JSBarcodesGenerator !== 'undefined') {
-      const canvas = document.createElement('canvas');
-      try {
-        JSBarcodesGenerator('code128', id).generate(canvas, function (b) { html += '<div>Code 128: <canvas></canvas>'; });
-      } catch (e) {}
-    }
-    if (typeof QRCode !== 'undefined') {
-      try {
-        QRCode.toDataURL(id, function (data) { html += '<div>QR: <img src="' + data + '"></div>'; });
-      } catch (e) {}
-    }
-    container.innerHTML = html;
-  }).catch(function () {});
-}
 
-// Export CSV for apafa
-function initExportCsv() {
-  const btn = document.getElementById('btn-export-csv');
-  if (btn) {
-    btn.addEventListener('click', function () { downloadBlob(toCsv(store.data.socios), 'socios.csv', 'text/csv'); });
+  function exitApp() {
+    clearSession();
+    var loginScreen = document.getElementById('login-screen');
+    var appShell = document.getElementById('app-shell');
+    var form = document.getElementById('login-form');
+    var errEl = document.getElementById('login-error');
+
+    if (appShell) appShell.hidden = true;
+    if (loginScreen) loginScreen.hidden = false;
+    if (form) form.reset();
+    if (errEl) errEl.textContent = '';
   }
-}
 
-// ===== Padres Familia =====
-function initPadres() {
-  initPapelCard();
-  renderPadresHistory();
-}
+  function init() {
+    safeIcons();
 
-function renderPadresHistory() {
-  const c = document.getElementById('padres-historial');
-  if (!c) return;
-  let html = '';
-  (store.data.eventos || []).forEach(function (e) {
-    html += '<div>Faena/Asamblea: ' + escapeHtml(e.tipo) + ' ' + escapeHtml(e.nombre) + ' - ' + escapeHtml(e.fecha || '') + '</div>';
-  });
-  (store.data.settings.comunicados || []).forEach(function (c) {
-    html += '<div>Comunicado: ' + escapeHtml(c) + '</div>';
-  });
-  c.innerHTML = html;
-}
+    var loginForm = document.getElementById('login-form');
+    var errEl = document.getElementById('login-error');
 
-function initPapelCard() {
-  const input = document.getElementById('padres-socio-id');
-  const btn = document.getElementById('btn-papel-apa');
-  if (!input || !btn) return;
-  btn.addEventListener('click', function () {
-    const id = input.value;
-    if (id) {
-      const w = window.open('', '_blank');
-      if (!w) { alert('Popup blocked'); return; }
-      w.document.write('<html><head><title>Tarjeta APAFA</title></head><body>');
-      w.document.write('<h1>Tarjeta Virtual APAFA</h1>');
-      w.document.write('<div id="apa-content"></div>');
-      w.document.write('</body></html>');
-      w.document.close();
-      let promises = [];
-      if (typeof JSBarcodesGenerator === 'undefined') promises.push(window.loadScript(SCRIPT_SRC.jsbarcode));
-      if (typeof QRCode === 'undefined') promises.push(window.loadScript(SCRIPT_SRC.qrcode));
-      Promise.all(promises).then(function () {
-        const content = w.document.getElementById('apa-content');
-        if (!content) return;
-        let html = '';
-        if (typeof JSBarcodesGenerator !== 'undefined') {
-          const canvas = w.document.createElement('canvas');
-          JSBarcodesGenerator('code128', 'APAFA-' + id).generate(canvas, function (b) {
-            html += '<div>Code 128: <canvas></canvas>';
-          });
+    if (loginForm) {
+      loginForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var roleEl = document.querySelector('input[name="role"]:checked');
+        var role = roleEl ? roleEl.value : 'admin_soporte';
+        var user = document.getElementById('login-user').value;
+        var pass = document.getElementById('login-pass').value;
+
+        var res = authenticate(role, user, pass);
+        if (!res.ok) {
+          if (errEl) errEl.textContent = res.error;
+          return;
         }
-        if (typeof QRCode !== 'undefined') {
-          QRCode.toDataURL('APAFA-' + id, function (data) {
-            html += '<div>QR: <img src="' + data + '"></div>';
-          });
-        }
-        content.innerHTML = html;
-      }).catch(function(){});
+
+        if (errEl) errEl.textContent = '';
+        saveSession(res.session);
+        enterApp(res.session);
+      });
     }
-  });
-}
 
-// ===== Bootstrap =====
-function bootstrap() {
-  safeIcons();
-  document.querySelectorAll('[data-role]').forEach(function (btn) {
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      showRole(btn.getAttribute('data-role'));
+    var btnLogout = document.getElementById('btn-logout');
+    if (btnLogout) {
+      btnLogout.addEventListener('click', exitApp);
+    }
+
+    document.querySelectorAll('.sidebar-nav a[data-nav]').forEach(function (link) {
+      if (link.classList.contains('nav-external')) return;
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        var session = getSession();
+        if (!session) {
+          exitApp();
+          return;
+        }
+        navigate(link.getAttribute('data-nav'), session);
+      });
     });
-  });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stopAllCameraStreams();
-  });
-  window.addEventListener('beforeunload', stopAllCameraStreams);
-  if (window.RoxanitaStore.role === 'admin_soporte') initAdmin();
-  if (window.RoxanitaStore.role === 'apafa') initApafa();
-  if (window.RoxanitaStore.role === 'padres_familia') initPadres();
-}
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootstrap);
-} else {
-  bootstrap();
-}
 
+    var existingSession = getSession();
+    if (existingSession && existingSession.role) {
+      enterApp(existingSession);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
