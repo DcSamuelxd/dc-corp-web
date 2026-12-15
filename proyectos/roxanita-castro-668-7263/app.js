@@ -125,6 +125,12 @@
       opts.body = JSON.stringify(opts.body);
     }
     return fetch('/api/rcw' + path, opts).then(function (res) {
+      var ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') === -1) {
+        var e = new Error('API no disponible');
+        e.isApiUnavailable = true;
+        throw e;
+      }
       return res.json().then(function (data) {
         if (!res.ok) {
           var err = new Error(data.error || 'Error de servidor');
@@ -796,7 +802,15 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: username, password: password })
     })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); return d; }); })
+      .then(function (r) {
+        var ct = r.headers.get('content-type') || '';
+        if (ct.indexOf('application/json') === -1) {
+          var e = new Error('API no disponible');
+          e.isApiUnavailable = true;
+          throw e;
+        }
+        return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); return d; });
+      })
       .then(function (data) {
         var session = { token: data.token, username: data.user.username, role: data.user.role, fullName: data.user.fullName };
         saveSession(session);
@@ -805,10 +819,10 @@
       .catch(function (err) {
         var u = (username || '').trim().toLowerCase();
         var demo = DEMO_ACCOUNTS[u];
-        if (demo && demo.pass === password && !navigator.onLine) {
-          var offlineSession = { token: '', username: u, role: demo.role, fullName: demo.fullName };
-          saveSession(offlineSession);
-          enterApp(offlineSession);
+        if (demo && demo.pass === password && (err.isApiUnavailable || !navigator.onLine || !err.status)) {
+          var localSession = { token: '', username: u, role: demo.role, fullName: demo.fullName, localMode: true };
+          saveSession(localSession);
+          enterApp(localSession);
           return;
         }
         if (errEl) errEl.textContent = err.message || 'Usuario o contraseña incorrectos.';
