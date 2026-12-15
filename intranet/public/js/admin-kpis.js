@@ -86,7 +86,9 @@
       }
 
       var totalMarks = presente + tardanza + justificado + falta;
-      var pctAsist = totalMarks > 0 ? Math.round(((presente + tardanza) / totalMarks) * 100) : 100;
+      var pctAsist = totalMarks > 0 ? Math.round(((presente + tardanza) / totalMarks) * 100) : 0;
+      var pctLabel = totalMarks > 0 ? (pctAsist + '%') : '—';
+      var pctSub = totalMarks > 0 ? 'Asistencia del día' : 'Sin marcas hoy';
 
       var groupCounts = {};
       groups.forEach(function (g) { groupCounts[g.name || ('Grupo ' + g.id)] = 0; });
@@ -116,7 +118,7 @@
         '<div id="aureaKpiBody" style="' + (collapsed ? 'display:none;' : '') + '">' +
           '<div class="aurea-kpi-grid">' +
             '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:0"><div class="aurea-kpi-top"><span class="aurea-kpi-icon"><i class="fa-solid fa-user-graduate"></i></span><span class="aurea-kpi-trend">' + groups.length + ' aulas</span></div><strong class="aurea-kpi-val" data-kval="' + students.length + '">0</strong><span class="aurea-kpi-sub">Alumnado activo</span></div>' +
-            '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:1"><div class="aurea-kpi-top"><span class="aurea-kpi-icon emerald"><i class="fa-solid fa-calendar-check"></i></span><span class="aurea-kpi-trend">Hoy</span></div><strong class="aurea-kpi-val" data-kval="' + pctAsist + '" data-ksuf="%">0%</strong><span class="aurea-kpi-sub">Asistencia del día</span><div class="aurea-kpi-bar emerald"><span data-kbar="' + pctAsist + '%"></span></div></div>' +
+            '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:1"><div class="aurea-kpi-top"><span class="aurea-kpi-icon emerald"><i class="fa-solid fa-calendar-check"></i></span><span class="aurea-kpi-trend">Hoy</span></div><strong class="aurea-kpi-val" ' + (totalMarks > 0 ? 'data-kval="' + pctAsist + '" data-ksuf="%"' : '') + '>' + pctLabel + '</strong><span class="aurea-kpi-sub">' + pctSub + '</span><div class="aurea-kpi-bar emerald"><span data-kbar="' + pctAsist + '%"></span></div></div>' +
             '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:2"><div class="aurea-kpi-top"><span class="aurea-kpi-icon amber"><i class="fa-solid fa-clock"></i></span><span class="aurea-kpi-trend">Hoy</span></div><strong class="aurea-kpi-val" data-kval="' + (tardanza + justificado) + '">0</strong><span class="aurea-kpi-sub">Tardanzas y justificados</span></div>' +
             '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:3"><div class="aurea-kpi-top"><span class="aurea-kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="aurea-kpi-trend">Alerta</span></div><strong class="aurea-kpi-val" data-kval="' + falta + '">0</strong><span class="aurea-kpi-sub">Faltas registradas hoy</span></div>' +
             '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:4"><div class="aurea-kpi-top"><span class="aurea-kpi-icon sky"><i class="fa-solid fa-book-open"></i></span><span class="aurea-kpi-trend">Recursos</span></div><strong class="aurea-kpi-val" data-kval="' + materials.length + '">0</strong><span class="aurea-kpi-sub">Materiales publicados</span></div>' +
@@ -161,23 +163,40 @@
       if (typeof Chart !== 'undefined' && !collapsed) {
         if (barChart) barChart.destroy();
         if (donutChart) donutChart.destroy();
+        var isDark = document.body.classList.contains('theme-dark');
+        var tickColor = isDark ? '#94A3B8' : '#475569';
+        var gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.07)';
+        var emptyDonut = isDark ? 'rgba(148, 163, 184, 0.18)' : '#E2E8F0';
+        var shortLabels = topLabels.map(function (l) { return l.length > 24 ? l.slice(0, 22) + '…' : l; });
+
         var barCanvas = document.getElementById('aureaBarChart');
         var donutCanvas = document.getElementById('aureaDonutChart');
         if (barCanvas) {
           barChart = new Chart(barCanvas, {
             type: 'bar',
             data: {
-              labels: topLabels.length ? topLabels.map(esc) : ['Sin subgrupos'],
-              datasets: [{ data: topValues.length ? topValues : [0], backgroundColor: '#0066FF', borderRadius: 8, maxBarThickness: 42 }]
+              labels: shortLabels.length ? shortLabels.map(esc) : ['Sin subgrupos'],
+              datasets: [{ data: topValues.length ? topValues : [0], backgroundColor: isDark ? '#38BDF8' : '#0066FF', borderRadius: 6, maxBarThickness: 22 }]
             },
             options: {
+              indexAxis: 'y',
               responsive: true,
               maintainAspectRatio: false,
               animation: { duration: 850, easing: 'easeOutQuart' },
-              plugins: { legend: { display: false } },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    title: function (items) {
+                      var idx = items[0] ? items[0].dataIndex : 0;
+                      return topLabels[idx] || 'Subgrupo';
+                    }
+                  }
+                }
+              },
               scales: {
-                x: { grid: { display: false } },
-                y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.16)' } }
+                x: { beginAtZero: true, ticks: { color: tickColor }, grid: { color: gridColor } },
+                y: { ticks: { color: tickColor, font: { size: 11 } }, grid: { display: false } }
               }
             }
           });
@@ -188,7 +207,7 @@
             type: 'doughnut',
             data: {
               labels: ['Presente', 'Tardanza', 'Justificado', 'Falta'],
-              datasets: [{ data: donutData, backgroundColor: totalMarks > 0 ? ['#059669', '#D97706', '#0284C7', '#DC2626'] : ['#E2E8F0', '#E2E8F0', '#E2E8F0', '#E2E8F0'], borderWidth: 0 }]
+              datasets: [{ data: donutData, backgroundColor: totalMarks > 0 ? ['#059669', '#D97706', '#0284C7', '#DC2626'] : [emptyDonut, emptyDonut, emptyDonut, emptyDonut], borderWidth: 0 }]
             },
             options: {
               responsive: true,
@@ -201,6 +220,17 @@
         }
       }
     });
+  }
+
+  var lastDark = document.body.classList.contains('theme-dark');
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      var curDark = document.body.classList.contains('theme-dark');
+      if (curDark !== lastDark) {
+        lastDark = curDark;
+        loadAndRender();
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadAndRender);
