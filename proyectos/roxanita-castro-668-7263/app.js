@@ -115,6 +115,90 @@
     }
   }
 
+  function localEnsureData() {
+    var store = getStore();
+    if (!store.data) store.data = {};
+    if (!Array.isArray(store.data.socios)) store.data.socios = [];
+    if (!Array.isArray(store.data.events)) store.data.events = [];
+    if (!Array.isArray(store.data.attendance)) store.data.attendance = [];
+    if (!Array.isArray(store.data.comunicados)) store.data.comunicados = [];
+    if (!Array.isArray(store.data.auditLogs)) store.data.auditLogs = [];
+    if (!Array.isArray(store.data.blockedBarcodes)) store.data.blockedBarcodes = [];
+    if (!Array.isArray(store.data.cuotas)) store.data.cuotas = [];
+    return store;
+  }
+
+  function hybridEvents() {
+    return apiFetch('/events').catch(function () {
+      var d = localEnsureData().data;
+      return {
+        events: (d.events || []).map(function (ev, idx) {
+          return {
+            id: ev.id || ('evt-' + idx),
+            title: ev.title || ev.nombre || 'Evento',
+            event_date: ev.event_date || ev.date || new Date().toISOString().slice(0, 10),
+            start_time: ev.start_time || '08:30',
+            tolerance_min: ev.tolerance_min || 15,
+            status: ev.status || 'abierto',
+            fine_amount: ev.fine_amount || 20
+          };
+        })
+      };
+    });
+  }
+
+  function hybridSocios(q, level) {
+    return apiFetch('/socios?q=' + encodeURIComponent(q || '') + '&level=' + encodeURIComponent(level || '')).catch(function () {
+      var store = localEnsureData();
+      var res = typeof store.findByQuery === 'function' ? store.findByQuery(q || '', 1, 100) : { results: store.data.socios };
+      var list = (res.results || []).map(function (s) {
+        return {
+          id: s.id,
+          code: s.code,
+          dni: s.dni,
+          parent_name: s.parentName || s.parent_name,
+          barcode: s.barcode,
+          hijos: s.hijos || (s.studentName ? [{ student_name: s.studentName, level: s.level, grade_section: s.gradeSection || '' }] : []),
+          saldoPendiente: 0
+        };
+      });
+      if (level) list = list.filter(function (s) { return s.hijos.some(function (h) { return h.level === level; }); });
+      return { socios: list };
+    });
+  }
+
+  function hybridMarkAttendance(eventId, code, mode) {
+    return apiFetch('/events/' + eventId + '/attendance', {
+      method: 'POST',
+      body: { code: code, mode: mode }
+    }).catch(function (err) {
+      if (err.status && err.status !== 404) throw err;
+      var store = localEnsureData();
+      var d = store.data;
+      if (d.blockedBarcodes.indexOf(code) !== -1) {
+        throw new Error('STICKER ANULADO: este código fue dado de baja.');
+      }
+      var socio = (d.socios || []).find(function (s) {
+        return s.barcode === code || s.code === code.toUpperCase() || s.dni === code;
+      });
+      if (!socio) throw new Error('Socio no encontrado con ese código.');
+      var dup = (d.attendance || []).some(function (a) {
+        return String(a.eventId) === String(eventId) && String(a.socioId) === String(socio.id) && a.mode === mode;
+      });
+      if (dup) throw new Error('Asistencia ya registrada para este socio.');
+      d.attendance.push({
+        id: 'att-' + Date.now(),
+        eventId: eventId,
+        socioId: socio.id,
+        mode: mode,
+        status: 'puntual',
+        timestamp: new Date().toISOString()
+      });
+      if (typeof store.save === 'function') store.save();
+      return { status: 'puntual', socio: { ...socio, parent_name: socio.parentName || socio.parent_name } };
+    });
+  }
+
   function apiFetch(path, options) {
     var session = getSession();
     var opts = options || {};
@@ -237,19 +321,19 @@
       var nivelesData = (kpis.porNivel || []).map(function (n) { return n.total; });
 
       main.innerHTML =
-        '<div class="page-head"><div><h2>Panel y KPIs — ' + esc(ROLE_LABELS[session.role] || session.role) + '</h2>' +
+        '<div class="page-head card-reveal-enter"><div><h2>Panel y KPIs — ' + esc(ROLE_LABELS[session.role] || session.role) + '</h2>' +
         '<p>Resumen ejecutivo de I.E. 7263 Roxanita Castro Witting (668-7263).</p></div>' +
         '<div class="panel-actions">' +
           (canManage(session, ['admin_soporte', 'presidente', 'vocal_puerta', 'apafa']) ? '<button type="button" id="kpi-go-asist">Marcar asistencia</button>' : '') +
           (canManage(session, ['admin_soporte', 'presidente', 'apafa']) ? '<button type="button" class="btn-secondary-app" id="kpi-go-stick">Stickers</button>' : '') +
         '</div></div>' +
         '<div class="kpi-grid">' +
-          '<div class="kpi-card"><span>Socios activos</span><strong>' + (kpis.totalSocios || 0) + '</strong></div>' +
-          '<div class="kpi-card"><span>Eventos abiertos</span><strong>' + ((kpis.eventos && kpis.eventos.abiertos) || 0) + '</strong></div>' +
-          '<div class="kpi-card"><span>Asistencias puntuales</span><strong>' + attMap.puntual + '</strong></div>' +
-          '<div class="kpi-card amber"><span>Tardanzas / Justif.</span><strong>' + (attMap.tardanza + attMap.justificado) + '</strong></div>' +
-          '<div class="kpi-card"><span>Recaudado (S/)</span><strong>S/ ' + Number((kpis.finanzas && kpis.finanzas.recaudado) || 0).toFixed(2) + '</strong></div>' +
-          '<div class="kpi-card danger"><span>Deuda pendiente (S/)</span><strong>S/ ' + Number((kpis.finanzas && kpis.finanzas.pendiente) || 0).toFixed(2) + '</strong></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:0"><span>Socios activos</span><strong>' + (kpis.totalSocios || 0) + '</strong></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:1"><span>Eventos abiertos</span><strong>' + ((kpis.eventos && kpis.eventos.abiertos) || 0) + '</strong></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:2"><span>Asistencias puntuales</span><strong>' + attMap.puntual + '</strong></div>' +
+          '<div class="kpi-card amber stagger-item" style="--stagger-i:3"><span>Tardanzas / Justif.</span><strong>' + (attMap.tardanza + attMap.justificado) + '</strong></div>' +
+          '<div class="kpi-card stagger-item" style="--stagger-i:4"><span>Recaudado (S/)</span><strong>S/ ' + Number((kpis.finanzas && kpis.finanzas.recaudado) || 0).toFixed(2) + '</strong></div>' +
+          '<div class="kpi-card danger stagger-item" style="--stagger-i:5"><span>Deuda pendiente (S/)</span><strong>S/ ' + Number((kpis.finanzas && kpis.finanzas.pendiente) || 0).toFixed(2) + '</strong></div>' +
         '</div>' +
         '<div class="panel-grid">' +
           '<div class="panel-card"><h3>Estudiantes por nivel</h3><canvas id="chart-niveles" height="170"></canvas></div>' +
@@ -293,7 +377,7 @@
     var main = document.getElementById('main-content');
     if (!main) return;
 
-    apiFetch('/events').then(function (data) {
+    hybridEvents().then(function (data) {
       var events = data.events || [];
       main.innerHTML =
         '<div class="page-head"><div><h2>Control de Asistencia en Vivo</h2>' +
@@ -354,18 +438,15 @@
           feedback.innerHTML = '<strong>Guardado Offline:</strong> <code>' + esc(code) + '</code> se sincronizará al volver el internet.';
           return;
         }
-        apiFetch('/events/' + evSel.value + '/attendance', {
-          method: 'POST',
-          body: { code: code, mode: modeSel.value }
-        }).then(function (res) {
+        hybridMarkAttendance(evSel.value, code, modeSel.value).then(function (res) {
           playBeep(true);
-          feedback.className = 'scan-feedback ok';
+          feedback.className = 'scan-feedback ok subst-flash';
           feedback.innerHTML = '<strong>Asistencia marcada (' + esc(res.status.toUpperCase()) + '):</strong> ' + esc(res.socio.parent_name) + ' · <code>' + esc(res.socio.code) + '</code>';
           showToast('Marcado: ' + res.socio.parent_name, 'ok');
           loadAttendanceList();
         }).catch(function (err) {
           playBeep(false);
-          feedback.className = 'scan-feedback err';
+          feedback.className = 'scan-feedback err subst-flash';
           feedback.innerHTML = '<strong>Alerta:</strong> ' + esc(err.message);
           showToast(err.message, 'err');
         });
@@ -521,7 +602,7 @@
     var searchEl = document.getElementById('st-search');
     var listEl = document.getElementById('st-socios');
     function loadSocios(q) {
-      apiFetch('/socios?q=' + encodeURIComponent(q || '')).then(function (res) {
+      hybridSocios(q, '').then(function (res) {
         listEl.innerHTML = (res.socios || []).slice(0, 6).map(function (s) {
           return (
             '<div class="evento">' +
@@ -579,7 +660,7 @@
     var tableEl = document.getElementById('padron-table');
 
     function load() {
-      apiFetch('/socios?q=' + encodeURIComponent(qEl.value) + '&level=' + encodeURIComponent(lvlEl.value)).then(function (res) {
+      hybridSocios(qEl.value, lvlEl.value).then(function (res) {
         var rows = (res.socios || []).map(function (s) {
           var hijosTxt = (s.hijos || []).map(function (h) { return esc(h.student_name) + ' (' + esc(h.level) + ')'; }).join('<br>') || '-';
           return '<tr><td>' + esc(s.code) + '</td><td>' + esc(s.dni) + '</td><td>' + esc(s.parent_name) + '</td><td>' + hijosTxt + '</td><td><code>' + esc(s.barcode) + '</code></td><td><span class="badge ' + (s.saldoPendiente > 0 ? 'badge-warn' : 'badge-ok') + '">' + (s.saldoPendiente > 0 ? 'S/ ' + Number(s.saldoPendiente).toFixed(2) : 'Al día') + '</span></td></tr>';
@@ -752,6 +833,12 @@
   function navigate(navName, session) {
     stopCamera();
     setActiveNav(navName);
+    var main = document.getElementById('main-content');
+    if (main) {
+      main.classList.remove('card-reveal-enter');
+      void main.offsetWidth;
+      main.classList.add('card-reveal-enter');
+    }
     if (navName === 'dashboard') renderDashboard(session);
     else if (navName === 'asistencia') renderAsistencia(session);
     else if (navName === 'stickers') renderStickers(session);

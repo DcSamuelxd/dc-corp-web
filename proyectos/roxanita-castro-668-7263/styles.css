@@ -21,9 +21,10 @@
   --radius-lg: 18px;
   --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04);
   --shadow-md: 0 12px 32px rgba(24, 24, 27, 0.08);
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Sora', 'DM Sans', sans-serif;
+  --font-ui: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -31,14 +32,50 @@
 body {
   font-family: var(--font-ui);
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(at 15% 10%, rgba(20, 83, 45, 0.06) 0px, transparent 50%),
+    radial-gradient(at 85% 90%, rgba(180, 83, 9, 0.04) 0px, transparent 50%);
+  background-attachment: fixed;
   color: var(--ink);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
+.mono, code, table td, table th, .kpi-card strong {
+  font-variant-numeric: tabular-nums;
+}
+
 .mono, code {
   font-family: var(--font-mono);
+}
+
+@keyframes rcwEnter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.stagger-item {
+  animation: rcwEnter 320ms var(--ease-out) calc(var(--stagger-i, 0) * 45ms) both;
+}
+
+@keyframes rcwCardReveal {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.card-reveal-enter {
+  animation: rcwCardReveal 240ms var(--ease-out) both;
+}
+
+@keyframes rcwPulse {
+  0% { transform: scale(0.97); opacity: 0.7; }
+  60% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.subst-flash {
+  animation: rcwPulse 320ms var(--ease-out) both;
 }
 
 /* Login */
@@ -315,7 +352,9 @@ body {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 24px;
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -649,4 +688,8 @@ body {
   .app-sidebar.open { display: flex; }
   .app-main { padding: 20px; }
   .role-selector, .demo-quick-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger-item, .card-reveal-enter, .subst-flash { animation: none !important; }
 }
