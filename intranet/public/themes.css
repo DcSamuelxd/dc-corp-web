@@ -119,11 +119,15 @@ body[data-brand="solmusic"].page-login img.solmusic-wordmark {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   color: #64748b;
   letter-spacing: 0.02em;
-  padding: 10px 12px;
+  padding: 8px 6px 2px;
+}
+
+body[data-brand="solmusic"] .aurora-sidebar > *:last-child {
+  margin-top: auto !important;
 }
 
 .solmusic-powered-by strong {

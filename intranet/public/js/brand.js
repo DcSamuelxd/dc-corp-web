@@ -121,15 +121,29 @@
         });
         // Enlace soporte WhatsApp con marca Sol Music
         document.querySelectorAll('a[href*="wa.me"]').forEach(function (a) {
-          a.href = 'https://wa.me/51992507489?text=Hola%20soporte%2C%20tengo%20problemas%20para%20ingresar%20a%20Sol%20Music%20Intranet.';
+          a.href = 'https://wa.me/51944149087?text=Hola%20Sol%20Music%2C%20tengo%20problemas%20para%20ingresar%20a%20Sol%20Music%20Intranet.';
         });
         var main = document.querySelector('main');
         if (main) injectPoweredBy(main);
       }
 
+      if (role !== 'admin') {
+        document.querySelectorAll('a[href="/intranet/ti"], a[href="/intranet/whatsapp"], a[href="/intranet/maquetas"], a[href="/intranet/hub"]').forEach(function (el) {
+          el.classList.add('hidden');
+        });
+        // Ocultar fila contenedora de accesos DC Corp para que el perfil quede pegado abajo
+        document.querySelectorAll('.aurora-sidebar .grid').forEach(function (g) {
+          var links = g.querySelectorAll('a');
+          if (links.length && Array.prototype.every.call(links, function (l) { return l.classList.contains('hidden'); })) {
+            g.classList.add('hidden');
+          }
+        });
+      }
+
       var sidebar = document.querySelector('.aurora-sidebar');
       if (sidebar) {
-        injectPoweredBy(sidebar);
+        var foot = sidebar.querySelector('.mt-auto') || sidebar.lastElementChild;
+        injectPoweredBy(foot || sidebar);
         var sede = localStorage.getItem('dc_sede');
         if ((sede === 'portada' || sede === 'huertos') && !sidebar.querySelector('.solmusic-sede-chip')) {
           var chip = document.createElement('div');
@@ -138,12 +152,6 @@
           chip.textContent = sede === 'portada' ? 'Sede Portada I' : 'Sede Huertos';
           sidebar.insertBefore(chip, sidebar.firstChild);
         }
-      }
-
-      if (role !== 'admin') {
-        document.querySelectorAll('a[href="/intranet/ti"], a[href="/intranet/whatsapp"], a[href="/intranet/maquetas"], a[href="/intranet/hub"]').forEach(function (el) {
-          el.classList.add('hidden');
-        });
       }
     }
   }
