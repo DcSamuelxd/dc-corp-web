@@ -76,12 +76,41 @@ body[data-brand="solmusic"] .aurea-kpi-bar > span {
   background: #B45309;
 }
 
-/* Inversión limpia del logo monocromo negro sobre fondos oscuros */
-body[data-brand="solmusic"] img.brand-logo-invert,
-body[data-brand="solmusic"] .aurora-sidebar img[src*="solmusic-logo"],
-body[data-brand="solmusic"] .apple-nav img[src*="solmusic-logo"],
-body[data-brand="solmusic"] .bg-\[\#0b1120\] img[src*="solmusic-logo"] {
+/* Inversión y proporción correcta del logo horizontal Sol Music */
+body[data-brand="solmusic"] img.solmusic-wordmark {
+  height: 30px !important;
+  width: auto !important;
+  max-width: 125px !important;
+  object-fit: contain !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
   filter: brightness(0) invert(1);
+}
+
+body[data-brand="solmusic"].page-login img.solmusic-wordmark {
+  height: 60px !important;
+  max-width: 210px !important;
+}
+
+.solmusic-hide-dup {
+  display: none !important;
+}
+
+.solmusic-intranet-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #FCD34D;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 /* Sello obligatorio: Patrocinado por AUREA */

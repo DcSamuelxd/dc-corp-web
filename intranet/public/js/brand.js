@@ -1,10 +1,21 @@
 (function () {
   'use strict';
 
-  var SOLMUSIC_LOGO = '/intranet/assets/solmusic-logo.png?v=20261224a';
+  var SOLMUSIC_LOGO = '/intranet/assets/solmusic-logo.png?v=20261224b';
   var ADMIN_SECTOR_KEY = 'dc_admin_sector_view';
 
   function detectBrand() {
+    var role = localStorage.getItem('dc_role');
+    var hasToken = Boolean(localStorage.getItem('dc_token'));
+
+    // Regla estricta con sesión iniciada
+    if (hasToken && role) {
+      if (role === 'admin') return 'aurea';
+      if (role === 'teacher') return 'solmusic';
+      return localStorage.getItem('dc_sector') === 'solmusic' ? 'solmusic' : 'aurea';
+    }
+
+    // Pantalla de login (sin sesión)
     var host = String(window.location.hostname || '').toLowerCase();
     var path = String(window.location.pathname || '').toLowerCase();
     var params = new URLSearchParams(window.location.search || '');
@@ -14,15 +25,6 @@
     if (qBrand === 'aurea') return 'aurea';
     if (host.indexOf('academiasolmusic') !== -1 || host.indexOf('solmusic.') === 0) return 'solmusic';
     if (path.indexOf('/solmusic') === 0) return 'solmusic';
-
-    var role = localStorage.getItem('dc_role');
-    var sector = localStorage.getItem('dc_sector');
-    if (role === 'admin') {
-      var view = localStorage.getItem(ADMIN_SECTOR_KEY);
-      if (view === 'solmusic') return 'solmusic';
-      return 'aurea';
-    }
-    if (sector === 'solmusic') return 'solmusic';
     return 'aurea';
   }
 
@@ -35,32 +37,65 @@
     if (!container || container.querySelector('.solmusic-powered-by')) return;
     var el = document.createElement('div');
     el.className = 'solmusic-powered-by';
-    el.innerHTML = '<span>Patrocinado por <strong>AUREA</strong></span>';
+    el.innerHTML = '<span>Patrocinado por <strong>AUREA</strong> · <strong>DC CORP</strong></span>';
     container.appendChild(el);
   }
 
   function applyBrand() {
-    var brand = detectBrand();
     if (!document.body) return;
+    var brand = detectBrand();
+    var role = localStorage.getItem('dc_role');
     document.body.dataset.brand = brand;
 
     var sel = document.getElementById('dcSectorSwitcher');
-    if (sel && localStorage.getItem('dc_role') === 'admin') {
+    if (sel && role === 'admin') {
       sel.value = localStorage.getItem(ADMIN_SECTOR_KEY) || 'all';
     }
 
+    // Admin siempre mantiene identidad AUREA / Sol Music
+    if (role === 'admin' && localStorage.getItem('dc_token')) {
+      document.querySelectorAll('span.font-display').forEach(function (el) {
+        if (el.textContent.trim() === 'AUREA') el.textContent = 'AUREA / Sol Music';
+      });
+      return;
+    }
+
     if (brand === 'solmusic') {
-      document.title = 'Sol Music — Intranet Académica';
+      document.title = 'Sol Music Intranet · Patrocinado por AUREA';
       applyFavicon(SOLMUSIC_LOGO);
 
       document.querySelectorAll('img[alt="AUREA"]').forEach(function (img) {
         img.src = SOLMUSIC_LOGO;
-        img.alt = 'Sol Music';
+        img.alt = 'Sol Music Intranet';
+        img.classList.add('solmusic-wordmark');
+
+        var parent = img.parentElement;
+        if (parent) {
+          parent.querySelectorAll('span.font-display').forEach(function (sp) {
+            if (sp.textContent.trim() === 'AUREA') {
+              sp.classList.add('solmusic-hide-dup');
+            }
+          });
+          if (!document.body.classList.contains('page-login') && !parent.querySelector('.solmusic-intranet-pill')) {
+            var pill = document.createElement('span');
+            pill.className = 'solmusic-intranet-pill';
+            pill.textContent = 'Intranet';
+            parent.appendChild(pill);
+          }
+        }
       });
 
-      document.querySelectorAll('span.font-display, h1.font-display').forEach(function (el) {
-        if (el.textContent.trim() === 'AUREA') el.textContent = 'Sol Music';
-        if (el.textContent.trim() === 'Intranet AUREA.') el.textContent = 'Academia Sol Music.';
+      document.querySelectorAll('h1.font-display').forEach(function (el) {
+        if (el.textContent.trim() === 'Intranet AUREA.') el.textContent = 'Sol Music Intranet';
+      });
+
+      document.querySelectorAll('span.font-mono-tech').forEach(function (el) {
+        if (el.textContent.indexOf('ACCESO UNIFICADO') !== -1) {
+          el.textContent = 'ACADEMIA DE MÚSICA · SEDES PORTADA I Y HUERTOS';
+        }
+        if (el.textContent.trim() === 'PORTAL ACADÉMICO') {
+          el.textContent = 'SOL MUSIC INTRANET';
+        }
       });
 
       var sidebar = document.querySelector('.aurora-sidebar');
@@ -71,8 +106,8 @@
         if (main) injectPoweredBy(main);
       }
 
-      // Ocultar accesos DC Corp exclusivos para usuarios no-admin de Sol Music
-      if (localStorage.getItem('dc_role') !== 'admin') {
+      // Ocultar accesos exclusivos de DC Corp para usuarios no-admin de Sol Music
+      if (role !== 'admin') {
         document.querySelectorAll('a[href="/intranet/ti"], a[href="/intranet/whatsapp"], a[href="/intranet/maquetas"], a[href="/intranet/hub"]').forEach(function (el) {
           el.classList.add('hidden');
         });
@@ -91,14 +126,10 @@
   function setAdminSector(sector) {
     if (localStorage.getItem('dc_role') !== 'admin') return;
     localStorage.setItem(ADMIN_SECTOR_KEY, sector || 'all');
-    applyBrand();
-    if (typeof window.refreshAureaKpis === 'function') window.refreshAureaKpis();
-    if (typeof window.loadGroups === 'function') window.loadGroups();
-    if (typeof window.loadStudents === 'function') window.loadStudents();
     window.location.reload();
   }
 
-  // Adjuntar header X-DC-Sector en peticiones fetch internas de admin
+  // Adjuntar header X-DC-Sector en peticiones fetch internas
   if (typeof window.fetch === 'function' && !window.__dcBrandFetchPatched) {
     window.__dcBrandFetchPatched = true;
     var origFetch = window.fetch.bind(window);
