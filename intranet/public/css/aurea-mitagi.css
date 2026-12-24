@@ -150,7 +150,32 @@ body.theme-dark .glass-bento {
 .aurea-legend-left { display: flex; align-items: center; gap: 6px; color: #475569; font-weight: 500; }
 .aurea-legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
-/* Dark Mode real (body.theme-dark) */
+/* Dark Mode real (body.theme-dark) — Fixes Windows & Android */
+body.theme-dark {
+  color-scheme: dark;
+  scrollbar-color: #334155 #0b1120;
+}
+
+body.theme-dark select,
+body.theme-dark option,
+body.theme-dark input:not([type="checkbox"]):not([type="radio"]),
+body.theme-dark textarea {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+body.theme-dark input::placeholder,
+body.theme-dark textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .bg-white {
+  background-color: rgba(15, 23, 42, 0.88) !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
 body.theme-dark .aurea-kpi-title h2,
 body.theme-dark .aurea-kpi-val,
 body.theme-dark .aurea-chart-head h3,

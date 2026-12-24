@@ -1,21 +1,20 @@
 (function () {
   'use strict';
 
-  var SOLMUSIC_LOGO = '/intranet/assets/solmusic-logo.png?v=20261224b';
+  var SOLMUSIC_LOGO = '/intranet/assets/solmusic-logo.png?v=20261224c';
+  var SOLMUSIC_MANIFEST = '/intranet/manifest-solmusic.json?v=20261224c';
   var ADMIN_SECTOR_KEY = 'dc_admin_sector_view';
 
   function detectBrand() {
     var role = localStorage.getItem('dc_role');
     var hasToken = Boolean(localStorage.getItem('dc_token'));
 
-    // Regla estricta con sesión iniciada
     if (hasToken && role) {
       if (role === 'admin') return 'aurea';
       if (role === 'teacher') return 'solmusic';
       return localStorage.getItem('dc_sector') === 'solmusic' ? 'solmusic' : 'aurea';
     }
 
-    // Pantalla de login (sin sesión)
     var host = String(window.location.hostname || '').toLowerCase();
     var path = String(window.location.pathname || '').toLowerCase();
     var params = new URLSearchParams(window.location.search || '');
@@ -28,9 +27,19 @@
     return 'aurea';
   }
 
-  function applyFavicon(href) {
-    var link = document.querySelector('link[rel="icon"]');
-    if (link) link.href = href;
+  function applySolMusicHead() {
+    document.querySelectorAll('link[rel*="icon"], link[rel="apple-touch-icon"]').forEach(function (el) {
+      el.href = SOLMUSIC_LOGO;
+      if (el.rel.indexOf('icon') !== -1 && el.type) el.type = 'image/png';
+    });
+    var manifest = document.querySelector('link[rel="manifest"]');
+    if (manifest) manifest.href = SOLMUSIC_MANIFEST;
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = '#121110';
+    var appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (appleTitle) appleTitle.content = 'Sol Music';
+    var appName = document.querySelector('meta[name="application-name"]');
+    if (appName) appName.content = 'Sol Music';
   }
 
   function injectPoweredBy(container) {
@@ -52,7 +61,6 @@
       sel.value = localStorage.getItem(ADMIN_SECTOR_KEY) || 'all';
     }
 
-    // Admin siempre mantiene identidad AUREA / Sol Music
     if (role === 'admin' && localStorage.getItem('dc_token')) {
       document.querySelectorAll('span.font-display').forEach(function (el) {
         if (el.textContent.trim() === 'AUREA') el.textContent = 'AUREA / Sol Music';
@@ -62,7 +70,7 @@
 
     if (brand === 'solmusic') {
       document.title = 'Sol Music Intranet · Patrocinado por AUREA';
-      applyFavicon(SOLMUSIC_LOGO);
+      applySolMusicHead();
 
       document.querySelectorAll('img[alt="AUREA"]').forEach(function (img) {
         img.src = SOLMUSIC_LOGO;
@@ -72,9 +80,7 @@
         var parent = img.parentElement;
         if (parent) {
           parent.querySelectorAll('span.font-display').forEach(function (sp) {
-            if (sp.textContent.trim() === 'AUREA') {
-              sp.classList.add('solmusic-hide-dup');
-            }
+            if (sp.textContent.trim() === 'AUREA') sp.classList.add('solmusic-hide-dup');
           });
           if (!document.body.classList.contains('page-login') && !parent.querySelector('.solmusic-intranet-pill')) {
             var pill = document.createElement('span');
@@ -98,15 +104,42 @@
         }
       });
 
-      var sidebar = document.querySelector('.aurora-sidebar');
-      if (sidebar) injectPoweredBy(sidebar);
-
       if (document.body.classList.contains('page-login')) {
+        // Quitar mención a TI y estudio web
+        document.querySelectorAll('p').forEach(function (p) {
+          if (p.textContent.indexOf('estudio web') !== -1 || p.textContent.indexOf('TI y') !== -1) {
+            p.textContent = 'Portal académico exclusivo para estudiantes y plana docente de la Academia de Música Sol Music (Sedes Portada I y Huertos).';
+          }
+        });
+        // Botón volver a landing de Sol Music
+        document.querySelectorAll('a[href="/"]').forEach(function (a) {
+          if (a.textContent.indexOf('dccorp.lat') !== -1) {
+            a.href = '/solmusic/inicio';
+            var sp = a.querySelector('span');
+            if (sp) sp.textContent = 'Volver a Sol Music';
+          }
+        });
+        // Enlace soporte WhatsApp con marca Sol Music
+        document.querySelectorAll('a[href*="wa.me"]').forEach(function (a) {
+          a.href = 'https://wa.me/51992507489?text=Hola%20soporte%2C%20tengo%20problemas%20para%20ingresar%20a%20Sol%20Music%20Intranet.';
+        });
         var main = document.querySelector('main');
         if (main) injectPoweredBy(main);
       }
 
-      // Ocultar accesos exclusivos de DC Corp para usuarios no-admin de Sol Music
+      var sidebar = document.querySelector('.aurora-sidebar');
+      if (sidebar) {
+        injectPoweredBy(sidebar);
+        var sede = localStorage.getItem('dc_sede');
+        if ((sede === 'portada' || sede === 'huertos') && !sidebar.querySelector('.solmusic-sede-chip')) {
+          var chip = document.createElement('div');
+          chip.className = 'solmusic-sede-chip solmusic-intranet-pill';
+          chip.style.margin = '0 14px 8px';
+          chip.textContent = sede === 'portada' ? 'Sede Portada I' : 'Sede Huertos';
+          sidebar.insertBefore(chip, sidebar.firstChild);
+        }
+      }
+
       if (role !== 'admin') {
         document.querySelectorAll('a[href="/intranet/ti"], a[href="/intranet/whatsapp"], a[href="/intranet/maquetas"], a[href="/intranet/hub"]').forEach(function (el) {
           el.classList.add('hidden');
@@ -117,9 +150,7 @@
 
   function getActiveSector() {
     var role = localStorage.getItem('dc_role');
-    if (role === 'admin') {
-      return localStorage.getItem(ADMIN_SECTOR_KEY) || 'all';
-    }
+    if (role === 'admin') return localStorage.getItem(ADMIN_SECTOR_KEY) || 'all';
     return localStorage.getItem('dc_sector') || 'aurea';
   }
 
@@ -129,7 +160,6 @@
     window.location.reload();
   }
 
-  // Adjuntar header X-DC-Sector en peticiones fetch internas
   if (typeof window.fetch === 'function' && !window.__dcBrandFetchPatched) {
     window.__dcBrandFetchPatched = true;
     var origFetch = window.fetch.bind(window);

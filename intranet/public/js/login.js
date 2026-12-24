@@ -169,6 +169,21 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     localStorage.setItem('dc_sector', data.sector || 'aurea');
     localStorage.setItem('dc_sede', data.sede || 'general');
 
+    const host = String(window.location.hostname || '').toLowerCase();
+    const isLocalHost = host === 'localhost' || host === '127.0.0.1';
+    const isSolHost = host.includes('academiasolmusic') || host.startsWith('solmusic.');
+    if ((data.role === 'teacher' || data.sector === 'solmusic') && !isSolHost && !isLocalHost) {
+      const qs = new URLSearchParams({
+        oauth_token: data.token,
+        role: data.role,
+        name: data.full_name || 'Usuario',
+        sector: data.sector || 'solmusic',
+        sede: data.sede || 'todas'
+      });
+      window.location.replace('https://dccorp.academiasolmusic.lat/solmusic?' + qs.toString());
+      return;
+    }
+
     if (data.role === 'admin') window.location.replace('/intranet/hub');
     else if (data.role === 'teacher') window.location.replace('/intranet/panel');
     else window.location.replace('/intranet/estudiante');

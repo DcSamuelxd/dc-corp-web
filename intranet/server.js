@@ -45,6 +45,10 @@ app.get(['/solmusic', '/solmusic/'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
+app.get(['/solmusic/inicio', '/solmusic/landing'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'solmusic-landing.html'));
+});
+
 app.get('/', (req, res, next) => {
   if (isSolMusicHost(req)) {
     return res.sendFile(path.join(__dirname, 'public', 'login.html'));
