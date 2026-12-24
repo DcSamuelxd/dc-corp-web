@@ -105,10 +105,10 @@
       });
 
       if (document.body.classList.contains('page-login')) {
-        // Quitar mención a TI y estudio web
+        // Quitar mención a TI y estudio web y mostrar lema oficial
         document.querySelectorAll('p').forEach(function (p) {
           if (p.textContent.indexOf('estudio web') !== -1 || p.textContent.indexOf('TI y') !== -1) {
-            p.textContent = 'Portal académico exclusivo para estudiantes y plana docente de la Academia de Música Sol Music (Sedes Portada I y Huertos).';
+            p.textContent = '“La música es el arte que refleja nuestros mejores sentidos.” — Formatos Filarmónico, Rock y Andino (Portada I y Huertos).';
           }
         });
         // Botón volver a landing de Sol Music

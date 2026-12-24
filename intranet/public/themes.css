@@ -25,9 +25,35 @@ body[data-brand="solmusic"] {
   --brand-ink-soft: #78350F;
 }
 
-/* Degradado cálido Sol Music en canvas claro y oscuro */
-body[data-brand="solmusic"] .aurora-canvas,
+/* Fondo cinematográfico de la Filarmónica en el Login Sol Music */
 body[data-brand="solmusic"].page-login {
+  background:
+    linear-gradient(155deg, rgba(12, 11, 10, 0.78) 0%, rgba(28, 20, 12, 0.72) 55%, rgba(12, 11, 10, 0.86) 100%),
+    url('/intranet/assets/solmusic-filarmonica.jpg?v=20261224h') center 55% / cover no-repeat fixed !important;
+}
+
+body[data-brand="solmusic"].page-login main .section-enter {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+body[data-brand="solmusic"].page-login main .section-enter > div:first-child {
+  background: rgba(18, 17, 16, 0.90) !important;
+}
+
+body[data-brand="solmusic"].page-login .solmusic-powered-by {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+body[data-brand="solmusic"].page-login .solmusic-powered-by strong {
+  color: #FCD34D;
+}
+
+/* Degradado cálido Sol Music en canvas claro y oscuro (interno) */
+body[data-brand="solmusic"] .aurora-canvas {
   background:
     radial-gradient(at 10% 8%, rgba(245, 158, 11, 0.14) 0px, transparent 48%),
     radial-gradient(at 88% 92%, rgba(180, 83, 9, 0.10) 0px, transparent 48%),

@@ -181,6 +181,37 @@
     renderCatalog();
     initObservers();
     initHeaderAndMenu();
+
+    // Poblar selector del mini-formulario
+    var instSel = document.getElementById('sm-f-inst');
+    if (instSel) {
+      instSel.innerHTML = CATALOG.map(function (c) {
+        return '<option value="' + esc(c.name) + '">' + esc(c.name) + ' (' + esc(c.family) + ')</option>';
+      }).join('');
+    }
+
+    var leadForm = document.getElementById('sm-lead-form');
+    if (leadForm) {
+      leadForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = document.getElementById('sm-f-name').value.trim();
+        var inst = document.getElementById('sm-f-inst').value;
+        var fmt = document.getElementById('sm-f-format').value;
+        var sede = document.getElementById('sm-f-sede').value;
+        var msg = 'Hola Sol Music, soy ' + name + '. Quisiera agendar una clase informativa de ' + inst + ' (Formato: ' + fmt + ', Sede: ' + sede + ').';
+        window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      });
+    }
+
+    // Volver arriba + ScrollSpy
+    var backTop = document.getElementById('sm-back-top');
+    if (backTop) {
+      backTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      window.addEventListener('scroll', function () {
+        if (window.scrollY > 520) backTop.classList.add('visible');
+        else backTop.classList.remove('visible');
+      }, { passive: true });
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
