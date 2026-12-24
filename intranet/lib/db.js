@@ -70,6 +70,36 @@ db.serialize(() => {
   db.run(`UPDATE attendance SET sector = 'aurea' WHERE sector IS NULL OR sector = ''`, () => {});
   db.run(`UPDATE announcements SET sector = 'aurea' WHERE sector IS NULL OR sector = ''`, () => {});
 
+  // Auto-clasificación segura de registros existentes de Sol Music
+  db.run(`UPDATE groups SET sector = 'solmusic' WHERE LOWER(COALESCE(category, '')) = 'sol music' OR LOWER(COALESCE(name, '')) LIKE '%sol music%'`, () => {});
+  db.run(`UPDATE groups SET sede = 'portada' WHERE sector = 'solmusic' AND LOWER(COALESCE(name, '')) LIKE '%portada%'`, () => {});
+  db.run(`UPDATE groups SET sede = 'huertos' WHERE sector = 'solmusic' AND LOWER(COALESCE(name, '')) LIKE '%huertos%'`, () => {});
+  db.run(`UPDATE groups SET sede = 'todas' WHERE sector = 'solmusic' AND (sede IS NULL OR sede = '' OR sede = 'general')`, () => {});
+
+  db.run(`UPDATE users SET sector = 'solmusic' WHERE role = 'teacher'`, () => {});
+  db.run(
+    `UPDATE users SET sector = 'solmusic'
+     WHERE role = 'student' AND (
+       group_id IN (SELECT id FROM groups WHERE sector = 'solmusic' OR LOWER(COALESCE(category, '')) = 'sol music')
+       OR id IN (
+         SELECT sg.student_id FROM student_groups sg
+         INNER JOIN groups g ON g.id = sg.group_id
+         WHERE g.sector = 'solmusic' OR LOWER(COALESCE(g.category, '')) = 'sol music'
+       )
+     )`,
+    () => {}
+  );
+  db.run(
+    `UPDATE materials SET sector = 'solmusic'
+     WHERE group_id IN (SELECT id FROM groups WHERE sector = 'solmusic' OR LOWER(COALESCE(category, '')) = 'sol music')`,
+    () => {}
+  );
+  db.run(
+    `UPDATE attendance SET sector = 'solmusic'
+     WHERE group_id IN (SELECT id FROM groups WHERE sector = 'solmusic' OR LOWER(COALESCE(category, '')) = 'sol music')`,
+    () => {}
+  );
+
   db.run(`CREATE TABLE IF NOT EXISTS password_reset_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,

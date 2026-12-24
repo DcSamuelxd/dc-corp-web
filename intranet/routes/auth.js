@@ -88,17 +88,43 @@ router.post('/intranet/api/login', (req, res) => {
     const reqBrand = String(req.body.brand || '').toLowerCase();
     const host = String(req.headers.host || '').toLowerCase();
     const isSolMusicPortal = reqBrand === 'solmusic' || host.includes('academiasolmusic') || host.startsWith('solmusic.');
-    const userSector = user.sector || 'aurea';
-    const userSede = user.sede || 'general';
-    if (isSolMusicPortal && user.role !== 'admin' && userSector !== 'solmusic') {
-      return res.status(403).json({ error: 'Esta cuenta no pertenece a Sol Music.' });
+
+    const finishLogin = (resolvedSector, resolvedSede) => {
+      if (isSolMusicPortal && user.role !== 'admin' && resolvedSector !== 'solmusic') {
+        return res.status(403).json({ error: 'Esta cuenta no pertenece a Sol Music.' });
+      }
+      const token = jwt.sign(
+        { id: user.id, code: user.code, full_name: user.full_name, role: user.role, group_id: user.group_id, sector: resolvedSector, sede: resolvedSede },
+        JWT_SECRET,
+        { expiresIn: '7d' }
+      );
+      return res.json({ token, role: user.role, full_name: user.full_name, sector: resolvedSector, sede: resolvedSede });
+    };
+
+    const baseSector = user.role === 'teacher' ? 'solmusic' : (user.sector || 'aurea');
+    const baseSede = user.sede || 'general';
+
+    if (user.role === 'student' && baseSector !== 'solmusic') {
+      db.get(
+        `SELECT g.id, g.sede FROM groups g
+         LEFT JOIN student_groups sg ON sg.group_id = g.id AND sg.student_id = ?
+         WHERE (g.id = ? OR sg.student_id IS NOT NULL)
+           AND (g.sector = 'solmusic' OR LOWER(COALESCE(g.category, '')) = 'sol music')
+         LIMIT 1`,
+        [user.id, user.group_id],
+        (eG, solGroup) => {
+          if (!eG && solGroup) {
+            const fixedSede = solGroup.sede && solGroup.sede !== 'general' ? solGroup.sede : 'todas';
+            db.run(`UPDATE users SET sector = 'solmusic', sede = ? WHERE id = ?`, [fixedSede, user.id], () => {});
+            return finishLogin('solmusic', fixedSede);
+          }
+          return finishLogin(baseSector, baseSede);
+        }
+      );
+      return;
     }
-    const token = jwt.sign(
-      { id: user.id, code: user.code, full_name: user.full_name, role: user.role, group_id: user.group_id, sector: userSector, sede: userSede },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-    res.json({ token, role: user.role, full_name: user.full_name, sector: userSector, sede: userSede });
+
+    return finishLogin(baseSector, baseSede);
   });
 });
 
