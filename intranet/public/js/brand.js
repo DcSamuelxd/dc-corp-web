@@ -112,9 +112,11 @@
           }
         });
         // Botón volver a landing de Sol Music
+        var curHost = String(window.location.hostname || '').toLowerCase();
+        var homeHref = (curHost.indexOf('academiasolmusic') !== -1 || curHost.indexOf('solmusic.') === 0) ? '/' : '/solmusic/inicio';
         document.querySelectorAll('a[href="/"]').forEach(function (a) {
           if (a.textContent.indexOf('dccorp.lat') !== -1) {
-            a.href = '/solmusic/inicio';
+            a.href = homeHref;
             var sp = a.querySelector('span');
             if (sp) sp.textContent = 'Volver a Sol Music';
           }

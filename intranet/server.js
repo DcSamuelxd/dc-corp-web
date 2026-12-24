@@ -51,7 +51,7 @@ app.get(['/solmusic/inicio', '/solmusic/landing'], (req, res) => {
 
 app.get('/', (req, res, next) => {
   if (isSolMusicHost(req)) {
-    return res.sendFile(path.join(__dirname, 'public', 'login.html'));
+    return res.sendFile(path.join(__dirname, 'public', 'solmusic-landing.html'));
   }
   return next();
 });
