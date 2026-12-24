@@ -1,6 +1,6 @@
 const express = require("express");
 const { db, verifyGroupAccess } = require("../lib/db");
-const { authMiddleware, staffOnly } = require("../lib/auth");
+const { authMiddleware, staffOnly, resolveSectorScope } = require("../lib/auth");
 const { isWhatsAppReadyForQueue, enqueueWhatsAppMessage, normalizePeruPhone } = require("../lib/whatsapp");
 const { formatSpanishNamesList } = require("../lib/notifications");
 
@@ -313,16 +313,13 @@ router.post('/intranet/api/admin/attendance/notify-exit', authMiddleware, staffO
 
 // ================= RESUMEN DIARIO PARA EXPORTAR EN IMAGEN =================
 router.get('/intranet/api/admin/daily-summary', authMiddleware, staffOnly, (req, res) => {
-  const date = req.query.date;
-  if (!date) return res.status(400).json({ error: 'Falta la fecha' });
-
+  const date = req.query.date || new Date().toISOString().slice(0, 10);
   const monthPrefix = date.slice(0, 7);
+  const scope = resolveSectorScope(req);
 
-  if (req.user.role === 'admin') {
-    db.all(
-      `SELECT a.id, a.student_id, a.group_id, a.date, a.status, a.note, a.session_type, a.arrival_time, a.recorded_by_name,
+  let sql = `SELECT a.id, a.student_id, a.group_id, a.date, a.status, a.note, a.session_type, a.arrival_time, a.recorded_by_name,
               u.full_name AS student_name, u.code AS student_code, u.schedule, u.monthly_quota,
-              g.name AS group_name, g.category,
+              g.name AS group_name, g.category, g.sector,
               (SELECT COUNT(*) FROM attendance a2
                WHERE a2.student_id = u.id
                  AND a2.session_type IN ('Regular', 'Recuperacion')
@@ -331,30 +328,21 @@ router.get('/intranet/api/admin/daily-summary', authMiddleware, staffOnly, (req,
        FROM attendance a
        INNER JOIN users u ON a.student_id = u.id
        LEFT JOIN groups g ON a.group_id = g.id
-       WHERE a.date = ?
-       ORDER BY g.category ASC, g.name ASC, u.full_name ASC`,
-      [monthPrefix, date],
-      (err, rows) => res.json({ date, records: rows || [] })
-    );
+       WHERE a.date = ?`;
+  const params = [monthPrefix, date];
+
+  if (req.user.role === 'admin') {
+    if (scope.sector !== 'all') {
+      sql += ` AND COALESCE(g.sector, 'aurea') = ?`;
+      params.push(scope.sector);
+    }
+    sql += ` ORDER BY g.category ASC, g.name ASC, u.full_name ASC`;
   } else {
-    db.all(
-      `SELECT a.id, a.student_id, a.group_id, a.date, a.status, a.note, a.session_type, a.arrival_time, a.recorded_by_name,
-              u.full_name AS student_name, u.code AS student_code, u.schedule, u.monthly_quota,
-              g.name AS group_name, g.category,
-              (SELECT COUNT(*) FROM attendance a2
-               WHERE a2.student_id = u.id
-                 AND a2.session_type IN ('Regular', 'Recuperacion')
-                 AND substr(a2.date, 1, 7) = ?
-                 AND a2.status IN ('Presente', 'Tardanza', 'Justificado')) AS used_this_month
-       FROM attendance a
-       INNER JOIN users u ON a.student_id = u.id
-       INNER JOIN groups g ON a.group_id = g.id
-       WHERE a.date = ? AND g.category = 'Sol Music'
-       ORDER BY g.name ASC, u.full_name ASC`,
-      [monthPrefix, date],
-      (err, rows) => res.json({ date, records: rows || [] })
-    );
+    sql += ` AND (LOWER(COALESCE(g.category, '')) = 'sol music' OR COALESCE(g.sector, '') = 'solmusic')
+             ORDER BY g.name ASC, u.full_name ASC`;
   }
+
+  db.all(sql, params, (err, rows) => res.json({ date, records: rows || [] }));
 });
 
 

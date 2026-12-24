@@ -3,7 +3,14 @@
 
   var barChart = null;
   var donutChart = null;
-  var collapsed = localStorage.getItem('aurea_kpi_collapsed') === '1';
+  var selectedDate = '';
+
+  function getLocalToday() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
 
   function getHeaders() {
     var t = localStorage.getItem('dc_token');
@@ -26,10 +33,7 @@
   function animateCount(el, target, suffix) {
     if (!el) return;
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      el.textContent = target + (suffix || '');
-      return;
-    }
+    if (reduced) { el.textContent = target + (suffix || ''); return; }
     var start = performance.now();
     var duration = 650;
     function step(now) {
@@ -47,48 +51,56 @@
     return [];
   }
 
+  function isSolMusicStudent(s) {
+    return s && (s.sector === 'solmusic' || String(s.category || '').toLowerCase() === 'sol music');
+  }
+
   function loadAndRender() {
     var container = document.getElementById('aureaExecutiveKpis');
     if (!container) return;
 
+    if (!selectedDate) selectedDate = getLocalToday();
     var role = localStorage.getItem('dc_role');
-    var reqs = [
+    var isAdmin = role === 'admin';
+
+    Promise.all([
       safeJson('/intranet/api/admin/groups'),
       safeJson('/intranet/api/admin/students'),
-      safeJson('/intranet/api/admin/daily-summary'),
+      safeJson('/intranet/api/admin/daily-summary?date=' + encodeURIComponent(selectedDate)),
       safeJson('/intranet/api/admin/materials'),
-      role === 'admin' ? safeJson('/intranet/api/admin/teachers') : Promise.resolve(null)
-    ];
-
-    Promise.all(reqs).then(function (results) {
+      isAdmin ? safeJson('/intranet/api/admin/teachers') : Promise.resolve(null)
+    ]).then(function (results) {
       var groups = normalizeArray(results[0], 'groups');
       var students = normalizeArray(results[1], 'students');
       var daily = results[2] || {};
       var materials = normalizeArray(results[3], 'materials');
       var teachers = normalizeArray(results[4], 'teachers');
 
-      var summaryRows = Array.isArray(daily.records) ? daily.records : (Array.isArray(daily.rows) ? daily.rows : (Array.isArray(daily) ? daily : []));
-      var presente = 0, tardanza = 0, justificado = 0, falta = 0;
+      var solStudents = students.filter(isSolMusicStudent);
+      var partStudents = students.filter(function (s) { return !isSolMusicStudent(s); });
+      var solGroups = groups.filter(function (g) { return g.sector === 'solmusic' || String(g.category || '').toLowerCase() === 'sol music'; });
 
-      if (daily.counts) {
-        presente = Number(daily.counts.presente || daily.counts.P || 0);
-        tardanza = Number(daily.counts.tardanza || daily.counts.T || 0);
-        justificado = Number(daily.counts.justificado || daily.counts.J || 0);
-        falta = Number(daily.counts.falta || daily.counts.F || 0);
-      } else {
-        summaryRows.forEach(function (r) {
-          var st = String(r.status || r.estado || '').toUpperCase();
-          if (st === 'P' || st === 'PRESENTE') presente++;
-          else if (st === 'T' || st === 'TARDANZA') tardanza++;
-          else if (st === 'J' || st === 'JUSTIFICADO') justificado++;
-          else if (st === 'F' || st === 'FALTA') falta++;
-        });
-      }
+      var records = Array.isArray(daily.records) ? daily.records : [];
+      var presente = 0, tardanza = 0, justificado = 0, falta = 0;
+      var regularCount = 0, reforzamientoCount = 0, recuperacionCount = 0;
+
+      records.forEach(function (r) {
+        var st = String(r.status || '').toLowerCase();
+        if (st === 'presente' || st === 'p') presente++;
+        else if (st === 'tardanza' || st === 't') tardanza++;
+        else if (st === 'justificado' || st === 'j') justificado++;
+        else if (st === 'falta' || st === 'f') falta++;
+
+        var type = String(r.session_type || 'Regular').toLowerCase();
+        if (type.indexOf('reforz') !== -1) reforzamientoCount++;
+        else if (type.indexOf('recup') !== -1) recuperacionCount++;
+        else regularCount++;
+      });
 
       var totalMarks = presente + tardanza + justificado + falta;
       var pctAsist = totalMarks > 0 ? Math.round(((presente + tardanza) / totalMarks) * 100) : 0;
       var pctLabel = totalMarks > 0 ? (pctAsist + '%') : '—';
-      var pctSub = totalMarks > 0 ? 'Asistencia del día' : 'Sin marcas hoy';
+      var pctSub = totalMarks > 0 ? ('Asistencia (' + selectedDate + ')') : ('Sin marcas el ' + selectedDate);
 
       var groupCounts = {};
       groups.forEach(function (g) { groupCounts[g.name || ('Grupo ' + g.id)] = 0; });
@@ -104,40 +116,46 @@
       var topLabels = Object.keys(groupCounts).slice(0, 6);
       var topValues = topLabels.map(function (k) { return groupCounts[k]; });
 
+      var kpiCardsHtml = isAdmin
+        ? '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:0"><div class="aurea-kpi-top"><span class="aurea-kpi-icon amber"><i class="fa-solid fa-music"></i></span><span class="aurea-kpi-trend">' + solGroups.length + ' aulas</span></div><strong class="aurea-kpi-val" data-kval="' + solStudents.length + '">0</strong><span class="aurea-kpi-sub">Alumnado Sol Music</span></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:1"><div class="aurea-kpi-top"><span class="aurea-kpi-icon"><i class="fa-solid fa-user-graduate"></i></span><span class="aurea-kpi-trend">AUREA</span></div><strong class="aurea-kpi-val" data-kval="' + partStudents.length + '">0</strong><span class="aurea-kpi-sub">Alumnado Particulares</span></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:2"><div class="aurea-kpi-top"><span class="aurea-kpi-icon emerald"><i class="fa-solid fa-calendar-check"></i></span><span class="aurea-kpi-trend">' + totalMarks + ' marcas</span></div><strong class="aurea-kpi-val" ' + (totalMarks > 0 ? 'data-kval="' + pctAsist + '" data-ksuf="%"' : '') + '>' + pctLabel + '</strong><span class="aurea-kpi-sub">' + esc(pctSub) + '</span><div class="aurea-kpi-bar emerald"><span data-kbar="' + pctAsist + '%"></span></div></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:3"><div class="aurea-kpi-top"><span class="aurea-kpi-icon sky"><i class="fa-solid fa-bolt"></i></span><span class="aurea-kpi-trend">Recup: ' + recuperacionCount + '</span></div><strong class="aurea-kpi-val" data-kval="' + reforzamientoCount + '">0</strong><span class="aurea-kpi-sub">Reforzamientos del día</span></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:4"><div class="aurea-kpi-top"><span class="aurea-kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="aurea-kpi-trend">Alerta</span></div><strong class="aurea-kpi-val" data-kval="' + (tardanza + falta) + '">0</strong><span class="aurea-kpi-sub">Tardanzas y faltas</span></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:5"><div class="aurea-kpi-top"><span class="aurea-kpi-icon"><i class="fa-solid fa-chalkboard-user"></i></span><span class="aurea-kpi-trend">' + materials.length + ' mat.</span></div><strong class="aurea-kpi-val" data-kval="' + teachers.length + '">0</strong><span class="aurea-kpi-sub">Docentes activos</span></div>'
+        : '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:0"><div class="aurea-kpi-top"><span class="aurea-kpi-icon amber"><i class="fa-solid fa-music"></i></span><span class="aurea-kpi-trend">' + solGroups.length + ' aulas</span></div><strong class="aurea-kpi-val" data-kval="' + solStudents.length + '">0</strong><span class="aurea-kpi-sub">Alumnado Sol Music</span></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:1"><div class="aurea-kpi-top"><span class="aurea-kpi-icon emerald"><i class="fa-solid fa-calendar-check"></i></span><span class="aurea-kpi-trend">' + totalMarks + ' marcas</span></div><strong class="aurea-kpi-val" ' + (totalMarks > 0 ? 'data-kval="' + pctAsist + '" data-ksuf="%"' : '') + '>' + pctLabel + '</strong><span class="aurea-kpi-sub">' + esc(pctSub) + '</span><div class="aurea-kpi-bar emerald"><span data-kbar="' + pctAsist + '%"></span></div></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:2"><div class="aurea-kpi-top"><span class="aurea-kpi-icon sky"><i class="fa-solid fa-bolt"></i></span><span class="aurea-kpi-trend">Recup: ' + recuperacionCount + '</span></div><strong class="aurea-kpi-val" data-kval="' + reforzamientoCount + '">0</strong><span class="aurea-kpi-sub">Reforzamientos del día</span></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:3"><div class="aurea-kpi-top"><span class="aurea-kpi-icon amber"><i class="fa-solid fa-clock"></i></span><span class="aurea-kpi-trend">Hoy</span></div><strong class="aurea-kpi-val" data-kval="' + (tardanza + justificado) + '">0</strong><span class="aurea-kpi-sub">Tardanzas y justificados</span></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:4"><div class="aurea-kpi-top"><span class="aurea-kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="aurea-kpi-trend">Alerta</span></div><strong class="aurea-kpi-val" data-kval="' + falta + '">0</strong><span class="aurea-kpi-sub">Faltas del día</span></div>' +
+          '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:5"><div class="aurea-kpi-top"><span class="aurea-kpi-icon"><i class="fa-solid fa-book-open"></i></span><span class="aurea-kpi-trend">Recursos</span></div><strong class="aurea-kpi-val" data-kval="' + materials.length + '">0</strong><span class="aurea-kpi-sub">Materiales publicados</span></div>';
+
       container.innerHTML =
         '<div class="aurea-kpi-header">' +
           '<div class="aurea-kpi-title">' +
-            '<h2>Resumen Ejecutivo AUREA</h2>' +
+            '<h2>' + (isAdmin ? 'Resumen Ejecutivo AUREA / Sol Music' : 'Resumen Sol Music Intranet') + '</h2>' +
             '<span class="aurea-kpi-badge">EN VIVO</span>' +
           '</div>' +
           '<div class="aurea-kpi-actions">' +
+            '<input type="date" id="aureaKpiDate" class="aurea-kpi-btn" value="' + esc(selectedDate) + '" aria-label="Fecha del resumen">' +
             '<button type="button" class="aurea-kpi-btn" id="aureaKpiRefresh"><i class="fa-solid fa-rotate-right"></i><span>Actualizar</span></button>' +
             '<button type="button" class="aurea-kpi-btn" id="aureaGoAsistencia"><i class="fa-solid fa-calendar-week"></i><span>Ir a Asistencia</span></button>' +
           '</div>' +
         '</div>' +
-        '<div id="aureaKpiBody" style="' + (collapsed ? 'display:none;' : '') + '">' +
-          '<div class="aurea-kpi-grid">' +
-            '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:0"><div class="aurea-kpi-top"><span class="aurea-kpi-icon"><i class="fa-solid fa-user-graduate"></i></span><span class="aurea-kpi-trend">' + groups.length + ' aulas</span></div><strong class="aurea-kpi-val" data-kval="' + students.length + '">0</strong><span class="aurea-kpi-sub">Alumnado activo</span></div>' +
-            '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:1"><div class="aurea-kpi-top"><span class="aurea-kpi-icon emerald"><i class="fa-solid fa-calendar-check"></i></span><span class="aurea-kpi-trend">Hoy</span></div><strong class="aurea-kpi-val" ' + (totalMarks > 0 ? 'data-kval="' + pctAsist + '" data-ksuf="%"' : '') + '>' + pctLabel + '</strong><span class="aurea-kpi-sub">' + pctSub + '</span><div class="aurea-kpi-bar emerald"><span data-kbar="' + pctAsist + '%"></span></div></div>' +
-            '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:2"><div class="aurea-kpi-top"><span class="aurea-kpi-icon amber"><i class="fa-solid fa-clock"></i></span><span class="aurea-kpi-trend">Hoy</span></div><strong class="aurea-kpi-val" data-kval="' + (tardanza + justificado) + '">0</strong><span class="aurea-kpi-sub">Tardanzas y justificados</span></div>' +
-            '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:3"><div class="aurea-kpi-top"><span class="aurea-kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="aurea-kpi-trend">Alerta</span></div><strong class="aurea-kpi-val" data-kval="' + falta + '">0</strong><span class="aurea-kpi-sub">Faltas registradas hoy</span></div>' +
-            '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:4"><div class="aurea-kpi-top"><span class="aurea-kpi-icon sky"><i class="fa-solid fa-book-open"></i></span><span class="aurea-kpi-trend">Recursos</span></div><strong class="aurea-kpi-val" data-kval="' + materials.length + '">0</strong><span class="aurea-kpi-sub">Materiales publicados</span></div>' +
-            '<div class="aurea-kpi-card aurea-stagger" style="--stagger-i:5"><div class="aurea-kpi-top"><span class="aurea-kpi-icon"><i class="fa-solid fa-chalkboard-user"></i></span><span class="aurea-kpi-trend">Staff</span></div><strong class="aurea-kpi-val" data-kval="' + (role === 'admin' ? teachers.length : groups.length) + '">0</strong><span class="aurea-kpi-sub">' + (role === 'admin' ? 'Docentes activos' : 'Subgrupos asignados') + '</span></div>' +
+        '<div class="aurea-kpi-grid">' + kpiCardsHtml + '</div>' +
+        '<div class="aurea-charts-grid">' +
+          '<div class="aurea-chart-card aurea-stagger" style="--stagger-i:6">' +
+            '<div class="aurea-chart-head"><h3>Alumnado por Subgrupo</h3><p>Distribución en los principales grupos activos</p></div>' +
+            '<div class="aurea-chart-box"><canvas id="aureaBarChart"></canvas></div>' +
           '</div>' +
-          '<div class="aurea-charts-grid" style="margin-top:14px;">' +
-            '<div class="aurea-chart-card aurea-stagger" style="--stagger-i:6">' +
-              '<div class="aurea-chart-head"><h3>Alumnado por Subgrupo</h3><p>Distribución en los principales grupos activos</p></div>' +
-              '<div class="aurea-chart-box"><canvas id="aureaBarChart"></canvas></div>' +
-            '</div>' +
-            '<div class="aurea-chart-card aurea-stagger" style="--stagger-i:7">' +
-              '<div class="aurea-chart-head"><h3>Asistencia de Hoy</h3><p>Resumen consolidado por estado</p></div>' +
-              '<div class="aurea-chart-box"><canvas id="aureaDonutChart"></canvas><div class="aurea-donut-center"><strong>' + totalMarks + '</strong><span>Marcas</span></div></div>' +
-              '<div class="aurea-legend-grid">' +
-                '<div class="aurea-legend-pill"><span class="aurea-legend-left"><span class="aurea-legend-dot" style="background:#059669"></span>Presente</span><strong>' + presente + '</strong></div>' +
-                '<div class="aurea-legend-pill"><span class="aurea-legend-left"><span class="aurea-legend-dot" style="background:#D97706"></span>Tardanza</span><strong>' + tardanza + '</strong></div>' +
-                '<div class="aurea-legend-pill"><span class="aurea-legend-left"><span class="aurea-legend-dot" style="background:#0284C7"></span>Justificado</span><strong>' + justificado + '</strong></div>' +
-                '<div class="aurea-legend-pill"><span class="aurea-legend-left"><span class="aurea-legend-dot" style="background:#DC2626"></span>Falta</span><strong>' + falta + '</strong></div>' +
-              '</div>' +
+          '<div class="aurea-chart-card aurea-stagger" style="--stagger-i:7">' +
+            '<div class="aurea-chart-head"><h3>Asistencia del Día</h3><p>Regular: ' + regularCount + ' · Reforzamiento: ' + reforzamientoCount + ' · Recuperación: ' + recuperacionCount + '</p></div>' +
+            '<div class="aurea-chart-box"><canvas id="aureaDonutChart"></canvas><div class="aurea-donut-center"><strong>' + totalMarks + '</strong><span>Marcas</span></div></div>' +
+            '<div class="aurea-legend-grid">' +
+              '<div class="aurea-legend-pill"><span class="aurea-legend-left"><span class="aurea-legend-dot" style="background:#059669"></span>Presente</span><strong>' + presente + '</strong></div>' +
+              '<div class="aurea-legend-pill"><span class="aurea-legend-left"><span class="aurea-legend-dot" style="background:#D97706"></span>Tardanza</span><strong>' + tardanza + '</strong></div>' +
+              '<div class="aurea-legend-pill"><span class="aurea-legend-left"><span class="aurea-legend-dot" style="background:#0284C7"></span>Justificado</span><strong>' + justificado + '</strong></div>' +
+              '<div class="aurea-legend-pill"><span class="aurea-legend-left"><span class="aurea-legend-dot" style="background:#DC2626"></span>Falta</span><strong>' + falta + '</strong></div>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -151,12 +169,16 @@
         });
       });
 
+      document.getElementById('aureaKpiDate').addEventListener('change', function () {
+        selectedDate = this.value || getLocalToday();
+        loadAndRender();
+      });
       document.getElementById('aureaKpiRefresh').addEventListener('click', loadAndRender);
       document.getElementById('aureaGoAsistencia').addEventListener('click', function () {
         if (typeof switchTab === 'function') switchTab('asistencia');
       });
 
-      if (typeof Chart !== 'undefined' && !collapsed) {
+      if (typeof Chart !== 'undefined') {
         if (barChart) barChart.destroy();
         if (donutChart) donutChart.destroy();
         var isDark = document.body.classList.contains('theme-dark');
@@ -172,7 +194,7 @@
             type: 'bar',
             data: {
               labels: shortLabels.length ? shortLabels.map(esc) : ['Sin subgrupos'],
-              datasets: [{ data: topValues.length ? topValues : [0], backgroundColor: isDark ? '#38BDF8' : '#0066FF', borderRadius: 6, maxBarThickness: 22 }]
+              datasets: [{ data: topValues.length ? topValues : [0], backgroundColor: isDark ? '#38BDF8' : (isAdmin ? '#0066FF' : '#B45309'), borderRadius: 6, maxBarThickness: 22 }]
             },
             options: {
               indexAxis: 'y',
@@ -183,10 +205,7 @@
                 legend: { display: false },
                 tooltip: {
                   callbacks: {
-                    title: function (items) {
-                      var idx = items[0] ? items[0].dataIndex : 0;
-                      return topLabels[idx] || 'Subgrupo';
-                    }
+                    title: function (items) { return topLabels[items[0] ? items[0].dataIndex : 0] || 'Subgrupo'; }
                   }
                 }
               },
@@ -222,10 +241,7 @@
   if (typeof MutationObserver !== 'undefined') {
     new MutationObserver(function () {
       var curDark = document.body.classList.contains('theme-dark');
-      if (curDark !== lastDark) {
-        lastDark = curDark;
-        loadAndRender();
-      }
+      if (curDark !== lastDark) { lastDark = curDark; loadAndRender(); }
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
