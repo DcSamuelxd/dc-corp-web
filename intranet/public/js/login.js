@@ -53,6 +53,8 @@ if (existingToken && existingRole) {
     localStorage.setItem('dc_token', oauthToken);
     localStorage.setItem('dc_role', oauthRole);
     localStorage.setItem('dc_name', oauthName || 'Usuario');
+    if (params.get('sector')) localStorage.setItem('dc_sector', params.get('sector'));
+    if (params.get('sede')) localStorage.setItem('dc_sede', params.get('sede'));
     if (oauthRole === 'admin') window.location.replace('/intranet/hub');
     else if (oauthRole === 'teacher') window.location.replace('/intranet/panel');
     else window.location.replace('/intranet/estudiante');
@@ -154,7 +156,8 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         code: document.getElementById('code').value,
-        password: document.getElementById('password').value
+        password: document.getElementById('password').value,
+        brand: window.DcBrand ? window.DcBrand.getBrand() : 'aurea'
       })
     });
     const data = await res.json();
@@ -163,6 +166,8 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     localStorage.setItem('dc_token', data.token);
     localStorage.setItem('dc_role', data.role);
     localStorage.setItem('dc_name', data.full_name);
+    localStorage.setItem('dc_sector', data.sector || 'aurea');
+    localStorage.setItem('dc_sede', data.sede || 'general');
 
     if (data.role === 'admin') window.location.replace('/intranet/hub');
     else if (data.role === 'teacher') window.location.replace('/intranet/panel');

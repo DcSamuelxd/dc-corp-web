@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET, waStickersDir, uploadSticker } = require('../lib/config');
 const { db } = require('../lib/db');
-const { authMiddleware, adminOnly, staffOnly } = require('../lib/auth');
+const { authMiddleware, adminOnly, staffOnly, forbidSolMusic } = require('../lib/auth');
 const {
   getWhatsAppStatus,
   connectWhatsApp,
@@ -19,6 +19,7 @@ const { runParentWhatsAppReminders } = require('../lib/notifications');
 const { readProjectsCatalog } = require('./projects');
 
 const router = express.Router();
+router.use('/intranet/api/admin/whatsapp', authMiddleware, forbidSolMusic);
 
 function cleanPeerParam(raw) {
   const s = String(raw || '').split('@')[0].split(':')[0].replace(/\D/g, '');

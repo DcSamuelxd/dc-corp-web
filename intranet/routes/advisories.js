@@ -4,9 +4,10 @@ const path = require('path');
 const fs = require('fs');
 const { db } = require('../lib/db');
 const { advisoriesDir, uploadAdvisory } = require('../lib/config');
-const { authMiddleware, adminOnly } = require('../lib/auth');
+const { authMiddleware, adminOnly, forbidSolMusic } = require('../lib/auth');
 
 const router = express.Router();
+router.use('/intranet/api/admin/advisories', authMiddleware, forbidSolMusic);
 
 function dbAll(sql, params = []) {
   return new Promise((resolve, reject) => {

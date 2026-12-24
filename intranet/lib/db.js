@@ -5,6 +5,16 @@ const { dataDir } = require('./config');
 
 const db = new sqlite3.Database(path.join(dataDir, 'intranet.db'));
 
+function ensureColumn(table, column, definition) {
+  db.all(`PRAGMA table_info(${table})`, [], (err, cols) => {
+    if (err || !Array.isArray(cols)) return;
+    const exists = cols.some((c) => c.name === column);
+    if (!exists) {
+      db.run(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`, () => {});
+    }
+  });
+}
+
 db.serialize(() => {
   db.run(`PRAGMA journal_mode = WAL`);
   db.run(`PRAGMA synchronous = NORMAL`);
@@ -41,6 +51,24 @@ db.serialize(() => {
   db.run(`ALTER TABLE users ADD COLUMN linked_email TEXT DEFAULT ''`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN oauth_provider TEXT DEFAULT ''`, () => {});
   db.run(`ALTER TABLE users ADD COLUMN oauth_sub TEXT DEFAULT ''`, () => {});
+
+  // Sectorización defensiva AUREA vs Sol Music
+  ensureColumn('users', 'sector', "TEXT DEFAULT 'aurea'");
+  ensureColumn('users', 'sede', "TEXT DEFAULT 'general'");
+  ensureColumn('users', 'becado', 'INTEGER DEFAULT 0');
+  ensureColumn('groups', 'sector', "TEXT DEFAULT 'aurea'");
+  ensureColumn('groups', 'sede', "TEXT DEFAULT 'general'");
+  ensureColumn('materials', 'sector', "TEXT DEFAULT 'aurea'");
+  ensureColumn('attendance', 'sector', "TEXT DEFAULT 'aurea'");
+  ensureColumn('announcements', 'sector', "TEXT DEFAULT 'aurea'");
+
+  db.run(`UPDATE users SET sector = 'aurea' WHERE sector IS NULL OR sector = ''`, () => {});
+  db.run(`UPDATE users SET sede = 'general' WHERE sede IS NULL OR sede = ''`, () => {});
+  db.run(`UPDATE groups SET sector = 'aurea' WHERE sector IS NULL OR sector = ''`, () => {});
+  db.run(`UPDATE groups SET sede = 'general' WHERE sede IS NULL OR sede = ''`, () => {});
+  db.run(`UPDATE materials SET sector = 'aurea' WHERE sector IS NULL OR sector = ''`, () => {});
+  db.run(`UPDATE attendance SET sector = 'aurea' WHERE sector IS NULL OR sector = ''`, () => {});
+  db.run(`UPDATE announcements SET sector = 'aurea' WHERE sector IS NULL OR sector = ''`, () => {});
 
   db.run(`CREATE TABLE IF NOT EXISTS password_reset_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

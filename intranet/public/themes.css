@@ -1,0 +1,143 @@
+/* ==========================================================================
+   THEMES.CSS — Identidad Dinámica AUREA vs Sol Music
+   ========================================================================== */
+
+:root,
+body[data-brand="aurea"] {
+  --brand-name: 'AUREA';
+  --brand-primary: #0066FF;
+  --brand-primary-hover: #0052CC;
+  --brand-accent: #38BDF8;
+  --brand-sidebar: #0B1220;
+  --brand-bg: #F4F6FA;
+  --brand-surface-soft: #EEF4FF;
+  --brand-ink-soft: #0058C4;
+}
+
+body[data-brand="solmusic"] {
+  --brand-name: 'Sol Music';
+  --brand-primary: #B45309;
+  --brand-primary-hover: #92400E;
+  --brand-accent: #F59E0B;
+  --brand-sidebar: #121110;
+  --brand-bg: #FAF8F5;
+  --brand-surface-soft: #FEF3C7;
+  --brand-ink-soft: #78350F;
+}
+
+/* Degradado cálido Sol Music en canvas claro y oscuro */
+body[data-brand="solmusic"] .aurora-canvas,
+body[data-brand="solmusic"].page-login {
+  background:
+    radial-gradient(at 10% 8%, rgba(245, 158, 11, 0.14) 0px, transparent 48%),
+    radial-gradient(at 88% 92%, rgba(180, 83, 9, 0.10) 0px, transparent 48%),
+    linear-gradient(135deg, #FAF8F5 0%, #FFFBEB 50%, #F5F2EC 100%) !important;
+  background-attachment: fixed !important;
+}
+
+body[data-brand="solmusic"].theme-dark .aurora-canvas,
+body[data-brand="solmusic"].theme-dark.page-admin,
+body[data-brand="solmusic"].theme-dark.page-student {
+  background:
+    radial-gradient(at 12% 8%, rgba(245, 158, 11, 0.20) 0px, transparent 46%),
+    radial-gradient(at 85% 90%, rgba(180, 83, 9, 0.18) 0px, transparent 48%),
+    linear-gradient(145deg, #0C0B0A 0%, #171411 50%, #121110 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* Sidebar y botones activos Sol Music */
+body[data-brand="solmusic"] .aurora-sidebar,
+body[data-brand="solmusic"] .apple-nav {
+  background: #121110 !important;
+  border-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+body[data-brand="solmusic"] .sidebar-item-active {
+  background: #B45309 !important;
+  color: #FFFFFF !important;
+}
+
+body[data-brand="solmusic"] .btn-brand-primary,
+body[data-brand="solmusic"] #submitBtn {
+  background: #111111 !important;
+  color: #FFFFFF !important;
+}
+body[data-brand="solmusic"] .btn-brand-primary:hover,
+body[data-brand="solmusic"] #submitBtn:hover {
+  background: #B45309 !important;
+}
+
+body[data-brand="solmusic"] .aurea-kpi-badge {
+  background: #FEF3C7;
+  color: #78350F;
+}
+
+body[data-brand="solmusic"] .aurea-kpi-bar > span {
+  background: #B45309;
+}
+
+/* Inversión limpia del logo monocromo negro sobre fondos oscuros */
+body[data-brand="solmusic"] img.brand-logo-invert,
+body[data-brand="solmusic"] .aurora-sidebar img[src*="solmusic-logo"],
+body[data-brand="solmusic"] .apple-nav img[src*="solmusic-logo"],
+body[data-brand="solmusic"] .bg-\[\#0b1120\] img[src*="solmusic-logo"] {
+  filter: brightness(0) invert(1);
+}
+
+/* Sello obligatorio: Patrocinado por AUREA */
+.solmusic-powered-by {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.02em;
+  padding: 10px 12px;
+}
+
+.solmusic-powered-by strong {
+  color: #0b1120;
+  font-weight: 700;
+}
+
+body[data-brand="solmusic"].theme-dark .solmusic-powered-by,
+.aurora-sidebar .solmusic-powered-by {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+body[data-brand="solmusic"].theme-dark .solmusic-powered-by strong,
+.aurora-sidebar .solmusic-powered-by strong {
+  color: #FFFFFF;
+}
+
+/* Selector rápido de sector para Superadmin */
+.dc-sector-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #d2dce8;
+  background: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0b1120;
+}
+
+.dc-sector-switcher select {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+}
+
+body.theme-dark .dc-sector-switcher {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #F8FAFC;
+}

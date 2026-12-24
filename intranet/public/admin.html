@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/intranet/css/styles.css?v=20261207-19">
   <link rel="stylesheet" href="/intranet/css/wa-floating.css?v=20261205-04">
   <link rel="stylesheet" href="/intranet/css/aurea-mitagi.css?v=20261215-02">
+  <link rel="stylesheet" href="/intranet/themes.css?v=20261224a">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="page-admin min-h-screen">
@@ -384,6 +385,14 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
+            <label class="admin-only-tab dc-sector-switcher" title="Filtrar sector DC Corp">
+              <i class="fa-solid fa-layer-group text-[#0062d6]"></i>
+              <select id="dcSectorSwitcher" onchange="window.DcBrand && window.DcBrand.setAdminSector(this.value)">
+                <option value="all">Todo DC Corp</option>
+                <option value="aurea">AUREA Matemática</option>
+                <option value="solmusic">Sol Music</option>
+              </select>
+            </label>
             <button type="button" onclick="openMobileAdminDrawer(this)"
               class="btn-interactive px-3.5 py-2 rounded-full bg-[#0062d6] hover:bg-[#0049a3] text-white text-xs font-semibold inline-flex items-center gap-2 shadow-sm"
               title="Desplegar menú de viñetas (⌘K / Ctrl+K)">
@@ -2013,6 +2022,7 @@
   </div>
 
   <!-- ==================== SCRIPTS ==================== -->
+  <script src="/intranet/js/brand.js?v=20261224a"></script>
   <script src="/intranet/js/media-viewer.js?v=20261205-06"></script>
   <script src="/intranet/js/dc-ux.js?v=20261207-09"></script>
   <script src="/intranet/js/admin-core.js?v=20261215-03"></script>

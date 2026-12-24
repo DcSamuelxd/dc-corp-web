@@ -3,11 +3,12 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const multer = require('multer');
-const { authMiddleware, adminOnly } = require('../lib/auth');
+const { authMiddleware, adminOnly, forbidSolMusic } = require('../lib/auth');
 const { db } = require('../lib/db');
 const { createNotification } = require('../lib/notifications');
 
 const router = express.Router();
+router.use('/intranet/api/admin/projects', authMiddleware, forbidSolMusic);
 
 const PROYECTOS_ROOT = path.join(__dirname, '..', '..', 'proyectos');
 const PROJECTS_JSON_PATH = path.join(PROYECTOS_ROOT, 'proyectos.json');

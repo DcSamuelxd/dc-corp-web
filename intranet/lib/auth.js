@@ -26,4 +26,28 @@ function staffOnly(req, res, next) {
   next();
 }
 
-module.exports = { authMiddleware, adminOnly, staffOnly };
+function forbidSolMusic(req, res, next) {
+  if (req.user && req.user.role !== 'admin' && req.user.sector === 'solmusic') {
+    return res.status(403).json({ error: 'Módulo no disponible para el sector Sol Music' });
+  }
+  next();
+}
+
+function resolveSectorScope(req) {
+  if (req.user && req.user.role === 'admin') {
+    const requested = String(req.query.sector || req.headers['x-dc-sector'] || 'all').toLowerCase();
+    const sede = String(req.query.sede || req.headers['x-dc-sede'] || 'todas').toLowerCase();
+    return {
+      sector: ['aurea', 'solmusic', 'all'].includes(requested) ? requested : 'all',
+      sede: ['portada', 'huertos', 'todas'].includes(sede) ? sede : 'todas',
+      isAdmin: true
+    };
+  }
+  return {
+    sector: (req.user && req.user.sector) ? req.user.sector : 'aurea',
+    sede: (req.user && req.user.sede) ? req.user.sede : 'general',
+    isAdmin: false
+  };
+}
+
+module.exports = { authMiddleware, adminOnly, staffOnly, forbidSolMusic, resolveSectorScope };

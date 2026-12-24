@@ -5,9 +5,10 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET, tiDir, uploadTi } = require('../lib/config');
 const { db } = require('../lib/db');
-const { authMiddleware, adminOnly } = require('../lib/auth');
+const { authMiddleware, adminOnly, forbidSolMusic } = require('../lib/auth');
 
 const router = express.Router();
+router.use('/intranet/api/ti', authMiddleware, forbidSolMusic);
 
 function dbAll(sql, params = []) {
   return new Promise((resolve, reject) => {

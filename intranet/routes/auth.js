@@ -85,12 +85,20 @@ router.post('/intranet/api/login', (req, res) => {
       return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
     }
     loginAttempts.delete(ip);
+    const reqBrand = String(req.body.brand || '').toLowerCase();
+    const host = String(req.headers.host || '').toLowerCase();
+    const isSolMusicPortal = reqBrand === 'solmusic' || host.includes('academiasolmusic') || host.startsWith('solmusic.');
+    const userSector = user.sector || 'aurea';
+    const userSede = user.sede || 'general';
+    if (isSolMusicPortal && user.role !== 'admin' && userSector !== 'solmusic') {
+      return res.status(403).json({ error: 'Esta cuenta no pertenece a Sol Music.' });
+    }
     const token = jwt.sign(
-      { id: user.id, code: user.code, full_name: user.full_name, role: user.role, group_id: user.group_id },
+      { id: user.id, code: user.code, full_name: user.full_name, role: user.role, group_id: user.group_id, sector: userSector, sede: userSede },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
-    res.json({ token, role: user.role, full_name: user.full_name });
+    res.json({ token, role: user.role, full_name: user.full_name, sector: userSector, sede: userSede });
   });
 });
 
@@ -122,7 +130,7 @@ router.post('/intranet/api/change-password', authMiddleware, (req, res) => {
 // ================= VINCULACIÓN GOOGLE / OUTLOOK (PERFIL) =================
 router.get('/intranet/api/me/linked-account', authMiddleware, (req, res) => {
   db.get(
-    `SELECT id, code, full_name, role, whatsapp, linked_email, oauth_provider FROM users WHERE id = ?`,
+    `SELECT id, code, full_name, role, whatsapp, linked_email, oauth_provider, sector, sede FROM users WHERE id = ?`,
     [req.user.id],
     (err, row) => {
       if (err || !row) return res.status(404).json({ error: 'Usuario no encontrado' });

@@ -4,41 +4,52 @@ const path = require("path");
 const fs = require("fs");
 const { avatarsDir, uploadAvatar } = require("../lib/config");
 const { db, verifyGroupAccess, syncStudentGroups, attachGroupsToStudents } = require("../lib/db");
-const { authMiddleware, adminOnly, staffOnly } = require("../lib/auth");
+const { authMiddleware, adminOnly, staffOnly, resolveSectorScope } = require("../lib/auth");
 
 const router = express.Router();
 
 // ================= GRUPOS Y SUBGRUPOS (CREAR, EDITAR, ELIMINAR Y CONTEO) =================
 router.get('/intranet/api/admin/groups', authMiddleware, staffOnly, (req, res) => {
-  const baseSql = req.user.role === 'admin'
-    ? `SELECT g.*,
+  const scope = resolveSectorScope(req);
+  let sql = `SELECT g.*,
               (SELECT COUNT(DISTINCT sg.student_id) FROM student_groups sg
                INNER JOIN users u ON u.id = sg.student_id AND u.role = 'student'
                WHERE sg.group_id = g.id) AS student_count
-       FROM groups g ORDER BY g.category ASC, g.name ASC`
-    : `SELECT g.*,
-              (SELECT COUNT(DISTINCT sg.student_id) FROM student_groups sg
-               INNER JOIN users u ON u.id = sg.student_id AND u.role = 'student'
-               WHERE sg.group_id = g.id) AS student_count
-       FROM groups g WHERE g.category = 'Sol Music' ORDER BY g.name ASC`;
+       FROM groups g WHERE 1=1`;
+  const params = [];
 
-  db.all(baseSql, [], (err, rows) => res.json(rows || []));
+  if (scope.sector !== 'all') {
+    sql += ` AND COALESCE(g.sector, 'aurea') = ?`;
+    params.push(scope.sector);
+  }
+  if (scope.sector === 'solmusic' && (scope.sede === 'portada' || scope.sede === 'huertos')) {
+    sql += ` AND COALESCE(g.sede, 'todas') IN (?, 'todas', 'general')`;
+    params.push(scope.sede);
+  }
+  sql += ` ORDER BY g.category ASC, g.name ASC`;
+
+  db.all(sql, params, (err, rows) => res.json(rows || []));
 });
 
 router.post('/intranet/api/admin/groups', authMiddleware, staffOnly, (req, res) => {
-  const { name, category, description, schedule } = req.body;
+  const { name, category, description, schedule, sector, sede } = req.body;
   if (!name) return res.status(400).json({ error: 'El nombre del grupo o subgrupo es obligatorio' });
 
+  const scope = resolveSectorScope(req);
   const cat = req.user.role === 'admin'
     ? (category === 'Sol Music' ? 'Sol Music' : 'Particulares')
     : 'Sol Music';
+  const groupSector = req.user.role === 'admin'
+    ? (['aurea', 'solmusic'].includes(sector) ? sector : (cat === 'Sol Music' ? 'solmusic' : 'aurea'))
+    : scope.sector;
+  const groupSede = ['portada', 'huertos', 'todas', 'general'].includes(sede) ? sede : (groupSector === 'solmusic' ? 'todas' : 'general');
 
   db.run(
-    `INSERT INTO groups (name, category, description, schedule, created_by) VALUES (?, ?, ?, ?, ?)`,
-    [name.trim(), cat, (description || '').trim(), (schedule || '').trim(), req.user.id],
+    `INSERT INTO groups (name, category, description, schedule, created_by, sector, sede) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [name.trim(), cat, (description || '').trim(), (schedule || '').trim(), req.user.id, groupSector, groupSede],
     function (err) {
       if (err) return res.status(400).json({ error: 'Ya existe un grupo o subgrupo con ese nombre' });
-      res.json({ id: this.lastID, name: name.trim(), category: cat, description, schedule });
+      res.json({ id: this.lastID, name: name.trim(), category: cat, description, schedule, sector: groupSector, sede: groupSede });
     }
   );
 });
@@ -186,9 +197,11 @@ router.delete('/intranet/api/admin/teachers/:id', authMiddleware, adminOnly, (re
 
 router.get('/intranet/api/admin/students', authMiddleware, staffOnly, (req, res) => {
   const { group_id, category } = req.query;
+  const scope = resolveSectorScope(req);
 
   let sql = `SELECT DISTINCT u.id, u.code, u.full_name, u.group_id, u.schedule, u.monthly_quota,
                     u.bio, u.avatar_file, u.plain_hint, u.instrument, u.grade, u.whatsapp,
+                    u.sector, u.sede, u.becado,
                     gMain.name AS group_name, gMain.category
              FROM users u
              LEFT JOIN groups gMain ON gMain.id = u.group_id
@@ -197,9 +210,15 @@ router.get('/intranet/api/admin/students', authMiddleware, staffOnly, (req, res)
              WHERE u.role = 'student'`;
   const params = [];
 
-  if (req.user.role !== 'admin') {
-    sql += ` AND (gMain.category = 'Sol Music' OR gSub.category = 'Sol Music')`;
-  } else if (category && category !== 'Todos') {
+  if (scope.sector !== 'all') {
+    sql += ` AND COALESCE(u.sector, 'aurea') = ?`;
+    params.push(scope.sector);
+  }
+  if (scope.sector === 'solmusic' && (scope.sede === 'portada' || scope.sede === 'huertos')) {
+    sql += ` AND COALESCE(u.sede, 'todas') IN (?, 'todas', 'general')`;
+    params.push(scope.sede);
+  }
+  if (category && category !== 'Todos') {
     sql += ` AND (gMain.category = ? OR gSub.category = ?)`;
     params.push(category, category);
   }
