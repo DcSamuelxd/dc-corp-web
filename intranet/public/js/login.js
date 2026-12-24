@@ -33,15 +33,7 @@ function togglePassVisibility() {
   }
 }
 
-const existingToken = localStorage.getItem('dc_token');
-const existingRole = localStorage.getItem('dc_role');
-if (existingToken && existingRole) {
-  if (existingRole === 'admin') window.location.replace('/intranet/hub');
-  else if (existingRole === 'teacher') window.location.replace('/intranet/panel');
-  else window.location.replace('/intranet/estudiante');
-}
-
-// Manejar retorno OAuth 2.0 (Google / Outlook)
+// Manejar retorno OAuth 2.0 (Google / Outlook / redirección AUREA -> Sol Music)
 (function handleOAuthReturn() {
   const params = new URLSearchParams(window.location.search);
   const oauthToken = params.get('oauth_token');
@@ -57,6 +49,15 @@ if (existingToken && existingRole) {
     if (params.get('sede')) localStorage.setItem('dc_sede', params.get('sede'));
     if (oauthRole === 'admin') window.location.replace('/intranet/hub');
     else if (oauthRole === 'teacher') window.location.replace('/intranet/panel');
+    else window.location.replace('/intranet/estudiante');
+    return;
+  }
+
+  const existingToken = localStorage.getItem('dc_token');
+  const existingRole = localStorage.getItem('dc_role');
+  if (existingToken && existingRole && !oauthError) {
+    if (existingRole === 'admin') window.location.replace('/intranet/hub');
+    else if (existingRole === 'teacher') window.location.replace('/intranet/panel');
     else window.location.replace('/intranet/estudiante');
     return;
   }

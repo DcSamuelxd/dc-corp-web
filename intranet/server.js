@@ -37,20 +37,23 @@ app.use('/intranet', express.static(path.join(__dirname, 'public')));
 app.use('/proyectos', express.static(path.join(__dirname, '..', 'proyectos')));
 
 function isSolMusicHost(req) {
-  const host = String(req.headers.host || '').toLowerCase();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
   return host.includes('academiasolmusic') || host.startsWith('solmusic.');
 }
 
 app.get(['/solmusic', '/solmusic/'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
 app.get(['/solmusic/inicio', '/solmusic/landing'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'public', 'solmusic-landing.html'));
 });
 
 app.get('/', (req, res, next) => {
   if (isSolMusicHost(req)) {
+    res.setHeader('Cache-Control', 'no-store');
     return res.sendFile(path.join(__dirname, 'public', 'solmusic-landing.html'));
   }
   return next();
