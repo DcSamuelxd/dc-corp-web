@@ -160,7 +160,6 @@ body.theme-dark[data-brand="solmusic"] img.solmusic-wordmark {
   filter: brightness(0) invert(1) !important;
 }
 
-body:not(.theme-dark)[data-brand="solmusic"] .bg-white img.solmusic-wordmark,
 body:not(.theme-dark)[data-brand="solmusic"] .sm-light-surface img.solmusic-wordmark {
   filter: none;
 }
@@ -168,6 +167,7 @@ body:not(.theme-dark)[data-brand="solmusic"] .sm-light-surface img.solmusic-word
 body[data-brand="solmusic"].page-login img.solmusic-wordmark {
   height: 60px !important;
   max-width: 210px !important;
+  filter: brightness(0) invert(1) !important;
 }
 
 .solmusic-hide-dup {
