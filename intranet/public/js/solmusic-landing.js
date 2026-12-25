@@ -2,15 +2,6 @@
   'use strict';
 
   var WA_NUMBER = '51944149087';
-  var WA_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.02c-.24.68-1.41 1.3-1.94 1.38-.5.08-1.13.11-1.83-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.29.59-.36.79-.36h.56c.18 0 .42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.37-.43.5-.14.14-.29.3-.12.59.17.29.75 1.24 1.61 2 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.14.26.1 1.67.79 1.96.93.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/></svg>';
-
-  var FAM_CLASS = {
-    'Cuerdas': 'fam-cuerdas',
-    'Vientos Madera y Andinos': 'fam-madera',
-    'Vientos Metal': 'fam-metal',
-    'Piano y Canto': 'fam-piano',
-    'Percusión y Ritmo': 'fam-percusion'
-  };
 
   var CATALOG = [
     { name: 'Violín', family: 'Cuerdas', desc: 'Técnica de arco, afinación y repertorio clásico y contemporáneo.' },
@@ -50,7 +41,7 @@
   var currentQuery = '';
 
   function esc(v) {
-    return String(v || '').replace(/[&<>"']/g, function (m) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (m) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
     });
   }
@@ -62,7 +53,10 @@
     var q = currentQuery.trim().toLowerCase();
     var filtered = CATALOG.filter(function (item) {
       var matchFamily = currentFamily === 'Todas' || item.family === currentFamily;
-      var matchQuery = !q || item.name.toLowerCase().indexOf(q) !== -1 || item.desc.toLowerCase().indexOf(q) !== -1 || item.family.toLowerCase().indexOf(q) !== -1;
+      var matchQuery = !q ||
+        item.name.toLowerCase().indexOf(q) !== -1 ||
+        item.desc.toLowerCase().indexOf(q) !== -1 ||
+        item.family.toLowerCase().indexOf(q) !== -1;
       return matchFamily && matchQuery;
     });
 
@@ -70,69 +64,24 @@
     if (countEl) countEl.textContent = filtered.length + ' de ' + CATALOG.length + ' especialidades';
 
     if (!filtered.length) {
-      grid.innerHTML = '<div class="sm-empty">No se encontraron especialidades para tu búsqueda.</div>';
+      grid.innerHTML = '<div class="sm-empty">No se encontraron especialidades para tu búsqueda. Prueba con otro instrumento o limpia el filtro.</div>';
       return;
     }
 
-    grid.innerHTML = filtered.map(function (item, idx) {
+    grid.innerHTML = filtered.map(function (item) {
       var msg = encodeURIComponent('Hola Sol Music, quisiera informes sobre clases de ' + item.name + '.');
-      var cls = FAM_CLASS[item.family] || 'fam-cuerdas';
       return (
-        '<article class="sm-inst-card stagger" style="--i:' + Math.min(idx, 12) + '">' +
-          '<span class="sm-card-tag ' + cls + '">' + esc(item.family) + '</span>' +
+        '<article class="sm-inst-card">' +
+          '<span class="sm-inst-family">' + esc(item.family) + '</span>' +
           '<h3>' + esc(item.name) + '</h3>' +
           '<p>' + esc(item.desc) + '</p>' +
           '<a class="sm-inst-cta" href="https://wa.me/' + WA_NUMBER + '?text=' + msg + '" target="_blank" rel="noopener noreferrer">' +
-            '<span class="sm-inst-cta-left">' + WA_ICON + '<span>Consultar por WhatsApp</span></span>' +
+            '<span>Consultar horarios</span>' +
             '<span aria-hidden="true">→</span>' +
           '</a>' +
         '</article>'
       );
     }).join('');
-  }
-
-  function animateCount(el) {
-    var target = Number(el.getAttribute('data-count') || 0);
-    var suffix = el.getAttribute('data-suffix') || '';
-    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) { el.textContent = target + suffix; return; }
-    var start = performance.now();
-    var duration = 850;
-    function step(now) {
-      var p = Math.min(1, (now - start) / duration);
-      var eased = 1 - Math.pow(1 - p, 3);
-      el.textContent = Math.round(target * eased) + suffix;
-      if (p < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-
-  function initObservers() {
-    var reveals = document.querySelectorAll('.reveal');
-    if ('IntersectionObserver' in window) {
-      var obs = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            obs.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.12 });
-      reveals.forEach(function (el) { obs.observe(el); });
-
-      var stats = document.querySelector('.sm-stats');
-      if (stats) {
-        var statsObs = new IntersectionObserver(function (entries) {
-          if (entries[0].isIntersecting) {
-            stats.querySelectorAll('[data-count]').forEach(animateCount);
-            statsObs.disconnect();
-          }
-        }, { threshold: 0.25 });
-        statsObs.observe(stats);
-      }
-    } else {
-      reveals.forEach(function (el) { el.classList.add('is-visible'); });
-    }
   }
 
   function initHeaderAndMenu() {
@@ -158,63 +107,17 @@
         });
       });
     }
-  }
 
-  function init() {
-    document.querySelectorAll('[data-sm-family]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        document.querySelectorAll('[data-sm-family]').forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        currentFamily = btn.getAttribute('data-sm-family') || 'Todas';
-        renderCatalog();
-      });
-    });
-
-    var search = document.getElementById('sm-search');
-    if (search) {
-      search.addEventListener('input', function () {
-        currentQuery = search.value;
-        renderCatalog();
-      });
-    }
-
-    renderCatalog();
-    initObservers();
-    initHeaderAndMenu();
-
-    // Poblar selector del mini-formulario
-    var instSel = document.getElementById('sm-f-inst');
-    if (instSel) {
-      instSel.innerHTML = CATALOG.map(function (c) {
-        return '<option value="' + esc(c.name) + '">' + esc(c.name) + ' (' + esc(c.family) + ')</option>';
-      }).join('');
-    }
-
-    var leadForm = document.getElementById('sm-lead-form');
-    if (leadForm) {
-      leadForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var name = document.getElementById('sm-f-name').value.trim();
-        var inst = document.getElementById('sm-f-inst').value;
-        var fmt = document.getElementById('sm-f-format').value;
-        var sede = document.getElementById('sm-f-sede').value;
-        var msg = 'Hola Sol Music, soy ' + name + '. Quisiera agendar una clase informativa de ' + inst + ' (Formato: ' + fmt + ', Sede: ' + sede + ').';
-        window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
-      });
-    }
-
-    // Volver arriba + ScrollSpy
     var backTop = document.getElementById('sm-back-top');
     if (backTop) {
-      backTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      backTop.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
       window.addEventListener('scroll', function () {
         if (window.scrollY > 520) backTop.classList.add('visible');
         else backTop.classList.remove('visible');
       }, { passive: true });
     }
-
-    initShareButton();
-    initGallery();
   }
 
   function showSmToast(msg) {
@@ -232,7 +135,7 @@
     btn.addEventListener('click', function () {
       var shareData = {
         title: 'Academia de Música Sol Music',
-        text: '“La música es el arte que refleja nuestros mejores sentidos.” 27 especialidades en Portada I y Huertos.',
+        text: '«La música es el arte que refleja nuestros mejores sentidos.» 27 especialidades en Portada I y Huertos.',
         url: window.location.origin + '/'
       };
       if (navigator.share) {
@@ -263,7 +166,7 @@
       id: 0,
       section: 'Filarmónico',
       title: 'Filarmónica de la Academia de Música Sol Music',
-      url: '/intranet/assets/solmusic-filarmonica.jpg?v=20261225a'
+      url: '/intranet/assets/solmusic-filarmonica.jpg?v=20261225b'
     };
 
     var lb = document.getElementById('sm-lightbox');
@@ -292,26 +195,30 @@
       allPhotos.forEach(function (p) { sectionSet[p.section || 'Filarmónico'] = true; });
       var sections = ['Todas'].concat(Object.keys(sectionSet));
 
-      filtersEl.innerHTML = sections.map(function (sec) {
-        return '<button type="button" class="sm-pill' + (sec === activeSection ? ' active' : '') + '" data-sm-gal="' + esc(sec) + '">' + esc(sec) + '</button>';
-      }).join('');
+      if (sections.length <= 2 && sections[1] === 'Filarmónico') {
+        filtersEl.innerHTML = '';
+      } else {
+        filtersEl.innerHTML = sections.map(function (sec) {
+          return '<button type="button" class="sm-filter' + (sec === activeSection ? ' active' : '') + '" data-sm-gal="' + esc(sec) + '">' + esc(sec) + '</button>';
+        }).join('');
 
-      filtersEl.querySelectorAll('[data-sm-gal]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          activeSection = b.getAttribute('data-sm-gal') || 'Todas';
-          renderGallery();
+        filtersEl.querySelectorAll('[data-sm-gal]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            activeSection = b.getAttribute('data-sm-gal') || 'Todas';
+            renderGallery();
+          });
         });
-      });
+      }
 
       visiblePhotos = activeSection === 'Todas'
         ? allPhotos.slice()
         : allPhotos.filter(function (p) { return (p.section || 'Filarmónico') === activeSection; });
 
+      // Pure full-bleed photography: no captions or pills over/under thumbnails
       grid.innerHTML = visiblePhotos.map(function (p, i) {
         return (
-          '<button type="button" class="sm-gallery-tile" data-lb-idx="' + i + '" aria-label="' + esc(p.title || p.section) + '">' +
-            '<img src="' + esc(p.url) + '" alt="' + esc(p.title || p.section) + '" loading="lazy">' +
-            '<span class="sm-gallery-badge">' + esc(p.section || 'Sol Music') + '</span>' +
+          '<button type="button" class="sm-gallery-tile" data-lb-idx="' + i + '" aria-label="Ampliar fotografía: ' + esc(p.title || p.section || 'Sol Music') + '">' +
+            '<img src="' + esc(p.url) + '" alt="' + esc(p.title || p.section || 'Sol Music') + '" loading="lazy">' +
           '</button>'
         );
       }).join('');
@@ -348,6 +255,50 @@
         allPhotos = [fallbackPhoto];
         renderGallery();
       });
+  }
+
+  function init() {
+    document.querySelectorAll('[data-sm-family]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('[data-sm-family]').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentFamily = btn.getAttribute('data-sm-family') || 'Todas';
+        renderCatalog();
+      });
+    });
+
+    var search = document.getElementById('sm-search');
+    if (search) {
+      search.addEventListener('input', function () {
+        currentQuery = search.value;
+        renderCatalog();
+      });
+    }
+
+    var instSel = document.getElementById('sm-f-inst');
+    if (instSel) {
+      instSel.innerHTML = CATALOG.map(function (c) {
+        return '<option value="' + esc(c.name) + '">' + esc(c.name) + ' (' + esc(c.family) + ')</option>';
+      }).join('');
+    }
+
+    var leadForm = document.getElementById('sm-lead-form');
+    if (leadForm) {
+      leadForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = document.getElementById('sm-f-name').value.trim();
+        var inst = document.getElementById('sm-f-inst').value;
+        var fmt = document.getElementById('sm-f-format').value;
+        var sede = document.getElementById('sm-f-sede').value;
+        var msg = 'Hola Sol Music, soy ' + name + '. Quisiera agendar una clase informativa de ' + inst + ' (Formato: ' + fmt + ', Sede: ' + sede + ').';
+        window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      });
+    }
+
+    renderCatalog();
+    initHeaderAndMenu();
+    initShareButton();
+    initGallery();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
