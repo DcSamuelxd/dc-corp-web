@@ -56,6 +56,21 @@ function togglePassVisibility() {
   const existingToken = localStorage.getItem('dc_token');
   const existingRole = localStorage.getItem('dc_role');
   if (existingToken && existingRole && !oauthError) {
+    const existingSector = localStorage.getItem('dc_sector') || '';
+    const curHost = String(window.location.hostname || '').toLowerCase();
+    const isLocalHost = curHost === 'localhost' || curHost === '127.0.0.1';
+    const isSolHost = curHost.includes('academiasolmusic') || curHost.startsWith('solmusic.');
+    if ((existingRole === 'teacher' || existingSector === 'solmusic') && !isSolHost && !isLocalHost) {
+      const qs = new URLSearchParams({
+        oauth_token: existingToken,
+        role: existingRole,
+        name: localStorage.getItem('dc_name') || 'Usuario',
+        sector: existingSector || 'solmusic',
+        sede: localStorage.getItem('dc_sede') || 'todas'
+      });
+      window.location.replace('https://academiasolmusic.dccorp.lat/solmusic?' + qs.toString());
+      return;
+    }
     if (existingRole === 'admin') window.location.replace('/intranet/hub');
     else if (existingRole === 'teacher') window.location.replace('/intranet/panel');
     else window.location.replace('/intranet/estudiante');
@@ -181,7 +196,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         sector: data.sector || 'solmusic',
         sede: data.sede || 'todas'
       });
-      window.location.replace('https://dccorp.academiasolmusic.lat/solmusic?' + qs.toString());
+      window.location.replace('https://academiasolmusic.dccorp.lat/solmusic?' + qs.toString());
       return;
     }
 
