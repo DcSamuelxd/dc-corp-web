@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /intranet/api/
+Disallow: /intranet/panel
+Disallow: /intranet/estudiante
+Disallow: /intranet/hub
+Disallow: /intranet/ti
+Disallow: /intranet/whatsapp
+Disallow: /intranet/maquetas
+Disallow: /intranet/avance/
+Disallow: /api/
+
+Sitemap: https://dccorp.lat/sitemap.xml
