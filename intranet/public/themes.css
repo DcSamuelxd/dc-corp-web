@@ -1,15 +1,16 @@
 /* ==========================================================================
-   THEMES.CSS — Identidad Dinámica AUREA vs Sol Music
+   THEMES.CSS — Identidad Dinámica AUREA vs Sol Music (Operate Mode)
+   Superficies limpias con capas neutras diferenciadas y contraste WCAG AA
    ========================================================================== */
 
 :root,
 body[data-brand="aurea"] {
   --brand-name: 'AUREA';
-  --brand-primary: #0066FF;
-  --brand-primary-hover: #0052CC;
+  --brand-primary: #0062D6;
+  --brand-primary-hover: #004DA8;
   --brand-accent: #38BDF8;
   --brand-sidebar: #0B1220;
-  --brand-bg: #F4F6FA;
+  --brand-bg: #F2F5F9;
   --brand-surface-soft: #EEF4FF;
   --brand-ink-soft: #0058C4;
 }
@@ -20,62 +21,102 @@ body[data-brand="solmusic"] {
   --brand-primary-hover: #92400E;
   --brand-accent: #F59E0B;
   --brand-sidebar: #121110;
-  --brand-bg: #FAF8F5;
+  --brand-bg: #F7F4EE;
   --brand-surface-soft: #FEF3C7;
   --brand-ink-soft: #78350F;
+
+  /* Capas neutras Operate para Sol Music (Claro) */
+  --op-canvas: #F7F4EE;
+  --op-surface: #FFFFFF;
+  --op-surface-subtle: #F3EEE6;
+  --op-border: rgba(17, 16, 14, 0.12);
+  --op-border-strong: rgba(17, 16, 14, 0.24);
+  --op-ink: #11100E;
+  --op-muted: #524B42;
+  --op-accent: #B45309;
+  --op-accent-hover: #92400E;
+  --op-accent-soft: rgba(180, 83, 9, 0.12);
 }
 
-/* Fondo cinematográfico de la Filarmónica en el Login Sol Music */
+body[data-brand="solmusic"].theme-dark {
+  /* Capas neutras Operate para Sol Music (Oscuro) */
+  --op-canvas: #0E0D0C;
+  --op-surface: #161412;
+  --op-surface-subtle: #201D19;
+  --op-border: rgba(248, 245, 239, 0.12);
+  --op-border-strong: rgba(248, 245, 239, 0.24);
+  --op-ink: #F8F5EF;
+  --op-muted: #B6ADA1;
+  --op-accent: #F59E0B;
+  --op-accent-hover: #FCD34D;
+  --op-accent-soft: rgba(245, 158, 11, 0.16);
+  scrollbar-color: #3B342B #0E0D0C;
+}
+
+/* Superficies de navegador por marca */
+body[data-brand="solmusic"] ::selection {
+  background: #FEF3C7;
+  color: #11100E;
+}
+body[data-brand="solmusic"] input,
+body[data-brand="solmusic"] select,
+body[data-brand="solmusic"] textarea {
+  caret-color: #B45309;
+}
+body[data-brand="solmusic"] :focus-visible {
+  outline-color: #B45309;
+}
+
+/* Login limpio y arquitectónico — AUREA */
+body.page-login {
+  background: #F2F5F9 !important;
+  background-image: none !important;
+}
+body.page-login::after {
+  display: none !important;
+}
+
+/* Login cinematográfico con superficie sólida de alto contraste — Sol Music */
 body[data-brand="solmusic"].page-login {
   background:
-    linear-gradient(155deg, rgba(12, 11, 10, 0.78) 0%, rgba(28, 20, 12, 0.72) 55%, rgba(12, 11, 10, 0.86) 100%),
-    url('/intranet/assets/solmusic-filarmonica.jpg?v=20261224h') center 55% / cover no-repeat fixed !important;
+    linear-gradient(180deg, rgba(17, 16, 14, 0.76) 0%, rgba(17, 16, 14, 0.84) 100%),
+    url('/intranet/assets/solmusic-filarmonica.jpg?v=20261225c') center 55% / cover no-repeat fixed !important;
 }
 
 body[data-brand="solmusic"].page-login main .section-enter {
-  background: rgba(255, 255, 255, 0.92) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-color: rgba(245, 158, 11, 0.35) !important;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  background: #FFFFFF !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(17, 16, 14, 0.16) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
 }
 
 body[data-brand="solmusic"].page-login main .section-enter > div:first-child {
-  background: rgba(18, 17, 16, 0.90) !important;
+  background: #121110 !important;
 }
 
 body[data-brand="solmusic"].page-login .solmusic-powered-by {
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(248, 245, 239, 0.82);
 }
 
 body[data-brand="solmusic"].page-login .solmusic-powered-by strong {
-  color: #FCD34D;
+  color: #FDE68A;
 }
 
-/* Degradado cálido Sol Music en canvas claro y oscuro (interno) */
-body[data-brand="solmusic"] .aurora-canvas {
-  background:
-    radial-gradient(at 10% 8%, rgba(245, 158, 11, 0.14) 0px, transparent 48%),
-    radial-gradient(at 88% 92%, rgba(180, 83, 9, 0.10) 0px, transparent 48%),
-    linear-gradient(135deg, #FAF8F5 0%, #FFFBEB 50%, #F5F2EC 100%) !important;
-  background-attachment: fixed !important;
-}
-
+/* Canvas interno Sol Music — plano, limpio y legible */
+body[data-brand="solmusic"] .aurora-canvas,
 body[data-brand="solmusic"].theme-dark .aurora-canvas,
 body[data-brand="solmusic"].theme-dark.page-admin,
 body[data-brand="solmusic"].theme-dark.page-student {
-  background:
-    radial-gradient(at 12% 8%, rgba(245, 158, 11, 0.20) 0px, transparent 46%),
-    radial-gradient(at 85% 90%, rgba(180, 83, 9, 0.18) 0px, transparent 48%),
-    linear-gradient(145deg, #0C0B0A 0%, #171411 50%, #121110 100%) !important;
-  background-attachment: fixed !important;
+  background: var(--op-canvas) !important;
+  background-image: none !important;
 }
 
 /* Sidebar y botones activos Sol Music */
 body[data-brand="solmusic"] .aurora-sidebar,
 body[data-brand="solmusic"] .apple-nav {
   background: #121110 !important;
-  border-color: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(245, 158, 11, 0.18) !important;
 }
 
 body[data-brand="solmusic"] .sidebar-item-active {
@@ -85,7 +126,7 @@ body[data-brand="solmusic"] .sidebar-item-active {
 
 body[data-brand="solmusic"] .btn-brand-primary,
 body[data-brand="solmusic"] #submitBtn {
-  background: #111111 !important;
+  background: #121110 !important;
   color: #FFFFFF !important;
 }
 body[data-brand="solmusic"] .btn-brand-primary:hover,
@@ -94,15 +135,15 @@ body[data-brand="solmusic"] #submitBtn:hover {
 }
 
 body[data-brand="solmusic"] .aurea-kpi-badge {
-  background: #FEF3C7;
-  color: #78350F;
+  background: var(--op-accent-soft);
+  color: var(--op-accent);
 }
 
 body[data-brand="solmusic"] .aurea-kpi-bar > span {
   background: #B45309;
 }
 
-/* Inversión y proporción correcta del logo horizontal Sol Music (adaptativo) */
+/* Logo horizontal adaptativo Sol Music */
 body[data-brand="solmusic"] img.solmusic-wordmark {
   height: 30px !important;
   width: auto !important;
@@ -137,7 +178,7 @@ body[data-brand="solmusic"].page-login img.solmusic-wordmark {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: rgba(245, 158, 11, 0.16);
   border: 1px solid rgba(245, 158, 11, 0.35);
   color: #FCD34D;
@@ -156,7 +197,7 @@ body[data-brand="solmusic"].page-login img.solmusic-wordmark {
   gap: 6px;
   font-size: 10px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--op-muted);
   letter-spacing: 0.02em;
   padding: 8px 6px 2px;
 }
@@ -166,13 +207,13 @@ body[data-brand="solmusic"] .aurora-sidebar > *:last-child {
 }
 
 .solmusic-powered-by strong {
-  color: #0b1120;
+  color: var(--op-ink);
   font-weight: 700;
 }
 
 body[data-brand="solmusic"].theme-dark .solmusic-powered-by,
 .aurora-sidebar .solmusic-powered-by {
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(248, 245, 239, 0.65);
 }
 
 body[data-brand="solmusic"].theme-dark .solmusic-powered-by strong,
@@ -185,13 +226,13 @@ body[data-brand="solmusic"].theme-dark .solmusic-powered-by strong,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid #d2dce8;
-  background: #ffffff;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--op-border);
+  background: var(--op-surface);
   font-size: 11px;
   font-weight: 700;
-  color: #0b1120;
+  color: var(--op-ink);
 }
 
 .dc-sector-switcher select {
@@ -205,7 +246,7 @@ body[data-brand="solmusic"].theme-dark .solmusic-powered-by strong,
 }
 
 body.theme-dark .dc-sector-switcher {
-  background: rgba(30, 41, 59, 0.85);
-  border-color: rgba(148, 163, 184, 0.22);
-  color: #F8FAFC;
+  background: var(--op-surface-subtle);
+  border-color: var(--op-border);
+  color: var(--op-ink);
 }
