@@ -4,12 +4,18 @@
   "start_url": "/solmusic",
   "display": "standalone",
   "theme_color": "#121110",
-  "background_color": "#FAF8F5",
+  "background_color": "#121110",
   "icons": [
     {
-      "src": "/intranet/assets/solmusic-logo.png",
-      "sizes": "512x512",
+      "src": "/intranet/assets/solmusic-icon-180.png?v=20261225a",
+      "sizes": "180x180",
       "type": "image/png"
+    },
+    {
+      "src": "/intranet/assets/solmusic-icon-512.png?v=20261225a",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

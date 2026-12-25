@@ -55,6 +55,7 @@ let groupsCache = [];
 let teachersCache = [];
 let materialsCache = [];
 let currentCategoryFilter = 'Todos';
+let currentSedeFilter = 'todas';
 let selectedStudentGroupCardId = '';
 let selectedClassroomCardId = null;
 
@@ -104,6 +105,26 @@ function getStudentAreaBadgeHtml(stu, darkSurface = false) {
   return `<span class="px-2.5 py-0.5 rounded-full ${cls} font-semibold text-[10px] inline-flex items-center gap-1"><i class="fa-solid fa-calculator"></i>Matemáticas${stu.grade ? ` • ${stu.grade}` : ''}</span>`;
 }
 
+function setStudentSedeFilter(sede) {
+  currentSedeFilter = sede || 'todas';
+  selectedStudentGroupCardId = '';
+  ['todas', 'portada', 'huertos'].forEach(s => {
+    const btn = document.getElementById(`sede-${s}`);
+    if (!btn) return;
+    btn.className = (s === currentSedeFilter)
+      ? 'sede-btn px-2.5 py-1 rounded-lg bg-white text-[#1d1d1f] shadow-sm'
+      : 'sede-btn px-2.5 py-1 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f]';
+  });
+  renderStudentClassCards();
+  renderStudentsViews();
+}
+
+function getSedeLabel(sede) {
+  if (sede === 'portada') return 'Portada I';
+  if (sede === 'huertos') return 'Huertos';
+  return '';
+}
+
 function setStudentCategoryFilter(cat) {
   currentCategoryFilter = cat;
   selectedStudentGroupCardId = '';
@@ -148,9 +169,13 @@ function renderStudentClassCards() {
   if (!grid) return;
 
   const visibleGroups = groupsCache.filter(g => {
-    if (!isAdmin) return g.category === 'Sol Music';
-    if (currentCategoryFilter && currentCategoryFilter !== 'Todos') {
-      return g.category === currentCategoryFilter;
+    if (!isAdmin && g.category !== 'Sol Music') return false;
+    if (isAdmin && currentCategoryFilter && currentCategoryFilter !== 'Todos' && g.category !== currentCategoryFilter) {
+      return false;
+    }
+    if (currentSedeFilter !== 'todas') {
+      const gSede = String(g.sede || 'todas').toLowerCase();
+      if (gSede !== currentSedeFilter && gSede !== 'todas') return false;
     }
     return true;
   });
@@ -198,7 +223,10 @@ function renderStudentClassCards() {
         </div>
         <div>
           <p class="text-xs font-bold leading-snug line-clamp-1">${g.name}</p>
-          ${g.schedule ? `<p class="text-[10px] truncate mt-0.5 ${active ? 'text-sky-300' : 'text-[#0071e3]'}"><i class="fa-regular fa-clock mr-1"></i>${g.schedule}</p>` : ''}
+          <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+            ${getSedeLabel(g.sede) ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold ${active ? 'bg-amber-400/20 text-amber-200' : 'bg-amber-500/15 text-amber-800'}">${getSedeLabel(g.sede)}</span>` : ''}
+            ${g.schedule ? `<p class="text-[10px] truncate ${active ? 'text-sky-300' : 'text-[#0071e3]'}"><i class="fa-regular fa-clock mr-1"></i>${g.schedule}</p>` : ''}
+          </div>
         </div>
       </div>
     `;
@@ -269,6 +297,10 @@ function openEditGroupModal(groupId) {
   document.getElementById('editGroupDesc').value = grp.description || '';
   document.getElementById('editGroupCategory').value = grp.category || 'Particulares';
   document.getElementById('editGroupCategoryWrap').classList.toggle('hidden', !isAdmin);
+  const editSedeEl = document.getElementById('editGroupSede');
+  if (editSedeEl) {
+    editSedeEl.value = (grp.sede === 'portada' || grp.sede === 'huertos') ? grp.sede : 'todas';
+  }
 
   const members = studentsCache.filter(s => (s.group_ids || []).includes(Number(grp.id)) || Number(s.group_id) === Number(grp.id));
   const listEl = document.getElementById('editGroupStudentsPreview');
@@ -305,6 +337,7 @@ document.getElementById('editGroupForm').addEventListener('submit', async (e) =>
     body: JSON.stringify({
       name: document.getElementById('editGroupName').value,
       category: isAdmin ? document.getElementById('editGroupCategory').value : 'Sol Music',
+      sede: document.getElementById('editGroupSede') ? document.getElementById('editGroupSede').value : 'todas',
       schedule: document.getElementById('editGroupSchedule').value,
       description: document.getElementById('editGroupDesc').value
     })
@@ -550,6 +583,18 @@ function renderStudentsViews() {
   }
   if (selectedGroupId) {
     filtered = filtered.filter(s => (s.group_ids || []).includes(Number(selectedGroupId)) || String(s.group_id) === String(selectedGroupId));
+  } else if (currentSedeFilter !== 'todas') {
+    const allowedGroupIds = new Set(
+      groupsCache
+        .filter(g => String(g.sede || 'todas').toLowerCase() === currentSedeFilter || String(g.sede || 'todas').toLowerCase() === 'todas')
+        .map(g => Number(g.id))
+    );
+    filtered = filtered.filter(s => {
+      const stuSede = String(s.sede || '').toLowerCase();
+      if (stuSede === currentSedeFilter) return true;
+      const gids = s.group_ids || (s.group_id ? [Number(s.group_id)] : []);
+      return gids.some(id => allowedGroupIds.has(Number(id)));
+    });
   }
 
   const activeGrpObj = groupsCache.find(g => String(g.id) === String(selectedGroupId));
@@ -775,6 +820,7 @@ document.getElementById('groupForm').addEventListener('submit', async (e) => {
     headers: authHeaders(),
     body: JSON.stringify({
       category: isAdmin ? document.getElementById('groupCategory').value : 'Sol Music',
+      sede: document.getElementById('groupSede') ? document.getElementById('groupSede').value : 'todas',
       name: document.getElementById('groupName').value,
       schedule: document.getElementById('groupSchedule').value,
       description: document.getElementById('groupDesc').value

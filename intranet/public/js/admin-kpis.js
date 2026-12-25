@@ -68,13 +68,16 @@
       safeJson('/intranet/api/admin/students'),
       safeJson('/intranet/api/admin/daily-summary?date=' + encodeURIComponent(selectedDate)),
       safeJson('/intranet/api/admin/materials'),
-      isAdmin ? safeJson('/intranet/api/admin/teachers') : Promise.resolve(null)
+      isAdmin ? safeJson('/intranet/api/admin/teachers') : Promise.resolve(null),
+      safeJson('/intranet/api/admin/absence-alerts')
     ]).then(function (results) {
       var groups = normalizeArray(results[0], 'groups');
       var students = normalizeArray(results[1], 'students');
       var daily = results[2] || {};
       var materials = normalizeArray(results[3], 'materials');
       var teachers = normalizeArray(results[4], 'teachers');
+      var alertsData = results[5] || {};
+      var absenceAlerts = Array.isArray(alertsData.alerts) ? alertsData.alerts : [];
 
       var solStudents = students.filter(isSolMusicStudent);
       var partStudents = students.filter(function (s) { return !isSolMusicStudent(s); });
@@ -138,6 +141,7 @@
           '</div>' +
           '<div class="aurea-kpi-actions">' +
             '<input type="date" id="aureaKpiDate" class="aurea-kpi-btn" value="' + esc(selectedDate) + '" aria-label="Fecha del resumen">' +
+            '<button type="button" class="aurea-kpi-btn" id="aureaOpenGallery"><i class="fa-solid fa-images"></i><span>Galería Web</span></button>' +
             '<button type="button" class="aurea-kpi-btn" id="aureaKpiRefresh"><i class="fa-solid fa-rotate-right"></i><span>Actualizar</span></button>' +
             '<button type="button" class="aurea-kpi-btn" id="aureaGoAsistencia"><i class="fa-solid fa-calendar-week"></i><span>Ir a Asistencia</span></button>' +
           '</div>' +
@@ -158,6 +162,20 @@
               '<div class="aurea-legend-pill"><span class="aurea-legend-left"><span class="aurea-legend-dot" style="background:#DC2626"></span>Falta</span><strong>' + falta + '</strong></div>' +
             '</div>' +
           '</div>' +
+        '</div>' +
+        '<div class="aurea-chart-card aurea-stagger" style="--stagger-i:8;margin-top:16px">' +
+          '<div class="aurea-chart-head"><h3><i class="fa-solid fa-bell text-rose-500 mr-1.5"></i>Alertas de inasistencias del mes</h3><p>Estudiantes con 2 o más faltas registradas en ' + esc(alertsData.month || 'el mes actual') + '</p></div>' +
+          (absenceAlerts.length
+            ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px">' +
+              absenceAlerts.map(function (a) {
+                var sedeTxt = a.sede === 'portada' ? ' · Portada I' : (a.sede === 'huertos' ? ' · Huertos' : '');
+                return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(220,38,38,0.06);border:1px solid rgba(220,38,38,0.2)">' +
+                  '<div style="min-width:0"><strong style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(a.full_name) + '</strong><span style="font-size:11px;opacity:.75">' + esc(a.group_name) + esc(sedeTxt) + '</span></div>' +
+                  '<span style="flex-shrink:0;padding:3px 8px;border-radius:999px;background:#DC2626;color:#fff;font-size:10px;font-weight:700">' + a.falta_count + ' faltas</span>' +
+                '</div>';
+              }).join('') +
+              '</div>'
+            : '<p style="font-size:12px;opacity:.72;padding:10px 0 2px">Sin alertas de faltas reiteradas este mes.</p>') +
         '</div>';
 
       container.querySelectorAll('[data-kval]').forEach(function (el) {
@@ -172,6 +190,10 @@
       document.getElementById('aureaKpiDate').addEventListener('change', function () {
         selectedDate = this.value || getLocalToday();
         loadAndRender();
+      });
+      var galBtn = document.getElementById('aureaOpenGallery');
+      if (galBtn) galBtn.addEventListener('click', function () {
+        if (typeof openSolMusicGalleryModal === 'function') openSolMusicGalleryModal();
       });
       document.getElementById('aureaKpiRefresh').addEventListener('click', loadAndRender);
       document.getElementById('aureaGoAsistencia').addEventListener('click', function () {

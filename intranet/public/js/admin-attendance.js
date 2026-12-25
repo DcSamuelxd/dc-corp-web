@@ -817,8 +817,13 @@ async function renderDailyReportCanvas(dateStr) {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   });
   const formattedDate = rawFormatted.replace(/\b\w/g, c => c.toUpperCase());
+  const isSolMusicExport = (
+    (window.DcBrand && window.DcBrand.getBrand() === 'solmusic') ||
+    !isAdmin ||
+    (window.DcBrand && window.DcBrand.getActiveSector() === 'solmusic')
+  );
   const issuedBy = `Emitido por: ${currentUserName}`;
-  const scopeLabel = isAdmin ? 'DC CORP • Particulares y Sol Music' : 'Sol Music • Academia';
+  const scopeLabel = isSolMusicExport ? 'Sol Music • Sedes Portada I y Huertos' : (isAdmin ? 'DC CORP • Particulares y Sol Music' : 'Sol Music • Academia');
   const generatedAt = `Generado: ${new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`;
 
   const recs = lastDailySummaryData.records || [];
@@ -910,50 +915,99 @@ async function renderDailyReportCanvas(dateStr) {
 
   // 1. HEADER
   let y = PAD;
-  const logo = await loadLogoImageForCanvas(44);
-  let titleX = PAD;
-  if (logo) {
-    ctx.drawImage(logo.canvas, PAD, y + (48 - logo.height) / 2, logo.width, logo.height);
-    titleX = PAD + logo.width + 16;
+  if (isSolMusicExport) {
+    // Membrete oficial Sol Music
+    ctx.fillStyle = '#121110';
+    roundRectPath(ctx, 1, 1, W - 2, PAD + headerH + 2, 13);
+    ctx.fill();
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(1, PAD + headerH + 1, W - 2, 3);
+
+    const smLogo = await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = '/intranet/assets/solmusic-icon-180.png?v=20261225a';
+    });
+
+    let titleX = PAD;
+    if (smLogo) {
+      ctx.drawImage(smLogo, PAD, y - 2, 50, 50);
+      titleX = PAD + 62;
+    }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 15px ${FONT}`;
+    ctx.fillText('Sol Music — Reporte Diario de Asistencia', titleX, y + 14);
+
+    ctx.font = `700 10px ${FONT}`;
+    const scopeW = Math.ceil(ctx.measureText(scopeLabel).width) + 18;
+    const scopeX = titleX;
+    const scopeY = y + 27;
+    const scopeH = 20;
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+    roundRectPath(ctx, scopeX, scopeY, scopeW, scopeH, 6);
+    ctx.fill();
+    ctx.fillStyle = '#FCD34D';
+    ctx.fillText(scopeLabel, scopeX + 9, scopeY + scopeH / 2 + 0.5);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `700 12px ${FONT}`;
+    ctx.fillText(formattedDate, W - PAD, y + 15);
+    ctx.fillStyle = '#D6D3D1';
+    ctx.font = `400 11px ${FONT}`;
+    ctx.fillText(issuedBy, W - PAD, y + 34);
+
+    y += headerH + 8;
+  } else {
+    const logo = await loadLogoImageForCanvas(44);
+    let titleX = PAD;
+    if (logo) {
+      ctx.drawImage(logo.canvas, PAD, y + (48 - logo.height) / 2, logo.width, logo.height);
+      titleX = PAD + logo.width + 16;
+    }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#1d1d1f';
+    ctx.font = `800 15px ${FONT}`;
+    ctx.fillText('Reporte Diario de Asistencias', titleX, y + 14);
+
+    // Scope pill
+    ctx.font = `700 10px ${FONT}`;
+    const scopeW = Math.ceil(ctx.measureText(scopeLabel).width) + 18;
+    const scopeX = titleX;
+    const scopeY = y + 27;
+    const scopeH = 20;
+    ctx.fillStyle = '#e0f2fe';
+    roundRectPath(ctx, scopeX, scopeY, scopeW, scopeH, 6);
+    ctx.fill();
+    ctx.fillStyle = '#0369a1';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(scopeLabel, scopeX + 9, scopeY + scopeH / 2 + 0.5);
+
+    // Right date & issuer
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#1d1d1f';
+    ctx.font = `700 12px ${FONT}`;
+    ctx.fillText(formattedDate, W - PAD, y + 15);
+    ctx.fillStyle = '#6e6e73';
+    ctx.font = `400 11px ${FONT}`;
+    ctx.fillText(issuedBy, W - PAD, y + 34);
+
+    // Header divider
+    y += headerH;
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PAD, y - 4);
+    ctx.lineTo(W - PAD, y - 4);
+    ctx.stroke();
   }
-
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#1d1d1f';
-  ctx.font = `800 15px ${FONT}`;
-  ctx.fillText('Reporte Diario de Asistencias', titleX, y + 14);
-
-  // Scope pill
-  ctx.font = `700 10px ${FONT}`;
-  const scopeW = Math.ceil(ctx.measureText(scopeLabel).width) + 18;
-  const scopeX = titleX;
-  const scopeY = y + 27;
-  const scopeH = 20;
-  ctx.fillStyle = '#e0f2fe';
-  roundRectPath(ctx, scopeX, scopeY, scopeW, scopeH, 6);
-  ctx.fill();
-  ctx.fillStyle = '#0369a1';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(scopeLabel, scopeX + 9, scopeY + scopeH / 2 + 0.5);
-
-  // Right date & issuer
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#1d1d1f';
-  ctx.font = `700 12px ${FONT}`;
-  ctx.fillText(formattedDate, W - PAD, y + 15);
-  ctx.fillStyle = '#6e6e73';
-  ctx.font = `400 11px ${FONT}`;
-  ctx.fillText(issuedBy, W - PAD, y + 34);
-
-  // Header divider
-  y += headerH;
-  ctx.strokeStyle = '#e5e7eb';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(PAD, y - 4);
-  ctx.lineTo(W - PAD, y - 4);
-  ctx.stroke();
 
   // 2. STATS ROW (4 cards)
   y += statsGapTop - 4;
@@ -1109,7 +1163,13 @@ async function renderDailyReportCanvas(dateStr) {
   ctx.fillStyle = '#6e6e73';
   ctx.font = `400 10px ${FONT}`;
   ctx.textAlign = 'left';
-  ctx.fillText('DC CORP • Plataforma Académica (dccorp.lat/intranet)', PAD, y + 18);
+  ctx.fillText(
+    isSolMusicExport
+      ? 'Sol Music · Patrocinado por AUREA · Desarrollado por DC CORP'
+      : 'DC CORP • Plataforma Académica (dccorp.lat/intranet)',
+    PAD,
+    y + 18
+  );
   ctx.textAlign = 'right';
   ctx.fillText(generatedAt, W - PAD, y + 18);
 
@@ -1119,7 +1179,12 @@ async function renderDailyReportCanvas(dateStr) {
 async function downloadDailyPng() {
   const btn = document.getElementById('btnDownloadPng');
   const dateStr = document.getElementById('exportDatePicker').value || formatISO(new Date());
-  const fileName = `Asistencias_DCCORP_${dateStr}.png`;
+  const isSolMusicFile = (
+    (window.DcBrand && window.DcBrand.getBrand() === 'solmusic') ||
+    !isAdmin ||
+    (window.DcBrand && window.DcBrand.getActiveSector() === 'solmusic')
+  );
+  const fileName = isSolMusicFile ? `Asistencias_SolMusic_${dateStr}.png` : `Asistencias_DCCORP_${dateStr}.png`;
 
   btn.disabled = true;
   btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generando...';

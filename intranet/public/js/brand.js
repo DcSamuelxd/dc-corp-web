@@ -1,8 +1,10 @@
 (function () {
   'use strict';
 
-  var SOLMUSIC_LOGO = '/intranet/assets/solmusic-logo.png?v=20261224c';
-  var SOLMUSIC_MANIFEST = '/intranet/manifest-solmusic.json?v=20261224c';
+  var SOLMUSIC_LOGO = '/intranet/assets/solmusic-logo.png?v=20261225a';
+  var SOLMUSIC_FAVICON = '/intranet/assets/solmusic-favicon.png?v=20261225a';
+  var SOLMUSIC_APPLE_ICON = '/intranet/assets/solmusic-icon-180.png?v=20261225a';
+  var SOLMUSIC_MANIFEST = '/intranet/manifest-solmusic.json?v=20261225a';
   var ADMIN_SECTOR_KEY = 'dc_admin_sector_view';
 
   function detectBrand() {
@@ -28,9 +30,12 @@
   }
 
   function applySolMusicHead() {
-    document.querySelectorAll('link[rel*="icon"], link[rel="apple-touch-icon"]').forEach(function (el) {
-      el.href = SOLMUSIC_LOGO;
-      if (el.rel.indexOf('icon') !== -1 && el.type) el.type = 'image/png';
+    document.querySelectorAll('link[rel*="icon"]').forEach(function (el) {
+      el.href = SOLMUSIC_FAVICON;
+      if (el.type) el.type = 'image/png';
+    });
+    document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function (el) {
+      el.href = SOLMUSIC_APPLE_ICON;
     });
     var manifest = document.querySelector('link[rel="manifest"]');
     if (manifest) manifest.href = SOLMUSIC_MANIFEST;

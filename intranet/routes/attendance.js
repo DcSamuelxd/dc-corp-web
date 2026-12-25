@@ -345,5 +345,44 @@ router.get('/intranet/api/admin/daily-summary', authMiddleware, staffOnly, (req,
   db.all(sql, params, (err, rows) => res.json({ date, records: rows || [] }));
 });
 
+// ================= ALERTAS DE FALTAS REITERADAS DEL MES =================
+router.get('/intranet/api/admin/absence-alerts', authMiddleware, staffOnly, (req, res) => {
+  const now = new Date();
+  const monthPrefix = req.query.month && /^\d{4}-\d{2}$/.test(String(req.query.month))
+    ? String(req.query.month)
+    : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const scope = resolveSectorScope(req);
+
+  let sql = `SELECT a.student_id, u.full_name, u.code,
+                    COALESCE(g.name, 'Sin grupo') AS group_name,
+                    COALESCE(g.sede, COALESCE(u.sede, 'todas')) AS sede,
+                    COUNT(*) AS falta_count,
+                    MAX(a.date) AS last_falta_date
+             FROM attendance a
+             INNER JOIN users u ON u.id = a.student_id
+             LEFT JOIN groups g ON g.id = a.group_id
+             WHERE a.status = 'Falta'
+               AND substr(a.date, 1, 7) = ?`;
+  const params = [monthPrefix];
+
+  if (req.user.role === 'admin') {
+    if (scope.sector !== 'all') {
+      sql += ` AND COALESCE(g.sector, COALESCE(u.sector, 'aurea')) = ?`;
+      params.push(scope.sector);
+    }
+  } else {
+    sql += ` AND (LOWER(COALESCE(g.category, '')) = 'sol music' OR COALESCE(g.sector, COALESCE(u.sector, '')) = 'solmusic')`;
+  }
+
+  sql += ` GROUP BY a.student_id
+           HAVING COUNT(*) >= 2
+           ORDER BY falta_count DESC, last_falta_date DESC
+           LIMIT 12`;
+
+  db.all(sql, params, (err, rows) => {
+    if (err) return res.status(500).json({ error: 'Error cargando alertas' });
+    res.json({ month: monthPrefix, alerts: rows || [] });
+  });
+});
 
 module.exports = router;

@@ -227,3 +227,70 @@ body.theme-dark .aurea-kpi-bar {
   .aurea-stagger, .aurea-pulse { animation: none !important; }
   .aurea-kpi-bar > span { transition: none !important; }
 }
+
+/* ==================== MODO ENFOQUE DE ENSAYO (ITEM 20) ==================== */
+body.rehearsal-focus-mode .aurora-sidebar,
+body.rehearsal-focus-mode #studentAnnouncementsBanner,
+body.rehearsal-focus-mode main > .glass-bento:first-of-type {
+  display: none !important;
+}
+
+body.rehearsal-focus-mode main {
+  padding: 16px !important;
+  max-width: 100% !important;
+}
+
+body.rehearsal-focus-mode #btnRehearsalFocus {
+  background: #B45309 !important;
+  color: #FFFFFF !important;
+}
+
+body.theme-dark #btnRehearsalFocus {
+  background: rgba(255, 255, 255, 0.12);
+  color: #F8FAFC;
+}
+
+body.theme-dark #studentNextClassCard {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #FDE68A;
+}
+
+body.theme-dark #studentStreakBadge {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #FDE68A;
+}
+
+/* ==================== AFINADOR EN VIVO (ITEM 13) ==================== */
+.tuner-scale-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.28) 0%, rgba(16, 185, 129, 0.35) 50%, rgba(245, 158, 11, 0.28) 100%);
+  overflow: hidden;
+}
+
+.tuner-scale-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: #059669;
+}
+
+.tuner-scale-needle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #F59E0B;
+  border: 2px solid #FFFFFF;
+  transform: translate(-50%, -50%);
+  transition: left 0.08s linear, background-color 0.15s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}

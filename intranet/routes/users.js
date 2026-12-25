@@ -25,6 +25,9 @@ router.get('/intranet/api/admin/groups', authMiddleware, staffOnly, (req, res) =
   if (scope.sector === 'solmusic' && (scope.sede === 'portada' || scope.sede === 'huertos')) {
     sql += ` AND COALESCE(g.sede, 'todas') IN (?, 'todas', 'general')`;
     params.push(scope.sede);
+  } else if (req.query.sede && ['portada', 'huertos'].includes(String(req.query.sede).toLowerCase())) {
+    sql += ` AND COALESCE(g.sede, 'todas') IN (?, 'todas')`;
+    params.push(String(req.query.sede).toLowerCase());
   }
   sql += ` ORDER BY g.category ASC, g.name ASC`;
 
@@ -56,7 +59,7 @@ router.post('/intranet/api/admin/groups', authMiddleware, staffOnly, (req, res) 
 
 router.put('/intranet/api/admin/groups/:id', authMiddleware, staffOnly, (req, res) => {
   const groupId = req.params.id;
-  const { name, category, description, schedule } = req.body;
+  const { name, category, description, schedule, sector, sede } = req.body;
   if (!name || !name.trim()) return res.status(400).json({ error: 'El nombre del grupo es obligatorio' });
 
   verifyGroupAccess(req.user, groupId, (allowed) => {
@@ -65,13 +68,19 @@ router.put('/intranet/api/admin/groups/:id', authMiddleware, staffOnly, (req, re
     const cat = req.user.role === 'admin'
       ? (category === 'Sol Music' ? 'Sol Music' : 'Particulares')
       : 'Sol Music';
+    const nextSector = req.user.role === 'admin'
+      ? (['aurea', 'solmusic'].includes(sector) ? sector : (cat === 'Sol Music' ? 'solmusic' : 'aurea'))
+      : 'solmusic';
+    const nextSede = ['portada', 'huertos', 'todas', 'general'].includes(sede)
+      ? sede
+      : (nextSector === 'solmusic' ? 'todas' : 'general');
 
     db.run(
-      `UPDATE groups SET name = ?, category = ?, description = ?, schedule = ? WHERE id = ?`,
-      [name.trim(), cat, (description || '').trim(), (schedule || '').trim(), groupId],
+      `UPDATE groups SET name = ?, category = ?, description = ?, schedule = ?, sector = ?, sede = ? WHERE id = ?`,
+      [name.trim(), cat, (description || '').trim(), (schedule || '').trim(), nextSector, nextSede, groupId],
       function (err) {
         if (err) return res.status(400).json({ error: 'No se pudo actualizar (posible nombre duplicado)' });
-        res.json({ ok: true });
+        res.json({ ok: true, sector: nextSector, sede: nextSede });
       }
     );
   });
@@ -217,6 +226,10 @@ router.get('/intranet/api/admin/students', authMiddleware, staffOnly, (req, res)
   if (scope.sector === 'solmusic' && (scope.sede === 'portada' || scope.sede === 'huertos')) {
     sql += ` AND COALESCE(u.sede, 'todas') IN (?, 'todas', 'general')`;
     params.push(scope.sede);
+  } else if (req.query.sede && ['portada', 'huertos'].includes(String(req.query.sede).toLowerCase())) {
+    const reqSede = String(req.query.sede).toLowerCase();
+    sql += ` AND (COALESCE(gMain.sede, 'todas') = ? OR COALESCE(gSub.sede, 'todas') = ? OR COALESCE(u.sede, 'todas') = ?)`;
+    params.push(reqSede, reqSede, reqSede);
   }
   if (category && category !== 'Todos') {
     sql += ` AND (gMain.category = ? OR gSub.category = ?)`;

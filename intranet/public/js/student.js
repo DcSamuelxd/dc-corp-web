@@ -1829,6 +1829,10 @@ async function loadStudentPortal(targetGroupId = null) {
   document.getElementById('statRef').innerText = refCount;
   document.getElementById('statPct').innerText = `${pct}%`;
 
+  window.dispatchEvent(new CustomEvent('dc:student-dashboard-loaded', {
+    detail: { student: stu, attendances: dashboardData.attendances || [] }
+  }));
+
   const anns = dashboardData.announcements || [];
   const bannerEl = document.getElementById('studentAnnouncementsBanner');
   if (anns.length) {

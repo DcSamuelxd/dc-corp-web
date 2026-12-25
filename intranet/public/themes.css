@@ -102,7 +102,7 @@ body[data-brand="solmusic"] .aurea-kpi-bar > span {
   background: #B45309;
 }
 
-/* Inversión y proporción correcta del logo horizontal Sol Music */
+/* Inversión y proporción correcta del logo horizontal Sol Music (adaptativo) */
 body[data-brand="solmusic"] img.solmusic-wordmark {
   height: 30px !important;
   width: auto !important;
@@ -113,6 +113,15 @@ body[data-brand="solmusic"] img.solmusic-wordmark {
   background: transparent !important;
   padding: 0 !important;
   filter: brightness(0) invert(1);
+}
+
+body.theme-dark[data-brand="solmusic"] img.solmusic-wordmark {
+  filter: brightness(0) invert(1) !important;
+}
+
+body:not(.theme-dark)[data-brand="solmusic"] .bg-white img.solmusic-wordmark,
+body:not(.theme-dark)[data-brand="solmusic"] .sm-light-surface img.solmusic-wordmark {
+  filter: none;
 }
 
 body[data-brand="solmusic"].page-login img.solmusic-wordmark {

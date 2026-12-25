@@ -635,6 +635,12 @@
               </button>
             </div>
 
+            <div id="solmusicSedeFilter" class="inline-flex items-center gap-1 p-1 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] font-semibold">
+              <button type="button" onclick="setStudentSedeFilter('todas')" id="sede-todas" class="sede-btn px-2.5 py-1 rounded-lg bg-white text-[#1d1d1f] shadow-sm">Todas</button>
+              <button type="button" onclick="setStudentSedeFilter('portada')" id="sede-portada" class="sede-btn px-2.5 py-1 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f]">Portada I</button>
+              <button type="button" onclick="setStudentSedeFilter('huertos')" id="sede-huertos" class="sede-btn px-2.5 py-1 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f]">Huertos</button>
+            </div>
+
             <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
               <button type="button" id="btnOpenCreateGroupModal" onclick="openCreateGroupModal()"
                 class="btn-interactive justify-center px-3.5 sm:px-4 py-2.5 sm:py-2 rounded-full bg-[#0b1120] hover:bg-[#0062d6] text-white text-xs font-semibold inline-flex items-center gap-2">
@@ -885,6 +891,14 @@
             <option value="Sol Music">Sol Music (Academia)</option>
           </select>
         </div>
+        <div id="groupSedeWrapper">
+          <label class="block text-[11px] font-semibold text-[#424245] mb-1">Sede (Sol Music)</label>
+          <select id="groupSede" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#0071e3]">
+            <option value="todas">Todas las sedes / General</option>
+            <option value="portada">Sede Portada I</option>
+            <option value="huertos">Sede Huertos</option>
+          </select>
+        </div>
         <div>
           <label class="block text-[11px] font-semibold text-[#424245] mb-1">Nombre del subgrupo *</label>
           <input type="text" id="groupName" required placeholder="Ej: SOL MUSIC - HUERTOS - BASICO" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#0071e3]">
@@ -1116,6 +1130,14 @@
             <select id="editGroupCategory" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#0071e3]">
               <option value="Particulares">Particulares</option>
               <option value="Sol Music">Sol Music</option>
+            </select>
+          </div>
+          <div id="editGroupSedeWrap">
+            <label class="block text-[11px] font-semibold text-[#424245] mb-1">Sede (Sol Music)</label>
+            <select id="editGroupSede" class="w-full bg-white/95 border border-black/10 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#0071e3]">
+              <option value="todas">Todas las sedes / General</option>
+              <option value="portada">Sede Portada I</option>
+              <option value="huertos">Sede Huertos</option>
             </select>
           </div>
           <div>
@@ -2021,17 +2043,70 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL GALERÍA WEB SOL MUSIC ==================== -->
+  <div id="solmusicGalleryModal" class="hidden fixed inset-0 z-50 bg-[#071826]/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target===this) closeSolMusicGalleryModal()">
+    <div class="modal-panel-anim rounded-2xl border border-[#d2dce8] shadow-2xl overflow-hidden max-w-2xl w-full my-auto relative">
+      <div class="aurora-sidebar px-6 py-5 text-white border-b border-white/10 relative">
+        <button type="button" onclick="closeSolMusicGalleryModal()" class="btn-interactive absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="flex items-center gap-3 pr-10">
+          <div class="w-10 h-10 rounded-xl bg-amber-600 flex items-center justify-center text-white shrink-0">
+            <i class="fa-solid fa-images"></i>
+          </div>
+          <div>
+            <span class="font-mono-tech text-[10px] font-semibold text-amber-300 block">LANDING SOL MUSIC</span>
+            <h3 class="text-lg font-bold tracking-tight text-white mt-0.5">Galería Web Sol Music</h3>
+          </div>
+        </div>
+        <p class="text-xs text-slate-300/90 mt-1.5">Sube fotos y crea secciones (Filarmónico, Rock, Andino, Recitales...) para mostrarlas en la página pública.</p>
+      </div>
+      <div class="aurora-canvas p-6 space-y-5 max-h-[78vh] overflow-y-auto aurora-scroll">
+        <form id="smGalUploadForm" class="p-4 rounded-2xl bg-white/95 border border-black/[0.08] space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-[#424245] mb-1">Sección (elige o escribe una nueva) *</label>
+              <input type="text" id="smGalSectionInput" list="smGalSectionsList" required value="Filarmónico" placeholder="Ej: Filarmónico, Rock, Recitales"
+                class="w-full bg-white border border-black/10 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-amber-500">
+              <datalist id="smGalSectionsList">
+                <option value="Filarmónico"></option>
+                <option value="Rock"></option>
+                <option value="Andino"></option>
+                <option value="Recitales"></option>
+                <option value="Ensayos"></option>
+              </datalist>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-[#424245] mb-1">Título corto (opcional)</label>
+              <input type="text" id="smGalTitleInput" placeholder="Ej: Concierto de aniversario"
+                class="w-full bg-white border border-black/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500">
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <input type="file" id="smGalPhotoInput" accept="image/jpeg,image/png,image/webp" required
+              class="flex-1 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/15 file:text-amber-800 file:font-semibold file:text-xs">
+            <button type="submit" id="smGalSubmitBtn" class="btn-interactive shrink-0 px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">
+              + Publicar en Galería
+            </button>
+          </div>
+        </form>
+        <div id="smGalAdminGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== SCRIPTS ==================== -->
-  <script src="/intranet/js/brand.js?v=20261224h"></script>
+  <script src="/intranet/js/brand.js?v=20261225a"></script>
   <script src="/intranet/js/media-viewer.js?v=20261205-06"></script>
   <script src="/intranet/js/dc-ux.js?v=20261224d"></script>
   <script src="/intranet/js/admin-core.js?v=20261215-03"></script>
-  <script src="/intranet/js/admin-attendance.js?v=20261205-07"></script>
-  <script src="/intranet/js/admin-users.js?v=20261205-06"></script>
+  <script src="/intranet/js/admin-attendance.js?v=20261225a"></script>
+  <script src="/intranet/js/admin-users.js?v=20261225a"></script>
   <script src="/intranet/js/admin-materials.js?v=20261207-08"></script>
   <script src="/intranet/js/admin-advisories.js?v=20261208-02"></script>
   <script src="/intranet/js/wa-floating.js?v=20261205-06"></script>
-  <script src="/intranet/js/admin-kpis.js?v=20261224e"></script>
+  <script src="/intranet/js/admin-kpis.js?v=20261225a"></script>
+  <script src="/intranet/js/solmusic-gallery-admin.js?v=20261225a"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bottom-dock">

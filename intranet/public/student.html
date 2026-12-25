@@ -20,8 +20,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="/intranet/css/styles.css?v=20261207-11">
-  <link rel="stylesheet" href="/intranet/css/aurea-mitagi.css?v=20261224c">
-  <link rel="stylesheet" href="/intranet/themes.css?v=20261224h">
+  <link rel="stylesheet" href="/intranet/css/aurea-mitagi.css?v=20261225a">
+  <link rel="stylesheet" href="/intranet/themes.css?v=20261225a">
 </head>
 <body class="page-student min-h-screen">
 
@@ -310,6 +310,11 @@
                 <div class="flex flex-wrap items-center gap-3 font-mono-tech text-[11px] text-[#475569]">
                   <span id="studentCode"></span>
                   <span id="studentSchedule" class="text-[#0058c4] font-semibold hidden"></span>
+                  <span id="studentStreakBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-800 font-bold text-[10px]"></span>
+                </div>
+                <div id="studentNextClassCard" class="hidden mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-[#78350F] font-semibold">
+                  <i class="fa-solid fa-calendar-day text-amber-600"></i>
+                  <span>Próxima clase: <strong id="studentNextClassText"></strong></span>
                 </div>
               </div>
             </div>
@@ -345,10 +350,14 @@
               Guías y actividades en PDF, entrega de trabajos y resoluciones, evaluación vigesimal y consultas en vivo.
             </p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnRehearsalFocus"
+              class="px-3.5 py-1.5 rounded-full bg-[#0b1120]/10 hover:bg-[#0b1120]/15 text-[#0b1120] text-xs font-semibold inline-flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-expand"></i><span>Modo Ensayo</span>
+            </button>
             <button type="button" id="btnMetronomeDrawer" onclick="toggleMetronomeDrawer()"
               class="hidden px-3.5 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 text-xs font-semibold inline-flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-drum"></i> Metrónomo / Diapasón
+              <i class="fa-solid fa-drum"></i> Metrónomo / Afinador
             </button>
             <span id="materialsCountBadge" class="px-3 py-1 rounded-full bg-[#0071e3]/10 text-[#0071e3] text-xs font-semibold">0 temas</span>
           </div>
@@ -387,16 +396,46 @@
             </div>
           </div>
 
-          <div class="pt-3 border-t border-amber-500/15 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] font-semibold text-[#6e6e73]"><i class="fa-solid fa-guitar mr-1 text-amber-700"></i>Referencia de afinación (clic para sonar 2.5s):</span>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="playReferenceTone(82.41)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-500/20 border border-black/10 text-[11px] font-bold">E2 (6ta)</button>
-              <button type="button" onclick="playReferenceTone(110.00)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-500/20 border border-black/10 text-[11px] font-bold">A2 (5ta)</button>
-              <button type="button" onclick="playReferenceTone(146.83)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-500/20 border border-black/10 text-[11px] font-bold">D3 (4ta)</button>
-              <button type="button" onclick="playReferenceTone(196.00)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-500/20 border border-black/10 text-[11px] font-bold">G3 (3ra)</button>
-              <button type="button" onclick="playReferenceTone(246.94)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-500/20 border border-black/10 text-[11px] font-bold">B3 (2da)</button>
-              <button type="button" onclick="playReferenceTone(329.63)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-500/20 border border-black/10 text-[11px] font-bold">E4 (1ra)</button>
-              <button type="button" onclick="playReferenceTone(440.00)" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold">La 440Hz</button>
+          <div class="pt-3 border-t border-amber-500/15 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold text-[#1d1d1f]"><i class="fa-solid fa-guitar mr-1 text-amber-700"></i>Afinador &amp; Diapasón:</span>
+                <select id="tunerInstrumentSelect" class="bg-white border border-black/10 rounded-xl px-2.5 py-1 text-xs font-semibold">
+                  <option value="guitarra">Guitarra (E A D G B E)</option>
+                  <option value="violin">Violín (G D A E)</option>
+                  <option value="ukelele">Ukelele (G C E A)</option>
+                  <option value="bajo">Bajo (E A D G)</option>
+                  <option value="charango">Charango</option>
+                  <option value="diapason">Diapasón La 440Hz</option>
+                </select>
+                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#475569] cursor-pointer">
+                  <input type="checkbox" id="tunerContinuousToggle" class="rounded text-amber-600">
+                  <span>Tono continuo</span>
+                </label>
+                <button type="button" id="tunerStopToneBtn" class="hidden px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold">
+                  Detener tono
+                </button>
+              </div>
+              <button type="button" id="tunerMicBtn" class="px-3 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-microphone"></i><span>Afinador en vivo</span>
+              </button>
+            </div>
+            <div id="tunerPresetNotes" class="flex flex-wrap gap-1.5"></div>
+            <div id="tunerMeterWrap" class="hidden p-3 rounded-xl bg-white border border-black/10 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <div class="flex items-baseline gap-2">
+                  <strong id="tunerLiveNote" class="text-lg font-extrabold text-[#0b1120]">—</strong>
+                  <span id="tunerLiveHz" class="font-mono-tech text-[11px] text-[#64748b]">0.0 Hz</span>
+                </div>
+                <span id="tunerLiveCents" class="text-[11px] font-bold text-[#64748b]">Toca una nota...</span>
+              </div>
+              <div class="tuner-scale-track">
+                <span class="tuner-scale-center" aria-hidden="true"></span>
+                <span id="tunerNeedle" class="tuner-scale-needle" aria-hidden="true"></span>
+              </div>
+              <div class="flex justify-between text-[10px] font-mono-tech text-[#64748b]">
+                <span>♭ Grave</span><span>Afinado</span><span>♯ Agudo</span>
+              </div>
             </div>
           </div>
         </div>
@@ -751,11 +790,12 @@
   </div>
 
   <!-- ==================== SCRIPTS ==================== -->
-  <script src="/intranet/js/brand.js?v=20261224h"></script>
+  <script src="/intranet/js/brand.js?v=20261225a"></script>
   <script src="/intranet/js/media-viewer.js?v=20261207-08"></script>
   <script src="/intranet/js/dc-ux.js?v=20261224d"></script>
-  <script src="/intranet/js/student.js?v=20261207-08"></script>
-  <script src="/intranet/js/student-kpis.js?v=20261215-02"></script>
+  <script src="/intranet/js/student.js?v=20261225a"></script>
+  <script src="/intranet/js/student-kpis.js?v=20261225a"></script>
+  <script src="/intranet/js/student-practice.js?v=20261225a"></script>
 
   <!-- Barra de Navegación Inferior Tipo App Nativa (Solo Móvil Android / iOS) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bottom-dock">

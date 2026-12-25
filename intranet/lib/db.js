@@ -279,6 +279,15 @@ db.serialize(() => {
 
   db.run(`CREATE INDEX IF NOT EXISTS idx_student_messages_pair ON student_messages (sender_id, receiver_id, created_at DESC)`);
 
+  db.run(`CREATE TABLE IF NOT EXISTS solmusic_gallery (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    section TEXT NOT NULL DEFAULT 'Filarmónico',
+    title TEXT DEFAULT '',
+    file_name TEXT NOT NULL,
+    created_by INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+
   db.all(`SELECT id, file_name, original_name FROM materials WHERE file_name IS NOT NULL AND file_name != ''`, [], (err, legacyRows) => {
     if (!err && Array.isArray(legacyRows)) {
       legacyRows.forEach(r => {

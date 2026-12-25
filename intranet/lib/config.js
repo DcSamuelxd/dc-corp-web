@@ -12,6 +12,7 @@ const avatarsDir = path.join(uploadsDir, 'avatars');
 const tiDir = path.join(uploadsDir, 'ti');
 const waStickersDir = path.join(uploadsDir, 'wa-stickers');
 const advisoriesDir = path.join(uploadsDir, 'advisories');
+const galleryDir = path.join(uploadsDir, 'solmusic-gallery');
 
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
@@ -19,6 +20,7 @@ if (!fs.existsSync(avatarsDir)) fs.mkdirSync(avatarsDir, { recursive: true });
 if (!fs.existsSync(tiDir)) fs.mkdirSync(tiDir, { recursive: true });
 if (!fs.existsSync(waStickersDir)) fs.mkdirSync(waStickersDir, { recursive: true });
 if (!fs.existsSync(advisoriesDir)) fs.mkdirSync(advisoriesDir, { recursive: true });
+if (!fs.existsSync(galleryDir)) fs.mkdirSync(galleryDir, { recursive: true });
 
 function loadJwtSecret() {
   if (process.env.JWT_SECRET && process.env.JWT_SECRET.length >= 16) {
@@ -135,6 +137,23 @@ const uploadAdvisory = multer({
   }
 });
 
+const galleryStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, galleryDir),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
+    cb(null, `sm-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`);
+  }
+});
+const uploadGallery = multer({
+  storage: galleryStorage,
+  limits: { fileSize: 12 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ['.jpg', '.jpeg', '.png', '.webp'];
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    cb(null, allowed.includes(ext));
+  }
+});
+
 module.exports = {
   PORT,
   JWT_SECRET,
@@ -145,9 +164,11 @@ module.exports = {
   tiDir,
   waStickersDir,
   advisoriesDir,
+  galleryDir,
   upload,
   uploadAvatar,
   uploadTi,
   uploadSticker,
-  uploadAdvisory
+  uploadAdvisory,
+  uploadGallery
 };

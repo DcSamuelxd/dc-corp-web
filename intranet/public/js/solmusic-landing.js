@@ -212,6 +212,142 @@
         else backTop.classList.remove('visible');
       }, { passive: true });
     }
+
+    initShareButton();
+    initGallery();
+  }
+
+  function showSmToast(msg) {
+    var toast = document.getElementById('sm-toast');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.remove('hidden');
+    clearTimeout(showSmToast._t);
+    showSmToast._t = setTimeout(function () { toast.classList.add('hidden'); }, 2800);
+  }
+
+  function initShareButton() {
+    var btn = document.getElementById('sm-share-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var shareData = {
+        title: 'Academia de Música Sol Music',
+        text: '“La música es el arte que refleja nuestros mejores sentidos.” 27 especialidades en Portada I y Huertos.',
+        url: window.location.origin + '/'
+      };
+      if (navigator.share) {
+        navigator.share(shareData).catch(function () {});
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareData.url)
+          .then(function () { showSmToast('Enlace de Sol Music copiado al portapapeles'); })
+          .catch(function () { showSmToast('Copia este enlace: ' + shareData.url); });
+      } else {
+        showSmToast('Comparte: ' + shareData.url);
+      }
+    });
+  }
+
+  function initGallery() {
+    var grid = document.getElementById('sm-gallery-grid');
+    var filtersEl = document.getElementById('sm-gallery-filters');
+    if (!grid || !filtersEl) return;
+
+    var allPhotos = [];
+    var visiblePhotos = [];
+    var activeSection = 'Todas';
+    var lbIndex = 0;
+
+    var fallbackPhoto = {
+      id: 0,
+      section: 'Filarmónico',
+      title: 'Filarmónica de la Academia de Música Sol Music',
+      url: '/intranet/assets/solmusic-filarmonica.jpg?v=20261225a'
+    };
+
+    var lb = document.getElementById('sm-lightbox');
+    var lbImg = document.getElementById('sm-lb-img');
+    var lbCap = document.getElementById('sm-lb-caption');
+
+    function openLb(idx) {
+      if (!visiblePhotos.length || !lb || !lbImg) return;
+      lbIndex = (idx + visiblePhotos.length) % visiblePhotos.length;
+      var p = visiblePhotos[lbIndex];
+      lbImg.src = p.url;
+      lbImg.alt = p.title || p.section || 'Sol Music';
+      if (lbCap) lbCap.textContent = p.title ? (p.section + ' · ' + p.title) : p.section;
+      lb.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLb() {
+      if (!lb) return;
+      lb.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function renderGallery() {
+      var sectionSet = {};
+      allPhotos.forEach(function (p) { sectionSet[p.section || 'Filarmónico'] = true; });
+      var sections = ['Todas'].concat(Object.keys(sectionSet));
+
+      filtersEl.innerHTML = sections.map(function (sec) {
+        return '<button type="button" class="sm-pill' + (sec === activeSection ? ' active' : '') + '" data-sm-gal="' + esc(sec) + '">' + esc(sec) + '</button>';
+      }).join('');
+
+      filtersEl.querySelectorAll('[data-sm-gal]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          activeSection = b.getAttribute('data-sm-gal') || 'Todas';
+          renderGallery();
+        });
+      });
+
+      visiblePhotos = activeSection === 'Todas'
+        ? allPhotos.slice()
+        : allPhotos.filter(function (p) { return (p.section || 'Filarmónico') === activeSection; });
+
+      grid.innerHTML = visiblePhotos.map(function (p, i) {
+        return (
+          '<button type="button" class="sm-gallery-tile" data-lb-idx="' + i + '" aria-label="' + esc(p.title || p.section) + '">' +
+            '<img src="' + esc(p.url) + '" alt="' + esc(p.title || p.section) + '" loading="lazy">' +
+            '<span class="sm-gallery-badge">' + esc(p.section || 'Sol Music') + '</span>' +
+          '</button>'
+        );
+      }).join('');
+
+      grid.querySelectorAll('[data-lb-idx]').forEach(function (tile) {
+        tile.addEventListener('click', function () {
+          openLb(Number(tile.getAttribute('data-lb-idx') || 0));
+        });
+      });
+    }
+
+    var closeBtn = document.getElementById('sm-lb-close');
+    var prevBtn = document.getElementById('sm-lb-prev');
+    var nextBtn = document.getElementById('sm-lb-next');
+    if (closeBtn) closeBtn.addEventListener('click', closeLb);
+    if (prevBtn) prevBtn.addEventListener('click', function () { openLb(lbIndex - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { openLb(lbIndex + 1); });
+    if (lb) lb.addEventListener('click', function (e) { if (e.target === lb) closeLb(); });
+    document.addEventListener('keydown', function (e) {
+      if (!lb || lb.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'ArrowLeft') openLb(lbIndex - 1);
+      else if (e.key === 'ArrowRight') openLb(lbIndex + 1);
+    });
+
+    fetch('/intranet/api/public/solmusic/gallery')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var list = data && Array.isArray(data.photos) ? data.photos : [];
+        allPhotos = list.length ? list : [fallbackPhoto];
+        renderGallery();
+      })
+      .catch(function () {
+        allPhotos = [fallbackPhoto];
+        renderGallery();
+      });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
