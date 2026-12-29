@@ -482,8 +482,10 @@
       } else {
         var totalUsers = (k.usersByRole || []).reduce(function (a, b) { return a + (b.total || 0); }, 0);
         cards = [
-          { l: 'Familias en SQLite', v: k.totalSocios, s: 'Capacidad hasta 5,000 familias', cls: 'accent-green', icon: 'database', pct: Math.min(100, Math.round((k.totalSocios / 5000) * 100)), go: 'padron' },
-          { l: 'Usuarios activos', v: totalUsers, s: 'Distribuidos en 7 roles', icon: 'shield-check', go: 'sistema' },
+          { l: 'Familias en BD', v: k.totalSocios, s: 'Capacidad hasta 5,000 familias', cls: 'accent-green', icon: 'database', pct: Math.min(100, Math.round((k.totalSocios / 5000) * 100)), go: 'padron' },
+          { l: 'Cuentas padres activas', v: k.dniValidos !== undefined ? k.dniValidos : k.totalSocios, s: 'Falta DNI: ' + (k.sinDni || 0) + ' · Directiva: ' + totalUsers, cls: (k.sinDni > 0 ? 'accent-yellow' : 'accent-green'), icon: 'shield-check', go: 'sistema' },
+          { l: 'Recaudación cuota anual', v: k.cuotaAnual.pct + '%', s: money(k.cuotaAnual.cobrado) + ' de ' + money(k.cuotaAnual.proyectado), icon: 'wallet', pct: k.cuotaAnual.pct, go: 'tesoreria' },
+          { l: 'Stickers emitidos', v: k.stickers.emitidos, s: 'Pendientes: ' + k.stickers.pendientes, icon: 'printer', go: 'stickers' },
           { l: 'Tickets emitidos hoy', v: k.ticketsHoy.emitidos, s: 'Anulados: ' + k.ticketsHoy.anulados, icon: 'receipt', go: 'tesoreria' },
           { l: 'Eventos abiertos', v: k.eventos.abiertos, s: 'Cerrados: ' + k.eventos.cerrados, icon: 'calendar', go: 'asistencia' }
         ];
@@ -508,8 +510,8 @@
           }).join('') +
         '</div>' +
         '<div class="charts-grid">' +
-          '<div class="panel"><div class="panel-head"><h3>Estudiantes por nivel educativo</h3></div><div class="chart-box"><canvas id="rcw-chart-a"></canvas></div></div>' +
-          '<div class="panel"><div class="panel-head"><h3>Distribución de asistencias</h3></div><div class="chart-box"><canvas id="rcw-chart-b"></canvas></div></div>' +
+          '<div class="panel"><div class="panel-head"><h3>Estado del Padrón Familiar</h3></div><div class="chart-box"><canvas id="rcw-chart-a"></canvas></div></div>' +
+          '<div class="panel"><div class="panel-head"><h3>Distribución de asistencias</h3></div><div class="chart-box" id="rcw-chart-b-box"><canvas id="rcw-chart-b"></canvas></div></div>' +
         '</div>';
 
       main.querySelectorAll('[data-go]').forEach(function (b) {
@@ -520,19 +522,32 @@
       });
       safeIcons();
 
+      if (chartA) { chartA.destroy(); chartA = null; }
+      if (chartB) { chartB.destroy(); chartB = null; }
+
       if (typeof Chart !== 'undefined') {
-        var niveles = k.porNivel || [];
         chartA = new Chart(document.getElementById('rcw-chart-a'), {
           type: 'bar',
           data: {
-            labels: niveles.length ? niveles.map(function (n) { return n.level; }) : ['Inicial 668', 'Primaria 7263', 'Secundaria 7263'],
-            datasets: [{ label: 'Estudiantes', data: niveles.length ? niveles.map(function (n) { return n.total; }) : [0, 0, 0], backgroundColor: ['#1E5631', '#25683C', '#C9973E'], borderRadius: 8, maxBarThickness: 56 }]
+            labels: ['DNI válido', 'Falta DNI', 'Con WhatsApp', 'Cuota pagada'],
+            datasets: [{
+              label: 'Familias',
+              data: [
+                k.dniValidos !== undefined ? k.dniValidos : k.totalSocios,
+                k.sinDni || 0,
+                k.conWhatsapp || 0,
+                k.cuotaPagadaCount || 0
+              ],
+              backgroundColor: ['#1E5631', '#C1272D', '#25683C', '#C9973E'],
+              borderRadius: 8,
+              maxBarThickness: 56
+            }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: { legend: { display: false }, tooltip: { backgroundColor: '#143B21', padding: 10, cornerRadius: 8 } },
-            scales: { y: { grid: { color: 'rgba(24,32,27,0.06)' }, border: { display: false } }, x: { grid: { display: false }, border: { display: false } } }
+            scales: { y: { beginAtZero: true, grid: { color: 'rgba(24,32,27,0.06)' }, border: { display: false } }, x: { grid: { display: false }, border: { display: false } } }
           }
         });
         var ast = k.asistenciasPorEstado || [];
@@ -540,19 +555,34 @@
         ast.forEach(function (a) { astMap[a.status] = a.total; });
         var vals = [astMap.puntual || 0, astMap.tardanza || 0, astMap.falta || 0, astMap.justificado || 0];
         var hasData = vals.some(function (v) { return v > 0; });
-        chartB = new Chart(document.getElementById('rcw-chart-b'), {
-          type: 'doughnut',
-          data: {
-            labels: ['Puntual', 'Tardanza', 'Falta', 'Justificado'],
-            datasets: [{ data: hasData ? vals : [1, 0, 0, 0], backgroundColor: hasData ? ['#1E5631', '#C9973E', '#C1272D', '#526056'] : ['#D5E0D4', '#D5E0D4', '#D5E0D4', '#D5E0D4'], borderWidth: 0 }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '72%',
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true, padding: 14 } }, tooltip: { backgroundColor: '#143B21', padding: 10, cornerRadius: 8 } }
+        if (!hasData) {
+          var boxB = document.getElementById('rcw-chart-b-box');
+          if (boxB) {
+            boxB.innerHTML =
+              '<div class="chart-empty-state">' +
+                '<i data-lucide="calendar-clock" style="width:28px;height:28px;opacity:0.6;"></i>' +
+                '<div><strong>Aún no hay marcaciones de asistencia registradas</strong><br>Cuando inicie la próxima asamblea o faena verás la distribución aquí.</div>' +
+                (role !== 'tesoreria' ? '<button type="button" class="btn btn-sm btn-primary" id="btn-empty-go-scan">Ir a Escáner</button>' : '') +
+              '</div>';
+            var goScanBtn = document.getElementById('btn-empty-go-scan');
+            if (goScanBtn) goScanBtn.addEventListener('click', function () { navigate('asistencia'); });
+            safeIcons();
           }
-        });
+        } else {
+          chartB = new Chart(document.getElementById('rcw-chart-b'), {
+            type: 'doughnut',
+            data: {
+              labels: ['Puntual', 'Tardanza', 'Falta', 'Justificado'],
+              datasets: [{ data: vals, backgroundColor: ['#1E5631', '#C9973E', '#C1272D', '#526056'], borderWidth: 0 }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '72%',
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true, padding: 14 } }, tooltip: { backgroundColor: '#143B21', padding: 10, cornerRadius: 8 } }
+            }
+          });
+        }
       }
     } catch (err) {
       main.innerHTML = '<div class="scan-result err">' + esc(err.message) + '</div>';
@@ -970,6 +1000,187 @@
   }
 
   // ==================== VISTA: PADRÓN (HASTA 5,000 FAMILIAS) ====================
+  function copyTextWithToast(text, label) {
+    var val = String(text || '').trim();
+    if (!val) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).then(function () {
+        showToast((label || 'Texto') + ' copiado: ' + val);
+      }).catch(function () {
+        showToast((label || 'Texto') + ': ' + val, 'warn');
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = val;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast((label || 'Texto') + ' copiado: ' + val); } catch { showToast(val, 'warn'); }
+      ta.remove();
+    }
+  }
+
+  function renderTableSkeleton(rowsCount) {
+    var n = rowsCount || 6;
+    var html = '<div class="skeleton-stack">';
+    for (var i = 0; i < n; i++) html += '<div class="skeleton-row"></div>';
+    return html + '</div>';
+  }
+
+  function openSocioQrBarcodeModal(socio) {
+    var codeVal = String(socio.barcode || socio.code || socio.dni || '').trim();
+    openModal({
+      title: 'Identificación QR y Código de Barras',
+      subtitle: 'Escaneable directamente desde la pantalla · Zona de silencio blanca.',
+      bodyHtml:
+        '<div class="qr-preview-card">' +
+          '<img class="qr-preview-crest" src="assets/logo-rcw-color.png?v=20261229o" alt="Escudo I.E. Roxanita Castro Witting">' +
+          '<p class="qr-preview-title">I.E. Roxanita Castro Witting · 668-7263</p>' +
+          '<p class="qr-preview-name">' + esc(socio.parent_name || '') + '</p>' +
+          '<div class="qr-preview-meta mono">DNI: ' + esc(socio.dni || '—') + ' · ID: <strong>' + esc(codeVal) + '</strong></div>' +
+          '<div class="qr-preview-box"><div id="qr-preview-box"></div></div>' +
+          '<div class="barcode-preview-wrap"><svg id="barcode-preview-svg"></svg></div>' +
+        '</div>' +
+        '<div class="btn-row" style="justify-content:center;margin-top:14px;">' +
+          '<button type="button" class="btn" id="btn-qr-copy"><i data-lucide="copy"></i> Copiar ID</button>' +
+          '<button type="button" class="btn btn-gold" id="btn-qr-png"><i data-lucide="download"></i> Descargar PNG</button>' +
+          '<button type="button" class="btn btn-primary" id="btn-qr-print"><i data-lucide="printer"></i> Imprimir carné</button>' +
+        '</div>',
+      onMount: function () {
+        var qrBox = document.getElementById('qr-preview-box');
+        if (qrBox && typeof QRCode !== 'undefined') {
+          new QRCode(qrBox, { text: codeVal, width: 176, height: 176, correctLevel: QRCode.CorrectLevel.M });
+        }
+        var svgEl = document.getElementById('barcode-preview-svg');
+        if (svgEl && typeof JsBarcode !== 'undefined') {
+          try {
+            JsBarcode(svgEl, codeVal, { format: 'CODE128', width: 1.9, height: 56, displayValue: true, fontSize: 13, margin: 8, background: '#FFFFFF', lineColor: '#18201B' });
+          } catch {}
+        }
+        document.getElementById('btn-qr-copy').addEventListener('click', function () {
+          copyTextWithToast(codeVal, 'ID');
+        });
+        document.getElementById('btn-qr-print').addEventListener('click', function () {
+          if (window.RcwPrint && typeof window.RcwPrint.printBatchA4Cards === 'function') {
+            window.RcwPrint.printBatchA4Cards([socio]);
+          } else {
+            window.print();
+          }
+        });
+        document.getElementById('btn-qr-png').addEventListener('click', function () {
+          try {
+            var canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 760;
+            var ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#1E5631';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+            ctx.fillStyle = '#1E5631';
+            ctx.font = 'bold 24px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('I.E. ROXANITA CASTRO WITTING (668-7263)', canvas.width / 2, 74);
+            ctx.fillStyle = '#526056';
+            ctx.font = '18px sans-serif';
+            ctx.fillText('CARNÉ FAMILIAR APAFA', canvas.width / 2, 106);
+            ctx.fillStyle = '#18201B';
+            ctx.font = 'bold 28px sans-serif';
+            ctx.fillText(String(socio.parent_name || '').slice(0, 34), canvas.width / 2, 160);
+            ctx.fillStyle = '#526056';
+            ctx.font = '20px monospace';
+            ctx.fillText('DNI: ' + (socio.dni || '—') + '  ·  ID: ' + codeVal, canvas.width / 2, 198);
+
+            var triggerDownload = function () {
+              var a = document.createElement('a');
+              a.download = 'carne_' + codeVal.replace(/[^A-Za-z0-9_-]/g, '') + '.png';
+              a.href = canvas.toDataURL('image/png');
+              a.click();
+              showToast('Carné PNG descargado.');
+            };
+
+            var drawBarcodeAndFinish = function () {
+              if (!svgEl) { triggerDownload(); return; }
+              var xml = new XMLSerializer().serializeToString(svgEl);
+              var svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+              var url = URL.createObjectURL(svgBlob);
+              var bImg = new Image();
+              bImg.onload = function () {
+                var bw = Math.min(500, bImg.width || 440);
+                var bh = Math.round((bImg.height || 100) * (bw / (bImg.width || 440)));
+                ctx.drawImage(bImg, (canvas.width - bw) / 2, 540, bw, Math.min(160, bh));
+                URL.revokeObjectURL(url);
+                triggerDownload();
+              };
+              bImg.onerror = function () { URL.revokeObjectURL(url); triggerDownload(); };
+              bImg.src = url;
+            };
+
+            var qrImg = qrBox ? qrBox.querySelector('img') : null;
+            var qrCanvas = qrBox ? qrBox.querySelector('canvas') : null;
+            if (qrCanvas) {
+              ctx.drawImage(qrCanvas, (canvas.width - 280) / 2, 232, 280, 280);
+              drawBarcodeAndFinish();
+            } else if (qrImg && qrImg.src) {
+              var img = new Image();
+              img.onload = function () {
+                ctx.drawImage(img, (canvas.width - 280) / 2, 232, 280, 280);
+                drawBarcodeAndFinish();
+              };
+              img.onerror = drawBarcodeAndFinish;
+              img.src = qrImg.src;
+            } else {
+              drawBarcodeAndFinish();
+            }
+          } catch {
+            showToast('No se pudo generar la imagen PNG.', 'err');
+          }
+        });
+        safeIcons();
+      }
+    });
+  }
+
+  function initScrollTopAndShortcuts() {
+    if (!document.getElementById('btn-scroll-top')) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btn-scroll-top';
+      btn.className = 'btn-scroll-top';
+      btn.setAttribute('aria-label', 'Volver arriba');
+      btn.innerHTML = '<i data-lucide="arrow-up" aria-hidden="true"></i>';
+      document.body.appendChild(btn);
+      var mainEl = document.getElementById('main-content');
+      var toggleBtn = function () {
+        var top = Math.max(window.scrollY || 0, mainEl ? mainEl.scrollTop : 0);
+        btn.classList.toggle('show', top > 320);
+      };
+      window.addEventListener('scroll', toggleBtn, { passive: true });
+      if (mainEl) mainEl.addEventListener('scroll', toggleBtn, { passive: true });
+      btn.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      safeIcons();
+    }
+    if (!window.__rcwSlashBound) {
+      window.__rcwSlashBound = true;
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+        var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+        var target = document.getElementById('pad-search') || document.getElementById('sys-parents-search');
+        if (target) {
+          e.preventDefault();
+          target.focus();
+          target.select();
+        }
+      });
+    }
+  }
+
   function openEditSocioModal(socio, onSaved) {
     openModal({
       title: 'Editar DNI / Datos de familia',
@@ -1019,13 +1230,14 @@
     var canEdit = ['presidente', 'vicepresidente', 'admin_soporte'].includes(role);
     var canCreate = canEdit || role === 'vocal';
     var page = 1;
+    var limit = 50;
     var query = '';
     var level = '';
     var dniFilter = '';
 
     main.innerHTML =
       '<div class="page-head">' +
-        '<div><h1>Padrón y Familias</h1><p>Optimizado para hasta 5,000 familias · Agrupación automática de hermanos.</p></div>' +
+        '<div><h1>Padrón y Familias</h1><p>Optimizado para hasta 5,000 familias · Atajo <kbd>/</kbd> para buscar al instante.</p></div>' +
         '<div class="btn-row">' +
           (role === 'secretaria' ? '<span class="badge badge-yellow">Modo consulta (solo lectura)</span>' : '') +
           (canEdit ? '<button type="button" class="btn" id="btn-bulk-import"><i data-lucide="file-spreadsheet"></i> Importar Excel/CSV</button>' : '') +
@@ -1033,10 +1245,16 @@
         '</div>' +
       '</div>' +
       '<div class="panel">' +
+        '<div class="filter-chips" id="pad-chips">' +
+          '<button type="button" class="filter-chip active" data-chip-dni="">Todos <span class="chip-count" id="chip-cnt-all">—</span></button>' +
+          '<button type="button" class="filter-chip" data-chip-dni="valid">Con DNI válido <span class="chip-count" id="chip-cnt-valid">—</span></button>' +
+          '<button type="button" class="filter-chip" data-chip-dni="pending">Falta DNI <span class="chip-count" id="chip-cnt-pending">—</span></button>' +
+        '</div>' +
         '<div class="toolbar">' +
-          '<input type="search" id="pad-search" class="grow" placeholder="Buscar por apoderado, DNI, código, sticker o estudiante...">' +
+          '<input type="search" id="pad-search" class="grow" placeholder="Buscar por apoderado, DNI, código, sticker o estudiante... (tecla /)">' +
           '<select id="pad-dni-filter"><option value="">Todos los DNIs</option><option value="valid">Con DNI válido</option><option value="pending">Falta DNI (PEND)</option></select>' +
           '<select id="pad-level"><option value="">Todos los niveles</option><option value="Inicial 668">Inicial 668</option><option value="Primaria 7263">Primaria 7263</option><option value="Secundaria 7263">Secundaria 7263</option></select>' +
+          '<select id="pad-limit" title="Filas por página"><option value="25">25 / pág.</option><option value="50" selected>50 / pág.</option><option value="100">100 / pág.</option></select>' +
           '<span id="pad-total" class="mono" style="font-size:0.78rem;color:var(--ink-muted);">0 familias</span>' +
         '</div>' +
         '<div id="pad-table" class="table-wrap"></div>' +
@@ -1044,12 +1262,31 @@
       '</div>';
 
     safeIcons();
+    initScrollTopAndShortcuts();
+
+    function syncChips() {
+      document.querySelectorAll('#pad-chips .filter-chip').forEach(function (c) {
+        c.classList.toggle('active', c.getAttribute('data-chip-dni') === dniFilter);
+      });
+      var sel = document.getElementById('pad-dni-filter');
+      if (sel && sel.value !== dniFilter) sel.value = dniFilter;
+    }
 
     async function load() {
-      var res = await apiFetch('/socios?page=' + page + '&limit=50&q=' + encodeURIComponent(query) + '&level=' + encodeURIComponent(level) + '&dniFilter=' + encodeURIComponent(dniFilter));
+      var tableEl = document.getElementById('pad-table');
+      if (tableEl) tableEl.innerHTML = renderTableSkeleton(6);
+      var res = await apiFetch('/socios?page=' + page + '&limit=' + limit + '&q=' + encodeURIComponent(query) + '&level=' + encodeURIComponent(level) + '&dniFilter=' + encodeURIComponent(dniFilter));
       document.getElementById('pad-total').textContent = res.total + ' familias';
+      if (res.counts) {
+        var cAll = document.getElementById('chip-cnt-all');
+        var cVal = document.getElementById('chip-cnt-valid');
+        var cPen = document.getElementById('chip-cnt-pending');
+        if (cAll) cAll.textContent = res.counts.all;
+        if (cVal) cVal.textContent = res.counts.valid;
+        if (cPen) cPen.textContent = res.counts.pending;
+      }
       var list = res.socios || [];
-      document.getElementById('pad-table').innerHTML = list.length
+      tableEl.innerHTML = list.length
         ? '<table class="data-table"><thead><tr><th>Código / Sticker</th><th>Apoderado / DNI</th><th>Estudiante(s)</th><th>Estado pago</th><th>Acciones</th></tr></thead><tbody>' +
           list.map(function (s) {
             var kids = (s.hijos || []).map(function (h) {
@@ -1058,11 +1295,16 @@
             var msg = 'Hola ' + s.parent_name + ', le saludamos de la APAFA de la Institución Educativa Roxanita Castro Witting (668-7263).' + (s.saldoPendiente > 0 ? ' Le recordamos su saldo pendiente de ' + money(s.saldoPendiente) + '.' : '');
             var wa = waLink(s.phone, msg);
             return '<tr>' +
-              '<td class="mono"><strong>' + esc(s.code) + '</strong><br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.barcode || '—') + '</span></td>' +
-              '<td><strong>' + esc(s.parent_name) + '</strong>' + (s.hermanosCount >= 2 ? ' <span class="badge badge-yellow">' + s.hermanosCount + ' hnos.</span>' : '') + (String(s.dni || '').indexOf('PEND-') === 0 ? ' <span class="badge badge-red">Falta DNI</span>' : '') + '<br><span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">DNI ' + esc(s.dni) + (s.phone ? ' · ' + esc(s.phone) : '') + '</span>' + (s.occupation ? '<br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.occupation) + '</span>' : '') + '</td>' +
+              '<td class="mono"><strong>' + esc(s.code) + '</strong>' +
+                '<button type="button" class="copy-chip-btn" data-copy-val="' + esc(s.code) + '" data-copy-lbl="Código" title="Copiar código"><i data-lucide="copy"></i></button>' +
+                '<br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.barcode || '—') + '</span></td>' +
+              '<td><strong>' + esc(s.parent_name) + '</strong>' + (s.hermanosCount >= 2 ? ' <span class="badge badge-yellow">' + s.hermanosCount + ' hnos.</span>' : '') + (String(s.dni || '').indexOf('PEND-') === 0 ? ' <span class="badge badge-red">Falta DNI</span>' : '') + '<br><span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">DNI ' + esc(s.dni) +
+                '<button type="button" class="copy-chip-btn" data-copy-val="' + esc(s.dni) + '" data-copy-lbl="DNI" title="Copiar DNI"><i data-lucide="copy"></i></button>' +
+                (s.phone ? ' · ' + esc(s.phone) : '') + '</span>' + (s.occupation ? '<br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.occupation) + '</span>' : '') + '</td>' +
               '<td style="font-size:0.78rem;">' + (kids || '<span style="color:var(--ink-soft);">Sin registrar</span>') + '</td>' +
               '<td>' + (s.saldoPendiente > 0 ? '<span class="badge badge-yellow">Debe ' + money(s.saldoPendiente) + '</span>' : '<span class="badge badge-green">Al día</span>') + '</td>' +
               '<td><div class="btn-row">' +
+                '<button type="button" class="btn btn-sm" data-qr-soc-id="' + s.id + '"><i data-lucide="qr-code"></i> QR / Barras</button>' +
                 (wa ? '<a class="btn btn-sm btn-wa" href="' + wa + '" target="_blank" rel="noopener noreferrer">WA</a>' : '') +
                 (canEdit ? '<button type="button" class="btn btn-sm" data-edit-soc-id="' + s.id + '">Editar</button>' : '') +
                 (canEdit ? '<button type="button" class="btn btn-sm" data-stk-id="' + s.id + '" data-stk-name="' + esc(s.parent_name) + '">Sticker</button>' : '') +
@@ -1072,6 +1314,20 @@
           }).join('') +
           '</tbody></table>'
         : '<p style="font-size:0.84rem;color:var(--ink-muted);padding:12px 0;">No se encontraron familias.</p>';
+
+      tableEl.querySelectorAll('[data-copy-val]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          copyTextWithToast(b.getAttribute('data-copy-val'), b.getAttribute('data-copy-lbl'));
+        });
+      });
+
+      tableEl.querySelectorAll('[data-qr-soc-id]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var sid = Number(b.getAttribute('data-qr-soc-id'));
+          var socio = list.find(function (x) { return Number(x.id) === sid; });
+          if (socio) openSocioQrBarcodeModal(socio);
+        });
+      });
 
       document.querySelectorAll('[data-edit-soc-id]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -1124,13 +1380,22 @@
         });
       });
 
-      var totalPages = Math.max(1, Math.ceil((res.total || 0) / 50));
+      var totalPages = Math.max(1, Math.ceil((res.total || 0) / limit));
       document.getElementById('pad-pager').innerHTML =
         '<button type="button" class="btn btn-sm" id="pg-prev"' + (page <= 1 ? ' disabled' : '') + '>Anterior</button>' +
         '<span class="mono" style="font-size:0.78rem;">Página ' + page + ' / ' + totalPages + '</span>' +
+        '<label class="pager-jump">Ir a <input type="number" id="pg-jump" min="1" max="' + totalPages + '" value="' + page + '"></label>' +
         '<button type="button" class="btn btn-sm" id="pg-next"' + (page >= totalPages ? ' disabled' : '') + '>Siguiente</button>';
       document.getElementById('pg-prev').addEventListener('click', function () { page--; load(); });
       document.getElementById('pg-next').addEventListener('click', function () { page++; load(); });
+      var jumpInp = document.getElementById('pg-jump');
+      var doJump = function () {
+        var n = Math.max(1, Math.min(totalPages, parseInt(jumpInp.value || '1', 10) || 1));
+        if (n !== page) { page = n; load(); }
+      };
+      jumpInp.addEventListener('change', doJump);
+      jumpInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') doJump(); });
+      safeIcons();
     }
 
     var searchTimer = null;
@@ -1140,8 +1405,17 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(load, 220);
     });
-    document.getElementById('pad-dni-filter').addEventListener('change', function () { dniFilter = this.value; page = 1; load(); });
+    document.querySelectorAll('#pad-chips .filter-chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        dniFilter = chip.getAttribute('data-chip-dni') || '';
+        page = 1;
+        syncChips();
+        load();
+      });
+    });
+    document.getElementById('pad-dni-filter').addEventListener('change', function () { dniFilter = this.value; page = 1; syncChips(); load(); });
     document.getElementById('pad-level').addEventListener('change', function () { level = this.value; page = 1; load(); });
+    document.getElementById('pad-limit').addEventListener('change', function () { limit = parseInt(this.value, 10) || 50; page = 1; load(); });
 
     if (document.getElementById('btn-bulk-import')) {
       document.getElementById('btn-bulk-import').addEventListener('click', function () {
@@ -2259,11 +2533,12 @@
       var pTimer = null;
 
       async function loadParentAccounts() {
+        var tblEl = document.getElementById('sys-parents-table');
+        if (tblEl) tblEl.innerHTML = renderTableSkeleton(5);
         var res = await apiFetch('/socios?page=' + pPage + '&limit=25&q=' + encodeURIComponent(pQuery) + '&dniFilter=' + encodeURIComponent(pFilter));
         var list = res.socios || [];
         var totalEl = document.getElementById('sys-parents-total');
         if (totalEl) totalEl.textContent = (res.total || 0) + ' cuentas';
-        var tblEl = document.getElementById('sys-parents-table');
         if (!tblEl) return;
 
         tblEl.innerHTML = list.length
@@ -2276,12 +2551,13 @@
                     ? '<span class="badge badge-yellow">Personalizada</span>'
                     : '<span class="badge badge-green">Inicial = DNI</span>');
               return '<tr>' +
-                '<td class="mono"><strong>' + esc(s.dni) + '</strong></td>' +
-                '<td class="mono" style="font-size:0.76rem;">' + esc(s.code) + '</td>' +
+                '<td class="mono"><strong>' + esc(s.dni) + '</strong><button type="button" class="copy-chip-btn" data-sys-copy="' + esc(s.dni) + '" data-sys-lbl="DNI" title="Copiar DNI"><i data-lucide="copy"></i></button></td>' +
+                '<td class="mono" style="font-size:0.76rem;">' + esc(s.code) + '<button type="button" class="copy-chip-btn" data-sys-copy="' + esc(s.code) + '" data-sys-lbl="Código" title="Copiar código"><i data-lucide="copy"></i></button></td>' +
                 '<td><strong>' + esc(s.parent_name) + '</strong>' + (s.occupation ? '<br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.occupation) + '</span>' : '') + '</td>' +
                 '<td class="mono" style="font-size:0.76rem;">' + esc(s.phone || '—') + '</td>' +
                 '<td>' + accessBadge + '</td>' +
                 '<td><div class="btn-row">' +
+                  '<button type="button" class="btn btn-sm" data-sys-qr-soc="' + s.id + '"><i data-lucide="qr-code"></i> QR / Barras</button>' +
                   '<button type="button" class="btn btn-sm" data-sys-edit-soc="' + s.id + '">Editar DNI/Datos</button>' +
                   (!isPend ? '<button type="button" class="btn btn-sm btn-gold" data-sys-reset-soc="' + s.id + '">Restablecer clave</button>' : '') +
                 '</div></td>' +
@@ -2289,6 +2565,20 @@
             }).join('') +
             '</tbody></table>'
           : '<p style="font-size:0.84rem;color:var(--ink-muted);padding:12px 0;">No se encontraron cuentas de padres.</p>';
+
+        tblEl.querySelectorAll('[data-sys-copy]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            copyTextWithToast(b.getAttribute('data-sys-copy'), b.getAttribute('data-sys-lbl'));
+          });
+        });
+
+        tblEl.querySelectorAll('[data-sys-qr-soc]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var sid = Number(b.getAttribute('data-sys-qr-soc'));
+            var socio = list.find(function (x) { return Number(x.id) === sid; });
+            if (socio) openSocioQrBarcodeModal(socio);
+          });
+        });
 
         tblEl.querySelectorAll('[data-sys-edit-soc]').forEach(function (b) {
           b.addEventListener('click', function () {
