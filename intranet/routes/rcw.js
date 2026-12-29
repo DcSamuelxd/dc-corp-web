@@ -586,6 +586,14 @@ router.get('/kpis', requireRcwAuth(STAFF_ROLES), async (req, res) => {
     const recPend = await rcwGet("SELECT COUNT(*) AS total FROM rcw_reclamaciones WHERE status != 'Respondido'");
     const recTot = await rcwGet('SELECT COUNT(*) AS total FROM rcw_reclamaciones');
     const arcoPend = await rcwGet("SELECT COUNT(*) AS total FROM rcw_arco_requests WHERE status != 'Respondido'");
+    const ingRow = await rcwGet("SELECT COALESCE(SUM(total_amount), 0) AS total FROM rcw_tickets WHERE status = 'vigente'");
+    const egrRow = await rcwGet('SELECT COALESCE(SUM(amount), 0) AS total FROM rcw_expenses');
+    const vouchPend = await rcwGet("SELECT COUNT(*) AS total FROM rcw_voucher_submissions WHERE status = 'PENDIENTE'");
+    const voidPend = await rcwGet("SELECT COUNT(*) AS total FROM rcw_void_requests WHERE status = 'pendiente'");
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const compHoy = await rcwGet("SELECT COUNT(*) AS total FROM rcw_payment_commitments WHERE status = 'pendiente' AND promised_date <= ?", [todayStr]);
+    const totalIngresos = ingRow ? Number(ingRow.total || 0) : 0;
+    const totalEgresos = egrRow ? Number(egrRow.total || 0) : 0;
 
     res.json({
       metaFamilias: 500,
@@ -619,6 +627,12 @@ router.get('/kpis', requireRcwAuth(STAFF_ROLES), async (req, res) => {
       },
       multas: multasResumen || { generadas: 0, cobradas: 0, pendientes: 0 },
       finanzas: finanzas || { recaudado: 0, pendiente: 0 },
+      totalIngresos,
+      totalEgresos,
+      saldoNeto: totalIngresos - totalEgresos,
+      vouchersPendientes: vouchPend ? vouchPend.total : 0,
+      compromisosHoy: compHoy ? compHoy.total : 0,
+      voidRequestsPendientes: voidPend ? voidPend.total : 0,
       cajaHoy,
       ticketsHoy: { emitidos: (ticketsHoy && ticketsHoy.emitidos) || 0, anulados: (ticketsHoy && ticketsHoy.anulados) || 0 },
       vocalLive,
@@ -660,13 +674,19 @@ router.get('/padre/portal', requireRcwAuth(['padres_familia', 'admin_soporte']),
     const nextEvent = await rcwGet("SELECT id, type, title, event_date, start_time, location FROM rcw_events WHERE status = 'abierto' ORDER BY event_date ASC LIMIT 1");
     const comunicados = await rcwAll('SELECT * FROM rcw_comunicados WHERE published = 1 ORDER BY id DESC LIMIT 10');
     const settings = await getSettingsRow();
+    const vouchers = await rcwAll('SELECT * FROM rcw_voucher_submissions WHERE socio_id = ? ORDER BY id DESC LIMIT 30', [socio.id]);
+    const commitments = await rcwAll('SELECT * FROM rcw_payment_commitments WHERE socio_id = ? ORDER BY id DESC LIMIT 20', [socio.id]);
+    const stickerHistory = await rcwAll('SELECT * FROM rcw_sticker_history WHERE socio_id = ? ORDER BY id DESC LIMIT 20', [socio.id]);
 
     res.json({
-      socio,
+      socio: { ...socio, password_hash: undefined, hasCustomPassword: Boolean(socio.password_hash) },
       hijos,
       deuda: debt,
       cuotas,
       tickets: tickets.map((t) => ({ ...t, items: (() => { try { return JSON.parse(t.items_json || '[]'); } catch { return []; } })() })),
+      vouchers,
+      commitments,
+      stickerHistory,
       asistencias,
       pctCumplimiento: totalAtt > 0 ? Math.round((validAtt / totalAtt) * 100) : 100,
       nextEvent,
@@ -989,15 +1009,23 @@ router.post('/events', requireRcwAuth(['admin_soporte', 'presidente', 'secretari
 
 router.get('/events/:id/attendance', requireRcwAuth(STAFF_ROLES), async (req, res) => {
   try {
+    const eventId = parseInt(req.params.id, 10);
     const rows = await rcwAll(
       `SELECT a.*, s.code, s.dni, s.parent_name, s.barcode, s.phone
        FROM rcw_attendance a
        JOIN rcw_socios s ON s.id = a.socio_id
        WHERE a.event_id = ?
        ORDER BY a.id DESC`,
-      [parseInt(req.params.id, 10)]
+      [eventId]
     );
-    res.json({ attendance: rows });
+    const byVocalMap = {};
+    for (const r of rows) {
+      const v = r.marked_by || 'puerta';
+      byVocalMap[v] = (byVocalMap[v] || 0) + 1;
+    }
+    const byVocal = Object.keys(byVocalMap).map((k) => ({ marked_by: k, total: byVocalMap[k] })).sort((a, b) => b.total - a.total);
+    const incidents = await rcwAll('SELECT * FROM rcw_door_incidents WHERE event_id = ? ORDER BY id DESC LIMIT 50', [eventId]);
+    res.json({ attendance: rows, byVocal, incidents });
   } catch {
     res.status(500).json({ error: 'Error al listar asistencia' });
   }
@@ -1141,12 +1169,15 @@ router.get('/events/:id/acta', requireRcwAuth(MANAGERS), async (req, res) => {
 
     const habilitadosRow = await rcwGet("SELECT COUNT(*) AS total FROM rcw_socios WHERE status = 'Habilitado'");
     const records = await rcwAll(
-      `SELECT a.status, a.mode, a.justification, a.marked_by, a.created_at,
+      `SELECT a.socio_id, a.status, a.mode, a.justification, a.marked_by, a.created_at,
               s.code, s.dni, s.parent_name, s.phone
        FROM rcw_attendance a JOIN rcw_socios s ON s.id = a.socio_id
        WHERE a.event_id = ? ORDER BY s.parent_name ASC`,
       [eventId]
     );
+    const attendedIds = new Set(records.map((r) => r.socio_id));
+    const allEnabled = await rcwAll("SELECT id, code, dni, parent_name, phone FROM rcw_socios WHERE status = 'Habilitado' ORDER BY parent_name ASC");
+    const absentees = allEnabled.filter((s) => !attendedIds.has(s.id));
     const presentes = records.filter((r) => r.status === 'puntual').length;
     const tardanzas = records.filter((r) => r.status === 'tardanza').length;
     const justificados = records.filter((r) => r.status === 'justificado').length;
@@ -1158,7 +1189,8 @@ router.get('/events/:id/acta', requireRcwAuth(MANAGERS), async (req, res) => {
       event: ev,
       settings: await getSettingsRow(),
       quorum: { habilitados, presentes, tardanzas, justificados, faltas, pctAsistencia },
-      records
+      records,
+      absentees
     });
   } catch {
     res.status(500).json({ error: 'Error generando acta' });
@@ -1318,29 +1350,42 @@ router.post('/tickets', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreri
     if (req.body.item_ids) {
       try { itemIds = typeof req.body.item_ids === 'string' ? JSON.parse(req.body.item_ids) : req.body.item_ids; } catch {}
     }
-    if (!socioId || !Array.isArray(itemIds) || !itemIds.length) {
-      return res.status(400).json({ error: 'Selecciona la familia y al menos un concepto pendiente para cobrar.' });
+    let extraItems = [];
+    if (req.body.extra_items) {
+      try { extraItems = typeof req.body.extra_items === 'string' ? JSON.parse(req.body.extra_items) : req.body.extra_items; } catch {}
+    }
+    if (!Array.isArray(itemIds)) itemIds = [];
+    if (!Array.isArray(extraItems)) extraItems = [];
+    extraItems = extraItems
+      .filter((x) => x && x.concept && Number(x.amount) > 0)
+      .map((x) => ({ id: null, concept: String(x.concept).trim(), type: String(x.type || 'otro').trim(), amount: Number(x.amount) }));
+
+    if (!socioId || (!itemIds.length && !extraItems.length)) {
+      return res.status(400).json({ error: 'Selecciona la familia y al menos un concepto para cobrar.' });
     }
 
     const socio = await rcwGet('SELECT * FROM rcw_socios WHERE id = ?', [socioId]);
     if (!socio) return res.status(404).json({ error: 'Familia no encontrada' });
 
-    const placeholders = itemIds.map(() => '?').join(',');
-    const pendingRows = await rcwAll(
-      `SELECT * FROM rcw_cuotas_multas WHERE id IN (${placeholders}) AND socio_id = ? AND status IN ('pendiente','parcial')`,
-      [...itemIds, socioId]
-    );
-    if (!pendingRows.length) {
-      return res.status(400).json({ error: 'Los conceptos seleccionados ya fueron pagados o no existen.' });
+    let pendingRows = [];
+    if (itemIds.length) {
+      const placeholders = itemIds.map(() => '?').join(',');
+      pendingRows = await rcwAll(
+        `SELECT * FROM rcw_cuotas_multas WHERE id IN (${placeholders}) AND socio_id = ? AND status IN ('pendiente','parcial')`,
+        [...itemIds, socioId]
+      );
     }
-
     const items = pendingRows.map((r) => ({
       id: r.id,
       concept: r.concept,
       type: r.type,
       amount: Math.max(0, Number(r.amount) - Number(r.paid_amount || 0))
-    }));
+    })).concat(extraItems);
+    if (!items.length) {
+      return res.status(400).json({ error: 'Los conceptos seleccionados ya fueron pagados o no son válidos.' });
+    }
     const totalAmount = items.reduce((acc, it) => acc + it.amount, 0);
+    const activityTag = String(req.body.activity_tag || '').trim();
 
     // Mejora #4: Bloquear operación Yape/Plin/Transferencia duplicada
     if (operationCode) {
@@ -1365,9 +1410,9 @@ router.post('/tickets', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreri
     const voucherFile = req.file ? req.file.filename : '';
 
     const ins = await rcwRun(
-      `INSERT INTO rcw_tickets (ticket_code, socio_id, items_json, payment_method, operation_code, payment_date, total_amount, voucher_file, status, verify_hash, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'vigente', ?, ?)`,
-      [ticketCode, socioId, JSON.stringify(items), paymentMethod, operationCode, today, totalAmount, voucherFile, verifyHash, req.rcwUser.username]
+      `INSERT INTO rcw_tickets (ticket_code, socio_id, items_json, payment_method, operation_code, payment_date, total_amount, voucher_file, activity_tag, status, verify_hash, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'vigente', ?, ?)`,
+      [ticketCode, socioId, JSON.stringify(items), paymentMethod, operationCode, today, totalAmount, voucherFile, activityTag, verifyHash, req.rcwUser.username]
     );
 
     for (const r of pendingRows) {
@@ -1444,6 +1489,15 @@ router.post('/tickets/:id/void', requireRcwAuth(['admin_soporte', 'presidente', 
     const ticket = await rcwGet('SELECT * FROM rcw_tickets WHERE id = ?', [id]);
     if (!ticket) return res.status(404).json({ error: 'Ticket no encontrado' });
     if (ticket.status === 'anulado') return res.status(409).json({ error: 'El ticket ya se encuentra anulado' });
+
+    const ticketDate = String(ticket.payment_date || String(ticket.created_at || '').slice(0, 10));
+    const closedRow = await rcwGet('SELECT id FROM rcw_cash_closures WHERE closure_date = ?', [ticketDate]);
+    if (closedRow && req.rcwUser.role === 'tesoreria') {
+      return res.status(403).json({
+        requiresApproval: true,
+        error: `El día ${ticketDate} ya está cerrado. Envía una solicitud de anulación para aprobación de Presidencia.`
+      });
+    }
 
     await rcwRun(
       "UPDATE rcw_tickets SET status = 'anulado', void_reason = ?, voided_by = ?, voided_at = datetime('now') WHERE id = ?",
@@ -1537,6 +1591,8 @@ router.post('/caja/close', requireRcwAuth(['admin_soporte', 'presidente', 'tesor
     const isException = Boolean(req.body.is_exception);
     const exceptionReason = String(req.body.exception_reason || '').trim();
     const observation = String(req.body.observation || '').trim();
+    const openingFund = Math.max(0, Number(req.body.opening_fund || 0));
+    const countedCash = req.body.counted_cash !== undefined && req.body.counted_cash !== '' ? Number(req.body.counted_cash) : null;
 
     if (isException) {
       if (!['presidente', 'admin_soporte'].includes(req.rcwUser.role)) {
@@ -1561,28 +1617,37 @@ router.post('/caja/close', requireRcwAuth(['admin_soporte', 'presidente', 'tesor
       }
     }
 
+    const expCashRow = await rcwGet("SELECT COALESCE(SUM(amount), 0) AS total FROM rcw_expenses WHERE expense_date = ? AND payment_method = 'Efectivo'", [closureDate]);
+    const cashExpenses = expCashRow ? Number(expCashRow.total || 0) : 0;
+    const expectedCash = openingFund + byMethod.Efectivo - cashExpenses;
+    const finalCounted = countedCash !== null && !Number.isNaN(countedCash) ? countedCash : expectedCash;
+    const difference = Number((finalCounted - expectedCash).toFixed(2));
+
     await rcwRun(
-      `INSERT INTO rcw_cash_closures (closure_date, efectivo, yape, plin, transferencia, total, tickets_emitidos, tickets_anulados, observation, closed_by, is_exception, exception_reason)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO rcw_cash_closures (closure_date, efectivo, yape, plin, transferencia, total, opening_fund, cash_expenses, counted_cash, difference, tickets_emitidos, tickets_anulados, observation, closed_by, is_exception, exception_reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(closure_date) DO UPDATE SET
          efectivo = excluded.efectivo, yape = excluded.yape, plin = excluded.plin,
          transferencia = excluded.transferencia, total = excluded.total,
+         opening_fund = excluded.opening_fund, cash_expenses = excluded.cash_expenses,
+         counted_cash = excluded.counted_cash, difference = excluded.difference,
          tickets_emitidos = excluded.tickets_emitidos, tickets_anulados = excluded.tickets_anulados,
          observation = excluded.observation, closed_by = excluded.closed_by,
          is_exception = excluded.is_exception, exception_reason = excluded.exception_reason`,
       [
         closureDate, byMethod.Efectivo, byMethod.Yape, byMethod.Plin, byMethod.Transferencia,
-        total, emitidos, anulados, observation, req.rcwUser.username, isException ? 1 : 0, exceptionReason
+        total, openingFund, cashExpenses, finalCounted, difference,
+        emitidos, anulados, observation, req.rcwUser.username, isException ? 1 : 0, exceptionReason
       ]
     );
     await logAudit(
       isException ? 'CASH_CLOSURE_EXCEPTION' : 'CLOSE_CASH',
       'cash_closure',
       closureDate,
-      isException ? `Excepción registrada: ${exceptionReason}` : `Cierre caja S/ ${total.toFixed(2)} (${emitidos} tickets)`,
+      isException ? `Excepción registrada: ${exceptionReason}` : `Cierre caja S/ ${total.toFixed(2)} (${emitidos} tickets, dif: S/ ${difference.toFixed(2)})`,
       req.rcwUser.username
     );
-    res.json({ ok: true, closure_date: closureDate, total, byMethod, emitidos, anulados });
+    res.json({ ok: true, closure_date: closureDate, total, byMethod, openingFund, cashExpenses, countedCash: finalCounted, difference, emitidos, anulados });
   } catch {
     res.status(500).json({ error: 'Error cerrando caja' });
   }
@@ -1619,6 +1684,11 @@ router.get('/caja/arqueo', requireRcwAuth(FINANCE_ROLES), async (req, res) => {
       }
     }
 
+    const expRows = await rcwAll('SELECT * FROM rcw_expenses WHERE expense_date BETWEEN ? AND ? ORDER BY id DESC', [from, to]);
+    const cashExpenses = expRows.filter((e) => e.payment_method === 'Efectivo').reduce((s, e) => s + Number(e.amount || 0), 0);
+    const totalExpenses = expRows.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const closuresHistory = await rcwAll('SELECT * FROM rcw_cash_closures ORDER BY closure_date DESC LIMIT 30');
+
     res.json({
       from,
       to,
@@ -1626,6 +1696,10 @@ router.get('/caja/arqueo', requireRcwAuth(FINANCE_ROLES), async (req, res) => {
       emitidos,
       anulados,
       byMethod,
+      cashExpenses,
+      totalExpenses,
+      expenses: expRows,
+      closuresHistory,
       tickets: tickets.map((t) => ({
         ...t,
         items: (() => { try { return JSON.parse(t.items_json || '[]'); } catch { return []; } })()
@@ -1970,8 +2044,8 @@ router.post('/admin/handover', requireRcwAuth(['admin_soporte', 'presidente']), 
     const newYear = parseInt(req.body.new_year || String(new Date().getFullYear() + 1), 10);
     const newPass = String(req.body.new_password || '').trim();
     const targetRoles = Array.isArray(req.body.roles) ? req.body.roles : ['presidente', 'vicepresidente', 'secretaria', 'tesoreria', 'vocal'];
-    if (!newPass || newPass.length < 6) {
-      return res.status(400).json({ error: 'Ingresa una nueva contraseña temporal de al menos 6 caracteres.' });
+    if (!isStrongDirectivePassword(newPass)) {
+      return res.status(400).json({ error: 'La nueva contraseña debe tener mínimo 8 caracteres, al menos 1 mayúscula y 1 número.' });
     }
 
     // Bloquear todos los eventos abiertos (solo lectura de gestión cerrada)
