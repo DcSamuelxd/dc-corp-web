@@ -376,7 +376,7 @@
     applyRoleMenu(u.role);
     updateNetworkBadges();
     flushOfflineQueue();
-    navigate(u.role === 'vocal' ? 'asistencia' : (u.role === 'padres_familia' ? 'tarjeta' : 'dashboard'));
+    navigate(u.role === 'vocal' ? 'asistencia' : (u.role === 'padres_familia' ? 'tarjeta' : (u.role === 'tesoreria' ? 'tesoreria' : 'dashboard')));
   }
 
   function destroyCharts() {
@@ -926,7 +926,8 @@
   // ==================== VISTA: PADRÓN (~500 FAMILIAS) ====================
   async function renderPadronView(main) {
     var role = getSession().user.role;
-    var canEdit = ['presidente', 'secretaria', 'admin_soporte'].includes(role);
+    var canEdit = ['presidente', 'vicepresidente', 'admin_soporte'].includes(role);
+    var canCreate = canEdit || role === 'vocal';
     var page = 1;
     var query = '';
     var level = '';
@@ -935,8 +936,9 @@
       '<div class="page-head">' +
         '<div><h1>Padrón y Familias</h1><p>Dimensionado para ~500 familias · Agrupación automática de hermanos.</p></div>' +
         '<div class="btn-row">' +
+          (role === 'secretaria' ? '<span class="badge badge-yellow">Modo consulta (solo lectura)</span>' : '') +
           (canEdit ? '<button type="button" class="btn" id="btn-bulk-import"><i data-lucide="file-spreadsheet"></i> Importar Excel/CSV</button>' : '') +
-          (canEdit ? '<button type="button" class="btn btn-primary" id="btn-new-socio"><i data-lucide="user-plus"></i> Nueva familia</button>' : '') +
+          (canCreate ? '<button type="button" class="btn btn-primary" id="btn-new-socio"><i data-lucide="user-plus"></i> Nueva familia</button>' : '') +
         '</div>' +
       '</div>' +
       '<div class="panel">' +
@@ -2039,7 +2041,7 @@
             '<div class="kpi-card"><span class="kpi-label">Último backup auto</span><strong class="kpi-val" style="font-size:0.9rem;">' + esc(sys.latestBackup ? sys.latestBackup.filename : 'Hoy') + '</strong></div>' +
           '</div>'
         : '') +
-      '<div class="panel"><div class="panel-head"><h3>Cuentas directivas y vocales</h3>' + (isAdmin ? '<button type="button" class="btn btn-sm btn-primary" id="btn-new-user">+ Crear cuenta</button>' : '') + '</div>' +
+      '<div class="panel"><div class="panel-head"><h3>Cuentas directivas y vocales</h3>' + ((isAdmin || role === 'presidente') ? '<button type="button" class="btn btn-sm btn-primary" id="btn-new-user">+ Crear cuenta</button>' : '') + '</div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th></tr></thead><tbody>' +
         (usersRes.users || []).map(function (u) {
           return '<tr><td class="mono">' + esc(u.username) + '</td><td>' + esc(u.full_name) + '</td><td><span class="badge badge-green">' + esc(ROLE_LABELS[u.role] || u.role) + '</span></td><td>' + esc(u.status) + '</td></tr>';
@@ -2120,14 +2122,17 @@
       };
       document.getElementById('btn-dl-db').addEventListener('click', function () { dlWithAuth('/backup', 'rcw_apafa_backup.db'); });
       document.getElementById('btn-dl-json').addEventListener('click', function () { dlWithAuth('/backup/json', 'rcw_apafa_backup.json'); });
-      document.getElementById('btn-new-user').addEventListener('click', function () {
+    }
+    var newUserBtn = document.getElementById('btn-new-user');
+    if (newUserBtn) {
+      newUserBtn.addEventListener('click', function () {
         openModal({
           title: 'Crear cuenta directiva / vocal',
           bodyHtml:
             '<form id="nu-form">' +
-              '<div class="grid-2"><div class="field"><label>Usuario *</label><input id="nu-user" required></div><div class="field"><label>Contraseña *</label><input id="nu-pass" required minlength="4"></div></div>' +
+              '<div class="grid-2"><div class="field"><label>Usuario *</label><input id="nu-user" required></div><div class="field"><label>Contraseña (mín. 8, 1 Mayús., 1 núm.) *</label><input id="nu-pass" required minlength="8"></div></div>' +
               '<div class="field"><label>Nombre completo *</label><input id="nu-name" required></div>' +
-              '<div class="field"><label>Rol *</label><select id="nu-role"><option value="vocal">Vocal de Puerta</option><option value="secretaria">Secretaría</option><option value="tesoreria">Tesorería</option><option value="vicepresidente">Vicepresidencia</option><option value="presidente">Presidencia</option><option value="admin_soporte">Soporte DC Corp</option></select></div>' +
+              '<div class="field"><label>Rol *</label><select id="nu-role"><option value="vocal">Vocal de Puerta</option><option value="secretaria">Secretaría (solo lectura)</option><option value="tesoreria">Tesorería</option><option value="vicepresidente">Vicepresidencia</option><option value="presidente">Presidencia</option>' + (isAdmin ? '<option value="admin_soporte">Soporte DC Corp</option>' : '') + '</select></div>' +
               '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Crear cuenta</button></div>' +
             '</form>',
           onMount: function (close) {
