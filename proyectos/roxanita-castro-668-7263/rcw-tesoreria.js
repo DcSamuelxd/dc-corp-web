@@ -359,7 +359,7 @@
         }
 
         sel.addEventListener('change', function () { loadPendingForSocio(sel.value); });
-        function findSocioFromSearch() {
+        async function findSocioFromSearch() {
           var q = normalizeScanInput(searchInp.value);
           if (!q) return;
           var match = cachedSocios.find(function (s) {
@@ -368,6 +368,24 @@
               String(s.code || '').toUpperCase() === q ||
               String(s.parent_name || '').toUpperCase().includes(q);
           });
+          if (!match) {
+            try {
+              var srv = await apiFetch('/socios?q=' + encodeURIComponent(q) + '&limit=25');
+              var found = (srv && srv.socios) || [];
+              if (found.length) {
+                match = found[0];
+                found.forEach(function (fs) {
+                  if (!cachedSocios.some(function (x) { return x.id === fs.id; })) {
+                    cachedSocios.push(fs);
+                    var opt = document.createElement('option');
+                    opt.value = String(fs.id);
+                    opt.textContent = fs.parent_name + ' · DNI ' + fs.dni + ' (' + fs.code + ')';
+                    sel.appendChild(opt);
+                  }
+                });
+              }
+            } catch {}
+          }
           if (match) {
             sel.value = String(match.id);
             loadPendingForSocio(match.id);
