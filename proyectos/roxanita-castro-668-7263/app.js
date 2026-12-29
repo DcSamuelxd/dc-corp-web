@@ -4,6 +4,9 @@
   var SESSION_KEY = 'rcw_session_v3';
   var OFFLINE_QUEUE_KEY = 'rcw_offline_queue_v2';
   var THEME_KEY = 'rcw_theme_v2';
+  var AUTOPRINT_KEY = 'rcw_kiosk_autoprint';
+  var SOUND_MUTED_KEY = 'rcw_sound_muted';
+  var SOUND_VOL_KEY = 'rcw_sound_vol';
 
   var ROLE_LABELS = {
     presidente: 'Presidencia',
@@ -47,26 +50,79 @@
     try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch {}
   }
 
-  function normalizeBarcode(raw) {
-    return String(raw || '').trim().replace(/'/g, '-').toUpperCase();
+  function normalizeScanInput(raw) {
+    var cleaned = String(raw || '')
+      .replace(/[\r\n\t\x00-\x1F\x7F]+/g, '')
+      .trim()
+      .replace(/['´`]/g, '-');
+    // Si el QR contiene JSON
+    if (cleaned.startsWith('{') && cleaned.endsWith('}')) {
+      try {
+        var obj = JSON.parse(cleaned);
+        var val = obj.code || obj.barcode || obj.dni || obj.sticker || obj.ticket_code || '';
+        if (val) cleaned = String(val).replace(/['´`]/g, '-').trim();
+      } catch {}
+    } else if (/^https?:\/\//i.test(cleaned)) {
+      try {
+        var u = new URL(cleaned);
+        var q = u.searchParams.get('code') || u.searchParams.get('dni') || u.searchParams.get('verify_ticket') || '';
+        if (q) cleaned = q.replace(/['´`]/g, '-').trim();
+      } catch {}
+    }
+    return cleaned.toUpperCase();
   }
 
-  function playTone(kind) {
+  function normalizeBarcode(raw) {
+    return normalizeScanInput(raw);
+  }
+
+  function getSoundVolumeGain() {
+    var lvl = localStorage.getItem(SOUND_VOL_KEY) || 'alto';
+    if (lvl === 'bajo') return 0.14;
+    if (lvl === 'medio') return 0.32;
+    return 0.55;
+  }
+
+  function playScanTone(type) {
+    if (localStorage.getItem(SOUND_MUTED_KEY) === '1') return;
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       var ctx = new Ctx();
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = kind === 'err' ? 'sawtooth' : 'sine';
-      osc.frequency.value = kind === 'ok' ? 880 : (kind === 'warn' ? 520 : 220);
-      gain.gain.setValueAtTime(0.18, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (kind === 'err' ? 0.28 : 0.14));
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + (kind === 'err' ? 0.3 : 0.16));
+      var vol = getSoundVolumeGain();
+
+      function beep(freq, startOffset, durSec, wave) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = wave || 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + durSec);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + startOffset);
+        osc.stop(ctx.currentTime + startOffset + durSec + 0.01);
+      }
+
+      if (type === 'ok') {
+        // Doble tono agudo corto y nítido (880 Hz -> 1175 Hz, 90 ms c/u)
+        beep(880, 0, 0.09, 'sine');
+        beep(1175, 0.11, 0.09, 'sine');
+      } else if (type === 'duplicate') {
+        // Tono corto medio repetido (520 Hz, 140 ms)
+        beep(520, 0, 0.14, 'triangle');
+        beep(520, 0.18, 0.14, 'triangle');
+      } else {
+        // Tono grave largo (220 Hz, 380 ms)
+        beep(220, 0, 0.38, 'sawtooth');
+      }
     } catch {}
+  }
+
+  function playTone(kind) {
+    if (kind === 'ok') return playScanTone('ok');
+    if (kind === 'warn') return playScanTone('duplicate');
+    return playScanTone('alert');
   }
 
   function showToast(msg, type) {
@@ -123,7 +179,7 @@
     if (!(opts.body instanceof FormData) && !headers.has('Content-Type') && opts.body) {
       headers.set('Content-Type', 'application/json');
     }
-    var res = await fetch('/api/rcw' + endpoint, Object.assign({}, opts, { headers: headers }));
+    var res = await fetch('/intranet/api/rcw' + endpoint, Object.assign({}, opts, { headers: headers }));
     var data = await res.json().catch(function () { return {}; });
     if (res.status === 401 && !endpoint.startsWith('/auth/')) {
       setSession(null);
@@ -226,7 +282,7 @@
           var out = document.getElementById('pub-dni-out');
           out.innerHTML = '<p style="font-size:0.84rem;color:var(--ink-muted);">Consultando...</p>';
           try {
-            var res = await fetch('/api/rcw/public/consulta-dni/' + encodeURIComponent(dni));
+            var res = await fetch('/intranet/api/rcw/public/consulta-dni/' + encodeURIComponent(dni));
             var d = await res.json();
             if (!res.ok) throw new Error(d.error || 'No encontrado');
             var kids = (d.hijos || []).map(function (h) {
@@ -265,7 +321,7 @@
           var out = document.getElementById('vt-out');
           out.innerHTML = '<p style="font-size:0.84rem;color:var(--ink-muted);">Verificando...</p>';
           try {
-            var res = await fetch('/api/rcw/public/verify-ticket/' + encodeURIComponent(code));
+            var res = await fetch('/intranet/api/rcw/public/verify-ticket/' + encodeURIComponent(code));
             var d = await res.json();
             if (!res.ok || !d.authentic) throw new Error(d.error || 'No encontrado');
             var t = d.ticket;
@@ -351,6 +407,7 @@
     else if (view === 'comunicados') renderComunicadosView(main);
     else if (view === 'reclamaciones') renderReclamacionesView(main);
     else if (view === 'configuracion') renderConfigView(main);
+    else if (view === 'diagnostico') renderDiagnosticoView(main);
     else if (view === 'sistema') renderSistemaView(main);
   }
 
