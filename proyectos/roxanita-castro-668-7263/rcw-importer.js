@@ -243,10 +243,54 @@
     });
   }
 
+  function exportLibroContableExcel(rep) {
+    if (typeof XLSX === 'undefined' || !rep) return;
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
+      { Concepto: 'Total Ingresos (S/)', Monto: Number(rep.totalIngresos || 0).toFixed(2) },
+      { Concepto: 'Total Egresos (S/)', Monto: Number(rep.totalEgresos || 0).toFixed(2) },
+      { Concepto: 'Saldo Neto (S/)', Monto: Number(rep.saldoNeto || 0).toFixed(2) },
+      { Concepto: 'Morosidad Total (S/)', Monto: Number(rep.morosidadTotal || 0).toFixed(2) }
+    ]), 'Resumen');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rep.incomeByConcept || []), 'Ingresos');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rep.expensesByCategory || []), 'Egresos');
+    XLSX.writeFile(wb, 'Libro_Ingresos_Egresos_APAFA.xlsx');
+  }
+
+  function exportMorosidadExcel(items) {
+    if (typeof XLSX === 'undefined') return;
+    var rows = (items || []).map(function (it) {
+      return {
+        DNI: it.dni, Apoderado: it.parent_name, Telefono: it.phone || '',
+        Cuota_Pendiente: Number(it.deuda.cuotaPendiente || 0).toFixed(2),
+        Multas_Pendientes: Number(it.deuda.multasPendientes || 0).toFixed(2),
+        Total_Pendiente: Number(it.deuda.saldoPendiente || 0).toFixed(2),
+        Estado: it.estado,
+        Compromiso: it.commitment ? it.commitment.promised_date : ''
+      };
+    });
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Morosidad');
+    XLSX.writeFile(wb, 'Morosidad_APAFA_668-7263.xlsx');
+  }
+
+  function exportAbsenteesExcel(data) {
+    if (typeof XLSX === 'undefined' || !data) return;
+    var rows = (data.absentees || []).map(function (a) {
+      return { Codigo: a.code, DNI: a.dni, Apoderado: a.parent_name, Telefono: a.phone || '' };
+    });
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Ausentes');
+    XLSX.writeFile(wb, 'Ausentes_' + ((data.event && data.event.event_date) || 'evento') + '.xlsx');
+  }
+
   window.RcwImporter = {
     downloadPadronTemplate: downloadPadronTemplate,
     openBulkImportModal: openBulkImportModal,
     exportArqueoExcel: exportArqueoExcel,
-    exportActaExcel: exportActaExcel
+    exportActaExcel: exportActaExcel,
+    exportLibroContableExcel: exportLibroContableExcel,
+    exportMorosidadExcel: exportMorosidadExcel,
+    exportAbsenteesExcel: exportAbsenteesExcel
   };
 })();

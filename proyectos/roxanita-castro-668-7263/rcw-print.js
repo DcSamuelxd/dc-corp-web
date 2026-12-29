@@ -72,7 +72,7 @@
     box.innerHTML =
       '<div class="' + cls + '">' +
         '<div class="ticket-head">' +
-          '<img src="assets/logo-rcw-negro.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
+          '<img src="assets/logo-rcw-negro.png?v=20261229e" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
           '<h2>Institución Educativa Roxanita Castro Witting</h2>' +
           '<div>APAFA · Código 668-7263 · UGEL 01 – Cono Sur</div>' +
           '<div>Los Huertos de Manchay, Pachacámac, Lima</div>' +
@@ -113,7 +113,7 @@
           return (
             '<div class="print-card-cell">' +
               '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">' +
-                '<img src="assets/logo-rcw-color.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:36px;width:auto;object-fit:contain;flex-shrink:0;">' +
+                '<img src="assets/logo-rcw-color.png?v=20261229e" alt="Escudo I.E. Roxanita Castro Witting" style="height:36px;width:auto;object-fit:contain;flex-shrink:0;">' +
                 '<div><h4 style="margin:0;">I.E. Roxanita Castro Witting</h4><div style="font-size:8px;color:#526056;">668-7263 · UGEL 01 – Cono Sur</div></div>' +
               '</div>' +
               '<p><strong>' + esc(s.parent_name) + '</strong> · DNI ' + esc(s.dni) + '</p>' +
@@ -150,9 +150,9 @@
 
     box.innerHTML =
       '<div class="print-constancia" style="position:relative;">' +
-        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229d" alt="">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229e" alt="">' +
         '<div class="print-doc-header" style="display:flex;align-items:center;gap:14px;">' +
-          '<img src="assets/logo-rcw-verde.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:64px;width:auto;object-fit:contain;flex-shrink:0;">' +
+          '<img src="assets/logo-rcw-verde.png?v=20261229e" alt="Escudo I.E. Roxanita Castro Witting" style="height:64px;width:auto;object-fit:contain;flex-shrink:0;">' +
           '<div>' +
             '<h2 style="margin:0;color:#1E5631;">Institución Educativa Roxanita Castro Witting</h2>' +
             '<div style="font-size:12px;color:#526056;">APAFA · Código Institucional 668-7263 · UGEL 01 – Cono Sur · Los Huertos de Manchay, Pachacámac, Lima</div>' +
@@ -197,9 +197,9 @@
 
     box.innerHTML =
       '<div class="print-acta" style="position:relative;">' +
-        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229d" alt="">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229e" alt="">' +
         '<div class="print-doc-header" style="display:flex;align-items:center;gap:14px;">' +
-          '<img src="assets/logo-rcw-verde.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:56px;width:auto;object-fit:contain;flex-shrink:0;">' +
+          '<img src="assets/logo-rcw-verde.png?v=20261229e" alt="Escudo I.E. Roxanita Castro Witting" style="height:56px;width:auto;object-fit:contain;flex-shrink:0;">' +
           '<div>' +
             '<h2 style="margin:0;color:#1E5631;">Institución Educativa Roxanita Castro Witting (668-7263)</h2>' +
             '<div style="font-size:12px;color:#526056;">ACTA DE CONTROL DE ASISTENCIA Y QUÓRUM · ' + esc(ev.type) + ' · UGEL 01 – Cono Sur</div>' +
@@ -243,7 +243,7 @@
     box.innerHTML =
       '<div class="' + cls + '">' +
         '<div class="ticket-head">' +
-          '<img src="assets/logo-rcw-negro.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
+          '<img src="assets/logo-rcw-negro.png?v=20261229e" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
           '<h2>Institución Educativa Roxanita Castro Witting</h2>' +
           '<div>APAFA · Código 668-7263 · UGEL 01 – Cono Sur</div>' +
         '</div>' +
@@ -264,6 +264,128 @@
     setTimeout(function () { window.print(); }, 250);
   }
 
+  function printExpenseReceipt(exp, settings) {
+    var box = document.getElementById('printable-card');
+    if (!box || !exp) return;
+    var st = settings || {};
+    var sigTes = st.firma_tesoreria_file ? '<img class="print-sig-img" src="/intranet/api/rcw/uploads/' + encodeURIComponent(st.firma_tesoreria_file) + '" alt="Firma Tesorería">' : '<div style="height:48px;"></div>';
+    box.innerHTML =
+      '<div class="print-constancia" style="position:relative;">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229e" alt="">' +
+        '<div class="print-doc-header" style="display:flex;align-items:center;gap:14px;">' +
+          '<img src="assets/logo-rcw-verde.png?v=20261229e" alt="Escudo" style="height:56px;width:auto;object-fit:contain;">' +
+          '<div><h2 style="margin:0;color:#1E5631;">Institución Educativa Roxanita Castro Witting</h2><div style="font-size:12px;">RECIBO DE EGRESO / CAJA CHICA · ' + esc(exp.expense_code) + '</div></div>' +
+        '</div>' +
+        '<p><strong>Fecha:</strong> ' + esc(exp.expense_date) + ' · <strong>Método:</strong> ' + esc(exp.payment_method) + '</p>' +
+        '<p><strong>Categoría:</strong> ' + esc(exp.category) + (exp.activity_tag ? ' · <strong>Actividad:</strong> ' + esc(exp.activity_tag) : '') + '</p>' +
+        '<p><strong>Concepto:</strong> ' + esc(exp.concept) + '</p>' +
+        '<p><strong>Proveedor:</strong> ' + esc(exp.supplier || '—') + ' · <strong>Boleta:</strong> ' + esc(exp.receipt_no || '—') + '</p>' +
+        '<p style="font-size:18px;"><strong>MONTO ENTREGADO: ' + money(exp.amount) + '</strong></p>' +
+        '<div class="print-signatures">' +
+          '<div>' + sigTes + '<div class="print-sig-line"><strong>Tesorería APAFA</strong></div></div>' +
+          '<div><div style="height:48px;"></div><div class="print-sig-line"><strong>Recibido por:</strong><br>' + esc(exp.received_by || '____________________') + '</div></div>' +
+        '</div>' +
+      '</div>';
+    setTimeout(function () { window.print(); }, 250);
+  }
+
+  function printRendicionCuentas(rep) {
+    var box = document.getElementById('printable-card');
+    if (!box || !rep) return;
+    var incRows = (rep.incomeByConcept || []).map(function (r) { return '<tr><td>' + esc(r.concept) + '</td><td style="text-align:right;">' + money(r.total) + '</td></tr>'; }).join('');
+    var expRows = (rep.expensesByCategory || []).map(function (r) { return '<tr><td>' + esc(r.category) + '</td><td style="text-align:right;">' + money(r.total) + '</td></tr>'; }).join('');
+    box.innerHTML =
+      '<div class="print-acta" style="position:relative;">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229e" alt="">' +
+        '<div class="print-doc-header" style="display:flex;align-items:center;gap:14px;">' +
+          '<img src="assets/logo-rcw-verde.png?v=20261229e" alt="Escudo" style="height:56px;width:auto;object-fit:contain;">' +
+          '<div><h2 style="margin:0;color:#1E5631;">Institución Educativa Roxanita Castro Witting (668-7263)</h2><div style="font-size:12px;">RENDICIÓN DE CUENTAS PARA ASAMBLEA · UGEL 01 – Cono Sur</div></div>' +
+        '</div>' +
+        '<div class="print-quorum-grid">' +
+          '<div class="print-quorum-box"><div>Total Ingresos</div><strong>' + money(rep.totalIngresos) + '</strong></div>' +
+          '<div class="print-quorum-box"><div>Total Egresos</div><strong>' + money(rep.totalEgresos) + '</strong></div>' +
+          '<div class="print-quorum-box"><div>Saldo Neto</div><strong>' + money(rep.saldoNeto) + '</strong></div>' +
+          '<div class="print-quorum-box"><div>Morosidad</div><strong>' + money(rep.morosidadTotal) + '</strong></div>' +
+        '</div>' +
+        '<h3>Ingresos por concepto</h3><table style="width:100%;border-collapse:collapse;font-size:11px;">' + (incRows || '<tr><td>Sin registros</td></tr>') + '</table>' +
+        '<h3>Egresos por categoría</h3><table style="width:100%;border-collapse:collapse;font-size:11px;">' + (expRows || '<tr><td>Sin registros</td></tr>') + '</table>' +
+      '</div>';
+    setTimeout(function () { window.print(); }, 250);
+  }
+
+  function printParentAnnualSummary(data) {
+    var box = document.getElementById('printable-card');
+    if (!box || !data || !data.socio) return;
+    var rows = (data.tickets || []).filter(function (t) { return t.status === 'vigente'; }).map(function (t) {
+      return '<tr><td>' + esc(t.ticket_code) + '</td><td>' + esc(String(t.created_at || '').slice(0, 10)) + '</td><td>' + esc(t.payment_method) + '</td><td style="text-align:right;">' + money(t.total_amount) + '</td></tr>';
+    }).join('');
+    box.innerHTML =
+      '<div class="print-constancia" style="position:relative;">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229e" alt="">' +
+        '<h2>Resumen Anual de Recibos APAFA — I.E. Roxanita Castro Witting</h2>' +
+        '<p><strong>Apoderado:</strong> ' + esc(data.socio.parent_name) + ' · <strong>DNI:</strong> ' + esc(data.socio.dni) + '</p>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr><th align="left">Ticket</th><th align="left">Fecha</th><th align="left">Método</th><th align="right">Monto</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">Sin recibos vigentes</td></tr>') + '</tbody></table>' +
+      '</div>';
+    setTimeout(function () { window.print(); }, 250);
+  }
+
+  function printCitacion(c) {
+    var box = document.getElementById('printable-card');
+    if (!box || !c) return;
+    box.innerHTML =
+      '<div class="print-constancia" style="position:relative;">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229e" alt="">' +
+        '<h2 style="color:#1E5631;">Institución Educativa Roxanita Castro Witting (668-7263)</h2>' +
+        '<h1 style="text-align:center;">CITACIÓN / CONVOCATORIA OFICIAL APAFA</h1>' +
+        '<p><strong>Asunto:</strong> ' + esc(c.title) + '</p>' +
+        '<p><strong>Fecha:</strong> ' + esc(c.event_date || '') + ' · <strong>Dirigido a:</strong> ' + esc(c.audience || 'Todos') + '</p>' +
+        '<p style="line-height:1.8;">' + esc(c.body) + '</p>' +
+      '</div>';
+    setTimeout(function () { window.print(); }, 250);
+  }
+
+  function downloadCardPng(socio, hijos) {
+    var canvas = document.createElement('canvas');
+    canvas.width = 760;
+    canvas.height = 440;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, 760, 440);
+    ctx.fillStyle = '#1E5631';
+    ctx.fillRect(0, 0, 760, 96);
+    ctx.fillStyle = '#C9973E';
+    ctx.fillRect(0, 96, 760, 6);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.fillText('I.E. Roxanita Castro Witting', 32, 48);
+    ctx.font = '600 16px monospace';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText('APAFA · 668-7263 · UGEL 01 – Cono Sur', 32, 76);
+    ctx.fillStyle = '#18201B';
+    ctx.font = 'bold 28px system-ui, sans-serif';
+    ctx.fillText(socio.parent_name || '', 32, 158);
+    ctx.font = '600 20px monospace';
+    ctx.fillStyle = '#526056';
+    ctx.fillText('DNI: ' + (socio.dni || '') + '   ·   ' + (socio.code || ''), 32, 196);
+    ctx.font = '16px system-ui, sans-serif';
+    var kids = (hijos || []).map(function (h) { return h.student_name + ' (' + h.level + ')'; }).join(' | ');
+    if (kids) ctx.fillText(kids.slice(0, 68), 32, 232);
+    ctx.fillStyle = '#1E5631';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('CÓDIGO: ' + (socio.barcode || socio.code || ''), 32, 300);
+    ctx.strokeStyle = '#D5E0D4';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 10, 740, 420);
+    ctx.fillStyle = '#526056';
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText('Presenta esta credencial en puerta · Desarrollado por DC Corp (www.dccorp.lat)', 32, 400);
+
+    var a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = 'Carne_APAFA_' + (socio.dni || 'RCW') + '.png';
+    a.click();
+  }
+
   window.RcwPrint = {
     renderBarcodeInto: renderBarcodeInto,
     renderQrInto: renderQrInto,
@@ -271,6 +393,11 @@
     printTestTicket: printTestTicket,
     printBatchA4Cards: printBatchA4Cards,
     printNoAdeudo: printNoAdeudo,
-    printActaAsamblea: printActaAsamblea
+    printActaAsamblea: printActaAsamblea,
+    printExpenseReceipt: printExpenseReceipt,
+    printRendicionCuentas: printRendicionCuentas,
+    printParentAnnualSummary: printParentAnnualSummary,
+    printCitacion: printCitacion,
+    downloadCardPng: downloadCardPng
   };
 })();
