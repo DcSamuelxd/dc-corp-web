@@ -20,9 +20,11 @@
     var cachedConcepts = [];
     var cachedSocios = [];
     var cachedSettings = {};
+    var cachedKpis = {};
     var pendingClosure = null;
     var pendingVouchersCount = 0;
     var dueTodayCount = 0;
+    var morosidadTotal = 0;
     var widthMm = '80';
 
     function destroyExpChart() {
@@ -36,7 +38,8 @@
         apiFetch('/settings').catch(function () { return { settings: {} }; }),
         apiFetch('/caja/pending-closure').catch(function () { return { pending: null }; }),
         apiFetch('/vouchers?status=PENDIENTE').catch(function () { return { vouchers: [], pendingCount: 0 }; }),
-        apiFetch('/morosidad').catch(function () { return { items: [], dueTodayCount: 0 }; })
+        apiFetch('/morosidad').catch(function () { return { items: [], dueTodayCount: 0, totalPendiente: 0 }; }),
+        apiFetch('/kpis').catch(function () { return {}; })
       ]);
       cachedConcepts = results[0].concepts || [];
       cachedSocios = results[1].socios || [];
@@ -44,28 +47,63 @@
       pendingClosure = results[3].pending || null;
       pendingVouchersCount = results[4].pendingCount || 0;
       dueTodayCount = results[5].dueTodayCount || 0;
+      morosidadTotal = results[5].totalPendiente || 0;
+      cachedKpis = results[6] || {};
       drawShell();
     }
 
     function drawShell() {
+      var byM = { Efectivo: 0, Yape: 0, Plin: 0, Transferencia: 0 };
+      (cachedKpis.cajaHoy || []).forEach(function (r) { byM[r.payment_method] = r.total; });
+      var hoyTotal = byM.Efectivo + byM.Yape + byM.Plin + byM.Transferencia;
+      var saldoNeto = Number(cachedKpis.saldoNeto || 0);
+      var totalIng = Number(cachedKpis.totalIngresos || 0);
+      var totalEgr = Number(cachedKpis.totalEgresos || 0);
+
       var tabs = [
         { id: 'caja', label: 'Cobrar y Tickets', icon: 'receipt' },
         { id: 'vouchers', label: 'Vouchers por Validar', icon: 'badge-check', count: pendingVouchersCount },
         { id: 'egresos', label: 'Egresos y Caja Chica', icon: 'arrow-down-circle' },
         { id: 'arqueo', label: 'Arqueo y Cierre', icon: 'calculator' },
-        { id: 'morosidad', label: 'Morosidad y Compromisos', icon: 'alert-triangle', count: dueTodayCount },
-        { id: 'reportes', label: 'Reportes y Constancias', icon: 'file-spreadsheet' }
+        { id: 'morosidad', label: 'Morosidad', icon: 'alert-triangle', count: dueTodayCount },
+        { id: 'reportes', label: 'Reportes', icon: 'file-spreadsheet' }
       ];
 
       main.innerHTML =
         '<div class="page-head">' +
           '<div><h1>Tesorería APAFA</h1><p>Cobros térmicos 80 mm, validación Yape/Plin, egresos, arqueo diario, morosidad y rendición de cuentas.</p></div>' +
           '<div class="btn-row">' +
-            '<label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:600;background:var(--surface);border:1px solid var(--border);padding:6px 10px;border-radius:8px;cursor:pointer;">' +
+            '<label class="rcw-switch" title="Disparar impresión directa sin diálogo interno (--kiosk-printing)">' +
               '<input type="checkbox" id="teso-autoprint"' + (localStorage.getItem(AUTOPRINT_KEY) === '1' ? ' checked' : '') + '>' +
-              '<span>Impresión rápida (1 clic)</span>' +
+              '<span class="rcw-switch-track"></span>' +
+              '<span>Impresión rápida</span>' +
             '</label>' +
-            '<select id="teso-width-sel" class="btn btn-sm"><option value="80"' + (widthMm === '80' ? ' selected' : '') + '>Ticket 80mm</option><option value="58"' + (widthMm === '58' ? ' selected' : '') + '>Ticket 58mm</option></select>' +
+            '<div class="rcw-segmented" role="group" aria-label="Ancho de ticket">' +
+              '<button type="button" class="rcw-seg-btn' + (widthMm === '80' ? ' active' : '') + '" data-wmm="80">80mm</button>' +
+              '<button type="button" class="rcw-seg-btn' + (widthMm === '58' ? ' active' : '') + '" data-wmm="58">58mm</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="kpi-grid">' +
+          '<div class="kpi-card accent-green clickable" data-kpi-tab="arqueo">' +
+            '<div class="kpi-top"><span class="kpi-label">Ingreso de hoy</span><span class="kpi-icon-chip"><i data-lucide="wallet"></i></span></div>' +
+            '<strong class="kpi-val">' + money(hoyTotal) + '</strong>' +
+            '<span class="kpi-sub">Ef: ' + money(byM.Efectivo) + ' · Yape: ' + money(byM.Yape) + '</span>' +
+          '</div>' +
+          '<div class="kpi-card ' + (saldoNeto >= 0 ? 'accent-green' : 'accent-red') + ' clickable" data-kpi-tab="egresos">' +
+            '<div class="kpi-top"><span class="kpi-label">Saldo neto en caja</span><span class="kpi-icon-chip"><i data-lucide="landmark"></i></span></div>' +
+            '<strong class="kpi-val">' + money(saldoNeto) + '</strong>' +
+            '<span class="kpi-sub">Ing: ' + money(totalIng) + ' · Egr: ' + money(totalEgr) + '</span>' +
+          '</div>' +
+          '<div class="kpi-card ' + (pendingVouchersCount > 0 ? 'accent-yellow' : 'accent-green') + ' clickable" data-kpi-tab="vouchers">' +
+            '<div class="kpi-top"><span class="kpi-label">Vouchers por validar</span><span class="kpi-icon-chip"><i data-lucide="badge-check"></i></span></div>' +
+            '<strong class="kpi-val">' + pendingVouchersCount + '</strong>' +
+            '<span class="kpi-sub">' + (pendingVouchersCount > 0 ? 'Clic para revisar ahora' : 'Todo validado al día') + '</span>' +
+          '</div>' +
+          '<div class="kpi-card ' + (morosidadTotal > 0 ? 'accent-red' : 'accent-green') + ' clickable" data-kpi-tab="morosidad">' +
+            '<div class="kpi-top"><span class="kpi-label">Morosidad pendiente</span><span class="kpi-icon-chip"><i data-lucide="alert-triangle"></i></span></div>' +
+            '<strong class="kpi-val">' + money(morosidadTotal) + '</strong>' +
+            '<span class="kpi-sub">' + (dueTodayCount > 0 ? dueTodayCount + ' compromiso(s) vencidos/hoy' : 'Sin compromisos vencidos hoy') + '</span>' +
           '</div>' +
         '</div>' +
         (dueTodayCount > 0 ? '<div class="due-banner"><span><i data-lucide="bell-ring"></i> Hay <strong>' + dueTodayCount + '</strong> compromiso(s) de pago vencido(s) o para hoy.</span><button type="button" class="btn btn-sm btn-gold" id="btn-go-morosidad">Ver compromisos</button></div>' : '') +
@@ -85,9 +123,19 @@
         localStorage.setItem(AUTOPRINT_KEY, this.checked ? '1' : '0');
         showToast(this.checked ? 'Impresión rápida 1 clic activada (--kiosk-printing).' : 'Impresión rápida desactivada.');
       });
-      document.getElementById('teso-width-sel').addEventListener('change', function () {
-        widthMm = this.value;
-        loadTab(activeTab);
+      main.querySelectorAll('[data-wmm]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          widthMm = b.getAttribute('data-wmm');
+          main.querySelectorAll('[data-wmm]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          loadTab(activeTab);
+        });
+      });
+      main.querySelectorAll('[data-kpi-tab]').forEach(function (card) {
+        card.addEventListener('click', function () {
+          activeTab = card.getAttribute('data-kpi-tab');
+          main.querySelectorAll('[data-teso-tab]').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-teso-tab') === activeTab); });
+          loadTab(activeTab);
+        });
       });
       var goMor = document.getElementById('btn-go-morosidad');
       if (goMor) goMor.addEventListener('click', function () { activeTab = 'morosidad'; drawShell(); });
@@ -650,7 +698,23 @@
 
       function drawRows(list) {
         var box = document.getElementById('mor-table');
-        if (!list.length) { box.innerHTML = '<div class="empty-state-action"><p>No hay familias morosas con estos filtros.</p></div>'; return; }
+        if (!list.length) {
+          box.innerHTML = '<div class="empty-state-action">' +
+            '<span class="empty-icon"><i data-lucide="check-circle-2"></i></span>' +
+            '<h4 class="empty-title">Sin familias morosas con estos filtros</h4>' +
+            '<p class="empty-desc">Todas las familias consultadas se encuentran al día o no coinciden con el nivel/estado elegido.</p>' +
+            '<button type="button" class="btn btn-sm btn-primary" id="mor-reset-filters">Limpiar filtros</button>' +
+          '</div>';
+          safeIcons();
+          var rst = document.getElementById('mor-reset-filters');
+          if (rst) rst.addEventListener('click', function () {
+            document.getElementById('mor-lvl').value = '';
+            document.getElementById('mor-type').value = 'todo';
+            document.getElementById('mor-stat').value = 'todo';
+            reloadFiltered();
+          });
+          return;
+        }
         box.innerHTML = '<table class="data-table"><thead><tr><th>Apoderado</th><th>Deuda</th><th>Estado</th><th>Compromiso</th><th>Acciones</th></tr></thead><tbody>' +
           list.map(function (it) {
             var b = it.estado === 'vencido' ? 'badge-red' : (it.estado === 'con_compromiso' ? 'badge-blue' : 'badge-yellow');

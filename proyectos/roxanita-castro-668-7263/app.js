@@ -422,49 +422,48 @@
       var cards = [];
       if (role === 'presidente' || role === 'vicepresidente') {
         cards = [
-          { l: 'Saldo neto en caja', v: money(k.saldoNeto || 0), s: 'Ing: ' + money(k.totalIngresos || 0) + ' · Egr: ' + money(k.totalEgresos || 0), cls: 'accent-green' },
-          { l: 'Vouchers por validar', v: k.vouchersPendientes || 0, s: 'Compromisos hoy: ' + (k.compromisosHoy || 0), cls: 'accent-yellow' },
-          { l: 'Familias empadronadas', v: k.totalSocios + ' / ' + k.metaFamilias, s: 'Meta anual ~500 familias' },
-          { l: 'Asistencia última Asamblea', v: k.ultimaAsamblea.pct + '%', s: k.ultimaAsamblea.title },
-          { l: 'Recaudación cuota anual', v: k.cuotaAnual.pct + '%', s: money(k.cuotaAnual.cobrado) + ' de ' + money(k.cuotaAnual.proyectado) },
-          { l: 'Multas pendientes', v: money(k.multas.pendientes), s: 'Cobradas: ' + money(k.multas.cobradas) },
-          { l: 'Aprobaciones pendientes', v: (k.justificaciones.pendientes || 0) + (k.voidRequestsPendientes || 0), s: 'Justif: ' + k.justificaciones.pendientes + ' · Anul: ' + (k.voidRequestsPendientes || 0) }
+          { l: 'Saldo neto en caja', v: money(k.saldoNeto || 0), s: 'Ing: ' + money(k.totalIngresos || 0) + ' · Egr: ' + money(k.totalEgresos || 0), cls: 'accent-green', icon: 'landmark', go: 'tesoreria' },
+          { l: 'Vouchers por validar', v: k.vouchersPendientes || 0, s: 'Compromisos hoy: ' + (k.compromisosHoy || 0), cls: (k.vouchersPendientes > 0 ? 'accent-yellow' : 'accent-green'), icon: 'badge-check', go: 'tesoreria' },
+          { l: 'Familias empadronadas', v: k.totalSocios + ' / ' + k.metaFamilias, s: 'Meta anual ~500 familias', icon: 'users', pct: Math.min(100, Math.round((k.totalSocios / (k.metaFamilias || 500)) * 100)), go: 'padron' },
+          { l: 'Asistencia última Asamblea', v: k.ultimaAsamblea.pct + '%', s: k.ultimaAsamblea.title, icon: 'calendar-check', pct: k.ultimaAsamblea.pct, go: 'asistencia' },
+          { l: 'Recaudación cuota anual', v: k.cuotaAnual.pct + '%', s: money(k.cuotaAnual.cobrado) + ' de ' + money(k.cuotaAnual.proyectado), icon: 'wallet', pct: k.cuotaAnual.pct, go: 'tesoreria' },
+          { l: 'Multas pendientes', v: money(k.multas.pendientes), s: 'Cobradas: ' + money(k.multas.cobradas), cls: (k.multas.pendientes > 0 ? 'accent-red' : 'accent-green'), icon: 'alert-triangle', go: 'tesoreria' },
+          { l: 'Aprobaciones pendientes', v: (k.justificaciones.pendientes || 0) + (k.voidRequestsPendientes || 0), s: 'Justif: ' + k.justificaciones.pendientes + ' · Anul: ' + (k.voidRequestsPendientes || 0), icon: 'clipboard-check', go: 'justificaciones' }
         ];
       } else if (role === 'secretaria') {
         cards = [
-          { l: 'Familias completas', v: k.completos, s: 'Pendientes de datos: ' + k.pendientesDatos, cls: 'accent-green' },
-          { l: 'Hermanos agrupados', v: k.hermanosAgrupados, s: 'Familias con 2+ hijos' },
-          { l: 'Stickers emitidos', v: k.stickers.emitidos, s: 'Pendientes: ' + k.stickers.pendientes + ' · Anulados: ' + k.stickers.anulados },
-          { l: 'Convocatorias activas', v: k.eventos.abiertos, s: 'Cerradas: ' + k.eventos.cerrados },
-          { l: 'Justificaciones recibidas', v: k.justificaciones.recibidas, s: 'Pendientes: ' + k.justificaciones.pendientes, cls: 'accent-yellow' },
-          { l: 'Reclamos / ARCO', v: ((k.reclamaciones && k.reclamaciones.pendientes) || 0) + ((k.arco && k.arco.pendientes) || 0), s: 'Por responder' }
+          { l: 'Familias completas', v: k.completos, s: 'Pendientes de datos: ' + k.pendientesDatos, cls: 'accent-green', icon: 'users', go: 'padron' },
+          { l: 'Hermanos agrupados', v: k.hermanosAgrupados, s: 'Familias con 2+ hijos', icon: 'user-plus', go: 'padron' },
+          { l: 'Stickers emitidos', v: k.stickers.emitidos, s: 'Pendientes: ' + k.stickers.pendientes + ' · Anulados: ' + k.stickers.anulados, icon: 'printer', go: 'stickers' },
+          { l: 'Convocatorias activas', v: k.eventos.abiertos, s: 'Cerradas: ' + k.eventos.cerrados, icon: 'megaphone', go: 'comunicados' },
+          { l: 'Justificaciones recibidas', v: k.justificaciones.recibidas, s: 'Pendientes: ' + k.justificaciones.pendientes, cls: 'accent-yellow', icon: 'file-check-2', go: 'justificaciones' },
+          { l: 'Reclamos / ARCO', v: ((k.reclamaciones && k.reclamaciones.pendientes) || 0) + ((k.arco && k.arco.pendientes) || 0), s: 'Por responder', icon: 'book-open-text', go: 'reclamaciones' }
         ];
       } else if (role === 'tesoreria') {
         var byM = { Efectivo: 0, Yape: 0, Plin: 0, Transferencia: 0 };
         (k.cajaHoy || []).forEach(function (r) { byM[r.payment_method] = r.total; });
         var hoyTotal = byM.Efectivo + byM.Yape + byM.Plin + byM.Transferencia;
         cards = [
-          { l: 'Ingreso de hoy', v: money(hoyTotal), s: 'Ef: ' + money(byM.Efectivo) + ' · Yape: ' + money(byM.Yape), cls: 'accent-green' },
-          { l: 'Plin / Transf. hoy', v: money(byM.Plin + byM.Transferencia), s: 'Plin: ' + money(byM.Plin) + ' · Transf: ' + money(byM.Transferencia) },
-          { l: 'Cuota anual acumulada', v: money(k.cuotaAnual.cobrado), s: k.cuotaAnual.pct + '% de la meta' },
-          { l: 'Multas pendientes', v: money(k.multas.pendientes), s: 'Cobradas: ' + money(k.multas.cobradas), cls: 'accent-yellow' },
-          { l: 'Tickets hoy', v: k.ticketsHoy.emitidos, s: 'Anulados hoy: ' + k.ticketsHoy.anulados }
+          { l: 'Ingreso de hoy', v: money(hoyTotal), s: 'Ef: ' + money(byM.Efectivo) + ' · Yape: ' + money(byM.Yape), cls: 'accent-green', icon: 'wallet', go: 'tesoreria' },
+          { l: 'Saldo neto en caja', v: money(k.saldoNeto || 0), s: 'Ing: ' + money(k.totalIngresos || 0) + ' · Egr: ' + money(k.totalEgresos || 0), icon: 'landmark', go: 'tesoreria' },
+          { l: 'Cuota anual acumulada', v: money(k.cuotaAnual.cobrado), s: k.cuotaAnual.pct + '% de la meta', pct: k.cuotaAnual.pct, icon: 'trending-up', go: 'tesoreria' },
+          { l: 'Multas pendientes', v: money(k.multas.pendientes), s: 'Cobradas: ' + money(k.multas.cobradas), cls: (k.multas.pendientes > 0 ? 'accent-yellow' : 'accent-green'), icon: 'alert-triangle', go: 'tesoreria' },
+          { l: 'Tickets hoy', v: k.ticketsHoy.emitidos, s: 'Anulados hoy: ' + k.ticketsHoy.anulados, icon: 'receipt', go: 'tesoreria' }
         ];
       } else if (role === 'vocal') {
         cards = [
-          { l: 'Puntuales (evento activo)', v: k.vocalLive.puntuales, s: k.vocalLive.eventTitle || 'Sin evento abierto', cls: 'accent-green' },
-          { l: 'Tardanzas', v: k.vocalLive.tardanzas, s: 'Registradas en puerta', cls: 'accent-yellow' },
-          { l: 'Pendientes por marcar', v: k.vocalLive.pendientes, s: 'Familias habilitadas' },
-          { l: 'Cola offline', v: getOfflineQueue().length, s: 'Pendientes de sincronizar' }
+          { l: 'Puntuales (evento activo)', v: k.vocalLive.puntuales, s: k.vocalLive.eventTitle || 'Sin evento abierto', cls: 'accent-green', icon: 'check-circle-2', go: 'asistencia' },
+          { l: 'Tardanzas', v: k.vocalLive.tardanzas, s: 'Registradas en puerta', cls: 'accent-yellow', icon: 'clock', go: 'asistencia' },
+          { l: 'Pendientes por marcar', v: k.vocalLive.pendientes, s: 'Familias habilitadas', icon: 'users', go: 'asistencia' },
+          { l: 'Cola offline', v: getOfflineQueue().length, s: 'Pendientes de sincronizar', icon: 'wifi-off', go: 'diagnostico' }
         ];
       } else {
-        // admin_soporte
         var totalUsers = (k.usersByRole || []).reduce(function (a, b) { return a + (b.total || 0); }, 0);
         cards = [
-          { l: 'Familias en SQLite', v: k.totalSocios, s: 'Meta ~500 familias', cls: 'accent-green' },
-          { l: 'Usuarios activos', v: totalUsers, s: 'Distribuidos en 7 roles' },
-          { l: 'Tickets emitidos hoy', v: k.ticketsHoy.emitidos, s: 'Anulados: ' + k.ticketsHoy.anulados },
-          { l: 'Eventos abiertos', v: k.eventos.abiertos, s: 'Cerrados: ' + k.eventos.cerrados }
+          { l: 'Familias en SQLite', v: k.totalSocios, s: 'Meta ~500 familias', cls: 'accent-green', icon: 'database', pct: Math.min(100, Math.round((k.totalSocios / 500) * 100)), go: 'padron' },
+          { l: 'Usuarios activos', v: totalUsers, s: 'Distribuidos en 7 roles', icon: 'shield-check', go: 'sistema' },
+          { l: 'Tickets emitidos hoy', v: k.ticketsHoy.emitidos, s: 'Anulados: ' + k.ticketsHoy.anulados, icon: 'receipt', go: 'tesoreria' },
+          { l: 'Eventos abiertos', v: k.eventos.abiertos, s: 'Cerrados: ' + k.eventos.cerrados, icon: 'calendar', go: 'asistencia' }
         ];
       }
 
@@ -478,10 +477,11 @@
         '</div>' +
         '<div class="kpi-grid">' +
           cards.map(function (c) {
-            return '<div class="kpi-card ' + (c.cls || '') + '">' +
-              '<span class="kpi-label">' + esc(c.l) + '</span>' +
+            return '<div class="kpi-card ' + (c.cls || '') + (c.go ? ' clickable' : '') + '"' + (c.go ? ' data-kpi-go="' + c.go + '"' : '') + '>' +
+              '<div class="kpi-top"><span class="kpi-label">' + esc(c.l) + '</span><span class="kpi-icon-chip"><i data-lucide="' + (c.icon || 'activity') + '"></i></span></div>' +
               '<strong class="kpi-val">' + esc(c.v) + '</strong>' +
               '<span class="kpi-sub">' + esc(c.s) + '</span>' +
+              (c.pct !== undefined ? '<div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:' + Math.max(0, Math.min(100, c.pct)) + '%"></div></div>' : '') +
             '</div>';
           }).join('') +
         '</div>' +
@@ -493,6 +493,9 @@
       main.querySelectorAll('[data-go]').forEach(function (b) {
         b.addEventListener('click', function () { navigate(b.getAttribute('data-go')); });
       });
+      main.querySelectorAll('[data-kpi-go]').forEach(function (card) {
+        card.addEventListener('click', function () { navigate(card.getAttribute('data-kpi-go')); });
+      });
       safeIcons();
 
       if (typeof Chart !== 'undefined') {
@@ -501,9 +504,14 @@
           type: 'bar',
           data: {
             labels: niveles.length ? niveles.map(function (n) { return n.level; }) : ['Inicial 668', 'Primaria 7263', 'Secundaria 7263'],
-            datasets: [{ label: 'Estudiantes', data: niveles.length ? niveles.map(function (n) { return n.total; }) : [0, 0, 0], backgroundColor: ['#1E5631', '#25683C', '#C9973E'], borderRadius: 6 }]
+            datasets: [{ label: 'Estudiantes', data: niveles.length ? niveles.map(function (n) { return n.total; }) : [0, 0, 0], backgroundColor: ['#1E5631', '#25683C', '#C9973E'], borderRadius: 8, maxBarThickness: 56 }]
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { backgroundColor: '#143B21', padding: 10, cornerRadius: 8 } },
+            scales: { y: { grid: { color: 'rgba(24,32,27,0.06)' }, border: { display: false } }, x: { grid: { display: false }, border: { display: false } } }
+          }
         });
         var ast = k.asistenciasPorEstado || [];
         var astMap = {};
@@ -516,7 +524,12 @@
             labels: ['Puntual', 'Tardanza', 'Falta', 'Justificado'],
             datasets: [{ data: hasData ? vals : [1, 0, 0, 0], backgroundColor: hasData ? ['#1E5631', '#C9973E', '#C1272D', '#526056'] : ['#D5E0D4', '#D5E0D4', '#D5E0D4', '#D5E0D4'], borderWidth: 0 }]
           },
-          options: { responsive: true, maintainAspectRatio: false, cutout: '70%' }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true, padding: 14 } }, tooltip: { backgroundColor: '#143B21', padding: 10, cornerRadius: 8 } }
+          }
         });
       }
     } catch (err) {
@@ -1778,10 +1791,24 @@
           '<a class="btn" href="libro-reclamaciones.html">Libro de Reclamaciones</a>' +
         '</div></div>' +
         '<div class="kpi-grid">' +
-          '<div class="kpi-card accent-green"><span class="kpi-label">Cumplimiento propio</span><strong class="kpi-val">' + data.pctCumplimiento + '%</strong></div>' +
-          '<div class="kpi-card"><span class="kpi-label">Cuota anual</span><strong class="kpi-val">' + (d.cuotaPagada ? 'Al día' : 'Pendiente') + '</strong></div>' +
-          '<div class="kpi-card accent-yellow"><span class="kpi-label">Multas pendientes</span><strong class="kpi-val">' + money(d.multasPendientes) + '</strong></div>' +
-          '<div class="kpi-card"><span class="kpi-label">Próximo evento</span><strong class="kpi-val" style="font-size:1rem;">' + esc(data.nextEvent ? data.nextEvent.event_date : 'Sin fecha') + '</strong><span class="kpi-sub">' + esc(data.nextEvent ? data.nextEvent.title : '') + '</span></div>' +
+          '<div class="kpi-card accent-green">' +
+            '<div class="kpi-top"><span class="kpi-label">Cumplimiento propio</span><span class="kpi-icon-chip"><i data-lucide="calendar-check"></i></span></div>' +
+            '<strong class="kpi-val">' + data.pctCumplimiento + '%</strong>' +
+            '<div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:' + Math.max(0, Math.min(100, data.pctCumplimiento)) + '%"></div></div>' +
+          '</div>' +
+          '<div class="kpi-card ' + (d.cuotaPagada ? 'accent-green' : 'accent-yellow') + '">' +
+            '<div class="kpi-top"><span class="kpi-label">Cuota anual</span><span class="kpi-icon-chip"><i data-lucide="wallet"></i></span></div>' +
+            '<strong class="kpi-val">' + (d.cuotaPagada ? 'Al día' : 'Pendiente') + '</strong>' +
+          '</div>' +
+          '<div class="kpi-card ' + (d.multasPendientes > 0 ? 'accent-red' : 'accent-green') + '">' +
+            '<div class="kpi-top"><span class="kpi-label">Multas pendientes</span><span class="kpi-icon-chip"><i data-lucide="alert-triangle"></i></span></div>' +
+            '<strong class="kpi-val">' + money(d.multasPendientes) + '</strong>' +
+          '</div>' +
+          '<div class="kpi-card">' +
+            '<div class="kpi-top"><span class="kpi-label">Próximo evento</span><span class="kpi-icon-chip"><i data-lucide="calendar-days"></i></span></div>' +
+            '<strong class="kpi-val" style="font-size:1.1rem;">' + esc(data.nextEvent ? data.nextEvent.event_date : 'Sin fecha') + '</strong>' +
+            '<span class="kpi-sub">' + esc(data.nextEvent ? data.nextEvent.title : '') + '</span>' +
+          '</div>' +
         '</div>' +
         (subtab === 'pagos' ? pagosBlock + vouchersHtml : (subtab === 'asistencias' ? attBlock : '<div class="grid-2">' + cardBlock + pagosBlock + '</div>' + vouchersHtml + stickerHistHtml + '<div style="margin-top:16px;">' + attBlock + '</div>'));
 
