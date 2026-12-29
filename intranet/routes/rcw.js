@@ -24,7 +24,7 @@ const FINANCE_ROLES = ['presidente', 'vicepresidente', 'tesoreria', 'admin_sopor
 const VALID_METHODS = ['Efectivo', 'Yape', 'Plin', 'Transferencia'];
 
 function normalizeBarcode(raw) {
-  return String(raw || '').trim().replace(/'/g, '-').toUpperCase();
+  return String(raw || '').replace(/[\r\n\t\x00-\x1F\x7F]+/g, '').trim().replace(/['´`]/g, '-').toUpperCase();
 }
 
 function logAudit(action, entity, entityId, details, userName) {

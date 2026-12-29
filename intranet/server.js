@@ -35,7 +35,15 @@ app.get('/intranet/student.html', (req, res) => res.redirect(301, '/intranet/est
 app.get('/intranet/login.html', (req, res) => res.redirect(301, '/intranet'));
 
 app.use('/intranet', express.static(path.join(__dirname, 'public')));
-app.use('/proyectos', express.static(path.join(__dirname, '..', 'proyectos')));
+app.use('/proyectos', express.static(path.join(__dirname, '..', 'proyectos'), {
+  setHeaders: (res, filePath) => {
+    if (String(filePath).toLowerCase().endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+  }
+}));
 
 function isSolMusicHost(req) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();

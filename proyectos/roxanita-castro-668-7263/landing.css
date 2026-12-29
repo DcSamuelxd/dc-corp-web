@@ -1082,11 +1082,73 @@ a {
   }
 }
 
+/* ==================== ANIMACIONES LANDING ==================== */
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes crestFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.hero-content > * {
+  animation: heroFadeUp 560ms var(--ease, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.hero-content .eyebrow { animation-delay: 40ms; }
+.hero-content h1 { animation-delay: 110ms; }
+.hero-content .hero-code { animation-delay: 180ms; }
+.hero-content .hero-subtitle { animation-delay: 220ms; }
+.hero-content .hero-lead { animation-delay: 270ms; }
+.hero-content .hero-actions { animation-delay: 330ms; }
+.hero-content .hero-meta { animation-delay: 390ms; }
+
+.hero-crest-showcase {
+  animation: heroFadeUp 650ms var(--ease, cubic-bezier(0.23, 1, 0.32, 1)) 180ms both;
+}
+.hero-crest-showcase img {
+  animation: crestFloat 5s ease-in-out infinite;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 550ms var(--ease, cubic-bezier(0.23, 1, 0.32, 1)), transform 550ms var(--ease, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.info-grid .info-item:nth-child(2),
+.levels-grid .level-card:nth-child(2),
+.convocatorias-grid .convocatoria-card:nth-child(2) { transition-delay: 80ms; }
+.info-grid .info-item:nth-child(3),
+.levels-grid .level-card:nth-child(3),
+.convocatorias-grid .convocatoria-card:nth-child(3) { transition-delay: 160ms; }
+.info-grid .info-item:nth-child(4) { transition-delay: 240ms; }
+
+.level-card,
+.convocatoria-card,
+.info-item {
+  transition: transform 220ms var(--ease, cubic-bezier(0.23, 1, 0.32, 1)), box-shadow 220ms var(--ease, cubic-bezier(0.23, 1, 0.32, 1)), border-color 220ms var(--ease, cubic-bezier(0.23, 1, 0.32, 1)), opacity 550ms var(--ease, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.level-card:hover,
+.info-item:hover {
+  transform: translateY(-3px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   *, *::before, *::after {
+    animation: none !important;
     transition: none !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
