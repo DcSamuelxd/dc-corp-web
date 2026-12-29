@@ -409,6 +409,17 @@
     else if (view === 'configuracion') renderConfigView(main);
     else if (view === 'diagnostico') renderDiagnosticoView(main);
     else if (view === 'sistema') renderSistemaView(main);
+    else if (view === 'feedback') {
+      if (getSession().user.role === 'admin_soporte' && window.RcwFeedback) {
+        window.RcwFeedback.renderAdminFeedbackInbox(main, {
+          showToast: showToast,
+          onCountChange: function (n) {
+            var b = document.getElementById('fb-pending-badge');
+            if (b) { b.textContent = String(n); b.classList.toggle('hidden', n === 0); }
+          }
+        });
+      }
+    }
   }
 
   // ==================== VISTA: DASHBOARD & KPIs POR ROL ====================
@@ -2250,6 +2261,29 @@
   function init() {
     applySavedTheme();
     safeIcons();
+
+    if (window.RcwFeedback) {
+      window.RcwFeedback.renderDemoAccessPanel('demo-access-panel');
+      var updateFbBadge = function () {
+        var n = window.RcwFeedback.getPendingCount();
+        var b = document.getElementById('fb-pending-badge');
+        if (b) { b.textContent = String(n); b.classList.toggle('hidden', n === 0); }
+      };
+      updateFbBadge();
+      var fbBtn = document.getElementById('btn-open-feedback');
+      if (fbBtn) {
+        fbBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          var sess = getSession();
+          var u = sess && sess.user;
+          window.RcwFeedback.openFeedbackModal({
+            defaultSender: u ? (u.fullName + ' (' + (ROLE_LABELS[u.role] || u.role) + ')') : 'Evaluador',
+            defaultModule: currentView === 'tesoreria' ? 'Tesorería' : (currentView === 'asistencia' ? 'Asistencia / Escáner' : 'Otro'),
+            onSaved: updateFbBadge
+          });
+        });
+      }
+    }
 
     document.getElementById('toggle-pass').addEventListener('click', function () {
       var p = document.getElementById('login-pass');

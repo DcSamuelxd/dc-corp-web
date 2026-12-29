@@ -1639,3 +1639,57 @@ body.patio-flash-err { --flash-color: #DC2626; animation: patioFlash 650ms ease-
   outline: none;
 }
 
+/* ==================== ACCESOS DE PRUEBA (DEMO_MODE) ==================== */
+.demo-access-box {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-bg);
+  overflow: hidden;
+}
+.demo-access-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--brand-primary);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.demo-access-head svg { width: 14px; height: 14px; color: #FDE68A; }
+.demo-access-wrap { max-height: 220px; overflow-y: auto; }
+.demo-access-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+.demo-access-table th {
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+}
+.demo-access-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  vertical-align: middle;
+}
+.demo-access-table tr:last-child td { border-bottom: none; }
+.demo-hint { font-size: 0.64rem; color: var(--ink-muted); }
+.demo-fill-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--brand-primary);
+  background: #FFFFFF;
+  color: var(--brand-primary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.demo-fill-btn:hover { background: var(--brand-primary); color: #FFFFFF; }
+
