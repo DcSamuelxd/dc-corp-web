@@ -42,7 +42,7 @@
       btn.disabled = true;
       btn.textContent = 'Enviando...';
       try {
-        var res = await fetch('/api/rcw/public/arco', {
+        var res = await fetch('/intranet/api/rcw/public/arco', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -98,7 +98,7 @@
           fd.append('attachment', fileInp.files[0]);
         }
 
-        var res = await fetch('/api/rcw/public/reclamaciones', { method: 'POST', body: fd });
+        var res = await fetch('/intranet/api/rcw/public/reclamaciones', { method: 'POST', body: fd });
         var d = await res.json();
         if (!res.ok) throw new Error(d.error || 'Error registrando reclamo');
 
@@ -136,7 +136,7 @@
     var dateEl = document.getElementById('rec-auto-date');
     if (dateEl) dateEl.textContent = new Date().toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-    fetch('/api/rcw/public/legal-info')
+    fetch('/intranet/api/rcw/public/legal-info')
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(applyLegalInfo)
       .catch(function () {});

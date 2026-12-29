@@ -60,7 +60,7 @@ function renderConvocatoriasList(items) {
 }
 
 function renderConvocatorias() {
-  fetch('/api/rcw/public/convocatorias')
+  fetch('/intranet/api/rcw/public/convocatorias')
     .then(function (res) { return res.ok ? res.json() : null; })
     .then(function (data) {
       if (data && Array.isArray(data.events) && data.events.length > 0) {
@@ -113,7 +113,7 @@ function initPublicVerifier() {
   var out = document.getElementById('landing-verify-out');
   var nextLine = document.getElementById('next-event-line');
 
-  fetch('/api/rcw/public/convocatorias')
+  fetch('/intranet/api/rcw/public/convocatorias')
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
       if (nextLine && d && Array.isArray(d.events) && d.events[0]) {
@@ -129,7 +129,7 @@ function initPublicVerifier() {
     var code = document.getElementById('landing-verify-input').value.trim().toUpperCase();
     if (!code) return;
     out.textContent = 'Verificando...';
-    fetch('/api/rcw/public/verify-constancia/' + encodeURIComponent(code))
+    fetch('/intranet/api/rcw/public/verify-constancia/' + encodeURIComponent(code))
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (!res.ok) {
