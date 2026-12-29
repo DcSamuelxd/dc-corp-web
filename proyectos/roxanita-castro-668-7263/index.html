@@ -431,6 +431,23 @@
         </div>
       </div>
     </section>
+    <section class="section" id="verificador">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">
+            <i data-lucide="shield-check" aria-hidden="true"></i>
+            <span>Consulta pública segura</span>
+          </p>
+          <h2>Verifica un ticket o constancia No Adeudo</h2>
+          <p id="next-event-line">Ingresa el código correlativo (<span class="mono">TKT-2026-XXXX</span> o <span class="mono">RCW-26-XXXX</span>) para confirmar su validez sin exponer datos privados de terceros.</p>
+        </div>
+        <form id="landing-verify-form" style="display:flex;flex-wrap:wrap;gap:10px;max-width:560px;">
+          <input id="landing-verify-input" type="text" required placeholder="Ej: TKT-2026-0001 o RCW-26-0001" style="flex:1 1 240px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:16px;">
+          <button type="submit" class="btn btn-primary">Verificar código</button>
+        </form>
+        <div id="landing-verify-out" style="margin-top:12px;max-width:560px;"></div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -455,6 +472,8 @@
         <a href="#convocatorias">Convocatorias</a>
         <a href="#contacto">Contacto</a>
         <a href="intranet.html">Intranet APAFA</a>
+        <a href="privacidad.html">Política de Privacidad</a>
+        <a href="libro-reclamaciones.html">Libro de Reclamaciones</a>
       </nav>
 
       <div class="footer-niveles">
@@ -491,6 +510,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-  <script src="landing.js?v=20261215d"></script>
+  <script src="landing.js?v=20261229a"></script>
 </body>
 </html>

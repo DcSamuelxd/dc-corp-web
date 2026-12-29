@@ -108,10 +108,50 @@ function initMobileMenu() {
   });
 }
 
+function initPublicVerifier() {
+  var form = document.getElementById('landing-verify-form');
+  var out = document.getElementById('landing-verify-out');
+  var nextLine = document.getElementById('next-event-line');
+
+  fetch('/api/rcw/public/convocatorias')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (nextLine && d && Array.isArray(d.events) && d.events[0]) {
+        var ev = d.events[0];
+        nextLine.innerHTML = 'Próxima convocatoria: <strong>' + escapeHtml(ev.title) + '</strong> (' + escapeHtml(ev.event_date) + '). Verifica un código <span class="mono">TKT-2026-XXXX</span> o <span class="mono">RCW-26-XXXX</span> sin exponer datos privados.';
+      }
+    })
+    .catch(function () {});
+
+  if (!form || !out) return;
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var code = document.getElementById('landing-verify-input').value.trim().toUpperCase();
+    if (!code) return;
+    out.textContent = 'Verificando...';
+    fetch('/api/rcw/public/verify-constancia/' + encodeURIComponent(code))
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) {
+          out.innerHTML = '<div style="padding:12px;border-radius:10px;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;font-size:0.9rem;font-weight:600;">' + escapeHtml(res.d.error || 'Código no encontrado.') + '</div>';
+          return;
+        }
+        var bg = res.d.valid ? '#F0FDF4' : '#FFFBEB';
+        var bd = res.d.valid ? '#16A34A' : '#EAB308';
+        var ink = res.d.valid ? '#14532D' : '#713F12';
+        out.innerHTML = '<div style="padding:12px;border-radius:10px;background:' + bg + ';border:1px solid ' + bd + ';color:' + ink + ';font-size:0.9rem;"><strong>' + escapeHtml(res.d.code) + '</strong>: ' + escapeHtml(res.d.status) + ' <span style="opacity:0.75;">(' + escapeHtml(res.d.date || '') + ')</span></div>';
+      })
+      .catch(function () {
+        out.innerHTML = '<div style="padding:12px;border-radius:10px;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;font-size:0.9rem;">No se pudo conectar con el servidor.</div>';
+      });
+  });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   var yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
   renderConvocatorias();
   initMobileMenu();
+  initPublicVerifier();
   safeIcons();
 });

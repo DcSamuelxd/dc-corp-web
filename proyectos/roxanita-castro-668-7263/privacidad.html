@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Política de Privacidad (Ley N.° 29733) — I.E. 7263 Roxanita Castro Witting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="styles.css?v=20261229a">
+</head>
+<body>
+  <div class="legal-shell">
+    <header class="legal-header">
+      <a href="index.html" class="login-pill-link">
+        <i data-lucide="arrow-left" aria-hidden="true"></i>
+        <span>Volver al sitio web</span>
+      </a>
+      <a href="intranet.html" class="btn btn-primary btn-sm">Ir a Intranet APAFA</a>
+    </header>
+
+    <section class="legal-hero-card">
+      <h1>Política de Privacidad y Protección de Datos Personales</h1>
+      <p>Cumplimiento de la Ley N.° 29733 (Perú) para la plataforma APAFA de la I.E. 7263 Roxanita Castro Witting (668-7263).</p>
+      <div class="legal-meta-grid">
+        <div><strong>Entidad:</strong> <span data-legal="legal_denominacion">APAFA — I.E. 7263 Roxanita Castro Witting (668-7263)</span></div>
+        <div><strong>Dirección:</strong> <span data-legal="legal_direccion">Huertos de Manchay, Pachacámac, Lima (UGEL 01)</span></div>
+        <div><strong>RUC:</strong> <span class="mono" data-legal="legal_ruc">Pendiente de registro por la directiva</span></div>
+        <div><strong>Responsable:</strong> <span data-legal="legal_representante">Pendiente de designación en Configuración</span></div>
+      </div>
+    </section>
+
+    <article class="panel">
+      <h3>1. Qué datos recopilamos</h3>
+      <p style="font-size:0.9rem;color:var(--ink-muted);">
+        Recopilamos únicamente los datos necesarios para la gestión operativa de la Asociación de Padres de Familia:
+        DNI, apellidos y nombres del apoderado, teléfono/WhatsApp, correo opcional, nombre/grado/sección del estudiante,
+        código de sticker o QR, registros de asistencia a faenas y asambleas, comprobantes/vouchers de pago, multas
+        y registros de reclamos o solicitudes ARCO.
+      </p>
+
+      <h3>2. Finalidad estrictamente operativa</h3>
+      <p style="font-size:0.9rem;color:var(--ink-muted);">
+        Tus datos se utilizan exclusivamente para el control de asistencia a faenas y asambleas, gestión de cuota anual y multas,
+        emisión de recibos/constancias de no adeudo, comunicación institucional APAFA y atención del Libro de Reclamaciones Virtual.
+        <strong>No vendemos ni cedemos tus datos personales a terceros.</strong>
+      </p>
+
+      <h3>3. Medidas de seguridad y acceso por rol</h3>
+      <p style="font-size:0.9rem;color:var(--ink-muted);">
+        El acceso a la información está protegido mediante contraseñas cifradas (`bcryptjs`), sesiones autenticadas (JWT),
+        permisos diferenciados por cargo (`presidente`, `vicepresidente`, `secretaria`, `tesoreria`, `vocal`, `padres_familia`, `admin_soporte`),
+        registro de auditoría de cambios críticos y respaldos diarios automáticos de la base de datos.
+      </p>
+
+      <h3>4. Consentimiento informado</h3>
+      <p style="font-size:0.9rem;color:var(--ink-muted);">
+        Al registrarse en el padrón o ingresar por primera vez al portal de padres, cada apoderado confirma la lectura de esta política,
+        guardándose la fecha y hora exacta de aceptación (`privacy_accepted_at`).
+      </p>
+    </article>
+
+    <section class="panel" id="arco">
+      <div class="panel-head">
+        <h3>5. Derechos ARCO (Acceso, Rectificación, Cancelación y Oposición)</h3>
+      </div>
+      <p style="font-size:0.86rem;color:var(--ink-muted);margin-top:0;">
+        Si deseas consultar, corregir, actualizar o solicitar la baja de tus datos personales, completa este formulario.
+        Será atendido por <strong>Secretaría</strong> o <strong>Soporte DC Corp</strong> (<span data-legal="legal_email">Pendiente de configurar</span>).
+      </p>
+      <form id="arco-form">
+        <div class="grid-2">
+          <div class="field"><label for="arco-name">Apellidos y nombres *</label><input id="arco-name" required></div>
+          <div class="field"><label for="arco-dni">DNI *</label><input id="arco-dni" class="mono" required></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="arco-phone">Teléfono / WhatsApp</label><input id="arco-phone"></div>
+          <div class="field"><label for="arco-email">Correo electrónico</label><input id="arco-email" type="email"></div>
+          <div class="field">
+            <label for="arco-type">Derecho a ejercer *</label>
+            <select id="arco-type">
+              <option value="Acceso">Acceso</option>
+              <option value="Rectificación">Rectificación</option>
+              <option value="Cancelación">Cancelación</option>
+              <option value="Oposición">Oposición</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label for="arco-details">Detalle de la solicitud *</label><textarea id="arco-details" rows="3" required placeholder="Describe los datos que deseas consultar o rectificar..."></textarea></div>
+        <button type="submit" class="btn btn-primary">Enviar solicitud ARCO</button>
+      </form>
+      <div id="arco-result" style="margin-top:12px;"></div>
+    </section>
+
+    <footer class="legal-footer">
+      <span><a href="libro-reclamaciones.html">Libro de Reclamaciones Virtual</a> · <a href="index.html">Inicio</a></span>
+      <span>Desarrollado e implementado por <strong>DC Corp — dccorp.lat</strong></span>
+    </footer>
+  </div>
+  <script src="rcw-legal.js?v=20261229a"></script>
+</body>
+</html>

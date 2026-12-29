@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Libro de Reclamaciones Virtual — I.E. 7263 Roxanita Castro Witting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="styles.css?v=20261229a">
+</head>
+<body>
+  <div class="legal-shell">
+    <header class="legal-header">
+      <a href="index.html" class="login-pill-link">
+        <i data-lucide="arrow-left" aria-hidden="true"></i>
+        <span>Volver al sitio web</span>
+      </a>
+      <span class="badge badge-green mono">Fecha: <span id="rec-auto-date">--/--/----</span></span>
+    </header>
+
+    <section class="legal-hero-card">
+      <h1>Libro de Reclamaciones Virtual</h1>
+      <p>Canal oficial para registrar reclamos o quejas vinculadas a la gestión de APAFA. Se genera correlativo inalterable (<span class="mono">REC-2026-XXXX</span>).</p>
+      <div class="legal-meta-grid">
+        <div><strong>Institución:</strong> <span data-legal="legal_denominacion">APAFA — I.E. 7263 Roxanita Castro Witting (668-7263)</span></div>
+        <div><strong>Dirección:</strong> <span data-legal="legal_direccion">Huertos de Manchay, Pachacámac, Lima (UGEL 01)</span></div>
+        <div><strong>RUC:</strong> <span class="mono" data-legal="legal_ruc">Pendiente de registro por la directiva</span></div>
+        <div><strong>Contacto:</strong> <span data-legal="legal_telefono">Pendiente de configurar</span></div>
+      </div>
+    </section>
+
+    <div id="reclamacion-error"></div>
+    <div id="reclamacion-receipt" class="hidden"></div>
+
+    <form id="reclamacion-form" class="panel">
+      <div class="field">
+        <label>1. Tipo de registro *</label>
+        <div class="legal-radio-group">
+          <label class="legal-radio-card">
+            <input type="radio" name="tipo" value="Reclamo" checked>
+            <span><strong>Reclamo</strong><br><small style="color:var(--ink-muted);">Disconformidad con un cobro, multa, ticket, carné o plataforma.</small></span>
+          </label>
+          <label class="legal-radio-card">
+            <input type="radio" name="tipo" value="Queja">
+            <span><strong>Queja</strong><br><small style="color:var(--ink-muted);">Malestar o falta de atención respecto al trato recibido.</small></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field"><label for="rec-name">Apellidos y nombres *</label><input id="rec-name" required></div>
+        <div class="field"><label for="rec-dni">DNI *</label><input id="rec-dni" class="mono" required></div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field"><label for="rec-phone">Teléfono / WhatsApp</label><input id="rec-phone" placeholder="987654321"></div>
+        <div class="field"><label for="rec-email">Correo (opcional)</label><input id="rec-email" type="email"></div>
+        <div class="field"><label for="rec-student">Estudiante y grado/sección</label><input id="rec-student" placeholder="Ej: Ana Ruiz · 4to B"></div>
+      </div>
+
+      <div class="field">
+        <label for="rec-cat">Categoría *</label>
+        <select id="rec-cat">
+          <option>Cuota anual</option>
+          <option>Multa</option>
+          <option>Asistencia / Puerta</option>
+          <option>Carné o sticker</option>
+          <option>Atención de directiva</option>
+          <option>Plataforma web / Datos personales</option>
+        </select>
+      </div>
+
+      <div class="field"><label for="rec-detalle">Detalle de los hechos *</label><textarea id="rec-detalle" rows="4" required placeholder="Describe con claridad lo ocurrido (fecha, hora, lugar, concepto)..."></textarea></div>
+      <div class="field"><label for="rec-pedido">Pedido concreto *</label><textarea id="rec-pedido" rows="2" required placeholder="Indica la solución o aclaración que solicitas..."></textarea></div>
+      <div class="field"><label for="rec-file">Adjunto o evidencia (imagen o PDF, opcional)</label><input id="rec-file" type="file" accept="image/*,application/pdf"></div>
+
+      <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.82rem;margin:14px 0;cursor:pointer;">
+        <input type="checkbox" id="rec-privacy" required>
+        <span>Declaro haber leído la <a href="privacidad.html" target="_blank" style="color:var(--green-800);font-weight:700;">Política de Privacidad (Ley N.° 29733)</a> y autorizo el uso de estos datos para atender mi registro.</span>
+      </label>
+
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="submit" class="btn btn-primary">Enviar registro</button>
+      </div>
+    </form>
+
+    <footer class="legal-footer">
+      <span><a href="privacidad.html">Política de Privacidad (Ley N.° 29733)</a> · <a href="index.html">Inicio</a></span>
+      <span>Desarrollado e implementado por <strong>DC Corp — dccorp.lat</strong></span>
+    </footer>
+  </div>
+  <script src="rcw-legal.js?v=20261229a"></script>
+</body>
+</html>
