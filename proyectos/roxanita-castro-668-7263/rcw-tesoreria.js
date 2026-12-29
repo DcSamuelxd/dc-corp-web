@@ -14,7 +14,7 @@
     var safeIcons = ctx.safeIcons;
     var normalizeScanInput = ctx.normalizeScanInput;
     var role = (ctx.getSession().user && ctx.getSession().user.role) || 'tesoreria';
-    var canWrite = ['admin_soporte', 'presidente', 'tesoreria'].includes(role);
+    var canWrite = ['admin_soporte', 'presidente', 'vicepresidente', 'tesoreria'].includes(role);
 
     var activeTab = 'caja';
     var cachedConcepts = [];

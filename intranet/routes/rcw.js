@@ -20,7 +20,9 @@ const JWT_SECRET = config.JWT_SECRET || process.env.JWT_SECRET || 'rcw-apafa-668
 const ALL_ROLES = ['presidente', 'vicepresidente', 'secretaria', 'tesoreria', 'vocal', 'padres_familia', 'admin_soporte'];
 const STAFF_ROLES = ['presidente', 'vicepresidente', 'secretaria', 'tesoreria', 'vocal', 'admin_soporte'];
 const MANAGERS = ['presidente', 'vicepresidente', 'secretaria', 'admin_soporte'];
-const FINANCE_ROLES = ['presidente', 'vicepresidente', 'tesoreria', 'admin_soporte'];
+const DIRECTIVA_FULL = ['admin_soporte', 'presidente', 'vicepresidente'];
+const FINANCE_ROLES = ['admin_soporte', 'presidente', 'vicepresidente', 'tesoreria', 'secretaria'];
+const FINANCE_WRITE = ['admin_soporte', 'presidente', 'vicepresidente', 'tesoreria'];
 const VALID_METHODS = ['Efectivo', 'Yape', 'Plin', 'Transferencia'];
 
 function normalizeBarcode(raw) {
@@ -274,13 +276,16 @@ router.get('/users', requireRcwAuth(['admin_soporte', 'presidente']), async (req
   }
 });
 
-router.post('/users', requireRcwAuth(['admin_soporte']), async (req, res) => {
+router.post('/users', requireRcwAuth(['admin_soporte', 'presidente']), async (req, res) => {
   try {
     const username = String(req.body.username || '').trim().toLowerCase();
     const fullName = String(req.body.full_name || '').trim();
     const role = String(req.body.role || '').trim();
     const password = String(req.body.password || '').trim();
     const linkedDni = String(req.body.linked_dni || '').trim();
+    if (req.rcwUser.role === 'presidente' && role === 'admin_soporte') {
+      return res.status(403).json({ error: 'Presidencia no puede crear cuentas de soporte técnico.' });
+    }
     if (!username || !fullName || !password || !ALL_ROLES.includes(role)) {
       return res.status(400).json({ error: 'Usuario, nombre, rol válido y contraseña requeridos' });
     }
@@ -299,10 +304,13 @@ router.post('/users', requireRcwAuth(['admin_soporte']), async (req, res) => {
   }
 });
 
-router.put('/users/:id', requireRcwAuth(['admin_soporte']), async (req, res) => {
+router.put('/users/:id', requireRcwAuth(['admin_soporte', 'presidente']), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const { full_name, role, status, new_password } = req.body;
+    if (req.rcwUser.role === 'presidente' && role === 'admin_soporte') {
+      return res.status(403).json({ error: 'Presidencia no puede asignar el rol admin_soporte.' });
+    }
     if (role && !ALL_ROLES.includes(role)) {
       return res.status(400).json({ error: 'Rol inválido' });
     }
@@ -338,7 +346,7 @@ router.get('/settings', requireRcwAuth(ALL_ROLES), async (req, res) => {
   }
 });
 
-router.put('/settings', requireRcwAuth(['presidente', 'admin_soporte']), async (req, res) => {
+router.put('/settings', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const cuota = Math.max(0, parseFloat(req.body.cuota_anual_monto ?? 50));
     const multaAsamblea = Math.max(0, parseFloat(req.body.multa_asamblea_monto ?? 20));
@@ -373,7 +381,7 @@ router.put('/settings', requireRcwAuth(['presidente', 'admin_soporte']), async (
   }
 });
 
-router.post('/settings/signature/:roleKey', requireRcwAuth(['presidente', 'admin_soporte']), config.uploadRcw.single('file'), async (req, res) => {
+router.post('/settings/signature/:roleKey', requireRcwAuth(DIRECTIVA_FULL), config.uploadRcw.single('file'), async (req, res) => {
   try {
     const roleKey = req.params.roleKey;
     if (!['presidente', 'tesoreria'].includes(roleKey)) {
@@ -418,7 +426,7 @@ router.get('/system/status', requireRcwAuth(['admin_soporte']), async (req, res)
   }
 });
 
-router.get('/audit', requireRcwAuth(['admin_soporte', 'presidente', 'vicepresidente']), async (req, res) => {
+router.get('/audit', requireRcwAuth(MANAGERS), async (req, res) => {
   try {
     const action = String(req.query.action || '').trim();
     const user = String(req.query.role || req.query.user || '').trim();
@@ -770,7 +778,7 @@ router.get('/socios', requireRcwAuth(STAFF_ROLES), async (req, res) => {
   }
 });
 
-router.post('/socios', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+router.post('/socios', requireRcwAuth(['admin_soporte', 'presidente', 'vicepresidente', 'vocal']), async (req, res) => {
   try {
     const dni = String(req.body.dni || '').trim();
     const parentName = String(req.body.parent_name || '').trim();
@@ -842,7 +850,7 @@ router.post('/socios', requireRcwAuth(['admin_soporte', 'presidente', 'secretari
   }
 });
 
-router.put('/socios/:id', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+router.put('/socios/:id', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const { parent_name, phone, email, address, status, hijos } = req.body;
@@ -872,7 +880,7 @@ router.put('/socios/:id', requireRcwAuth(['admin_soporte', 'presidente', 'secret
   }
 });
 
-router.post('/socios/import', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+router.post('/socios/import', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const rows = Array.isArray(req.body.rows) ? req.body.rows : [];
     const settings = await getSettingsRow();
@@ -937,7 +945,7 @@ router.post('/socios/import', requireRcwAuth(['admin_soporte', 'presidente', 'se
 });
 
 // ==================== STICKERS E HISTORIAL ====================
-router.post('/socios/:id/reassign-sticker', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+router.post('/socios/:id/reassign-sticker', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const newBarcode = normalizeBarcode(req.body.newBarcode);
@@ -982,7 +990,7 @@ router.get('/events', requireRcwAuth(ALL_ROLES), async (req, res) => {
   }
 });
 
-router.post('/events', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+router.post('/events', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const { type, title, event_date, start_time, tolerance_min, location, description, fine_amount } = req.body;
     if (!title || !event_date) return res.status(400).json({ error: 'Título y fecha requeridos' });
@@ -1031,7 +1039,7 @@ router.get('/events/:id/attendance', requireRcwAuth(STAFF_ROLES), async (req, re
   }
 });
 
-router.post('/events/:id/attendance', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria', 'vocal']), async (req, res) => {
+router.post('/events/:id/attendance', requireRcwAuth(['admin_soporte', 'presidente', 'vicepresidente', 'vocal']), async (req, res) => {
   try {
     const eventId = parseInt(req.params.id, 10);
     const code = normalizeBarcode(req.body.code);
@@ -1107,7 +1115,7 @@ router.post('/events/:id/attendance', requireRcwAuth(['admin_soporte', 'presiden
   }
 });
 
-router.post('/events/:id/close', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+router.post('/events/:id/close', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const eventId = parseInt(req.params.id, 10);
     const ev = await rcwGet('SELECT * FROM rcw_events WHERE id = ?', [eventId]);
@@ -1226,7 +1234,7 @@ router.get('/justifications', requireRcwAuth(['admin_soporte', 'presidente', 'vi
   }
 });
 
-router.post('/justifications', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria', 'padres_familia']), config.uploadRcw.single('attachment'), async (req, res) => {
+router.post('/justifications', requireRcwAuth(['admin_soporte', 'presidente', 'vicepresidente', 'padres_familia']), config.uploadRcw.single('attachment'), async (req, res) => {
   try {
     const eventId = parseInt(req.body.event_id, 10);
     const socioId = req.rcwUser.role === 'padres_familia' && req.rcwUser.socioId
@@ -1307,7 +1315,7 @@ router.get('/cuotas', requireRcwAuth(FINANCE_ROLES.concat(['secretaria'])), asyn
   }
 });
 
-router.post('/cuotas', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/cuotas', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const { socio_id, concept, type, amount } = req.body;
     if (!socio_id || !concept || !amount) return res.status(400).json({ error: 'Datos incompletos' });
@@ -1322,7 +1330,7 @@ router.post('/cuotas', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria
 });
 
 // Emitir Ticket Térmico Correlativo (cobro completo por concepto + voucher + bloqueo operación repetida y arqueo pendiente)
-router.post('/tickets', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), config.uploadRcw.single('voucher'), async (req, res) => {
+router.post('/tickets', requireRcwAuth(FINANCE_WRITE), config.uploadRcw.single('voucher'), async (req, res) => {
   try {
     const today = new Date().toISOString().slice(0, 10);
 
@@ -1487,7 +1495,7 @@ router.get('/tickets', requireRcwAuth(FINANCE_ROLES.concat(['padres_familia'])),
 });
 
 // Anulación de ticket (NUNCA se borra la fila; motivo obligatorio)
-router.post('/tickets/:id/void', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/tickets/:id/void', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const reason = String(req.body.reason || '').trim();
@@ -1523,7 +1531,7 @@ router.post('/tickets/:id/void', requireRcwAuth(['admin_soporte', 'presidente', 
 });
 
 // Reimpresión con sello COPIA + auditoría
-router.post('/tickets/:id/reprint', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/tickets/:id/reprint', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const ticket = await rcwGet(
@@ -1590,7 +1598,7 @@ router.get('/caja/pending-closure', requireRcwAuth(FINANCE_ROLES), async (req, r
   }
 });
 
-router.post('/caja/close', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/caja/close', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const closureDate = String(req.body.closure_date || '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(closureDate)) {
@@ -1758,7 +1766,7 @@ router.get('/comunicados', requireRcwAuth(ALL_ROLES), async (req, res) => {
   }
 });
 
-router.post('/comunicados', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+router.post('/comunicados', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const { title, audience, body } = req.body;
     if (!title || !body) return res.status(400).json({ error: 'Título y detalle requeridos' });
@@ -1773,7 +1781,7 @@ router.post('/comunicados', requireRcwAuth(['admin_soporte', 'presidente', 'secr
 });
 
 // ==================== DESHACER MARCACIÓN EN PUERTA (VENTANA INMEDIATA) ====================
-router.delete('/events/:id/attendance/:attId', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria', 'vocal']), async (req, res) => {
+router.delete('/events/:id/attendance/:attId', requireRcwAuth(['admin_soporte', 'presidente', 'vicepresidente', 'vocal']), async (req, res) => {
   try {
     const eventId = parseInt(req.params.id, 10);
     const attId = parseInt(req.params.attId, 10);
@@ -1955,7 +1963,7 @@ router.post('/public/reclamaciones', config.uploadRcw.single('attachment'), asyn
   }
 });
 
-router.get('/reclamaciones', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+router.get('/reclamaciones', requireRcwAuth(MANAGERS), async (req, res) => {
   try {
     const status = String(req.query.status || '').trim();
     let sql = 'SELECT * FROM rcw_reclamaciones';
@@ -1978,7 +1986,7 @@ router.get('/reclamaciones', requireRcwAuth(['admin_soporte', 'presidente', 'sec
   }
 });
 
-router.put('/reclamaciones/:id', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+router.put('/reclamaciones/:id', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const status = ['Pendiente', 'En revisión', 'Respondido'].includes(req.body.status) ? req.body.status : 'En revisión';
@@ -2021,7 +2029,7 @@ router.post('/public/arco', async (req, res) => {
   }
 });
 
-router.get('/arco', requireRcwAuth(['admin_soporte', 'secretaria', 'presidente']), async (req, res) => {
+router.get('/arco', requireRcwAuth(MANAGERS), async (req, res) => {
   try {
     const rows = await rcwAll('SELECT * FROM rcw_arco_requests ORDER BY id DESC LIMIT 100');
     res.json({ requests: rows });
@@ -2030,7 +2038,7 @@ router.get('/arco', requireRcwAuth(['admin_soporte', 'secretaria', 'presidente']
   }
 });
 
-router.put('/arco/:id', requireRcwAuth(['admin_soporte', 'secretaria']), async (req, res) => {
+router.put('/arco/:id', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const status = ['Pendiente', 'En revisión', 'Respondido'].includes(req.body.status) ? req.body.status : 'Respondido';
@@ -2085,7 +2093,7 @@ router.get('/concepts', requireRcwAuth(ALL_ROLES), async (req, res) => {
   }
 });
 
-router.post('/concepts', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/concepts', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
     const category = String(req.body.category || 'aporte').trim();
@@ -2102,7 +2110,7 @@ router.post('/concepts', requireRcwAuth(['admin_soporte', 'presidente', 'tesorer
   }
 });
 
-router.put('/concepts/:id', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.put('/concepts/:id', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const name = req.body.name !== undefined ? String(req.body.name).trim() : null;
@@ -2240,7 +2248,7 @@ router.get('/vouchers', requireRcwAuth(FINANCE_ROLES), async (req, res) => {
   }
 });
 
-router.post('/vouchers/:id/approve', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/vouchers/:id/approve', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const v = await rcwGet('SELECT * FROM rcw_voucher_submissions WHERE id = ?', [id]);
@@ -2295,7 +2303,7 @@ router.post('/vouchers/:id/approve', requireRcwAuth(['admin_soporte', 'president
   }
 });
 
-router.post('/vouchers/:id/reject', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/vouchers/:id/reject', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const note = String(req.body.review_note || '').trim();
@@ -2332,7 +2340,7 @@ router.get('/expenses', requireRcwAuth(FINANCE_ROLES), async (req, res) => {
   }
 });
 
-router.post('/expenses', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), config.uploadRcw.single('attachment'), async (req, res) => {
+router.post('/expenses', requireRcwAuth(FINANCE_WRITE), config.uploadRcw.single('attachment'), async (req, res) => {
   try {
     const category = String(req.body.category || 'Mantenimiento').trim();
     const concept = String(req.body.concept || '').trim();
@@ -2426,7 +2434,7 @@ router.get('/morosidad', requireRcwAuth(FINANCE_ROLES.concat(['secretaria'])), a
   }
 });
 
-router.post('/commitments', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/commitments', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const socioId = parseInt(req.body.socio_id, 10);
     const amount = Math.max(0, Number(req.body.amount || 0));
@@ -2446,7 +2454,7 @@ router.post('/commitments', requireRcwAuth(['admin_soporte', 'presidente', 'teso
   }
 });
 
-router.post('/cuotas/apply-mora', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/cuotas/apply-mora', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const settings = await getSettingsRow();
     if (!settings.mora_enabled) return res.status(400).json({ error: 'La mora opcional está desactivada en Configuración.' });
@@ -2472,7 +2480,7 @@ router.post('/cuotas/apply-mora', requireRcwAuth(['admin_soporte', 'presidente',
 });
 
 // ==================== SOLICITUDES DE ANULACIÓN (DÍA CERRADO) ====================
-router.post('/tickets/:id/void-request', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+router.post('/tickets/:id/void-request', requireRcwAuth(FINANCE_WRITE), async (req, res) => {
   try {
     const ticketId = parseInt(req.params.id, 10);
     const reason = String(req.body.reason || '').trim();
@@ -2607,7 +2615,7 @@ router.post('/events/:id/incidents', requireRcwAuth(STAFF_ROLES), async (req, re
   }
 });
 
-router.post('/events/:id/photo', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria', 'vocal']), config.uploadRcw.single('photo'), async (req, res) => {
+router.post('/events/:id/photo', requireRcwAuth(['admin_soporte', 'presidente', 'vicepresidente', 'vocal']), config.uploadRcw.single('photo'), async (req, res) => {
   try {
     const eventId = parseInt(req.params.id, 10);
     if (!req.file) return res.status(400).json({ error: 'Foto requerida' });

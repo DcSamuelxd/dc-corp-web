@@ -468,10 +468,12 @@ async function initRcwDb() {
      VALUES (1, 50, 20, 25, 15, 'system')`
   );
 
-  // Normalizar roles heredados a los 7 roles exactos
+  // Normalizar roles heredados a los 7 roles exactos y eliminar duplicados (tesorero/tesoreria, apafa/secretaria)
   await rcwRun("UPDATE rcw_users SET role = 'tesoreria' WHERE role = 'tesorero'");
   await rcwRun("UPDATE rcw_users SET role = 'vocal' WHERE role = 'vocal_puerta'");
   await rcwRun("UPDATE rcw_users SET role = 'secretaria' WHERE role = 'apafa'");
+  await rcwRun("DELETE FROM rcw_users WHERE LOWER(username) = 'tesorero' AND EXISTS (SELECT 1 FROM rcw_users WHERE LOWER(username) = 'tesoreria')");
+  await rcwRun("DELETE FROM rcw_users WHERE LOWER(username) = 'apafa' AND EXISTS (SELECT 1 FROM rcw_users WHERE LOWER(username) = 'secretaria')");
 
   // Asegurar las 7 cuentas base sin sobrescribir contraseñas ya cambiadas
   const defaultHash = bcrypt.hashSync('1234', 10);
@@ -482,13 +484,37 @@ async function initRcwDb() {
     ['secretaria', defaultHash, 'Secretaría APAFA', 'secretaria'],
     ['tesoreria', defaultHash, 'Tesorería APAFA', 'tesoreria'],
     ['vocal', defaultHash, 'Vocal de Puerta 1', 'vocal'],
-    ['padre', defaultHash, 'Padre / Apoderado Demo', 'padres_familia']
+    ['padre', defaultHash, 'Carlos García Pérez (Padre Demo)', 'padres_familia']
   ];
   for (const u of seedUsers) {
     await rcwRun(
       'INSERT OR IGNORE INTO rcw_users (username, password_hash, full_name, role) VALUES (?, ?, ?, ?)',
       u
     );
+  }
+  await rcwRun("UPDATE rcw_users SET linked_dni = '45891234' WHERE LOWER(username) = 'padre' AND (linked_dni IS NULL OR linked_dni = '')");
+
+  // Familia demo garantizada para pruebas del portal de padres (DNI: 45891234)
+  const demoSocio = await rcwGet("SELECT id FROM rcw_socios WHERE dni = '45891234'");
+  if (!demoSocio) {
+    const insSocio = await rcwRun(
+      `INSERT OR IGNORE INTO rcw_socios (code, dni, parent_name, phone, barcode, status)
+       VALUES ('RCW-26-0001', '45891234', 'Carlos García Pérez', '987654321', 'RCW-26-0001', 'Habilitado')`
+    );
+    if (insSocio && insSocio.lastID) {
+      await rcwRun(
+        "INSERT INTO rcw_hijos (socio_id, student_name, level, grade_section) VALUES (?, 'Lucía García', 'Primaria 7263', '3ro A')",
+        [insSocio.lastID]
+      );
+      await rcwRun(
+        "INSERT INTO rcw_hijos (socio_id, student_name, level, grade_section) VALUES (?, 'Mateo García', 'Inicial 668', '5 años')",
+        [insSocio.lastID]
+      );
+      await rcwRun(
+        "INSERT INTO rcw_cuotas_multas (socio_id, concept, type, amount, paid_amount, status) VALUES (?, 'Cuota Anual APAFA 2026', 'cuota', 50, 0, 'pendiente')",
+        [insSocio.lastID]
+      );
+    }
   }
 
   const eventCount = await rcwGet('SELECT COUNT(*) AS total FROM rcw_events');
