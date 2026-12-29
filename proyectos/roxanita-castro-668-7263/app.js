@@ -966,6 +966,7 @@
                 '<div class="field"><label>Nivel</label><select id="ns-level"><option>Inicial 668</option><option selected>Primaria 7263</option><option>Secundaria 7263</option></select></div>' +
               '</div>' +
               '<div class="field"><label>Grado / Sección</label><input id="ns-grade" placeholder="Ej: 4to A"></div>' +
+              '<label style="display:flex;align-items:flex-start;gap:8px;font-size:0.78rem;margin-bottom:12px;cursor:pointer;"><input type="checkbox" id="ns-privacy" required><span>El apoderado fue informado de la <a href="privacidad.html" target="_blank" style="color:var(--green-800);font-weight:600;">Política de Privacidad (Ley N.° 29733)</a>.</span></label>' +
               '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Guardar familia</button></div>' +
             '</form>',
           onMount: function (close) {
@@ -978,6 +979,7 @@
                     dni: document.getElementById('ns-dni').value,
                     parent_name: document.getElementById('ns-name').value,
                     phone: document.getElementById('ns-phone').value,
+                    privacy_accepted: document.getElementById('ns-privacy').checked,
                     hijos: [{
                       student_name: document.getElementById('ns-kid').value,
                       level: document.getElementById('ns-level').value,
@@ -1244,43 +1246,85 @@
       var socios = socRes.socios || [];
       openModal({
         title: 'Registrar cobro y emitir ticket térmico',
-        subtitle: 'Cobro completo por concepto con numeración correlativa inalterable.',
+        subtitle: 'Vista previa en vivo (80mm / 58mm) con numeración correlativa inalterable.',
+        wide: true,
         bodyHtml:
-          '<form id="cobro-form">' +
-            '<div class="field"><label>Familia *</label><select id="cb-soc" required>' +
-              '<option value="">Selecciona apoderado...</option>' +
-              socios.map(function (s) {
-                return '<option value="' + s.id + '">' + esc(s.parent_name) + ' (DNI ' + esc(s.dni) + ') — Saldo: ' + money(s.saldoPendiente) + '</option>';
-              }).join('') +
-            '</select></div>' +
-            '<div id="cb-items" style="margin-bottom:12px;"></div>' +
-            '<div class="grid-2">' +
-              '<div class="field"><label>Método de pago *</label><select id="cb-method"><option>Efectivo</option><option>Yape</option><option>Plin</option><option>Transferencia</option></select></div>' +
-              '<div class="field"><label>Voucher / Comprobante (opcional)</label><input id="cb-voucher" type="file" accept="image/*,application/pdf"></div>' +
+          '<div class="ticket-split-grid">' +
+            '<form id="cobro-form">' +
+              '<div class="field"><label>Familia *</label><select id="cb-soc" required>' +
+                '<option value="">Selecciona apoderado...</option>' +
+                socios.map(function (s) {
+                  return '<option value="' + s.id + '">' + esc(s.parent_name) + ' (DNI ' + esc(s.dni) + ') — Saldo: ' + money(s.saldoPendiente) + '</option>';
+                }).join('') +
+              '</select></div>' +
+              '<div id="cb-items" style="margin-bottom:12px;"></div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Método de pago *</label><select id="cb-method"><option>Efectivo</option><option>Yape</option><option>Plin</option><option>Transferencia</option></select></div>' +
+                '<div class="field"><label>Voucher / Comprobante (opcional)</label><input id="cb-voucher" type="file" accept="image/*,application/pdf"></div>' +
+              '</div>' +
+              '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary" id="cb-submit" disabled>Emitir Ticket e Imprimir</button></div>' +
+            '</form>' +
+            '<div id="cb-live-preview" class="ticket-live-preview' + (widthMm === '58' ? ' w58' : '') + '">' +
+              '<h4>I.E. 7263 ROXANITA CASTRO</h4>' +
+              '<div style="text-align:center;font-size:0.7rem;">APAFA · 668-7263 · Vista previa (' + esc(widthMm) + 'mm)</div>' +
+              '<div class="tl-div"></div>' +
+              '<div style="color:#64748B;text-align:center;">Selecciona una familia para previsualizar el recibo térmico.</div>' +
             '</div>' +
-            '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary" id="cb-submit" disabled>Emitir Ticket e Imprimir</button></div>' +
-          '</form>',
+          '</div>',
         onMount: function (close) {
           var sel = document.getElementById('cb-soc');
           var itemsBox = document.getElementById('cb-items');
           var subBtn = document.getElementById('cb-submit');
+          var previewBox = document.getElementById('cb-live-preview');
+          var methodSel = document.getElementById('cb-method');
+          var pendingCache = [];
 
+          function refreshLivePreview() {
+            var soc = socios.find(function (x) { return String(x.id) === String(sel.value); });
+            if (!soc) return;
+            var checkedIds = Array.from(document.querySelectorAll('input[name="cb-item"]:checked')).map(function (el) { return Number(el.value); });
+            var chosen = pendingCache.filter(function (c) { return checkedIds.includes(Number(c.id)); });
+            var total = chosen.reduce(function (sum, c) { return sum + Math.max(0, Number(c.amount) - Number(c.paid_amount || 0)); }, 0);
+            var rows = chosen.map(function (c) {
+              var sld = Math.max(0, Number(c.amount) - Number(c.paid_amount || 0));
+              return '<div class="tl-row"><span>' + esc(c.concept) + '</span><span>' + money(sld) + '</span></div>';
+            }).join('') || '<div style="color:#64748B;">Sin conceptos marcados</div>';
+            previewBox.className = 'ticket-live-preview' + (widthMm === '58' ? ' w58' : '');
+            previewBox.innerHTML =
+              '<h4>I.E. 7263 ROXANITA CASTRO</h4>' +
+              '<div style="text-align:center;font-size:0.7rem;">APAFA · 668-7263 · ' + esc(widthMm) + 'mm</div>' +
+              '<div class="tl-div"></div>' +
+              '<div><strong>Apoderado:</strong> ' + esc(soc.parent_name) + '</div>' +
+              '<div><strong>DNI:</strong> ' + esc(soc.dni) + '</div>' +
+              '<div><strong>Método:</strong> ' + esc(methodSel.value) + '</div>' +
+              '<div class="tl-div"></div>' +
+              rows +
+              '<div class="tl-total"><span>TOTAL</span><span>' + money(total) + '</span></div>' +
+              '<div style="text-align:center;margin-top:8px;font-size:0.65rem;color:#64748B;">QR de verificación al emitir · TKT-2026-XXXX</div>';
+          }
+
+          methodSel.addEventListener('change', refreshLivePreview);
           sel.addEventListener('change', async function () {
             if (!sel.value) { itemsBox.innerHTML = ''; subBtn.disabled = true; return; }
             var cRes = await apiFetch('/cuotas?socio_id=' + encodeURIComponent(sel.value));
-            var pend = (cRes.cuotas || []).filter(function (c) { return c.status === 'pendiente' || c.status === 'parcial'; });
-            if (!pend.length) {
+            pendingCache = (cRes.cuotas || []).filter(function (c) { return c.status === 'pendiente' || c.status === 'parcial'; });
+            if (!pendingCache.length) {
               itemsBox.innerHTML = '<div class="scan-result ok">Esta familia no tiene cuotas ni multas pendientes.</div>';
               subBtn.disabled = true;
+              refreshLivePreview();
               return;
             }
-            itemsBox.innerHTML = pend.map(function (c) {
+            itemsBox.innerHTML = pendingCache.map(function (c) {
               var saldo = Math.max(0, Number(c.amount) - Number(c.paid_amount || 0));
               return '<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer;">' +
                 '<span><input type="checkbox" name="cb-item" value="' + c.id + '" checked> ' + esc(c.concept) + '</span>' +
                 '<strong class="mono">' + money(saldo) + '</strong></label>';
             }).join('');
+            itemsBox.querySelectorAll('input[name="cb-item"]').forEach(function (cb) {
+              cb.addEventListener('change', refreshLivePreview);
+            });
             subBtn.disabled = false;
+            refreshLivePreview();
           });
 
           document.getElementById('cobro-form').addEventListener('submit', async function (e) {
@@ -1423,7 +1467,7 @@
   }
 
   // ==================== VISTA: PORTAL PADRES DE FAMILIA ====================
-  async function renderParentCardView(main) {
+  async function renderParentCardView(main, subtab) {
     try {
       var data = await apiFetch('/padre/portal');
       var s = data.socio;
@@ -1433,45 +1477,79 @@
         return esc(h.student_name) + ' (' + esc(h.level) + (h.grade_section ? ' ' + esc(h.grade_section) : '') + ')';
       }).join(' · ');
 
-      main.innerHTML =
-        '<div class="page-head"><div><h1>Mi Tarjeta APAFA</h1><p>Presenta tu código QR o de barras en puerta para registrar tu asistencia.</p></div>' +
-        (d.saldoPendiente === 0 ? '<button type="button" class="btn btn-primary" id="btn-parent-const">Descargar No Adeudo</button>' : '') + '</div>' +
-        '<div class="kpi-grid">' +
-          '<div class="kpi-card accent-green"><span class="kpi-label">Cumplimiento propio</span><strong class="kpi-val">' + data.pctCumplimiento + '%</strong></div>' +
-          '<div class="kpi-card"><span class="kpi-label">Cuota anual</span><strong class="kpi-val">' + (d.cuotaPagada ? 'Pagada' : 'Pendiente') + '</strong></div>' +
-          '<div class="kpi-card accent-yellow"><span class="kpi-label">Multas pendientes</span><strong class="kpi-val">' + money(d.multasPendientes) + '</strong></div>' +
-          '<div class="kpi-card"><span class="kpi-label">Próximo evento</span><strong class="kpi-val" style="font-size:1rem;">' + esc(data.nextEvent ? data.nextEvent.event_date : 'Sin fecha') + '</strong><span class="kpi-sub">' + esc(data.nextEvent ? data.nextEvent.title : '') + '</span></div>' +
-        '</div>' +
-        '<div class="grid-2">' +
-          '<div class="apafa-card">' +
-            '<div class="apafa-card-head"><div><strong>I.E. 7263 Roxanita Castro</strong><div class="mono" style="font-size:0.72rem;color:#FACC15;">APAFA · 668-7263</div></div><span class="mono">' + esc(s.code) + '</span></div>' +
-            '<div class="apafa-card-body">' +
-              '<div><strong style="font-size:1.05rem;">' + esc(s.parent_name) + '</strong><div class="mono" style="font-size:0.8rem;color:#475569;">DNI ' + esc(s.dni) + '</div>' +
-              (kids ? '<div style="font-size:0.78rem;color:#334155;margin-top:4px;">' + kids + '</div>' : '') + '</div>' +
-              '<div class="apafa-card-codes"><div id="parent-qr"></div><svg id="parent-bc"></svg></div>' +
-            '</div>' +
+      var privacyBanner = !s.privacy_accepted_at
+        ? '<div class="scan-result warn" style="margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">' +
+            '<span><span class="support-hand">🤝🏿</span> Para continuar usando el portal, confirma que leíste la <a href="privacidad.html" target="_blank" style="font-weight:700;color:var(--green-900);">Política de Privacidad (Ley N.° 29733)</a>.</span>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btn-accept-privacy">Acepto y confirmo</button>' +
+          '</div>'
+        : '';
+
+      var semLabel = d.saldoPendiente === 0 ? 'Al día' : (d.cuotaPendiente > 0 ? 'Falta cuota anual' : 'Debe faena/asamblea');
+      var semCls = d.saldoPendiente === 0 ? 'badge-green' : 'badge-yellow';
+
+      var cardBlock =
+        '<div class="apafa-card">' +
+          '<div class="apafa-card-head"><div><strong>I.E. 7263 Roxanita Castro</strong><div class="mono" style="font-size:0.72rem;color:#FACC15;">APAFA · 668-7263</div></div><span class="badge ' + semCls + '">' + esc(semLabel) + '</span></div>' +
+          '<div class="apafa-card-body">' +
+            '<div><strong style="font-size:1.05rem;">' + esc(s.parent_name) + '</strong><div class="mono" style="font-size:0.8rem;color:#475569;">DNI ' + esc(s.dni) + ' · ' + esc(s.code) + '</div>' +
+            (kids ? '<div style="font-size:0.78rem;color:#334155;margin-top:4px;">' + kids + '</div>' : '') + '</div>' +
+            '<div class="apafa-card-codes"><div id="parent-qr"></div><svg id="parent-bc"></svg></div>' +
           '</div>' +
-          '<div class="panel"><div class="panel-head"><h3>Mis comprobantes / tickets</h3></div>' +
-            ((data.tickets || []).length
-              ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>Ticket</th><th>Total</th><th>Estado</th><th>Voucher</th></tr></thead><tbody>' +
-                data.tickets.map(function (t) {
-                  return '<tr><td class="mono">' + esc(t.ticket_code) + '</td><td class="mono">' + money(t.total_amount) + '</td><td><span class="badge ' + (t.status === 'vigente' ? 'badge-green' : 'badge-red') + '">' + esc(t.status) + '</span></td>' +
-                    '<td>' + (t.voucher_file ? '<a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(t.voucher_file) + '" target="_blank" rel="noopener noreferrer">Ver</a>' : '—') + '</td></tr>';
-                }).join('') + '</tbody></table></div>'
-              : '<p style="font-size:0.84rem;color:var(--ink-muted);">Aún no registras tickets emitidos.</p>') +
-          '</div>' +
-        '</div>' +
-        '<div class="panel" style="margin-top:16px;"><div class="panel-head"><h3>Historial de asistencias</h3></div>' +
+        '</div>';
+
+      var pagosBlock =
+        '<div class="panel"><div class="panel-head"><h3>Mis comprobantes / tickets</h3></div>' +
+          ((data.tickets || []).length
+            ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>Ticket</th><th>Total</th><th>Estado</th><th>Voucher</th></tr></thead><tbody>' +
+              data.tickets.map(function (t) {
+                return '<tr><td class="mono">' + esc(t.ticket_code) + '</td><td class="mono">' + money(t.total_amount) + '</td><td><span class="badge ' + (t.status === 'vigente' ? 'badge-green' : 'badge-red') + '">' + esc(t.status === 'vigente' ? 'Pagado' : 'Anulado') + '</span></td>' +
+                  '<td>' + (t.voucher_file ? '<a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(t.voucher_file) + '" target="_blank" rel="noopener noreferrer">Ver</a>' : '<span class="badge badge-muted">Sin voucher</span>') + '</td></tr>';
+              }).join('') + '</tbody></table></div>'
+            : '<p style="font-size:0.84rem;color:var(--ink-muted);">Aún no registras tickets emitidos.</p>') +
+        '</div>';
+
+      var attBlock =
+        '<div class="panel"><div class="panel-head"><h3>Historial de asistencias</h3></div>' +
           ((data.asistencias || []).length
             ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>Fecha</th><th>Evento</th><th>Estado</th></tr></thead><tbody>' +
               data.asistencias.map(function (a) {
-                return '<tr><td class="mono">' + esc(a.event_date) + '</td><td>' + esc(a.title) + '</td><td><span class="badge badge-muted">' + esc(a.status) + '</span></td></tr>';
+                var lbl = a.status === 'justificado' ? 'Exonerado' : (a.status === 'puntual' ? 'Puntual' : (a.status === 'tardanza' ? 'Tardanza' : 'Falta'));
+                var bcls = a.status === 'puntual' || a.status === 'justificado' ? 'badge-green' : (a.status === 'tardanza' ? 'badge-yellow' : 'badge-red');
+                return '<tr><td class="mono">' + esc(a.event_date) + '</td><td>' + esc(a.title) + '</td><td><span class="badge ' + bcls + '">' + esc(lbl) + '</span></td></tr>';
               }).join('') + '</tbody></table></div>'
             : '<p style="font-size:0.84rem;color:var(--ink-muted);">Sin asistencias registradas aún.</p>') +
         '</div>';
 
-      window.RcwPrint.renderQrInto(document.getElementById('parent-qr'), code, 92);
-      window.RcwPrint.renderBarcodeInto(document.getElementById('parent-bc'), code);
+      main.innerHTML =
+        privacyBanner +
+        '<div class="page-head"><div><h1>' + (subtab === 'pagos' ? 'Mis Pagos y Tickets' : (subtab === 'asistencias' ? 'Mis Asistencias' : 'Mi Tarjeta APAFA')) + '</h1><p>Presenta tu código QR o de barras en puerta para registrar tu asistencia.</p></div>' +
+        '<div class="btn-row">' +
+          (d.saldoPendiente === 0 ? '<button type="button" class="btn btn-primary" id="btn-parent-const">No Adeudo</button>' : '') +
+          '<a class="btn" href="libro-reclamaciones.html">Libro de Reclamaciones</a>' +
+        '</div></div>' +
+        '<div class="kpi-grid">' +
+          '<div class="kpi-card accent-green"><span class="kpi-label">Cumplimiento propio</span><strong class="kpi-val">' + data.pctCumplimiento + '%</strong></div>' +
+          '<div class="kpi-card"><span class="kpi-label">Cuota anual</span><strong class="kpi-val">' + (d.cuotaPagada ? 'Al día' : 'Pendiente') + '</strong></div>' +
+          '<div class="kpi-card accent-yellow"><span class="kpi-label">Multas pendientes</span><strong class="kpi-val">' + money(d.multasPendientes) + '</strong></div>' +
+          '<div class="kpi-card"><span class="kpi-label">Próximo evento</span><strong class="kpi-val" style="font-size:1rem;">' + esc(data.nextEvent ? data.nextEvent.event_date : 'Sin fecha') + '</strong><span class="kpi-sub">' + esc(data.nextEvent ? data.nextEvent.title : '') + '</span></div>' +
+        '</div>' +
+        (subtab === 'pagos' ? pagosBlock : (subtab === 'asistencias' ? attBlock : '<div class="grid-2">' + cardBlock + pagosBlock + '</div><div style="margin-top:16px;">' + attBlock + '</div>'));
+
+      if (document.getElementById('parent-qr')) {
+        window.RcwPrint.renderQrInto(document.getElementById('parent-qr'), code, 96);
+        window.RcwPrint.renderBarcodeInto(document.getElementById('parent-bc'), code);
+      }
+
+      var accBtn = document.getElementById('btn-accept-privacy');
+      if (accBtn) {
+        accBtn.addEventListener('click', async function () {
+          try {
+            await apiFetch('/padre/accept-privacy', { method: 'POST' });
+            showToast('Consentimiento de privacidad registrado.');
+            renderParentCardView(main, subtab);
+          } catch (err) { showToast(err.message, 'err'); }
+        });
+      }
 
       var btnConst = document.getElementById('btn-parent-const');
       if (btnConst) {
@@ -1487,6 +1565,88 @@
     }
   }
 
+  // ==================== VISTA: BANDEJA LIBRO DE RECLAMACIONES Y ARCO ====================
+  async function renderReclamacionesView(main) {
+    var statusFilter = '';
+    main.innerHTML =
+      '<div class="page-head"><div><h1>Libro de Reclamaciones y ARCO</h1><p>Seguimiento con contador de días, respuesta oficial y notificación por WhatsApp.</p></div>' +
+      '<select id="rec-filter" class="btn btn-sm"><option value="">Todos los estados</option><option value="Pendiente">Pendiente</option><option value="En revisión">En revisión</option><option value="Respondido">Respondido</option></select></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Reclamos y Quejas</h3></div><div id="rec-list" class="table-wrap"></div></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Solicitudes de Derechos ARCO (Ley N.° 29733)</h3></div><div id="arco-list" class="table-wrap"></div></div>';
+
+    async function load() {
+      var res = await apiFetch('/reclamaciones' + (statusFilter ? '?status=' + encodeURIComponent(statusFilter) : ''));
+      var rows = res.reclamaciones || [];
+      document.getElementById('rec-list').innerHTML = rows.length
+        ? '<table class="data-table"><thead><tr><th>Código</th><th>Tipo / Cat.</th><th>Reclamante</th><th>Días</th><th>Estado</th><th>Acción</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            var b = r.status === 'Respondido' ? 'badge-green' : (r.status === 'En revisión' ? 'badge-yellow' : 'badge-red');
+            var wa = waLink(r.phone, 'Hola ' + r.full_name + ', respecto a su registro ' + r.code + ' en el Libro de Reclamaciones APAFA 668-7263: ' + (r.response_text || 'se encuentra ' + r.status));
+            return '<tr>' +
+              '<td class="mono"><strong>' + esc(r.code) + '</strong></td>' +
+              '<td>' + esc(r.tipo) + '<br><span style="font-size:0.72rem;color:var(--ink-muted);">' + esc(r.categoria) + '</span></td>' +
+              '<td>' + esc(r.full_name) + '<br><span class="mono" style="font-size:0.7rem;">DNI ' + esc(r.dni) + '</span></td>' +
+              '<td class="mono">' + r.daysElapsed + ' d</td>' +
+              '<td><span class="badge ' + b + '">' + esc(r.status) + '</span></td>' +
+              '<td><div class="btn-row">' +
+                '<button type="button" class="btn btn-sm btn-primary" data-rec-edit="' + r.id + '">Responder</button>' +
+                (wa ? '<a class="btn btn-sm btn-wa" href="' + wa + '" target="_blank" rel="noopener noreferrer">WA</a>' : '') +
+              '</div></td>' +
+            '</tr>';
+          }).join('') + '</tbody></table>'
+        : '<p style="font-size:0.84rem;color:var(--ink-muted);">Sin reclamos registrados.</p>';
+
+      document.querySelectorAll('[data-rec-edit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var item = rows.find(function (x) { return String(x.id) === String(btn.getAttribute('data-rec-edit')); });
+          if (!item) return;
+          openModal({
+            title: 'Atender ' + item.code,
+            subtitle: item.tipo + ' · ' + item.categoria + ' · ' + item.full_name,
+            bodyHtml:
+              '<p style="font-size:0.84rem;"><strong>Detalle:</strong> ' + esc(item.detalle) + '</p>' +
+              '<p style="font-size:0.84rem;"><strong>Pedido:</strong> ' + esc(item.pedido) + '</p>' +
+              (item.attachment_file ? '<p><a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(item.attachment_file) + '" target="_blank" rel="noopener noreferrer">Ver adjunto</a></p>' : '') +
+              '<form id="rec-resp-form">' +
+                '<div class="field"><label>Estado</label><select id="rr-status"><option' + (item.status === 'Pendiente' ? ' selected' : '') + '>Pendiente</option><option' + (item.status === 'En revisión' ? ' selected' : '') + '>En revisión</option><option' + (item.status === 'Respondido' ? ' selected' : '') + '>Respondido</option></select></div>' +
+                '<div class="field"><label>Respuesta oficial</label><textarea id="rr-text" rows="3" required>' + esc(item.response_text || '') + '</textarea></div>' +
+                '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Guardar respuesta</button></div>' +
+              '</form>',
+            onMount: function (close) {
+              document.getElementById('rec-resp-form').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                try {
+                  await apiFetch('/reclamaciones/' + item.id, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                      status: document.getElementById('rr-status').value,
+                      response_text: document.getElementById('rr-text').value
+                    })
+                  });
+                  close();
+                  showToast('Respuesta guardada.');
+                  load();
+                } catch (err) { showToast(err.message, 'err'); }
+              });
+            }
+          });
+        });
+      });
+
+      var arcoRes = await apiFetch('/arco');
+      var aRows = arcoRes.requests || [];
+      document.getElementById('arco-list').innerHTML = aRows.length
+        ? '<table class="data-table"><thead><tr><th>Derecho</th><th>Solicitante</th><th>Detalle</th><th>Estado</th></tr></thead><tbody>' +
+          aRows.map(function (a) {
+            return '<tr><td><span class="badge badge-blue">' + esc(a.right_type) + '</span></td><td>' + esc(a.full_name) + '<br><span class="mono" style="font-size:0.7rem;">DNI ' + esc(a.dni) + '</span></td><td style="font-size:0.8rem;">' + esc(a.details) + '</td><td><span class="badge badge-muted">' + esc(a.status) + '</span></td></tr>';
+          }).join('') + '</tbody></table>'
+        : '<p style="font-size:0.84rem;color:var(--ink-muted);">Sin solicitudes ARCO pendientes.</p>';
+    }
+
+    document.getElementById('rec-filter').addEventListener('change', function () { statusFilter = this.value; load(); });
+    load();
+  }
+
   // ==================== VISTA: AUDITORÍA, SISTEMA Y RESPALDOS ====================
   async function renderSistemaView(main) {
     var role = getSession().user.role;
@@ -1494,11 +1654,28 @@
     var auditRes = await apiFetch('/audit');
     var sys = isAdmin ? await apiFetch('/system/status') : null;
     var usersRes = isAdmin || role === 'presidente' ? await apiFetch('/users') : { users: [] };
+    var legalRes = isAdmin ? await fetch('/api/rcw/public/legal-info').then(function (r) { return r.json(); }).catch(function () { return {}; }) : {};
 
     main.innerHTML =
       '<div class="page-head"><div><h1>Auditoría y Respaldos</h1><p>Trazabilidad completa de acciones críticas y descarga de copias en un clic.</p></div>' +
-        (isAdmin ? '<div class="btn-row"><button type="button" class="btn btn-primary" id="btn-dl-db">Descargar SQLite (.db)</button><button type="button" class="btn" id="btn-dl-json">Descargar JSON</button></div>' : '') +
+        '<div class="btn-row">' +
+          ((isAdmin || role === 'presidente') ? '<button type="button" class="btn btn-gold" id="btn-handover">Cambio de directiva</button>' : '') +
+          (isAdmin ? '<button type="button" class="btn btn-primary" id="btn-dl-db">Descargar SQLite (.db)</button><button type="button" class="btn" id="btn-dl-json">Descargar JSON</button>' : '') +
+        '</div>' +
       '</div>' +
+      (isAdmin
+        ? '<div class="panel"><div class="panel-head"><h3>Datos legales editables (Privacidad y Libro de Reclamaciones)</h3></div>' +
+            '<form id="legal-form" class="grid-2">' +
+              '<div class="field"><label>Denominación institucional</label><input id="lg-den" value="' + esc(legalRes.legal_denominacion || '') + '"></div>' +
+              '<div class="field"><label>RUC (dejar en blanco si no aplica)</label><input id="lg-ruc" class="mono" value="' + esc(legalRes.legal_ruc || '') + '"></div>' +
+              '<div class="field"><label>Dirección oficial</label><input id="lg-dir" value="' + esc(legalRes.legal_direccion || '') + '"></div>' +
+              '<div class="field"><label>Representante legal / Presidencia</label><input id="lg-rep" value="' + esc(legalRes.legal_representante || '') + '"></div>' +
+              '<div class="field"><label>Correo de contacto</label><input id="lg-mail" type="email" value="' + esc(legalRes.legal_email || '') + '"></div>' +
+              '<div class="field"><label>Teléfono / WhatsApp</label><input id="lg-tel" value="' + esc(legalRes.legal_telefono || '') + '"></div>' +
+              '<div class="field"><label>Año de gestión</label><input id="lg-anio" type="number" class="mono" value="' + esc(legalRes.gestion_anio || 2026) + '"></div>' +
+              '<div class="field" style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary">Guardar datos legales</button></div>' +
+            '</form></div>'
+        : '') +
       (sys
         ? '<div class="kpi-grid">' +
             '<div class="kpi-card accent-green"><span class="kpi-label">Uptime servidor</span><strong class="kpi-val">' + Math.round((sys.uptimeSec || 0) / 60) + ' min</strong><span class="kpi-sub">SQLite ' + esc(sys.dbMode || 'wal') + '</span></div>' +
@@ -1520,7 +1697,61 @@
         }).join('') +
         '</tbody></table></div></div>';
 
+    var handoverBtn = document.getElementById('btn-handover');
+    if (handoverBtn) {
+      handoverBtn.addEventListener('click', function () {
+        openModal({
+          title: 'Flujo guiado: Cambio de directiva',
+          subtitle: 'Cierra y bloquea los eventos abiertos en solo lectura, actualiza el año de gestión y rota las contraseñas de cargos.',
+          bodyHtml:
+            '<form id="ho-form">' +
+              '<div class="field"><label>Nuevo año de gestión *</label><input id="ho-year" type="number" class="mono" value="' + (new Date().getFullYear() + 1) + '" required></div>' +
+              '<div class="field"><label>Nueva contraseña temporal para cargos (mín. 6) *</label><input id="ho-pass" type="text" required minlength="6" placeholder="Ej: Apafa2027!"></div>' +
+              '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-danger">Ejecutar cierre y traspaso</button></div>' +
+            '</form>',
+          onMount: function (close) {
+            document.getElementById('ho-form').addEventListener('submit', async function (e) {
+              e.preventDefault();
+              try {
+                var r = await apiFetch('/admin/handover', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    new_year: Number(document.getElementById('ho-year').value),
+                    new_password: document.getElementById('ho-pass').value
+                  })
+                });
+                close();
+                showToast('Traspaso completado a gestión ' + r.newYear + '. Roles rotados: ' + r.rotated.join(', '));
+                renderSistemaView(main);
+              } catch (err) { showToast(err.message, 'err'); }
+            });
+          }
+        });
+      });
+    }
+
     if (isAdmin) {
+      var legalForm = document.getElementById('legal-form');
+      if (legalForm) {
+        legalForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          try {
+            await apiFetch('/settings/legal', {
+              method: 'PUT',
+              body: JSON.stringify({
+                legal_denominacion: document.getElementById('lg-den').value,
+                legal_ruc: document.getElementById('lg-ruc').value,
+                legal_direccion: document.getElementById('lg-dir').value,
+                legal_representante: document.getElementById('lg-rep').value,
+                legal_email: document.getElementById('lg-mail').value,
+                legal_telefono: document.getElementById('lg-tel').value,
+                gestion_anio: document.getElementById('lg-anio').value
+              })
+            });
+            showToast('Datos legales actualizados.');
+          } catch (err) { showToast(err.message, 'err'); }
+        });
+      }
       var dlWithAuth = async function (endpoint, fileName) {
         var sess = getSession();
         var res = await fetch('/api/rcw' + endpoint, { headers: { Authorization: 'Bearer ' + sess.token } });
@@ -1599,7 +1830,7 @@
     document.querySelectorAll('[data-nav]').forEach(function (a) {
       a.addEventListener('click', function (e) {
         var target = a.getAttribute('data-nav');
-        if (target === 'index') return;
+        if (target === 'index' || target === 'external') return;
         e.preventDefault();
         navigate(target);
       });
