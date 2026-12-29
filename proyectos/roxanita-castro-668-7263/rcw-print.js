@@ -83,6 +83,7 @@
         '<div><strong>DNI:</strong> ' + esc(ticket.dni) + '</div>' +
         (hijosStr ? '<div><strong>Estudiante(s):</strong> ' + hijosStr + '</div>' : '') +
         '<div><strong>Método:</strong> ' + esc(ticket.payment_method || 'Efectivo') + '</div>' +
+        (ticket.operation_code ? '<div><strong>N.° Operación:</strong> ' + esc(ticket.operation_code) + '</div>' : '') +
         '<div><strong>Cobrado por:</strong> ' + esc(ticket.created_by || 'tesoreria') + '</div>' +
         '<table class="ticket-table">' +
           rowsHtml +
@@ -140,8 +141,8 @@
       return esc(h.student_name) + ' (' + esc(h.level) + (h.grade_section ? ' ' + esc(h.grade_section) : '') + ')';
     }).join(', ');
     var today = new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
-    var sigPres = st.firma_presidente_file ? '<img class="print-sig-img" src="/api/rcw/uploads/' + encodeURIComponent(st.firma_presidente_file) + '" alt="Firma Presidencia">' : '<div style="height:56px;"></div>';
-    var sigTes = st.firma_tesoreria_file ? '<img class="print-sig-img" src="/api/rcw/uploads/' + encodeURIComponent(st.firma_tesoreria_file) + '" alt="Firma Tesorería">' : '<div style="height:56px;"></div>';
+    var sigPres = st.firma_presidente_file ? '<img class="print-sig-img" src="/intranet/api/rcw/uploads/' + encodeURIComponent(st.firma_presidente_file) + '" alt="Firma Presidencia">' : '<div style="height:56px;"></div>';
+    var sigTes = st.firma_tesoreria_file ? '<img class="print-sig-img" src="/intranet/api/rcw/uploads/' + encodeURIComponent(st.firma_tesoreria_file) + '" alt="Firma Tesorería">' : '<div style="height:56px;"></div>';
 
     box.innerHTML =
       '<div class="print-constancia">' +
@@ -173,8 +174,8 @@
     var ev = data.event;
     var q = data.quorum || {};
     var st = data.settings || {};
-    var sigPres = st.firma_presidente_file ? '<img class="print-sig-img" src="/api/rcw/uploads/' + encodeURIComponent(st.firma_presidente_file) + '" alt="Firma Presidencia">' : '<div style="height:48px;"></div>';
-    var sigTes = st.firma_tesoreria_file ? '<img class="print-sig-img" src="/api/rcw/uploads/' + encodeURIComponent(st.firma_tesoreria_file) + '" alt="Firma Secretaría">' : '<div style="height:48px;"></div>';
+    var sigPres = st.firma_presidente_file ? '<img class="print-sig-img" src="/intranet/api/rcw/uploads/' + encodeURIComponent(st.firma_presidente_file) + '" alt="Firma Presidencia">' : '<div style="height:48px;"></div>';
+    var sigTes = st.firma_tesoreria_file ? '<img class="print-sig-img" src="/intranet/api/rcw/uploads/' + encodeURIComponent(st.firma_tesoreria_file) + '" alt="Firma Secretaría">' : '<div style="height:48px;"></div>';
 
     var rows = (data.records || []).map(function (r, idx) {
       return '<tr>' +
@@ -220,10 +221,41 @@
     setTimeout(function () { window.print(); }, 250);
   }
 
+  function printTestTicket(widthMm) {
+    var box = document.getElementById('printable-card');
+    if (!box) return;
+    var cls = String(widthMm) === '58' ? 'print-thermal-58' : 'print-thermal-80';
+    var now = new Date().toLocaleString('es-PE');
+    var testCode = 'RCW-TEST-80MM';
+
+    box.innerHTML =
+      '<div class="' + cls + '">' +
+        '<div class="ticket-head">' +
+          '<h2>I.E. 7263 ROXANITA CASTRO</h2>' +
+          '<div>APAFA · Código 668-7263</div>' +
+        '</div>' +
+        '<div class="ticket-stamp">PRUEBA DE EQUIPO — SIN VALOR</div>' +
+        '<div><strong>Ancho útil:</strong> ' + (String(widthMm) === '58' ? '54 mm' : '72 mm') + '</div>' +
+        '<div><strong>Fecha:</strong> ' + esc(now) + '</div>' +
+        '<div><strong>Alineación:</strong> |----------|----------|</div>' +
+        '<div><strong>Números:</strong> 0123456789 · S/ 125.00</div>' +
+        '<div class="ticket-total"><span>TEST TOTAL</span><span>S/ 0.00</span></div>' +
+        '<div class="ticket-qr">' +
+          '<div id="print-test-qr"></div>' +
+          '<div>Escanea este QR con tu lector USB</div>' +
+          '<div>' + esc(testCode) + '</div>' +
+        '</div>' +
+      '</div>';
+
+    renderQrInto(document.getElementById('print-test-qr'), testCode, String(widthMm) === '58' ? 76 : 92);
+    setTimeout(function () { window.print(); }, 250);
+  }
+
   window.RcwPrint = {
     renderBarcodeInto: renderBarcodeInto,
     renderQrInto: renderQrInto,
     printThermalTicket: printThermalTicket,
+    printTestTicket: printTestTicket,
     printBatchA4Cards: printBatchA4Cards,
     printNoAdeudo: printNoAdeudo,
     printActaAsamblea: printActaAsamblea
