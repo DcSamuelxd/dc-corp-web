@@ -564,6 +564,12 @@
                 }).join('') +
               '</select>' +
               '<button type="button" class="usb-focus-pill paused" id="usb-focus-pill"><i data-lucide="scan-barcode"></i><span>Lector USB en pausa</span></button>' +
+              '<button type="button" class="btn" id="btn-sound-mute"><i data-lucide="' + (localStorage.getItem(SOUND_MUTED_KEY) === '1' ? 'volume-x' : 'volume-2') + '"></i> ' + (localStorage.getItem(SOUND_MUTED_KEY) === '1' ? 'Silencio' : 'Sonido') + '</button>' +
+              '<select id="scan-vol-select" class="btn btn-sm" aria-label="Volumen de audio">' +
+                '<option value="bajo"' + ((localStorage.getItem(SOUND_VOL_KEY) || 'alto') === 'bajo' ? ' selected' : '') + '>Vol: Bajo</option>' +
+                '<option value="medio"' + ((localStorage.getItem(SOUND_VOL_KEY) || 'alto') === 'medio' ? ' selected' : '') + '>Vol: Medio</option>' +
+                '<option value="alto"' + ((localStorage.getItem(SOUND_VOL_KEY) || 'alto') === 'alto' ? ' selected' : '') + '>Vol: Alto</option>' +
+              '</select>' +
               '<button type="button" class="btn" id="btn-sync-offline"><i data-lucide="refresh-cw"></i> Sincronizar cola (' + getOfflineQueue().length + ')</button>' +
             '</div>' +
             '<div class="scanner-grid">' +
@@ -643,6 +649,24 @@
         safeIcons();
       });
 
+      var muteBtn = document.getElementById('btn-sound-mute');
+      if (muteBtn) {
+        muteBtn.addEventListener('click', function () {
+          var muted = localStorage.getItem(SOUND_MUTED_KEY) === '1';
+          localStorage.setItem(SOUND_MUTED_KEY, muted ? '0' : '1');
+          this.innerHTML = '<i data-lucide="' + (muted ? 'volume-2' : 'volume-x') + '"></i> ' + (muted ? 'Sonido' : 'Silencio');
+          safeIcons();
+          if (muted) playScanTone('ok');
+        });
+      }
+      var volSel = document.getElementById('scan-vol-select');
+      if (volSel) {
+        volSel.addEventListener('change', function () {
+          localStorage.setItem(SOUND_VOL_KEY, this.value);
+          playScanTone('ok');
+        });
+      }
+
       async function loadLiveList() {
         if (!activeEventId) return;
         try {
@@ -673,8 +697,9 @@
             method: 'POST',
             body: JSON.stringify({ code: code, mode: 'entrada' })
           });
-          playTone(res.status === 'tardanza' ? 'warn' : 'ok');
           var d = res.deuda || {};
+          if (d.saldoPendiente > 0) playScanTone('alert');
+          else playScanTone('ok');
           triggerPatioFlash(d.saldoPendiente > 0 || res.status === 'tardanza' ? 'warn' : 'ok');
           var debtHtml = d.saldoPendiente > 0
             ? '<span class="badge badge-yellow">' + (d.cuotaPendiente > 0 ? 'Pendiente cuota · ' : '') + 'Debe ' + money(d.multasPendientes || d.saldoPendiente) + '</span>'
@@ -720,7 +745,8 @@
             fb.innerHTML = '<div class="scan-result warn"><strong>Guardado sin conexión</strong> — Se sincronizará automáticamente al recuperar señal (<span class="mono">' + esc(code) + '</span>).</div>';
             return;
           }
-          playTone('err');
+          if (err.data && err.data.duplicate) playScanTone('duplicate');
+          else playScanTone('alert');
           triggerPatioFlash(err.data && err.data.duplicate ? 'warn' : 'err');
           var extra = '';
           if (err.data && err.data.duplicate && err.data.socio) {
@@ -1190,15 +1216,47 @@
 
   // ==================== VISTA: TESORERÍA, TICKETS TÉRMICOS Y ARQUEO ====================
   async function renderTesoreriaView(main) {
+    var role = getSession().user.role;
+    var canExcept = ['presidente', 'admin_soporte'].includes(role);
     var today = new Date().toISOString().slice(0, 10);
     var widthMm = '80';
+    var autoPrint = localStorage.getItem(AUTOPRINT_KEY) === '1';
+    var pendingClosure = null;
+
+    try {
+      var pcRes = await apiFetch('/caja/pending-closure');
+      pendingClosure = pcRes ? pcRes.pending : null;
+    } catch {}
+
+    var pendingBannerHtml = pendingClosure
+      ? '<div class="scan-result err" id="pending-closure-banner" style="margin-bottom:16px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">' +
+            '<div>' +
+              '<strong>Arqueo pendiente del ' + esc(pendingClosure.date) + '</strong>' +
+              '<p style="margin:4px 0 0;font-size:0.82rem;">' +
+                'Total: <strong class="mono">' + money(pendingClosure.total) + '</strong> · ' +
+                'Ef: <span class="mono">' + money(pendingClosure.byMethod.Efectivo) + '</span> · ' +
+                'Yape: <span class="mono">' + money(pendingClosure.byMethod.Yape) + '</span> · ' +
+                'Plin: <span class="mono">' + money(pendingClosure.byMethod.Plin) + '</span> · ' +
+                'Transf: <span class="mono">' + money(pendingClosure.byMethod.Transferencia) + '</span>' +
+              '</p>' +
+            '</div>' +
+            '<div class="btn-row">' +
+              '<button type="button" class="btn btn-primary btn-sm" id="btn-close-pending-cash">Cerrar caja del ' + esc(pendingClosure.date) + '</button>' +
+              (canExcept ? '<button type="button" class="btn btn-gold btn-sm" id="btn-except-pending-cash">Omitir (Excepción)</button>' : '') +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      : '';
 
     main.innerHTML =
+      pendingBannerHtml +
       '<div class="page-head">' +
-        '<div><h1>Cuotas, Tickets Térmicos y Caja</h1><p>Cobro completo por concepto, recibos correlativos inalterables, voucher y arqueo diario.</p></div>' +
+        '<div><h1>Cuotas, Tickets Térmicos y Caja</h1><p>Cobro completo por concepto, bloqueo de operaciones duplicadas, voucher y arqueo diario.</p></div>' +
         '<div class="btn-row">' +
+          '<label class="btn btn-sm" style="cursor:pointer;"><input type="checkbox" id="chk-autoprint"' + (autoPrint ? ' checked' : '') + '> Impresión rápida automática (1 clic)</label>' +
           '<select id="tkt-width" class="btn btn-sm"><option value="80">Ticket 80 mm</option><option value="58">Ticket 58 mm</option></select>' +
-          '<button type="button" class="btn btn-primary" id="btn-new-cobro"><i data-lucide="receipt"></i> Registrar cobro / Ticket</button>' +
+          '<button type="button" class="btn btn-primary" id="btn-new-cobro"' + (pendingClosure ? ' disabled title="Cierra el arqueo pendiente primero"' : '') + '><i data-lucide="receipt"></i> Registrar cobro / Ticket</button>' +
         '</div>' +
       '</div>' +
       '<div class="panel">' +
@@ -1294,6 +1352,74 @@
       });
     }
 
+    document.getElementById('chk-autoprint').addEventListener('change', function () {
+      autoPrint = this.checked;
+      localStorage.setItem(AUTOPRINT_KEY, autoPrint ? '1' : '0');
+      showToast(autoPrint ? 'Impresión rápida 1 clic activada.' : 'Impresión rápida desactivada.');
+    });
+
+    var closePendBtn = document.getElementById('btn-close-pending-cash');
+    if (closePendBtn && pendingClosure) {
+      closePendBtn.addEventListener('click', function () {
+        openModal({
+          title: 'Cerrar caja del ' + pendingClosure.date,
+          subtitle: 'Total a cerrar: ' + money(pendingClosure.total) + ' (' + pendingClosure.emitidos + ' tickets emitidos)',
+          bodyHtml:
+            '<form id="pc-close-form">' +
+              '<div class="field"><label>Observación de cierre (opcional)</label><textarea id="pc-obs" rows="2" placeholder="Ej: Efectivo cuadrado y entregado a Presidencia"></textarea></div>' +
+              '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Confirmar cierre</button></div>' +
+            '</form>',
+          onMount: function (close) {
+            document.getElementById('pc-close-form').addEventListener('submit', async function (e) {
+              e.preventDefault();
+              try {
+                await apiFetch('/caja/close', {
+                  method: 'POST',
+                  body: JSON.stringify({ closure_date: pendingClosure.date, observation: document.getElementById('pc-obs').value })
+                });
+                close();
+                showToast('Caja del ' + pendingClosure.date + ' cerrada.');
+                renderTesoreriaView(main);
+              } catch (err) { showToast(err.message, 'err'); }
+            });
+          }
+        });
+      });
+    }
+
+    var exceptPendBtn = document.getElementById('btn-except-pending-cash');
+    if (exceptPendBtn && pendingClosure) {
+      exceptPendBtn.addEventListener('click', function () {
+        openModal({
+          title: 'Omitir arqueo pendiente (Excepción)',
+          subtitle: 'Solo Presidencia o Soporte DC Corp. Se registrará en auditoría.',
+          bodyHtml:
+            '<form id="pc-exc-form">' +
+              '<div class="field"><label>Motivo obligatorio *</label><textarea id="pc-exc-reason" rows="2" required minlength="5"></textarea></div>' +
+              '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-gold">Registrar excepción</button></div>' +
+            '</form>',
+          onMount: function (close) {
+            document.getElementById('pc-exc-form').addEventListener('submit', async function (e) {
+              e.preventDefault();
+              try {
+                await apiFetch('/caja/close', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    closure_date: pendingClosure.date,
+                    is_exception: true,
+                    exception_reason: document.getElementById('pc-exc-reason').value
+                  })
+                });
+                close();
+                showToast('Excepción registrada en auditoría.');
+                renderTesoreriaView(main);
+              } catch (err) { showToast(err.message, 'err'); }
+            });
+          }
+        });
+      });
+    }
+
     document.getElementById('tkt-width').addEventListener('change', function () { widthMm = this.value; });
     document.getElementById('arq-load').addEventListener('click', loadArqueo);
     document.getElementById('arq-xls').addEventListener('click', function () { window.RcwImporter.exportArqueoExcel(lastArqueo); });
@@ -1319,6 +1445,8 @@
                 '<div class="field"><label>Método de pago *</label><select id="cb-method"><option>Efectivo</option><option>Yape</option><option>Plin</option><option>Transferencia</option></select></div>' +
                 '<div class="field"><label>Voucher / Comprobante (opcional)</label><input id="cb-voucher" type="file" accept="image/*,application/pdf"></div>' +
               '</div>' +
+              '<div class="field hidden" id="cb-op-wrap"><label>N.° de operación (obligatorio para Yape / Plin / Transf.) *</label><input id="cb-op-code" class="mono" placeholder="Ej: 12345678" autocomplete="off"></div>' +
+              '<div id="cb-error-box"></div>' +
               '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary" id="cb-submit" disabled>Emitir Ticket e Imprimir</button></div>' +
             '</form>' +
             '<div id="cb-live-preview" class="ticket-live-preview' + (widthMm === '58' ? ' w58' : '') + '">' +
@@ -1334,7 +1462,17 @@
           var subBtn = document.getElementById('cb-submit');
           var previewBox = document.getElementById('cb-live-preview');
           var methodSel = document.getElementById('cb-method');
+          var opWrap = document.getElementById('cb-op-wrap');
+          var opInput = document.getElementById('cb-op-code');
+          var errBox = document.getElementById('cb-error-box');
           var pendingCache = [];
+
+          function syncOpField() {
+            var needs = ['Yape', 'Plin', 'Transferencia'].includes(methodSel.value);
+            if (opWrap) opWrap.classList.toggle('hidden', !needs);
+            if (opInput) opInput.required = needs;
+          }
+          syncOpField();
 
           function refreshLivePreview() {
             var soc = socios.find(function (x) { return String(x.id) === String(sel.value); });
@@ -1346,6 +1484,7 @@
               var sld = Math.max(0, Number(c.amount) - Number(c.paid_amount || 0));
               return '<div class="tl-row"><span>' + esc(c.concept) + '</span><span>' + money(sld) + '</span></div>';
             }).join('') || '<div style="color:#64748B;">Sin conceptos marcados</div>';
+            var opVal = opInput ? opInput.value.replace(/\s+/g, '').toUpperCase() : '';
             previewBox.className = 'ticket-live-preview' + (widthMm === '58' ? ' w58' : '');
             previewBox.innerHTML =
               '<h4>I.E. 7263 ROXANITA CASTRO</h4>' +
@@ -1354,13 +1493,15 @@
               '<div><strong>Apoderado:</strong> ' + esc(soc.parent_name) + '</div>' +
               '<div><strong>DNI:</strong> ' + esc(soc.dni) + '</div>' +
               '<div><strong>Método:</strong> ' + esc(methodSel.value) + '</div>' +
+              (opVal ? '<div><strong>N.° Operación:</strong> ' + esc(opVal) + '</div>' : '') +
               '<div class="tl-div"></div>' +
               rows +
               '<div class="tl-total"><span>TOTAL</span><span>' + money(total) + '</span></div>' +
               '<div style="text-align:center;margin-top:8px;font-size:0.65rem;color:#64748B;">QR de verificación al emitir · TKT-2026-XXXX</div>';
           }
 
-          methodSel.addEventListener('change', refreshLivePreview);
+          methodSel.addEventListener('change', function () { syncOpField(); refreshLivePreview(); });
+          if (opInput) opInput.addEventListener('input', refreshLivePreview);
           sel.addEventListener('change', async function () {
             if (!sel.value) { itemsBox.innerHTML = ''; subBtn.disabled = true; return; }
             var cRes = await apiFetch('/cuotas?socio_id=' + encodeURIComponent(sel.value));
@@ -1386,11 +1527,19 @@
 
           document.getElementById('cobro-form').addEventListener('submit', async function (e) {
             e.preventDefault();
+            if (errBox) errBox.innerHTML = '';
             var ids = Array.from(document.querySelectorAll('input[name="cb-item"]:checked')).map(function (el) { return Number(el.value); });
             if (!ids.length) { showToast('Selecciona al menos un concepto.', 'warn'); return; }
+            var method = document.getElementById('cb-method').value;
+            var opCode = opInput ? opInput.value.replace(/\s+/g, '').toUpperCase() : '';
+            if (['Yape', 'Plin', 'Transferencia'].includes(method) && !opCode) {
+              if (errBox) errBox.innerHTML = '<div class="scan-result err" style="margin-bottom:10px;">Ingresa el número de operación para pagos por ' + esc(method) + '.</div>';
+              return;
+            }
             var fd = new FormData();
             fd.append('socio_id', sel.value);
-            fd.append('payment_method', document.getElementById('cb-method').value);
+            fd.append('payment_method', method);
+            fd.append('operation_code', opCode);
             fd.append('item_ids', JSON.stringify(ids));
             var v = document.getElementById('cb-voucher').files[0];
             if (v) fd.append('voucher', v);
@@ -1400,7 +1549,10 @@
               showToast('Ticket emitido: ' + r.ticket.ticket_code);
               window.RcwPrint.printThermalTicket(r.ticket, r.settings, widthMm, false);
               loadArqueo();
-            } catch (err) { showToast(err.message, 'err'); }
+            } catch (err) {
+              if (errBox) errBox.innerHTML = '<div class="scan-result err" style="margin-bottom:10px;"><strong>' + esc(err.message) + '</strong></div>';
+              showToast(err.message, 'err');
+            }
           });
         }
       });
