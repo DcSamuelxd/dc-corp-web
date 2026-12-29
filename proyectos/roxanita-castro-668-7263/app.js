@@ -422,13 +422,13 @@
       var cards = [];
       if (role === 'presidente' || role === 'vicepresidente') {
         cards = [
-          { l: 'Familias empadronadas', v: k.totalSocios + ' / ' + k.metaFamilias, s: 'Meta anual ~500 familias', cls: 'accent-green' },
+          { l: 'Saldo neto en caja', v: money(k.saldoNeto || 0), s: 'Ing: ' + money(k.totalIngresos || 0) + ' · Egr: ' + money(k.totalEgresos || 0), cls: 'accent-green' },
+          { l: 'Vouchers por validar', v: k.vouchersPendientes || 0, s: 'Compromisos hoy: ' + (k.compromisosHoy || 0), cls: 'accent-yellow' },
+          { l: 'Familias empadronadas', v: k.totalSocios + ' / ' + k.metaFamilias, s: 'Meta anual ~500 familias' },
           { l: 'Asistencia última Asamblea', v: k.ultimaAsamblea.pct + '%', s: k.ultimaAsamblea.title },
-          { l: 'Asistencia última Faena', v: k.ultimaFaena.pct + '%', s: k.ultimaFaena.title },
-          { l: 'Recaudación cuota anual', v: k.cuotaAnual.pct + '%', s: money(k.cuotaAnual.cobrado) + ' de ' + money(k.cuotaAnual.proyectado), cls: 'accent-yellow' },
+          { l: 'Recaudación cuota anual', v: k.cuotaAnual.pct + '%', s: money(k.cuotaAnual.cobrado) + ' de ' + money(k.cuotaAnual.proyectado) },
           { l: 'Multas pendientes', v: money(k.multas.pendientes), s: 'Cobradas: ' + money(k.multas.cobradas) },
-          { l: 'Justificaciones por aprobar', v: k.justificaciones.pendientes, s: 'Recibidas: ' + k.justificaciones.recibidas },
-          { l: 'Reclamos pendientes', v: (k.reclamaciones && k.reclamaciones.pendientes) || 0, s: 'Total libro: ' + ((k.reclamaciones && k.reclamaciones.total) || 0) }
+          { l: 'Aprobaciones pendientes', v: (k.justificaciones.pendientes || 0) + (k.voidRequestsPendientes || 0), s: 'Justif: ' + k.justificaciones.pendientes + ' · Anul: ' + (k.voidRequestsPendientes || 0) }
         ];
       } else if (role === 'secretaria') {
         cards = [
@@ -1214,8 +1214,22 @@
     });
   }
 
-  // ==================== VISTA: TESORERÍA, TICKETS TÉRMICOS Y ARQUEO ====================
+  // ==================== VISTA: TESORERÍA COMPLETA (6 SUB-PESTAÑAS) ====================
   async function renderTesoreriaView(main) {
+    if (window.RcwTesoreria && typeof window.RcwTesoreria.render === 'function') {
+      return window.RcwTesoreria.render(main, {
+        apiFetch: apiFetch,
+        esc: esc,
+        money: money,
+        waLink: waLink,
+        openModal: openModal,
+        showToast: showToast,
+        safeIcons: safeIcons,
+        normalizeScanInput: normalizeScanInput,
+        getSession: getSession,
+        ROLE_LABELS: ROLE_LABELS
+      });
+    }
     var role = getSession().user.role;
     var canExcept = ['presidente', 'admin_soporte'].includes(role);
     var today = new Date().toISOString().slice(0, 10);
@@ -1698,13 +1712,36 @@
 
       var cardBlock =
         '<div class="apafa-card">' +
-          '<div class="apafa-card-head"><div style="display:flex;align-items:center;gap:10px;"><img src="assets/logo-rcw-color.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" class="rcw-crest-card"><div><strong>I.E. Roxanita Castro Witting</strong><div class="mono" style="font-size:0.72rem;color:#C9973E;">APAFA · 668-7263</div></div></div><span class="badge ' + semCls + '">' + esc(semLabel) + '</span></div>' +
+          '<div class="apafa-card-head"><div style="display:flex;align-items:center;gap:10px;"><img src="assets/logo-rcw-color.png?v=20261229e" alt="Escudo I.E. Roxanita Castro Witting" class="rcw-crest-card"><div><strong>I.E. Roxanita Castro Witting</strong><div class="mono" style="font-size:0.72rem;color:#C9973E;">APAFA · 668-7263</div></div></div><span class="badge ' + semCls + '">' + esc(semLabel) + '</span></div>' +
           '<div class="apafa-card-body">' +
             '<div><strong style="font-size:1.05rem;">' + esc(s.parent_name) + '</strong><div class="mono" style="font-size:0.8rem;color:#475569;">DNI ' + esc(s.dni) + ' · ' + esc(s.code) + '</div>' +
             (kids ? '<div style="font-size:0.78rem;color:#334155;margin-top:4px;">' + kids + '</div>' : '') + '</div>' +
             '<div class="apafa-card-codes"><div id="parent-qr"></div><svg id="parent-bc"></svg></div>' +
+            '<div class="btn-row" style="margin-top:8px;">' +
+              '<button type="button" class="btn btn-sm btn-primary" id="btn-dl-card-png"><i data-lucide="download"></i> Descargar PNG</button>' +
+              '<button type="button" class="btn btn-sm" id="btn-parent-pass"><i data-lucide="key-round"></i> Cambiar clave</button>' +
+            '</div>' +
           '</div>' +
         '</div>';
+
+      var vouchersHtml = (data.vouchers || []).length
+        ? '<div class="panel" style="margin-top:16px;"><div class="panel-head"><h3>Mis vouchers reportados (Yape / Plin / Transf.)</h3></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Concepto</th><th>Método / Op.</th><th>Monto</th><th>Estado</th></tr></thead><tbody>' +
+          data.vouchers.map(function (v) {
+            var vb = v.status === 'APROBADO' ? 'badge-green' : (v.status === 'RECHAZADO' ? 'badge-red' : 'badge-yellow');
+            return '<tr><td>' + esc(v.concept_name) + '</td><td>' + esc(v.payment_method) + ' <span class="mono">' + esc(v.operation_code) + '</span></td><td class="mono">' + money(v.amount) + '</td><td><span class="badge ' + vb + '">' + esc(v.status) + '</span>' + (v.review_note ? '<br><span style="font-size:0.7rem;color:var(--danger);">' + esc(v.review_note) + '</span>' : '') + '</td></tr>';
+          }).join('') + '</tbody></table></div></div>'
+        : '';
+
+      var stickerHistHtml = (data.stickerHistory || []).length
+        ? '<div class="panel" style="margin-top:16px;"><div class="panel-head"><h3>Historial de stickers</h3></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Código</th><th>Estado</th><th>Motivo</th><th>Fecha</th></tr></thead><tbody>' +
+          data.stickerHistory.map(function (sh) {
+            return '<tr><td class="mono">' + esc(sh.barcode) + '</td><td><span class="badge badge-muted">' + esc(sh.status) + '</span></td><td>' + esc(sh.reason || '—') + '</td><td class="mono" style="font-size:0.72rem;">' + esc(String(sh.created_at || '').slice(0, 10)) + '</td></tr>';
+          }).join('') + '</tbody></table></div></div>'
+        : '';
+
+      var waConsulta = (data.settings && data.settings.legal_telefono)
+        ? waLink(data.settings.legal_telefono, 'Hola Secretaría/Tesorería APAFA, soy ' + s.parent_name + ' (Código familiar ' + s.code + ', DNI ' + s.dni + '). Quiero realizar una consulta.')
+        : '';
 
       var pagosBlock =
         '<div class="panel"><div class="panel-head"><h3>Mis comprobantes / tickets</h3></div>' +
@@ -1733,7 +1770,11 @@
         privacyBanner +
         '<div class="page-head"><div><h1>' + (subtab === 'pagos' ? 'Mis Pagos y Tickets' : (subtab === 'asistencias' ? 'Mis Asistencias' : 'Mi Tarjeta APAFA')) + '</h1><p>Presenta tu código QR o de barras en puerta para registrar tu asistencia.</p></div>' +
         '<div class="btn-row">' +
+          '<button type="button" class="btn btn-gold" id="btn-report-voucher"><i data-lucide="upload"></i> Reportar pago Yape/Plin</button>' +
+          '<button type="button" class="btn" id="btn-parent-annual"><i data-lucide="file-text"></i> Resumen anual</button>' +
           (d.saldoPendiente === 0 ? '<button type="button" class="btn btn-primary" id="btn-parent-const">No Adeudo</button>' : '') +
+          (data.nextEvent ? '<button type="button" class="btn" id="btn-parent-ics"><i data-lucide="calendar-plus"></i> Agenda (.ics)</button>' : '') +
+          (waConsulta ? '<a class="btn btn-wa" href="' + waConsulta + '" target="_blank" rel="noopener noreferrer">Consulta WA</a>' : '') +
           '<a class="btn" href="libro-reclamaciones.html">Libro de Reclamaciones</a>' +
         '</div></div>' +
         '<div class="kpi-grid">' +
@@ -1742,12 +1783,90 @@
           '<div class="kpi-card accent-yellow"><span class="kpi-label">Multas pendientes</span><strong class="kpi-val">' + money(d.multasPendientes) + '</strong></div>' +
           '<div class="kpi-card"><span class="kpi-label">Próximo evento</span><strong class="kpi-val" style="font-size:1rem;">' + esc(data.nextEvent ? data.nextEvent.event_date : 'Sin fecha') + '</strong><span class="kpi-sub">' + esc(data.nextEvent ? data.nextEvent.title : '') + '</span></div>' +
         '</div>' +
-        (subtab === 'pagos' ? pagosBlock : (subtab === 'asistencias' ? attBlock : '<div class="grid-2">' + cardBlock + pagosBlock + '</div><div style="margin-top:16px;">' + attBlock + '</div>'));
+        (subtab === 'pagos' ? pagosBlock + vouchersHtml : (subtab === 'asistencias' ? attBlock : '<div class="grid-2">' + cardBlock + pagosBlock + '</div>' + vouchersHtml + stickerHistHtml + '<div style="margin-top:16px;">' + attBlock + '</div>'));
 
+      safeIcons();
       if (document.getElementById('parent-qr')) {
         window.RcwPrint.renderQrInto(document.getElementById('parent-qr'), code, 96);
         window.RcwPrint.renderBarcodeInto(document.getElementById('parent-bc'), code);
       }
+
+      var dlPng = document.getElementById('btn-dl-card-png');
+      if (dlPng) dlPng.addEventListener('click', function () {
+        if (window.RcwPrint && window.RcwPrint.downloadCardPng) window.RcwPrint.downloadCardPng(s, data.hijos || []);
+      });
+      var pPass = document.getElementById('btn-parent-pass');
+      if (pPass) pPass.addEventListener('click', function () {
+        openModal({
+          title: 'Cambiar mi contraseña',
+          subtitle: 'Deja de usar tu DNI como clave inicial para mayor seguridad.',
+          bodyHtml: '<form id="pp-form"><div class="field"><label>Nueva contraseña (mín. 6 caracteres) *</label><input id="pp-new" type="password" required minlength="6"></div><button type="submit" class="btn btn-primary">Guardar nueva clave</button></form>',
+          onMount: function (close) {
+            document.getElementById('pp-form').addEventListener('submit', async function (e) {
+              e.preventDefault();
+              try {
+                await apiFetch('/padre/change-password', { method: 'POST', body: JSON.stringify({ new_password: document.getElementById('pp-new').value }) });
+                close(); showToast('Contraseña actualizada correctamente.');
+              } catch (err) { showToast(err.message, 'err'); }
+            });
+          }
+        });
+      });
+      var repV = document.getElementById('btn-report-voucher');
+      if (repV) repV.addEventListener('click', function () {
+        var pend = (data.cuotas || []).filter(function (c) { return c.status === 'pendiente' || c.status === 'parcial'; });
+        openModal({
+          title: 'Reportar pago Yape / Plin / Transferencia',
+          subtitle: 'Tesorería validará tu operación y emitirá tu ticket oficial TKT-2026-XXXX.',
+          bodyHtml: '<form id="pv-form">' +
+            '<div class="field"><label>Concepto *</label><select id="pv-cuota">' +
+              pend.map(function (c) { return '<option value="' + c.id + '" data-amt="' + (Number(c.amount) - Number(c.paid_amount || 0)) + '" data-name="' + esc(c.concept) + '">' + esc(c.concept) + ' (' + money(Number(c.amount) - Number(c.paid_amount || 0)) + ')</option>'; }).join('') +
+              '<option value="" data-amt="50" data-name="Cuota Anual APAFA">Otro / Cuota Anual</option>' +
+            '</select></div>' +
+            '<div class="grid-2"><div class="field"><label>Método *</label><select id="pv-method"><option>Yape</option><option>Plin</option><option>Transferencia</option></select></div><div class="field"><label>Monto (S/) *</label><input id="pv-amt" type="number" step="0.5" min="1" class="mono" value="' + (pend[0] ? (Number(pend[0].amount) - Number(pend[0].paid_amount || 0)) : 50) + '" required></div></div>' +
+            '<div class="field"><label>N.° de operación *</label><input id="pv-op" class="mono" required placeholder="Ej: 12345678"></div>' +
+            '<div class="field"><label>Captura del comprobante (imagen o PDF)</label><input id="pv-file" type="file" accept="image/*,application/pdf"></div>' +
+            '<button type="submit" class="btn btn-primary">Enviar a Tesorería</button></form>',
+          onMount: function (close) {
+            document.getElementById('pv-cuota').addEventListener('change', function () {
+              var opt = this.options[this.selectedIndex];
+              if (opt && opt.getAttribute('data-amt')) document.getElementById('pv-amt').value = opt.getAttribute('data-amt');
+            });
+            document.getElementById('pv-form').addEventListener('submit', async function (e) {
+              e.preventDefault();
+              try {
+                var cSel = document.getElementById('pv-cuota');
+                var opt = cSel.options[cSel.selectedIndex];
+                var fd = new FormData();
+                fd.append('cuota_id', cSel.value);
+                fd.append('concept_name', (opt && opt.getAttribute('data-name')) || 'Cuota Anual APAFA');
+                fd.append('payment_method', document.getElementById('pv-method').value);
+                fd.append('amount', document.getElementById('pv-amt').value);
+                fd.append('operation_code', document.getElementById('pv-op').value.trim());
+                var fi = document.getElementById('pv-file');
+                if (fi && fi.files && fi.files[0]) fd.append('attachment', fi.files[0]);
+                await apiFetch('/padre/vouchers', { method: 'POST', body: fd });
+                close(); showToast('Voucher enviado. Tesorería lo validará en breve.');
+                renderParentCardView(main, subtab);
+              } catch (err) { showToast(err.message, 'err'); }
+            });
+          }
+        });
+      });
+      var pAnnual = document.getElementById('btn-parent-annual');
+      if (pAnnual) pAnnual.addEventListener('click', function () {
+        if (window.RcwPrint && window.RcwPrint.printParentAnnualSummary) window.RcwPrint.printParentAnnualSummary(data);
+      });
+      var pIcs = document.getElementById('btn-parent-ics');
+      if (pIcs && data.nextEvent) pIcs.addEventListener('click', function () {
+        var ev = data.nextEvent;
+        var dt = String(ev.event_date || '').replace(/-/g, '');
+        var ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nSUMMARY:' + ev.title + '\r\nDTSTART:' + dt + 'T080000\r\nDTEND:' + dt + 'T100000\r\nLOCATION:' + (ev.location || 'Huertos de Manchay') + '\r\nEND:VEVENT\r\nEND:VCALENDAR';
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+        a.download = 'evento-apafa.ics';
+        a.click();
+      });
 
       var accBtn = document.getElementById('btn-accept-privacy');
       if (accBtn) {
@@ -2110,6 +2229,28 @@
       var isDark = document.body.classList.toggle('theme-dark');
       localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
     });
+
+    var guideBtn = document.getElementById('btn-role-guide');
+    if (guideBtn) {
+      guideBtn.addEventListener('click', function () {
+        var r = (getSession() && getSession().user && getSession().user.role) || 'padres_familia';
+        var guides = {
+          tesoreria: ['Usa la pestaña Cobrar y Tickets para buscar por DNI/pistola USB y emitir TKT-2026-XXXX.', 'Valida los pagos Yape/Plin reportados por padres en Vouchers por Validar.', 'Al terminar el día, ingresa el efectivo físico contado en Arqueo y Cierre.'],
+          vocal: ['Activa el Modo Patio si estás al sol y verifica que el lector USB indique activo.', 'Escanea QR/código de barras o escribe DNI/nombre del estudiante.', 'Si un padre vino sin carné, registra una incidencia en puerta.'],
+          secretaria: ['Importa familias con Excel detectando DNIs duplicados y hermanos automáticamente.', 'Gestiona Justificaciones, Reclamaciones (REC-) y Solicitudes ARCO.', 'Emite convocatorias listas para copiar por WhatsApp.'],
+          presidente: ['Revisa KPIs sincronizados de Tesorería (Saldo neto, Vouchers pendientes) y quórum.', 'Aprueba exoneraciones, reaperturas de eventos y anulaciones de días cerrados.', 'Descarga la Rendición de Cuentas para Asamblea.'],
+          padres_familia: ['Presenta tu Tarjeta APAFA (QR o código de barras) en puerta o descárgala en PNG.', 'Reporta tus pagos Yape/Plin/Transferencia para recibir tu ticket.', 'Cambia tu contraseña inicial (DNI) para mayor seguridad.']
+        };
+        var steps = guides[r] || guides.presidente;
+        openModal({
+          title: 'Guía rápida — ' + (ROLE_LABELS[r] || r),
+          subtitle: 'Primeros pasos para operar la Intranet APAFA (668-7263).',
+          bodyHtml: steps.map(function (st, i) {
+            return '<div class="guide-step"><span class="guide-step-num">' + (i + 1) + '</span><span>' + esc(st) + '</span></div>';
+          }).join('')
+        });
+      });
+    }
 
     document.getElementById('mobile-nav-btn').addEventListener('click', function () {
       document.getElementById('app-sidebar').classList.toggle('open');

@@ -48,7 +48,7 @@ function renderConvocatoriasList(items) {
           '<li><i data-lucide="calendar-days" aria-hidden="true"></i><span>' + fecha + '</span></li>' +
           '<li><i data-lucide="map-pin" aria-hidden="true"></i><span>' + lugar + '</span></li>' +
         '</ul>' +
-        '<a class="btn btn-outline btn-sm" href="intranet.html?v=20261229d">' +
+        '<a class="btn btn-outline btn-sm" href="intranet.html?v=20261229e">' +
           '<span>Ver en Intranet APAFA</span>' +
           '<i data-lucide="arrow-up-right" aria-hidden="true"></i>' +
         '</a>' +
