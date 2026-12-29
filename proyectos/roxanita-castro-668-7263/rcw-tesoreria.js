@@ -799,6 +799,10 @@
         '<div class="grid-2">' +
           '<div class="panel"><div class="panel-head"><h3>Constancia de No Adeudo APAFA</h3></div>' +
             '<p style="font-size:0.84rem;color:var(--ink-muted);">Solo disponible para familias al día (con logo verde, marca de agua al 6% y firmas digitales).</p>' +
+            '<div class="toolbar" style="margin-bottom:8px;">' +
+              '<input type="search" id="rep-soc-search" class="grow" placeholder="Buscar entre las 5,000 familias (DNI, apellido o código)...">' +
+              '<button type="button" class="btn btn-sm" id="rep-soc-find">Buscar</button>' +
+            '</div>' +
             '<div class="field"><select id="rep-soc-sel"><option value="">Selecciona familia...</option>' +
               cachedSocios.map(function (s) { return '<option value="' + s.id + '">' + esc(s.parent_name) + ' · DNI ' + esc(s.dni) + '</option>'; }).join('') +
             '</select></div>' +
@@ -818,6 +822,19 @@
               return '<tr><td><strong>' + esc(a.tag) + '</strong></td><td class="mono">' + money(a.ingresos) + '</td><td class="mono">' + money(a.egresos) + '</td><td class="mono"><strong>' + money(a.neto) + '</strong></td></tr>';
             }).join('') + '</tbody></table></div></div>'
           : '');
+
+      var repTimer = null;
+      async function searchRepSocios() {
+        var q = document.getElementById('rep-soc-search').value.trim();
+        var r = await apiFetch('/socios?q=' + encodeURIComponent(q) + '&limit=25');
+        var list = (r && r.socios) || [];
+        var sel = document.getElementById('rep-soc-sel');
+        sel.innerHTML = list.length
+          ? list.map(function (s) { return '<option value="' + s.id + '">' + esc(s.parent_name) + ' · DNI ' + esc(s.dni) + ' (' + esc(s.code) + ')</option>'; }).join('')
+          : '<option value="">Sin coincidencias</option>';
+      }
+      document.getElementById('rep-soc-find').addEventListener('click', searchRepSocios);
+      document.getElementById('rep-soc-search').addEventListener('input', function () { clearTimeout(repTimer); repTimer = setTimeout(searchRepSocios, 250); });
 
       document.getElementById('rep-const-btn').addEventListener('click', async function () {
         var id = document.getElementById('rep-soc-sel').value;

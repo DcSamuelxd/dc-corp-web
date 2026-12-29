@@ -20,6 +20,8 @@
 
   var cameraStream = null;
   var cameraTimer = null;
+  var html5QrScanner = null;
+  var deferredInstallPrompt = null;
   var chartA = null;
   var chartB = null;
   var currentView = 'dashboard';
@@ -198,6 +200,15 @@
   // ==================== CÁMARAS Y MODO OFFLINE ====================
   function stopAllCameras() {
     if (cameraTimer) { clearInterval(cameraTimer); cameraTimer = null; }
+    if (html5QrScanner) {
+      try {
+        var sc = html5QrScanner;
+        html5QrScanner = null;
+        sc.stop().then(function () { return sc.clear(); }).catch(function () {});
+      } catch { html5QrScanner = null; }
+    }
+    var qrBox = document.getElementById('qr-reader-box');
+    if (qrBox) qrBox.classList.add('hidden');
     if (cameraStream) {
       try { cameraStream.getTracks().forEach(function (t) { t.stop(); }); } catch {}
       cameraStream = null;
@@ -608,6 +619,7 @@
                     '<button type="button" class="btn" id="btn-toggle-cam"><i data-lucide="camera"></i> Cámara QR</button>' +
                   '</div>' +
                 '</form>' +
+                '<div id="qr-reader-box" class="hidden" style="margin-top:10px;max-width:360px;border-radius:10px;overflow:hidden;"></div>' +
                 '<video id="qr-video" class="hidden" playsinline muted></video>' +
                 '<div id="scan-feedback"></div>' +
               '</div>' +
@@ -829,7 +841,30 @@
       });
 
       document.getElementById('btn-toggle-cam').addEventListener('click', async function () {
-        if (cameraStream) { stopAllCameras(); return; }
+        if (cameraStream || html5QrScanner) { stopAllCameras(); return; }
+        if (window.Html5Qrcode && document.getElementById('qr-reader-box')) {
+          try {
+            var qrBox = document.getElementById('qr-reader-box');
+            qrBox.classList.remove('hidden');
+            html5QrScanner = new window.Html5Qrcode('qr-reader-box');
+            var lastQr = '';
+            await html5QrScanner.start(
+              { facingMode: 'environment' },
+              { fps: 10, qrbox: { width: 220, height: 220 } },
+              function (decodedText) {
+                if (decodedText && decodedText !== lastQr) {
+                  lastQr = decodedText;
+                  submitCode(decodedText);
+                  setTimeout(function () { lastQr = ''; }, 2500);
+                }
+              },
+              function () {}
+            );
+            return;
+          } catch {
+            stopAllCameras();
+          }
+        }
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           showToast('Cámara no soportada en este navegador', 'err');
           return;
@@ -1109,49 +1144,60 @@
     load();
   }
 
-  // ==================== VISTA: CARNÉS Y STICKERS A4 ====================
+  // ==================== VISTA: CARNÉS Y STICKERS A4 (LOTES DE 100 — #9) ====================
   async function renderStickersBatchView(main) {
-    var res = await apiFetch('/socios?all=1');
-    var list = res.socios || [];
-    main.innerHTML =
-      '<div class="page-head">' +
-        '<div><h1>Carnés y Stickers A4</h1><p>Selecciona un lote de familias para imprimir tarjetas duales (QR + Code 128) con guías de corte.</p></div>' +
-        '<div class="btn-row">' +
-          '<button type="button" class="btn" id="stk-sel-all">Seleccionar todos</button>' +
-          '<button type="button" class="btn btn-primary" id="stk-print-a4"><i data-lucide="printer"></i> Imprimir lote A4</button>' +
+    var batchPage = 1;
+    var batchLimit = 100;
+
+    async function loadBatch() {
+      var res = await apiFetch('/socios?page=' + batchPage + '&limit=' + batchLimit);
+      var list = res.socios || [];
+      var total = res.total || list.length;
+      var totalPages = Math.max(1, Math.ceil(total / batchLimit));
+
+      main.innerHTML =
+        '<div class="page-head">' +
+          '<div><h1>Carnés y Stickers A4</h1><p>Lote ' + batchPage + ' de ' + totalPages + ' · ' + total + ' familias totales (máx. 100 por impresión para evitar saturar el navegador).</p></div>' +
+          '<div class="btn-row">' +
+            '<button type="button" class="btn btn-sm" id="stk-prev"' + (batchPage <= 1 ? ' disabled' : '') + '>Lote anterior</button>' +
+            '<button type="button" class="btn btn-sm" id="stk-next"' + (batchPage >= totalPages ? ' disabled' : '') + '>Siguiente lote</button>' +
+            '<button type="button" class="btn" id="stk-sel-all">Seleccionar lote</button>' +
+            '<button type="button" class="btn btn-primary" id="stk-print-a4"><i data-lucide="printer"></i> Imprimir lote A4</button>' +
+          '</div>' +
         '</div>' +
-      '</div>' +
-      '<div class="panel table-wrap">' +
-        '<table class="data-table"><thead><tr><th></th><th>Código / Sticker</th><th>Apoderado</th><th>DNI</th></tr></thead><tbody>' +
-        list.map(function (s) {
-          var checked = selectedBatchIds.has(s.id) ? ' checked' : '';
-          return '<tr><td><input type="checkbox" data-batch-id="' + s.id + '"' + checked + '></td>' +
-            '<td class="mono">' + esc(s.barcode || s.code) + '</td><td><strong>' + esc(s.parent_name) + '</strong></td><td class="mono">' + esc(s.dni) + '</td></tr>';
-        }).join('') +
-        '</tbody></table>' +
-      '</div>';
-    safeIcons();
+        '<div class="panel table-wrap">' +
+          '<table class="data-table"><thead><tr><th></th><th>Código / Sticker</th><th>Apoderado</th><th>DNI</th></tr></thead><tbody>' +
+          list.map(function (s) {
+            var checked = selectedBatchIds.has(s.id) ? ' checked' : '';
+            return '<tr><td><input type="checkbox" data-batch-id="' + s.id + '"' + checked + '></td>' +
+              '<td class="mono">' + esc(s.barcode || s.code) + '</td><td><strong>' + esc(s.parent_name) + '</strong></td><td class="mono">' + esc(s.dni) + '</td></tr>';
+          }).join('') +
+          '</tbody></table>' +
+        '</div>';
+      safeIcons();
 
-    main.querySelectorAll('[data-batch-id]').forEach(function (cb) {
-      cb.addEventListener('change', function () {
-        var id = Number(cb.getAttribute('data-batch-id'));
-        if (cb.checked) selectedBatchIds.add(id);
-        else selectedBatchIds.delete(id);
+      main.querySelectorAll('[data-batch-id]').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          var id = Number(cb.getAttribute('data-batch-id'));
+          if (cb.checked) selectedBatchIds.add(id);
+          else selectedBatchIds.delete(id);
+        });
       });
-    });
-
-    document.getElementById('stk-sel-all').addEventListener('click', function () {
-      var allSelected = selectedBatchIds.size === list.length;
-      selectedBatchIds.clear();
-      if (!allSelected) list.forEach(function (s) { selectedBatchIds.add(s.id); });
-      main.querySelectorAll('[data-batch-id]').forEach(function (cb) { cb.checked = !allSelected; });
-    });
-
-    document.getElementById('stk-print-a4').addEventListener('click', function () {
-      var chosen = list.filter(function (s) { return selectedBatchIds.has(s.id); });
-      if (!chosen.length) { showToast('Selecciona al menos una familia.', 'warn'); return; }
-      window.RcwPrint.printBatchA4Cards(chosen);
-    });
+      document.getElementById('stk-prev').addEventListener('click', function () { if (batchPage > 1) { batchPage--; selectedBatchIds.clear(); loadBatch(); } });
+      document.getElementById('stk-next').addEventListener('click', function () { if (batchPage < totalPages) { batchPage++; selectedBatchIds.clear(); loadBatch(); } });
+      document.getElementById('stk-sel-all').addEventListener('click', function () {
+        var allSelected = list.length > 0 && list.every(function (s) { return selectedBatchIds.has(s.id); });
+        selectedBatchIds.clear();
+        if (!allSelected) list.forEach(function (s) { selectedBatchIds.add(s.id); });
+        main.querySelectorAll('[data-batch-id]').forEach(function (cb) { cb.checked = !allSelected; });
+      });
+      document.getElementById('stk-print-a4').addEventListener('click', function () {
+        var chosen = list.filter(function (s) { return selectedBatchIds.has(s.id); }).slice(0, 100);
+        if (!chosen.length) { showToast('Selecciona al menos una familia de este lote.', 'warn'); return; }
+        window.RcwPrint.printBatchA4Cards(chosen);
+      });
+    }
+    loadBatch();
   }
 
   // ==================== VISTA: JUSTIFICACIONES Y EXONERACIONES ====================
@@ -2046,12 +2092,16 @@
               '<div class="field" style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary">Guardar datos legales</button></div>' +
             '</form></div>'
         : '') +
+      (sys && Array.isArray(sys.alerts) && sys.alerts.length
+        ? '<div class="scan-result err" style="margin-bottom:14px;"><strong>Alertas del servidor:</strong><br>' + sys.alerts.map(function (a) { return '• ' + esc(a); }).join('<br>') + '</div>'
+        : '') +
       (sys
         ? '<div class="kpi-grid">' +
             '<div class="kpi-card accent-green"><span class="kpi-label">Uptime servidor</span><strong class="kpi-val">' + Math.round((sys.uptimeSec || 0) / 60) + ' min</strong><span class="kpi-sub">SQLite ' + esc(sys.dbMode || 'wal') + '</span></div>' +
             '<div class="kpi-card"><span class="kpi-label">Tamaño BD</span><strong class="kpi-val">' + ((sys.dbSizeBytes || 0) / 1024).toFixed(1) + ' KB</strong></div>' +
             '<div class="kpi-card"><span class="kpi-label">Familias / Tickets</span><strong class="kpi-val">' + sys.sociosTotal + ' / ' + sys.ticketsTotal + '</strong></div>' +
-            '<div class="kpi-card"><span class="kpi-label">Último backup auto</span><strong class="kpi-val" style="font-size:0.9rem;">' + esc(sys.latestBackup ? sys.latestBackup.filename : 'Hoy') + '</strong></div>' +
+            '<div class="kpi-card"><span class="kpi-label">Último backup auto</span><strong class="kpi-val" style="font-size:0.9rem;">' + esc(sys.latestBackup ? sys.latestBackup.filename : 'Hoy') + '</strong>' + (sys.backupAgeHours !== null ? '<span class="kpi-sub">Hace ' + sys.backupAgeHours + ' h</span>' : '') + '</div>' +
+            '<div class="kpi-card ' + (sys.diskUsedPct !== null && sys.diskUsedPct >= 80 ? 'accent-red' : 'accent-green') + '"><span class="kpi-label">Disco servidor</span><strong class="kpi-val">' + (sys.diskUsedPct !== null ? sys.diskUsedPct + '%' : 'OK') + '</strong>' + (sys.diskFreeMb !== null ? '<span class="kpi-sub">' + sys.diskFreeMb + ' MB libres</span>' : '') + '</div>' +
           '</div>'
         : '') +
       '<div class="panel"><div class="panel-head"><h3>Cuentas directivas y vocales</h3>' + ((isAdmin || role === 'presidente') ? '<button type="button" class="btn btn-sm btn-primary" id="btn-new-user">+ Crear cuenta</button>' : '') + '</div>' +
@@ -2292,6 +2342,23 @@
 
     document.getElementById('btn-open-dni-public').addEventListener('click', openPublicDniModal);
     document.getElementById('btn-open-verify-ticket').addEventListener('click', function () { openVerifyTicketModal(''); });
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      var ib = document.getElementById('btn-install-pwa');
+      if (ib) ib.classList.remove('hidden');
+    });
+    var pwaBtn = document.getElementById('btn-install-pwa');
+    if (pwaBtn) {
+      pwaBtn.addEventListener('click', async function () {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice.catch(function () {});
+        deferredInstallPrompt = null;
+        pwaBtn.classList.add('hidden');
+      });
+    }
 
     document.getElementById('btn-theme-toggle').addEventListener('click', function () {
       var isDark = document.body.classList.toggle('theme-dark');

@@ -412,6 +412,30 @@ router.get('/system/status', requireRcwAuth(['admin_soporte']), async (req, res)
     const ticketsTotal = await rcwGet('SELECT COUNT(*) AS total FROM rcw_tickets');
     const latestBackup = getLatestBackupInfo();
 
+    let diskUsedPct = null;
+    let diskFreeMb = null;
+    try {
+      if (typeof fs.statfsSync === 'function') {
+        const st = fs.statfsSync(path.dirname(RCW_DB_PATH));
+        const total = Number(st.blocks || 0) * Number(st.bsize || 0);
+        const free = Number(st.bavail || st.bfree || 0) * Number(st.bsize || 0);
+        if (total > 0) {
+          diskFreeMb = Math.round(free / (1024 * 1024));
+          diskUsedPct = Math.round(((total - free) / total) * 100);
+        }
+      }
+    } catch {}
+
+    let backupAgeHours = null;
+    if (latestBackup && latestBackup.createdAt) {
+      backupAgeHours = (Date.now() - new Date(latestBackup.createdAt).getTime()) / 3600000;
+    }
+
+    const alerts = [];
+    if (!latestBackup) alerts.push('No se encontró ningún respaldo automático diario reciente.');
+    else if (backupAgeHours !== null && backupAgeHours > 26) alerts.push(`El último respaldo automático tiene ${Math.round(backupAgeHours)} horas de antigüedad.`);
+    if (diskUsedPct !== null && diskUsedPct >= 80) alerts.push(`Espacio en disco del servidor al ${diskUsedPct}% (${diskFreeMb} MB libres).`);
+
     res.json({
       uptimeSec: Math.round(process.uptime()),
       dbSizeBytes,
@@ -419,7 +443,11 @@ router.get('/system/status', requireRcwAuth(['admin_soporte']), async (req, res)
       sociosTotal: sociosTotal ? sociosTotal.total : 0,
       ticketsTotal: ticketsTotal ? ticketsTotal.total : 0,
       usersByRole,
-      latestBackup
+      latestBackup,
+      diskUsedPct,
+      diskFreeMb,
+      backupAgeHours: backupAgeHours !== null ? Math.round(backupAgeHours * 10) / 10 : null,
+      alerts
     });
   } catch {
     res.status(500).json({ error: 'Error obteniendo estado del sistema' });
