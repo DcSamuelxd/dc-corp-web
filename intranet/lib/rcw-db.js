@@ -260,6 +260,7 @@ async function initRcwDb() {
   await ensureRcwColumn('rcw_users', 'linked_dni', "TEXT DEFAULT ''");
   await ensureRcwColumn('rcw_socios', 'email', "TEXT DEFAULT ''");
   await ensureRcwColumn('rcw_socios', 'address', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_socios', 'occupation', "TEXT DEFAULT ''");
   await ensureRcwColumn('rcw_socios', 'updated_at', "TEXT DEFAULT ''");
   await ensureRcwColumn('rcw_events', 'locked', 'INTEGER NOT NULL DEFAULT 0');
   await ensureRcwColumn('rcw_events', 'reopen_count', 'INTEGER NOT NULL DEFAULT 0');
@@ -520,6 +521,71 @@ async function initRcwDb() {
         "INSERT INTO rcw_cuotas_multas (socio_id, concept, type, amount, paid_amount, status) VALUES (?, 'Cuota Anual APAFA 2026', 'cuota', 50, 0, 'pendiente')",
         [insSocio.lastID]
       );
+    }
+  }
+
+  // Carga idempotente del padrón real 2026 desde intranet/data/padron_rcw_2026.json
+  const padronPath = path.join(DATA_DIR, 'padron_rcw_2026.json');
+  if (fs.existsSync(padronPath)) {
+    try {
+      const padronRows = JSON.parse(fs.readFileSync(padronPath, 'utf8'));
+      if (Array.isArray(padronRows) && padronRows.length > 0) {
+        const settingsRow = await rcwGet('SELECT cuota_anual_monto FROM rcw_settings WHERE id = 1');
+        const cuotaMonto = settingsRow && Number(settingsRow.cuota_anual_monto) > 0
+          ? Number(settingsRow.cuota_anual_monto)
+          : 50;
+        const existingSocios = await rcwAll('SELECT dni, code FROM rcw_socios');
+        const existingDnis = new Set(existingSocios.map((r) => String(r.dni || '').trim()));
+        const existingCodes = new Set(existingSocios.map((r) => String(r.code || '').trim().toUpperCase()));
+        const toInsert = padronRows.filter((r) => {
+          const dni = String(r.dni || '').trim();
+          const code = String(r.code || '').trim().toUpperCase();
+          return dni && code && !existingDnis.has(dni) && !existingCodes.has(code);
+        });
+
+        if (toInsert.length > 0) {
+          await rcwRun('BEGIN TRANSACTION');
+          try {
+            let inserted = 0;
+            for (const r of toInsert) {
+              const code = String(r.code || '').trim();
+              const barcode = String(r.barcode || code).trim();
+              const dni = String(r.dni || '').trim();
+              const parentName = String(r.parent_name || '').trim();
+              const phone = String(r.phone || '').trim();
+              const occupation = String(r.occupation || '').trim();
+              const status = String(r.status || 'Habilitado').trim();
+              const ins = await rcwRun(
+                `INSERT OR IGNORE INTO rcw_socios (code, dni, parent_name, phone, occupation, barcode, status)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                [code, dni, parentName, phone, occupation, barcode, status]
+              );
+              if (ins && ins.changes > 0 && ins.lastID) {
+                await rcwRun(
+                  `INSERT INTO rcw_sticker_history (socio_id, barcode, status, reason, changed_by)
+                   VALUES (?, ?, 'activo', 'Carga inicial padrón 2026', 'system')`,
+                  [ins.lastID, barcode]
+                );
+                await rcwRun(
+                  `INSERT INTO rcw_cuotas_multas (socio_id, concept, type, amount, paid_amount, status)
+                   VALUES (?, 'Cuota Anual APAFA 2026', 'cuota', ?, 0, 'pendiente')`,
+                  [ins.lastID, cuotaMonto]
+                );
+                inserted++;
+              }
+            }
+            await rcwRun('COMMIT');
+            if (inserted > 0) {
+              console.log(`[RCW] Padrón 2026 cargado: ${inserted} familias nuevas (sin duplicados).`);
+            }
+          } catch (txErr) {
+            await rcwRun('ROLLBACK').catch(() => {});
+            console.error('[RCW] Error en transacción de carga de padrón 2026:', txErr.message);
+          }
+        }
+      }
+    } catch (loadErr) {
+      console.error('[RCW] Error leyendo padron_rcw_2026.json:', loadErr.message);
     }
   }
 

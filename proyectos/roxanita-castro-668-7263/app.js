@@ -1013,7 +1013,7 @@
             var wa = waLink(s.phone, msg);
             return '<tr>' +
               '<td class="mono"><strong>' + esc(s.code) + '</strong><br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.barcode || '—') + '</span></td>' +
-              '<td><strong>' + esc(s.parent_name) + '</strong>' + (s.hermanosCount >= 2 ? ' <span class="badge badge-yellow">' + s.hermanosCount + ' hnos.</span>' : '') + '<br><span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">DNI ' + esc(s.dni) + (s.phone ? ' · ' + esc(s.phone) : '') + '</span></td>' +
+              '<td><strong>' + esc(s.parent_name) + '</strong>' + (s.hermanosCount >= 2 ? ' <span class="badge badge-yellow">' + s.hermanosCount + ' hnos.</span>' : '') + (String(s.dni || '').indexOf('PEND-') === 0 ? ' <span class="badge badge-red">Falta DNI</span>' : '') + '<br><span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">DNI ' + esc(s.dni) + (s.phone ? ' · ' + esc(s.phone) : '') + '</span>' + (s.occupation ? '<br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.occupation) + '</span>' : '') + '</td>' +
               '<td style="font-size:0.78rem;">' + (kids || '<span style="color:var(--ink-soft);">Sin registrar</span>') + '</td>' +
               '<td>' + (s.saldoPendiente > 0 ? '<span class="badge badge-yellow">Debe ' + money(s.saldoPendiente) + '</span>' : '<span class="badge badge-green">Al día</span>') + '</td>' +
               '<td><div class="btn-row">' +
