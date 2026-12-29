@@ -1593,7 +1593,7 @@
   // ==================== VISTA: COMUNICADOS ====================
   async function renderComunicadosView(main) {
     var role = getSession().user.role;
-    var canPost = ['presidente', 'secretaria', 'admin_soporte'].includes(role);
+    var canPost = ['presidente', 'vicepresidente', 'admin_soporte'].includes(role);
     var res = await apiFetch('/comunicados');
     var list = res.comunicados || [];
     main.innerHTML =
@@ -1924,6 +1924,8 @@
 
   // ==================== VISTA: BANDEJA LIBRO DE RECLAMACIONES Y ARCO ====================
   async function renderReclamacionesView(main) {
+    var role = getSession().user.role;
+    var canReply = ['admin_soporte', 'presidente', 'vicepresidente'].includes(role);
     var statusFilter = '';
     main.innerHTML =
       '<div class="page-head"><div><h1>Libro de Reclamaciones y ARCO</h1><p>Seguimiento con contador de días, respuesta oficial y notificación por WhatsApp.</p></div>' +
@@ -1946,7 +1948,7 @@
               '<td class="mono">' + r.daysElapsed + ' d</td>' +
               '<td><span class="badge ' + b + '">' + esc(r.status) + '</span></td>' +
               '<td><div class="btn-row">' +
-                '<button type="button" class="btn btn-sm btn-primary" data-rec-edit="' + r.id + '">Responder</button>' +
+                (canReply ? '<button type="button" class="btn btn-sm btn-primary" data-rec-edit="' + r.id + '">Responder</button>' : '') +
                 (wa ? '<a class="btn btn-sm btn-wa" href="' + wa + '" target="_blank" rel="noopener noreferrer">WA</a>' : '') +
               '</div></td>' +
             '</tr>';
