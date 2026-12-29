@@ -7,7 +7,10 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <title>Intranet APAFA — I.E. Roxanita Castro Witting (668-7263)</title>
-  <link rel="icon" type="image/png" href="assets/logo-rcw-color.png?v=20261229i">
+  <meta name="theme-color" content="#1E5631">
+  <link rel="manifest" href="manifest.json?v=20261229k">
+  <link rel="apple-touch-icon" href="assets/logo-rcw-color.png?v=20261229k">
+  <link rel="icon" type="image/png" href="assets/logo-rcw-color.png?v=20261229k">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,6 +19,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
   <link rel="stylesheet" href="styles.css?v=20261229i">
 </head>
 <body>
@@ -109,6 +113,7 @@
     <div class="app-user">
       <span id="offline-queue-badge" class="sync-badge warn hidden" title="Marcaciones offline pendientes de sincronizar">0 pend.</span>
       <span id="sync-badge" class="sync-badge online">En línea</span>
+      <button type="button" id="btn-install-pwa" class="btn btn-sm btn-gold hidden"><i data-lucide="smartphone"></i> Instalar App</button>
       <button type="button" id="btn-role-guide" class="icon-btn" title="Guía rápida" aria-label="Guía rápida">
         <i data-lucide="help-circle" aria-hidden="true"></i>
       </button>
