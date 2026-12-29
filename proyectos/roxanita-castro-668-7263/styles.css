@@ -5,46 +5,70 @@
    ========================================================================== */
 
 :root {
-  --green-950: #052E16;
-  --green-900: #14532D;
-  --green-800: #166534;
-  --green-700: #15803D;
-  --green-600: #16A34A;
-  --green-100: #DCFCE7;
-  --green-50: #F0FDF4;
+  /* Tokens oficiales 60/30/10 — I.E. Roxanita Castro Witting */
+  --brand-primary: #1E5631;
+  --brand-primary-dark: #143B21;
+  --brand-gold: #C9973E;
+  --brand-red: #C1272D;
+  --surface-mint: #E4F2E3;
+  --surface-bg: #F6F8F6;
+  --surface-card: #FFFFFF;
+  --text-main: #18201B;
+  --text-muted: #526056;
+  --border-subtle: #D5E0D4;
 
-  --yellow-500: #EAB308;
-  --yellow-400: #FACC15;
-  --yellow-100: #FEF9C3;
-  --yellow-900: #713F12;
+  --status-success-bg: #E4F2E3;
+  --status-success-text: #1E5631;
+  --status-warning-bg: #FBF2DF;
+  --status-warning-text: #8F6519;
+  --status-danger-bg: #FDECEC;
+  --status-danger-text: #C1272D;
 
-  --canvas: #F4F7F5;
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-serif: "Lora", Georgia, serif;
+  --font-ui: var(--font-sans);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius: 12px;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Alias internos vinculados al sistema oficial */
+  --green-950: #0E2917;
+  --green-900: #143B21;
+  --green-800: #1E5631;
+  --green-700: #1E5631;
+  --green-600: #25683C;
+  --green-100: #E4F2E3;
+  --green-50: #EFF7EE;
+
+  --yellow-500: #C9973E;
+  --yellow-400: #D7AA58;
+  --yellow-100: #FBF2DF;
+  --yellow-900: #8F6519;
+
+  --canvas: #F6F8F6;
   --surface: #FFFFFF;
-  --surface-subtle: #F8FAF8;
-  --border: #E2E8F0;
-  --border-green: #DCFCE7;
-  --border-strong: #CBD5E1;
+  --surface-subtle: #EEF3EE;
+  --border: #D5E0D4;
+  --border-green: #C3DBC1;
+  --border-strong: #B7C7B6;
 
-  --ink: #0F172A;
-  --ink-muted: #475569;
-  --ink-soft: #64748B;
+  --ink: #18201B;
+  --ink-muted: #526056;
+  --ink-soft: #637367;
   --support-dark: #1C1917;
   --support-dark-soft: #292524;
 
-  --danger: #B91C1C;
-  --danger-bg: #FEF2F2;
-  --danger-border: #FECACA;
-  --warn: #B45309;
-  --warn-bg: #FFFBEB;
-  --warn-border: #FDE68A;
-  --info: #1D4ED8;
-  --info-bg: #EFF6FF;
-
-  --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  --radius: 12px;
-  --radius-sm: 8px;
-  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --danger: #C1272D;
+  --danger-bg: #FDECEC;
+  --danger-border: #F5C2C4;
+  --warn: #8F6519;
+  --warn-bg: #FBF2DF;
+  --warn-border: #E8D0A0;
+  --info: #1E5631;
+  --info-bg: #E4F2E3;
 }
 
 body.theme-dark {
@@ -142,13 +166,14 @@ input, select, textarea { caret-color: var(--green-700); font-family: inherit; }
 }
 
 .login-aside {
-  background: var(--green-900);
+  background: var(--brand-primary);
   color: #FFFFFF;
   padding: clamp(28px, 4vw, 40px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 28px;
+  border-right: 4px solid var(--brand-gold);
 }
 
 .login-aside-brand {
@@ -180,10 +205,11 @@ input, select, textarea { caret-color: var(--green-700); font-family: inherit; }
 
 .login-aside h1 {
   margin: 0 0 12px;
-  font-size: clamp(1.75rem, 3vw, 2.3rem);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 3vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .login-aside p {
@@ -345,14 +371,83 @@ input, select, textarea { caret-color: var(--green-700); font-family: inherit; }
   position: sticky;
   top: 0;
   z-index: 40;
-  height: 58px;
+  height: 60px;
   padding: 0 18px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--brand-primary);
+  color: #FFFFFF;
+  border-bottom: 1px solid var(--brand-primary-dark);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.app-topbar .icon-btn,
+.app-topbar .btn-logout,
+.app-topbar .mobile-nav-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+}
+.app-topbar .icon-btn:hover,
+.app-topbar .btn-logout:hover {
+  background: var(--brand-primary-dark);
+  border-color: var(--brand-gold);
+  color: #FFFFFF;
+}
+.app-topbar .topbar-role {
+  background: rgba(201, 151, 62, 0.22);
+  color: #FDE68A;
+  border: 1px solid rgba(201, 151, 62, 0.45);
+}
+
+/* Lockup horizontal y escudos oficiales 3:4 sin sombras */
+.rcw-crest-nav {
+  height: 38px;
+  width: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  padding: 2px;
+}
+.rcw-crest-login {
+  height: 76px;
+  width: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 8px;
+}
+.rcw-crest-card {
+  height: 52px;
+  width: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  display: block;
+  background: #FFFFFF;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+/* Filas resaltadas #E4F2E3 y marca de agua para documentos claros */
+table.data-table tbody tr:hover {
+  background: var(--surface-mint);
+}
+.print-watermark {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 300px;
+  height: auto;
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 0;
+}
+.print-constancia h1,
+.print-acta h2 {
+  font-family: var(--font-serif);
 }
 
 .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }

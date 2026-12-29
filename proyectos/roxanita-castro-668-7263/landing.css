@@ -1,25 +1,44 @@
 :root {
-  --bg: #F8F7F4;
-  --bg-alt: #F1EFEA;
+  --brand-primary: #1E5631;
+  --brand-primary-dark: #143B21;
+  --brand-gold: #C9973E;
+  --brand-red: #C1272D;
+  --surface-mint: #E4F2E3;
+  --surface-bg: #F6F8F6;
+  --surface-card: #FFFFFF;
+  --text-main: #18201B;
+  --text-muted: #526056;
+  --border-subtle: #D5E0D4;
+
+  --status-success-bg: #E4F2E3;
+  --status-success-text: #1E5631;
+  --status-warning-bg: #FBF2DF;
+  --status-warning-text: #8F6519;
+  --status-danger-bg: #FDECEC;
+  --status-danger-text: #C1272D;
+
+  --bg: #F6F8F6;
+  --bg-alt: #E4F2E3;
   --surface: #FFFFFF;
-  --border: #E4E2DC;
-  --border-strong: #D0CDC4;
-  --ink: #18181B;
-  --ink-muted: #52525B;
-  --ink-subtle: #71717A;
-  --brand: #14532D;
-  --brand-hover: #0F3F22;
-  --brand-tint: #ECFDF3;
-  --brand-border: #BBF7D0;
-  --amber: #B45309;
-  --amber-tint: #FEF3C7;
+  --border: #D5E0D4;
+  --border-strong: #B7C7B6;
+  --ink: #18201B;
+  --ink-muted: #526056;
+  --ink-subtle: #637367;
+  --brand: #1E5631;
+  --brand-hover: #143B21;
+  --brand-tint: #E4F2E3;
+  --brand-border: #C3DBC1;
+  --amber: #C9973E;
+  --amber-tint: #FBF2DF;
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04);
-  --shadow-md: 0 10px 30px rgba(24, 24, 27, 0.06);
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(24, 32, 27, 0.04);
+  --shadow-md: 0 10px 30px rgba(24, 32, 27, 0.06);
+  --font-display: "Lora", Georgia, serif;
+  --font-serif: "Lora", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
@@ -148,15 +167,103 @@ a {
   border-color: var(--brand);
 }
 
-/* Header */
+/* Header verde institucional #1E5631 con lockup blanco */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(248, 247, 244, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+  background: var(--brand-primary);
+  border-bottom: 1px solid var(--brand-primary-dark);
+}
+
+.rcw-crest-nav {
+  height: 40px;
+  width: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  padding: 2px;
+}
+
+.brand-name {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-ref {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.site-header .nav-links a {
+  color: rgba(255, 255, 255, 0.88);
+}
+.site-header .nav-links a:hover {
+  color: #FDE68A;
+}
+.site-header .nav-cta {
+  background: var(--brand-gold);
+  border-color: var(--brand-gold);
+  color: #18201B;
+}
+.site-header .nav-cta:hover {
+  background: #D7AA58;
+  border-color: #D7AA58;
+}
+.site-header .nav-toggle {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+
+/* Hero con overlay verde profundo #143B21 + escudo a color 3:4 */
+.hero {
+  background: linear-gradient(150deg, #1E5631 0%, #143B21 100%);
+  color: #FFFFFF;
+  padding: 64px 0 72px;
+  border-bottom: 4px solid var(--brand-gold);
+}
+.hero-content h1 {
+  color: #FFFFFF !important;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  line-height: 1.15;
+}
+.hero-code { color: #FDE68A !important; }
+.hero-subtitle { color: #E4F2E3 !important; }
+.hero-lead { color: rgba(255, 255, 255, 0.86) !important; }
+.hero-meta { border-top-color: rgba(255, 255, 255, 0.18) !important; }
+.hero-meta li { color: rgba(255, 255, 255, 0.84) !important; }
+.hero-meta svg { color: var(--brand-gold) !important; }
+.hero .eyebrow { background: rgba(255, 255, 255, 0.12); color: #FDE68A; border-color: rgba(201, 151, 62, 0.45); }
+.hero .btn-primary { background: var(--brand-gold); border-color: var(--brand-gold); color: #18201B; }
+.hero .btn-primary:hover { background: #D7AA58; border-color: #D7AA58; }
+.hero .btn-secondary { background: transparent; border: 1.5px solid #FFFFFF; color: #FFFFFF; }
+.hero .btn-secondary:hover { background: rgba(255, 255, 255, 0.12); }
+
+.hero-crest-showcase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+.hero-crest-showcase img {
+  height: 290px;
+  width: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+}
+
+.site-footer {
+  background: var(--brand-primary-dark) !important;
 }
 
 .header-inner {
