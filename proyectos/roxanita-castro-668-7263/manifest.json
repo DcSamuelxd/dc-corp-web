@@ -1,0 +1,17 @@
+{
+  "name": "Intranet APAFA — I.E. Roxanita Castro Witting (668-7263)",
+  "short_name": "APAFA RCW",
+  "start_url": "./intranet.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#1E5631",
+  "background_color": "#F6F8F6",
+  "icons": [
+    {
+      "src": "assets/logo-rcw-color.png",
+      "sizes": "600x800",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
