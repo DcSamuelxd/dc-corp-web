@@ -2,16 +2,18 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Intranet APAFA — I.E. 7263 Roxanita Castro Witting (668-7263)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20261215p">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="styles.css?v=20261229a">
 </head>
 <body>
 
@@ -21,7 +23,7 @@
       <i data-lucide="arrow-left" aria-hidden="true"></i>
       <span>Volver al sitio</span>
     </a>
-    <span class="login-badge">PORTAL APAFA · 668-7263</span>
+    <span class="login-badge mono">PORTAL APAFA · 668-7263</span>
   </header>
 
   <div class="login-split">
@@ -31,48 +33,34 @@
           <span class="brand-mark-sm" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
           <span>I.E. 7263 Roxanita Castro Witting</span>
         </div>
-        <span class="login-aside-ref">668-7263 · UGEL 01 · HUERTOS DE MANCHAY</span>
+        <span class="login-aside-ref mono">668-7263 · UGEL 01 · HUERTOS DE MANCHAY</span>
         <h1>Intranet APAFA</h1>
-        <p>Control de asistencia por stickers de código de barras, padrón familiar, cuotas y comunicados para Inicial 668, Primaria 7263 y Secundaria 7263.</p>
+        <p>Gestión integral de padrón familiar, control de asistencia con QR y código de barras, cuota anual, multas, caja térmica y actas de asamblea.</p>
       </div>
 
       <div class="login-aside-foot">
         <button type="button" id="btn-open-dni-public" class="btn-dni-public">
           <i data-lucide="search" aria-hidden="true"></i>
-          <span>Consulta rápida por DNI (Padres)</span>
+          <span>Consulta rápida por DNI</span>
         </button>
+        <button type="button" id="btn-open-verify-ticket" class="btn-dni-public btn-verify-subtle">
+          <i data-lucide="shield-check" aria-hidden="true"></i>
+          <span>Verificar ticket / recibo</span>
+        </button>
+        <p class="dc-credit-aside">Desarrollado e implementado por <strong>DC Corp</strong> — dccorp.lat</p>
       </div>
     </aside>
 
     <div class="login-form-pane">
       <div class="login-brand">
         <h2>Iniciar sesión</h2>
-        <p>Selecciona tu perfil o ingresa con tu usuario asignado.</p>
-      </div>
-
-      <div class="role-selector">
-        <label class="role-option">
-          <input type="radio" name="role" value="admin_soporte" checked>
-          <span>Admin Soporte</span>
-        </label>
-        <label class="role-option">
-          <input type="radio" name="role" value="apafa">
-          <span>APAFA</span>
-        </label>
-        <label class="role-option">
-          <input type="radio" name="role" value="vocal_puerta">
-          <span>Vocal Puerta</span>
-        </label>
-        <label class="role-option">
-          <input type="radio" name="role" value="padres_familia">
-          <span>Padres</span>
-        </label>
+        <p>Ingresa con tu usuario asignado o tu DNI si eres apoderado.</p>
       </div>
 
       <form id="login-form" novalidate>
         <div class="field">
-          <label for="login-user">Usuario</label>
-          <input type="text" id="login-user" name="username" required autocomplete="username" placeholder="Ej: admin, apafa, vocal o padre">
+          <label for="login-user">Usuario o DNI</label>
+          <input type="text" id="login-user" name="username" required autocomplete="username" autocapitalize="none" autocorrect="off" placeholder="Ej: presidente, secretaria o tu DNI">
         </div>
         <div class="field">
           <label for="login-pass">Contraseña</label>
@@ -86,29 +74,12 @@
 
         <div id="login-error" class="login-error" role="alert"></div>
 
-        <button type="submit" class="btn-login">Ingresar a la Intranet</button>
+        <button type="submit" id="btn-login-submit" class="btn-login">Ingresar a la Intranet</button>
       </form>
 
-      <div class="demo-credentials">
-        <h4>Acceso rápido (demo)</h4>
-        <div class="demo-quick-grid">
-          <button type="button" class="demo-quick-btn" data-demo-role="admin_soporte" data-demo-user="admin" data-demo-pass="1234">
-            <strong>Admin</strong>
-            <span>admin / 1234</span>
-          </button>
-          <button type="button" class="demo-quick-btn" data-demo-role="apafa" data-demo-user="apafa" data-demo-pass="1234">
-            <strong>APAFA</strong>
-            <span>apafa / 1234</span>
-          </button>
-          <button type="button" class="demo-quick-btn" data-demo-role="vocal_puerta" data-demo-user="vocal" data-demo-pass="1234">
-            <strong>Vocal</strong>
-            <span>vocal / 1234</span>
-          </button>
-          <button type="button" class="demo-quick-btn" data-demo-role="padres_familia" data-demo-user="padre" data-demo-pass="1234">
-            <strong>Padre</strong>
-            <span>padre / 1234</span>
-          </button>
-        </div>
+      <div class="login-help-note">
+        <span class="support-hand" aria-hidden="true">🤝🏿</span>
+        <span>Si eres padre de familia puedes ingresar usando tu número de <strong>DNI</strong> como usuario y contraseña inicial. Para cuentas directivas, solicita acceso a Soporte DC Corp.</span>
       </div>
     </div>
   </div>
@@ -122,26 +93,27 @@
       </button>
       <div class="app-brand">
         <span class="app-brand-dot"></span>
-        <span>Intranet APAFA · 668-7263</span>
+        <span>APAFA · <strong class="mono">668-7263</strong></span>
       </div>
     </div>
 
     <div class="app-user">
+      <span id="offline-queue-badge" class="sync-badge warn hidden" title="Marcaciones offline pendientes de sincronizar">0 pend.</span>
       <span id="sync-badge" class="sync-badge online">En línea</span>
       <button type="button" id="btn-theme-toggle" class="icon-btn" aria-label="Cambiar tema">
         <i data-lucide="moon" aria-hidden="true"></i>
       </button>
-      <span id="active-user">Usuario</span>
-      <span id="active-role">Rol</span>
-      <button id="btn-logout" class="btn-logout">Salir</button>
+      <span id="active-user" class="topbar-username">Usuario</span>
+      <span id="active-role" class="topbar-role">Rol</span>
+      <button type="button" id="btn-logout" class="btn-logout">Salir</button>
     </div>
   </header>
 
   <div class="app-body">
-    <nav id="app-sidebar" class="app-sidebar">
+    <nav id="app-sidebar" class="app-sidebar" aria-label="Navegación principal">
       <div class="sidebar-profile">
         <div class="sidebar-avatar"><i data-lucide="shield-check" aria-hidden="true"></i></div>
-        <div>
+        <div class="sidebar-profile-text">
           <p id="sidebar-welcome">Bienvenido</p>
           <span class="sidebar-sub">I.E. 7263 Roxanita Castro</span>
         </div>
@@ -150,61 +122,67 @@
       <ul class="sidebar-nav">
         <li class="nav-group-label">Operación</li>
         <li>
-          <a href="#" data-nav="dashboard" data-role="admin_soporte,presidente,tesorero,vocal_puerta,apafa,padres_familia" class="nav-link">
+          <a href="#" data-nav="dashboard" data-role="admin_soporte,presidente,vicepresidente,secretaria,tesoreria,vocal,padres_familia" class="nav-link">
             <i data-lucide="layout-dashboard"></i>
             <span>Panel y KPIs</span>
           </a>
         </li>
         <li>
-          <a href="#" data-nav="asistencia" data-role="admin_soporte,presidente,vocal_puerta,apafa" class="nav-link">
+          <a href="#" data-nav="asistencia" data-role="admin_soporte,presidente,vicepresidente,secretaria,vocal" class="nav-link">
             <i data-lucide="scan-barcode"></i>
-            <span>Marcar asistencia</span>
+            <span>Escáner y Puerta</span>
           </a>
         </li>
         <li>
-          <a href="#" data-nav="stickers" data-role="admin_soporte,presidente,apafa" class="nav-link">
+          <a href="#" data-nav="tarjeta" data-role="padres_familia" class="nav-link">
+            <i data-lucide="id-card"></i>
+            <span>Mi Tarjeta APAFA</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="stickers" data-role="admin_soporte,presidente,secretaria" class="nav-link">
             <i data-lucide="printer"></i>
-            <span>Stickers y tarjetas</span>
+            <span>Carnés y Stickers A4</span>
           </a>
         </li>
 
         <li class="nav-group-label">Gestión</li>
         <li>
-          <a href="#" data-nav="cuotas" data-role="admin_soporte,presidente,tesorero,apafa,padres_familia" class="nav-link">
+          <a href="#" data-nav="padron" data-role="admin_soporte,presidente,vicepresidente,secretaria,tesoreria" class="nav-link">
             <i data-lucide="users"></i>
-            <span>Padrón y familias</span>
+            <span>Padrón y Familias</span>
           </a>
         </li>
         <li>
-          <a href="#" data-nav="tesoreria" data-role="admin_soporte,presidente,tesorero,apafa" class="nav-link">
+          <a href="#" data-nav="justificaciones" data-role="admin_soporte,presidente,vicepresidente,secretaria,padres_familia" class="nav-link">
+            <i data-lucide="file-check-2"></i>
+            <span>Justificaciones</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-nav="tesoreria" data-role="admin_soporte,presidente,vicepresidente,tesoreria" class="nav-link">
             <i data-lucide="wallet"></i>
-            <span>Cuotas y multas</span>
+            <span>Cuotas, Tickets y Caja</span>
           </a>
         </li>
         <li>
-          <a href="#" data-nav="documentos" data-role="admin_soporte,presidente,tesorero,vocal_puerta,apafa,padres_familia" class="nav-link">
+          <a href="#" data-nav="comunicados" data-role="admin_soporte,presidente,vicepresidente,secretaria,tesoreria,vocal,padres_familia" class="nav-link">
             <i data-lucide="megaphone"></i>
             <span>Comunicados</span>
           </a>
         </li>
-        <li>
-          <a href="#" data-nav="reportes" data-role="admin_soporte,presidente,tesorero,apafa" class="nav-link">
-            <i data-lucide="bar-chart-3"></i>
-            <span>Reportes</span>
-          </a>
-        </li>
 
-        <li class="nav-group-label">Sistema</li>
+        <li class="nav-group-label">Administración</li>
         <li>
-          <a href="#" data-nav="usuarios" data-role="admin_soporte,presidente" class="nav-link">
-            <i data-lucide="shield"></i>
-            <span>Auditoría y Backup</span>
+          <a href="#" data-nav="configuracion" data-role="admin_soporte,presidente" class="nav-link">
+            <i data-lucide="settings"></i>
+            <span>Configuración y Firmas</span>
           </a>
         </li>
         <li>
-          <a href="#" data-nav="perfil" data-role="admin_soporte,presidente,tesorero,vocal_puerta,apafa,padres_familia" class="nav-link">
-            <i data-lucide="user"></i>
-            <span>Mi perfil</span>
+          <a href="#" data-nav="sistema" data-role="admin_soporte,presidente,vicepresidente" class="nav-link">
+            <i data-lucide="database-backup"></i>
+            <span>Auditoría y Respaldo</span>
           </a>
         </li>
         <li>
@@ -214,27 +192,36 @@
           </a>
         </li>
       </ul>
+
+      <div class="sidebar-footer-credit">
+        <span>Desarrollado e implementado por</span>
+        <strong>DC Corp — dccorp.lat</strong>
+      </div>
     </nav>
 
     <main id="main-content" class="app-main"></main>
   </div>
 
   <nav id="mobile-dock" class="mobile-dock" aria-label="Navegación rápida móvil">
-    <a href="#" data-nav="dashboard" data-role="admin_soporte,presidente,tesorero,vocal_puerta,apafa,padres_familia" class="dock-link">
+    <a href="#" data-nav="dashboard" data-role="admin_soporte,presidente,vicepresidente,secretaria,tesoreria,vocal,padres_familia" class="dock-link">
       <i data-lucide="layout-dashboard" aria-hidden="true"></i>
       <span>Panel</span>
     </a>
-    <a href="#" data-nav="asistencia" data-role="admin_soporte,presidente,vocal_puerta,apafa" class="dock-link">
+    <a href="#" data-nav="asistencia" data-role="admin_soporte,presidente,vicepresidente,secretaria,vocal" class="dock-link">
       <i data-lucide="scan-barcode" aria-hidden="true"></i>
       <span>Escáner</span>
     </a>
-    <a href="#" data-nav="stickers" data-role="admin_soporte,presidente,apafa" class="dock-link">
-      <i data-lucide="printer" aria-hidden="true"></i>
-      <span>Stickers</span>
+    <a href="#" data-nav="tarjeta" data-role="padres_familia" class="dock-link">
+      <i data-lucide="id-card" aria-hidden="true"></i>
+      <span>Tarjeta</span>
     </a>
-    <a href="#" data-nav="cuotas" data-role="admin_soporte,presidente,tesorero,apafa,padres_familia" class="dock-link">
+    <a href="#" data-nav="padron" data-role="admin_soporte,presidente,vicepresidente,secretaria,tesoreria" class="dock-link">
       <i data-lucide="users" aria-hidden="true"></i>
       <span>Padrón</span>
+    </a>
+    <a href="#" data-nav="tesoreria" data-role="admin_soporte,presidente,vicepresidente,tesoreria" class="dock-link">
+      <i data-lucide="wallet" aria-hidden="true"></i>
+      <span>Caja</span>
     </a>
   </nav>
 </aside>
@@ -243,7 +230,9 @@
 <div id="printable-card"></div>
 <div id="toast-root"></div>
 
-<script src="data.js?v=20261215p"></script>
-<script src="app.js?v=20261215p"></script>
+<script src="data.js?v=20261229a"></script>
+<script src="rcw-print.js?v=20261229a"></script>
+<script src="rcw-importer.js?v=20261229a"></script>
+<script src="app.js?v=20261229a"></script>
 </body>
 </html>
