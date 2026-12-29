@@ -341,12 +341,15 @@
 
     if (view === 'dashboard') renderDashboard(main);
     else if (view === 'asistencia') renderScannerView(main);
-    else if (view === 'tarjeta') renderParentCardView(main);
+    else if (view === 'tarjeta') renderParentCardView(main, 'card');
+    else if (view === 'padre_pagos') renderParentCardView(main, 'pagos');
+    else if (view === 'padre_asistencias') renderParentCardView(main, 'asistencias');
     else if (view === 'stickers') renderStickersBatchView(main);
     else if (view === 'padron') renderPadronView(main);
     else if (view === 'justificaciones') renderJustificationsView(main);
     else if (view === 'tesoreria') renderTesoreriaView(main);
     else if (view === 'comunicados') renderComunicadosView(main);
+    else if (view === 'reclamaciones') renderReclamacionesView(main);
     else if (view === 'configuracion') renderConfigView(main);
     else if (view === 'sistema') renderSistemaView(main);
   }
@@ -367,7 +370,8 @@
           { l: 'Asistencia última Faena', v: k.ultimaFaena.pct + '%', s: k.ultimaFaena.title },
           { l: 'Recaudación cuota anual', v: k.cuotaAnual.pct + '%', s: money(k.cuotaAnual.cobrado) + ' de ' + money(k.cuotaAnual.proyectado), cls: 'accent-yellow' },
           { l: 'Multas pendientes', v: money(k.multas.pendientes), s: 'Cobradas: ' + money(k.multas.cobradas) },
-          { l: 'Justificaciones por aprobar', v: k.justificaciones.pendientes, s: 'Recibidas: ' + k.justificaciones.recibidas }
+          { l: 'Justificaciones por aprobar', v: k.justificaciones.pendientes, s: 'Recibidas: ' + k.justificaciones.recibidas },
+          { l: 'Reclamos pendientes', v: (k.reclamaciones && k.reclamaciones.pendientes) || 0, s: 'Total libro: ' + ((k.reclamaciones && k.reclamaciones.total) || 0) }
         ];
       } else if (role === 'secretaria') {
         cards = [
@@ -375,7 +379,8 @@
           { l: 'Hermanos agrupados', v: k.hermanosAgrupados, s: 'Familias con 2+ hijos' },
           { l: 'Stickers emitidos', v: k.stickers.emitidos, s: 'Pendientes: ' + k.stickers.pendientes + ' · Anulados: ' + k.stickers.anulados },
           { l: 'Convocatorias activas', v: k.eventos.abiertos, s: 'Cerradas: ' + k.eventos.cerrados },
-          { l: 'Justificaciones recibidas', v: k.justificaciones.recibidas, s: 'Pendientes: ' + k.justificaciones.pendientes, cls: 'accent-yellow' }
+          { l: 'Justificaciones recibidas', v: k.justificaciones.recibidas, s: 'Pendientes: ' + k.justificaciones.pendientes, cls: 'accent-yellow' },
+          { l: 'Reclamos / ARCO', v: ((k.reclamaciones && k.reclamaciones.pendientes) || 0) + ((k.arco && k.arco.pendientes) || 0), s: 'Por responder' }
         ];
       } else if (role === 'tesoreria') {
         var byM = { Efectivo: 0, Yape: 0, Plin: 0, Transferencia: 0 };
@@ -480,47 +485,94 @@
         '<div class="page-head">' +
           '<div><h1>Escáner y Control en Puerta</h1><p>Pistola USB HID (Code 128), cámara QR o respaldo por DNI.</p></div>' +
           '<div class="btn-row">' +
+            '<button type="button" class="btn" id="btn-patio-mode"><i data-lucide="sun"></i> ' + (document.body.classList.contains('patio-mode') ? 'Salir Modo Patio' : 'Modo Patio') + '</button>' +
             (canManageEvents ? '<button type="button" class="btn btn-primary" id="btn-new-event"><i data-lucide="calendar-plus"></i> Nuevo evento</button>' : '') +
             (currentEv && currentEv.status === 'abierto' && canManageEvents ? '<button type="button" class="btn btn-danger" id="btn-close-event"><i data-lucide="lock"></i> Cerrar evento</button>' : '') +
             (currentEv && currentEv.status === 'cerrado' && isPres ? '<button type="button" class="btn btn-gold" id="btn-reopen-event"><i data-lucide="unlock"></i> Reabrir evento</button>' : '') +
             (currentEv && canManageEvents ? '<button type="button" class="btn" id="btn-acta-event"><i data-lucide="file-text"></i> Acta PDF/Excel</button>' : '') +
           '</div>' +
         '</div>' +
-        '<div class="toolbar">' +
-          '<select id="scan-event-sel" class="grow">' +
-            cachedEvents.map(function (e) {
-              return '<option value="' + e.id + '"' + (Number(e.id) === Number(activeEventId) ? ' selected' : '') + '>' +
-                esc(e.event_date) + ' · ' + esc(e.title) + ' (' + (e.status === 'cerrado' ? 'CERRADO' : 'ABIERTO') + ')' +
-              '</option>';
-            }).join('') +
-          '</select>' +
-          '<button type="button" class="btn" id="btn-sync-offline"><i data-lucide="refresh-cw"></i> Sincronizar cola (' + getOfflineQueue().length + ')</button>' +
-        '</div>' +
-        '<div class="scanner-grid">' +
-          '<div class="panel">' +
-            '<div class="panel-head"><h3>Marcar asistencia (Pistola USB / QR / DNI)</h3>' +
-              (currentEv && currentEv.status === 'cerrado' ? '<span class="badge badge-red">CERRADO Y BLOQUEADO</span>' : '<span class="badge badge-green">ABIERTO</span>') +
+        (!cachedEvents.length
+          ? '<div class="panel" style="text-align:center;padding:32px;">' +
+              '<h3>Aún no hay faenas ni asambleas creadas</h3>' +
+              '<p style="color:var(--ink-muted);font-size:0.86rem;">Crea tu primera convocatoria para habilitar el escáner en puerta.</p>' +
+              (canManageEvents ? '<button type="button" class="btn btn-primary" id="btn-empty-new-ev"><i data-lucide="calendar-plus"></i> Crear primera faena</button>' : '') +
+            '</div>'
+          : '<div class="toolbar">' +
+              '<select id="scan-event-sel" class="grow">' +
+                cachedEvents.map(function (e) {
+                  return '<option value="' + e.id + '"' + (Number(e.id) === Number(activeEventId) ? ' selected' : '') + '>' +
+                    esc(e.event_date) + ' · ' + esc(e.title) + ' (' + (e.status === 'cerrado' ? 'CERRADO' : 'ABIERTO') + ')' +
+                  '</option>';
+                }).join('') +
+              '</select>' +
+              '<button type="button" class="usb-focus-pill paused" id="usb-focus-pill"><i data-lucide="scan-barcode"></i><span>Lector USB en pausa</span></button>' +
+              '<button type="button" class="btn" id="btn-sync-offline"><i data-lucide="refresh-cw"></i> Sincronizar cola (' + getOfflineQueue().length + ')</button>' +
             '</div>' +
-            '<form id="scan-form">' +
-              '<input id="scan-input" class="scanner-input" type="text" autocomplete="off" placeholder="Escanea código RCW-26-XXXX o ingresa DNI + Enter">' +
-              '<div class="btn-row" style="margin-top:10px;">' +
-                '<button type="submit" class="btn btn-primary"><i data-lucide="check-circle-2"></i> Registrar</button>' +
-                '<button type="button" class="btn" id="btn-toggle-cam"><i data-lucide="camera"></i> Cámara QR</button>' +
+            '<div class="scanner-grid">' +
+              '<div class="panel">' +
+                '<div class="panel-head"><h3>Marcar asistencia (Pistola USB / QR / DNI)</h3>' +
+                  (currentEv && currentEv.status === 'cerrado' ? '<span class="badge badge-red">CERRADO Y BLOQUEADO</span>' : '<span class="badge badge-green">ABIERTO</span>') +
+                '</div>' +
+                '<form id="scan-form">' +
+                  '<input id="scan-input" class="scanner-input" type="text" autocomplete="off" placeholder="Escanea código RCW-26-XXXX o ingresa DNI + Enter">' +
+                  '<div class="btn-row" style="margin-top:10px;">' +
+                    '<button type="submit" class="btn btn-primary"><i data-lucide="check-circle-2"></i> Registrar</button>' +
+                    '<button type="button" class="btn" id="btn-toggle-cam"><i data-lucide="camera"></i> Cámara QR</button>' +
+                  '</div>' +
+                '</form>' +
+                '<video id="qr-video" class="hidden" playsinline muted></video>' +
+                '<div id="scan-feedback"></div>' +
               '</div>' +
-            '</form>' +
-            '<video id="qr-video" class="hidden" playsinline muted></video>' +
-            '<div id="scan-feedback"></div>' +
-          '</div>' +
-          '<div class="panel">' +
-            '<div class="panel-head"><h3>Últimos ingresos en vivo</h3></div>' +
-            '<div id="scan-live-list" class="table-wrap"></div>' +
-          '</div>' +
-        '</div>';
+              '<div class="panel">' +
+                '<div class="panel-head"><h3>Últimos ingresos en vivo</h3></div>' +
+                '<div id="scan-live-list" class="table-wrap"></div>' +
+              '</div>' +
+            '</div>');
 
       safeIcons();
 
+      function triggerPatioFlash(kind) {
+        document.body.classList.remove('patio-flash-ok', 'patio-flash-warn', 'patio-flash-err');
+        void document.body.offsetWidth;
+        document.body.classList.add('patio-flash-' + kind);
+        try {
+          if (navigator.vibrate) navigator.vibrate(kind === 'err' ? [120, 60, 120] : (kind === 'warn' ? [80, 40, 80] : 70));
+        } catch {}
+      }
+
+      document.getElementById('btn-patio-mode').addEventListener('click', function () {
+        var on = document.body.classList.toggle('patio-mode');
+        this.innerHTML = '<i data-lucide="sun"></i> ' + (on ? 'Salir Modo Patio' : 'Modo Patio');
+        safeIcons();
+      });
+
+      var emptyNewBtn = document.getElementById('btn-empty-new-ev');
+      if (emptyNewBtn) {
+        emptyNewBtn.addEventListener('click', function () {
+          var topBtn = document.getElementById('btn-new-event');
+          if (topBtn) topBtn.click();
+        });
+      }
+
+      if (!cachedEvents.length) return;
+
       var inp = document.getElementById('scan-input');
-      if (inp) inp.focus();
+      var pill = document.getElementById('usb-focus-pill');
+      function updateFocusPill(focused) {
+        if (!pill) return;
+        pill.className = 'usb-focus-pill ' + (focused ? 'active' : 'paused');
+        pill.innerHTML = '<i data-lucide="scan-barcode"></i><span>' + (focused ? 'Lector USB activo' : 'En pausa — clic para reactivar') + '</span>';
+        safeIcons();
+      }
+      if (inp) {
+        inp.addEventListener('focus', function () { updateFocusPill(true); });
+        inp.addEventListener('blur', function () { updateFocusPill(false); });
+        inp.focus();
+      }
+      if (pill && inp) {
+        pill.addEventListener('click', function () { inp.focus(); });
+      }
 
       document.getElementById('scan-event-sel').addEventListener('change', function () {
         activeEventId = Number(this.value);
@@ -566,14 +618,40 @@
           });
           playTone(res.status === 'tardanza' ? 'warn' : 'ok');
           var d = res.deuda || {};
+          triggerPatioFlash(d.saldoPendiente > 0 || res.status === 'tardanza' ? 'warn' : 'ok');
           var debtHtml = d.saldoPendiente > 0
-            ? '<span class="badge badge-yellow">' + (d.cuotaPendiente > 0 ? 'Pendiente cuota · ' : '') + 'Multas: ' + money(d.multasPendientes) + '</span>'
+            ? '<span class="badge badge-yellow">' + (d.cuotaPendiente > 0 ? 'Pendiente cuota · ' : '') + 'Debe ' + money(d.multasPendientes || d.saldoPendiente) + '</span>'
             : '<span class="badge badge-green">Al día</span>';
           fb.innerHTML =
             '<div class="scan-result ' + (res.status === 'tardanza' ? 'warn' : 'ok') + '">' +
-              '<strong>' + esc(res.socio.parent_name) + ' — ' + esc(res.status.toUpperCase()) + '</strong> ' + debtHtml +
+              '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">' +
+                '<div><strong>' + esc(res.socio.parent_name) + ' — ' + esc(res.status.toUpperCase()) + '</strong> ' + debtHtml + '</div>' +
+                '<button type="button" class="btn btn-sm" id="btn-undo-scan">Deshacer (5s)</button>' +
+              '</div>' +
               '<p style="margin:4px 0 0;font-size:0.78rem;">DNI <span class="mono">' + esc(res.socio.dni) + '</span> · Sticker <span class="mono">' + esc(res.socio.barcode || res.socio.code) + '</span></p>' +
             '</div>';
+          var undoBtn = document.getElementById('btn-undo-scan');
+          var secsLeft = 5;
+          var undoTimer = setInterval(function () {
+            secsLeft--;
+            if (!document.getElementById('btn-undo-scan')) { clearInterval(undoTimer); return; }
+            if (secsLeft <= 0) {
+              clearInterval(undoTimer);
+              undoBtn.remove();
+            } else {
+              undoBtn.textContent = 'Deshacer (' + secsLeft + 's)';
+            }
+          }, 1000);
+          if (undoBtn) {
+            undoBtn.addEventListener('click', async function () {
+              clearInterval(undoTimer);
+              try {
+                await apiFetch('/events/' + activeEventId + '/attendance/' + res.id, { method: 'DELETE' });
+                fb.innerHTML = '<div class="scan-result">Marcación deshecha correctamente.</div>';
+                loadLiveList();
+              } catch (uErr) { showToast(uErr.message, 'err'); }
+            });
+          }
           loadLiveList();
         } catch (err) {
           if (!navigator.onLine) {
@@ -581,10 +659,12 @@
             q.push({ eventId: activeEventId, code: code, mode: 'entrada', queuedAt: new Date().toISOString() });
             saveOfflineQueue(q);
             playTone('warn');
+            triggerPatioFlash('warn');
             fb.innerHTML = '<div class="scan-result warn"><strong>Guardado sin conexión</strong> — Se sincronizará automáticamente al recuperar señal (<span class="mono">' + esc(code) + '</span>).</div>';
             return;
           }
           playTone('err');
+          triggerPatioFlash(err.data && err.data.duplicate ? 'warn' : 'err');
           var extra = '';
           if (err.data && err.data.duplicate && err.data.socio) {
             extra = '<p style="margin:4px 0 0;font-size:0.78rem;">' + esc(err.data.socio.parent_name) + ' · Primera marca: <strong class="mono">' + esc(err.data.firstScanAt) + '</strong> (' + esc(err.data.markedBy || 'puerta') + ')</p>';
