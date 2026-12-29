@@ -1049,11 +1049,19 @@ router.post('/events/:id/attendance', requireRcwAuth(['admin_soporte', 'presiden
       return res.status(409).json({ error: 'STICKER ANULADO: este código fue dado de baja por pérdida o deterioro.' });
     }
 
-    const socio = await rcwGet(
+    let socio = await rcwGet(
       'SELECT * FROM rcw_socios WHERE UPPER(barcode) = ? OR UPPER(code) = ? OR dni = ?',
       [code, code, code]
     );
-    if (!socio) return res.status(404).json({ error: 'Familia no encontrada con ese código o DNI' });
+    // Mejora #18: Búsqueda por nombre de estudiante en puerta si no coincide código/DNI
+    if (!socio && code.length >= 3) {
+      const childMatch = await rcwGet(
+        'SELECT s.* FROM rcw_hijos h JOIN rcw_socios s ON s.id = h.socio_id WHERE UPPER(h.student_name) LIKE ? LIMIT 1',
+        [`%${code}%`]
+      );
+      if (childMatch) socio = childMatch;
+    }
+    if (!socio) return res.status(404).json({ error: 'Familia no encontrada con ese código, DNI o nombre de estudiante' });
 
     const dup = await rcwGet(
       'SELECT * FROM rcw_attendance WHERE event_id = ? AND socio_id = ? AND mode = ?',
@@ -2064,6 +2072,550 @@ router.post('/admin/handover', requireRcwAuth(['admin_soporte', 'presidente']), 
     res.json({ ok: true, newYear, rotated });
   } catch {
     res.status(500).json({ error: 'Error ejecutando cambio de directiva' });
+  }
+});
+
+// ==================== CONCEPTOS DE COBRO CONFIGURABLES ====================
+router.get('/concepts', requireRcwAuth(ALL_ROLES), async (req, res) => {
+  try {
+    const concepts = await rcwAll('SELECT * FROM rcw_payment_concepts ORDER BY sort_order ASC, id ASC');
+    res.json({ concepts });
+  } catch {
+    res.status(500).json({ error: 'Error cargando conceptos de cobro' });
+  }
+});
+
+router.post('/concepts', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+    const category = String(req.body.category || 'aporte').trim();
+    const defaultAmount = Math.max(0, Number(req.body.default_amount || 0));
+    if (!name) return res.status(400).json({ error: 'Nombre del concepto requerido' });
+    const ins = await rcwRun(
+      'INSERT INTO rcw_payment_concepts (name, category, default_amount, active, sort_order) VALUES (?, ?, ?, 1, 10)',
+      [name, category, defaultAmount]
+    );
+    await logAudit('CREATE_CONCEPT', 'payment_concept', ins.lastID, `${name} · S/ ${defaultAmount.toFixed(2)}`, req.rcwUser.username);
+    res.status(201).json({ id: ins.lastID });
+  } catch {
+    res.status(400).json({ error: 'El concepto ya existe o es inválido' });
+  }
+});
+
+router.put('/concepts/:id', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const name = req.body.name !== undefined ? String(req.body.name).trim() : null;
+    const defaultAmount = req.body.default_amount !== undefined ? Math.max(0, Number(req.body.default_amount)) : null;
+    const active = req.body.active !== undefined ? (req.body.active ? 1 : 0) : null;
+    await rcwRun(
+      'UPDATE rcw_payment_concepts SET name = COALESCE(?, name), default_amount = COALESCE(?, default_amount), active = COALESCE(?, active) WHERE id = ?',
+      [name, defaultAmount, active, id]
+    );
+    await logAudit('UPDATE_CONCEPT', 'payment_concept', id, `Concepto actualizado (${name || ''} S/ ${defaultAmount ?? ''})`, req.rcwUser.username);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Error actualizando concepto' });
+  }
+});
+
+// ==================== BECA / EXONERACIÓN SOCIAL (#3) ====================
+router.put('/socios/:id/scholarship', requireRcwAuth(['presidente', 'admin_soporte']), async (req, res) => {
+  try {
+    const socioId = parseInt(req.params.id, 10);
+    const pct = Math.min(100, Math.max(0, parseInt(req.body.scholarship_pct || '0', 10)));
+    const note = String(req.body.scholarship_note || '').trim();
+    const socio = await rcwGet('SELECT * FROM rcw_socios WHERE id = ?', [socioId]);
+    if (!socio) return res.status(404).json({ error: 'Familia no encontrada' });
+
+    await rcwRun(
+      "UPDATE rcw_socios SET scholarship_pct = ?, scholarship_note = ?, updated_at = datetime('now') WHERE id = ?",
+      [pct, note, socioId]
+    );
+    const settings = await getSettingsRow();
+    const baseCuota = Number(settings.cuota_anual_monto || 50);
+    const newAmount = Number((baseCuota * (1 - pct / 100)).toFixed(2));
+    if (pct === 100) {
+      await rcwRun(
+        "UPDATE rcw_cuotas_multas SET amount = 0, status = 'exonerado', updated_at = datetime('now') WHERE socio_id = ? AND type = 'cuota' AND status IN ('pendiente','parcial')",
+        [socioId]
+      );
+    } else {
+      await rcwRun(
+        "UPDATE rcw_cuotas_multas SET amount = ?, status = 'pendiente', updated_at = datetime('now') WHERE socio_id = ? AND type = 'cuota' AND status IN ('pendiente','exonerado')",
+        [newAmount, socioId]
+      );
+    }
+    await logAudit('SCHOLARSHIP', 'socio', socioId, `Exoneración ${pct}% (${note || 'sin nota'})`, req.rcwUser.username);
+    res.json({ ok: true, scholarship_pct: pct, newCuotaAmount: newAmount });
+  } catch {
+    res.status(500).json({ error: 'Error asignando beca/exoneración' });
+  }
+});
+
+// ==================== CAMBIO DE CONTRASEÑA PADRE (#23) ====================
+router.post('/padre/change-password', requireRcwAuth(['padres_familia', 'admin_soporte']), async (req, res) => {
+  try {
+    const socioId = req.rcwUser.socioId;
+    if (!socioId) return res.status(400).json({ error: 'No hay familia vinculada a esta sesión' });
+    const newPass = String(req.body.new_password || '').trim();
+    if (newPass.length < 6) {
+      return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 6 caracteres.' });
+    }
+    const hash = bcrypt.hashSync(newPass, 10);
+    await rcwRun("UPDATE rcw_socios SET password_hash = ?, updated_at = datetime('now') WHERE id = ?", [hash, socioId]);
+    await logAudit('PARENT_CHANGE_PASSWORD', 'socio', socioId, 'Apoderado actualizó su contraseña personal', req.rcwUser.username);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Error actualizando contraseña' });
+  }
+});
+
+// ==================== VOUCHERS REPORTADOS POR PADRES ====================
+router.post('/padre/vouchers', requireRcwAuth(['padres_familia', 'admin_soporte']), config.uploadRcw.single('attachment'), async (req, res) => {
+  try {
+    const socioId = req.rcwUser.socioId || parseInt(req.body.socio_id, 10);
+    if (!socioId) return res.status(400).json({ error: 'Familia no identificada' });
+    const method = ['Yape', 'Plin', 'Transferencia'].includes(req.body.payment_method) ? req.body.payment_method : 'Yape';
+    const opCode = String(req.body.operation_code || '').replace(/\s+/g, '').toUpperCase();
+    const amount = Number(req.body.amount || 0);
+    const conceptName = String(req.body.concept_name || 'Cuota Anual APAFA').trim();
+    const cuotaId = req.body.cuota_id ? parseInt(req.body.cuota_id, 10) : null;
+    const notes = String(req.body.notes || '').trim();
+    const payDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body.payment_date || '')) ? String(req.body.payment_date) : new Date().toISOString().slice(0, 10);
+
+    if (!opCode) return res.status(400).json({ error: 'Ingresa el número de operación.' });
+    if (amount <= 0) return res.status(400).json({ error: 'Ingresa un monto válido mayor a 0.' });
+
+    const dupTicket = await rcwGet(
+      "SELECT ticket_code FROM rcw_tickets WHERE payment_method = ? AND operation_code = ? AND status != 'anulado' LIMIT 1",
+      [method, opCode]
+    );
+    if (dupTicket) {
+      return res.status(409).json({ error: `Esta operación ya fue aprobada en el ticket ${dupTicket.ticket_code}.` });
+    }
+    const dupVoucher = await rcwGet(
+      "SELECT id FROM rcw_voucher_submissions WHERE payment_method = ? AND operation_code = ? AND status = 'PENDIENTE' LIMIT 1",
+      [method, opCode]
+    );
+    if (dupVoucher) {
+      return res.status(409).json({ error: 'Ya enviaste un voucher pendiente con ese número de operación.' });
+    }
+
+    const attachmentFile = req.file ? req.file.filename : '';
+    const ins = await rcwRun(
+      `INSERT INTO rcw_voucher_submissions (socio_id, concept_name, cuota_id, amount, payment_method, operation_code, payment_date, attachment_file, notes, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE')`,
+      [socioId, conceptName, cuotaId, amount, method, opCode, payDate, attachmentFile, notes]
+    );
+    await logAudit('SUBMIT_VOUCHER', 'voucher', ins.lastID, `${method} Op:${opCode} · S/ ${amount.toFixed(2)}`, req.rcwUser.username);
+    res.status(201).json({ id: ins.lastID, status: 'PENDIENTE' });
+  } catch {
+    res.status(500).json({ error: 'Error registrando voucher' });
+  }
+});
+
+router.get('/vouchers', requireRcwAuth(FINANCE_ROLES), async (req, res) => {
+  try {
+    const status = String(req.query.status || '').trim().toUpperCase();
+    let sql = `SELECT v.*, s.parent_name, s.dni, s.code AS socio_code, s.phone
+               FROM rcw_voucher_submissions v
+               JOIN rcw_socios s ON s.id = v.socio_id`;
+    const params = [];
+    if (['PENDIENTE', 'APROBADO', 'RECHAZADO'].includes(status)) {
+      sql += ' WHERE v.status = ?';
+      params.push(status);
+    }
+    sql += ' ORDER BY v.id DESC LIMIT 200';
+    const rows = await rcwAll(sql, params);
+    const vouchers = [];
+    for (const r of rows) {
+      const hijos = await rcwAll('SELECT student_name, level, grade_section FROM rcw_hijos WHERE socio_id = ?', [r.socio_id]);
+      vouchers.push({ ...r, hijos });
+    }
+    const pendingCount = await rcwGet("SELECT COUNT(*) AS total FROM rcw_voucher_submissions WHERE status = 'PENDIENTE'");
+    res.json({ vouchers, pendingCount: pendingCount ? pendingCount.total : 0 });
+  } catch {
+    res.status(500).json({ error: 'Error cargando vouchers' });
+  }
+});
+
+router.post('/vouchers/:id/approve', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const v = await rcwGet('SELECT * FROM rcw_voucher_submissions WHERE id = ?', [id]);
+    if (!v) return res.status(404).json({ error: 'Voucher no encontrado' });
+    if (v.status !== 'PENDIENTE') return res.status(409).json({ error: 'Este voucher ya fue revisado.' });
+
+    const today = new Date().toISOString().slice(0, 10);
+    const dupTicket = await rcwGet(
+      "SELECT ticket_code, payment_date, total_amount FROM rcw_tickets WHERE payment_method = ? AND operation_code = ? AND payment_date = ? AND total_amount = ? AND status != 'anulado'",
+      [v.payment_method, v.operation_code, today, Number(v.amount)]
+    );
+    if (dupTicket) {
+      return res.status(409).json({
+        error: `Operación duplicada: ya existe en el ticket ${dupTicket.ticket_code} el ${dupTicket.payment_date}.`
+      });
+    }
+
+    const socio = await rcwGet('SELECT * FROM rcw_socios WHERE id = ?', [v.socio_id]);
+    const lastTicket = await rcwGet('SELECT COALESCE(MAX(id), 0) AS maxId FROM rcw_tickets');
+    const year = new Date().getFullYear();
+    const ticketCode = `TKT-${year}-${String((lastTicket ? lastTicket.maxId : 0) + 1).padStart(4, '0')}`;
+    const verifyHash = crypto.createHash('sha256').update(`${ticketCode}|${socio.dni}|${v.amount}`).digest('hex').slice(0, 12).toUpperCase();
+    const items = [{ id: v.cuota_id || null, concept: v.concept_name, type: 'voucher', amount: Number(v.amount) }];
+
+    const ins = await rcwRun(
+      `INSERT INTO rcw_tickets (ticket_code, socio_id, items_json, payment_method, operation_code, payment_date, total_amount, voucher_file, status, verify_hash, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'vigente', ?, ?)`,
+      [ticketCode, v.socio_id, JSON.stringify(items), v.payment_method, v.operation_code, today, Number(v.amount), v.attachment_file || '', verifyHash, req.rcwUser.username]
+    );
+    if (v.cuota_id) {
+      await rcwRun("UPDATE rcw_cuotas_multas SET paid_amount = amount, status = 'pagado', ticket_id = ?, updated_at = datetime('now') WHERE id = ?", [ins.lastID, v.cuota_id]);
+    }
+    await rcwRun(
+      "UPDATE rcw_voucher_submissions SET status = 'APROBADO', reviewed_by = ?, reviewed_at = datetime('now'), ticket_id = ? WHERE id = ?",
+      [req.rcwUser.username, ins.lastID, id]
+    );
+    await logAudit('APPROVE_VOUCHER', 'voucher', id, `Aprobado -> ${ticketCode} (${v.payment_method} Op:${v.operation_code})`, req.rcwUser.username);
+    const hijos = await rcwAll('SELECT student_name, level, grade_section FROM rcw_hijos WHERE socio_id = ?', [v.socio_id]);
+    res.json({
+      ok: true,
+      ticket: {
+        id: ins.lastID, ticket_code: ticketCode, socio_id: v.socio_id,
+        parent_name: socio.parent_name, dni: socio.dni, socio_code: socio.code,
+        hijos, items, payment_method: v.payment_method, operation_code: v.operation_code,
+        payment_date: today, total_amount: Number(v.amount), voucher_file: v.attachment_file || '',
+        status: 'vigente', created_by: req.rcwUser.username, created_at: new Date().toISOString()
+      },
+      settings: await getSettingsRow()
+    });
+  } catch {
+    res.status(500).json({ error: 'Error aprobando voucher' });
+  }
+});
+
+router.post('/vouchers/:id/reject', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const note = String(req.body.review_note || '').trim();
+    if (note.length < 4) return res.status(400).json({ error: 'Indica el motivo del rechazo.' });
+    await rcwRun(
+      "UPDATE rcw_voucher_submissions SET status = 'RECHAZADO', review_note = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?",
+      [note, req.rcwUser.username, id]
+    );
+    await logAudit('REJECT_VOUCHER', 'voucher', id, `Rechazado: ${note}`, req.rcwUser.username);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Error rechazando voucher' });
+  }
+});
+
+// ==================== EGRESOS Y CAJA CHICA (#4, #8) ====================
+router.get('/expenses', requireRcwAuth(FINANCE_ROLES), async (req, res) => {
+  try {
+    const expenses = await rcwAll('SELECT * FROM rcw_expenses ORDER BY expense_date DESC, id DESC LIMIT 200');
+    const ingRow = await rcwGet("SELECT COALESCE(SUM(total_amount), 0) AS total FROM rcw_tickets WHERE status = 'vigente'");
+    const egrRow = await rcwGet('SELECT COALESCE(SUM(amount), 0) AS total FROM rcw_expenses');
+    const pendRow = await rcwGet("SELECT COALESCE(SUM(amount - paid_amount), 0) AS total FROM rcw_cuotas_multas WHERE status IN ('pendiente','parcial')");
+    res.json({
+      expenses,
+      totals: {
+        ingresos: ingRow ? Number(ingRow.total || 0) : 0,
+        egresos: egrRow ? Number(egrRow.total || 0) : 0,
+        saldoNeto: (ingRow ? Number(ingRow.total || 0) : 0) - (egrRow ? Number(egrRow.total || 0) : 0),
+        porCobrar: pendRow ? Number(pendRow.total || 0) : 0
+      }
+    });
+  } catch {
+    res.status(500).json({ error: 'Error cargando egresos' });
+  }
+});
+
+router.post('/expenses', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), config.uploadRcw.single('attachment'), async (req, res) => {
+  try {
+    const category = String(req.body.category || 'Mantenimiento').trim();
+    const concept = String(req.body.concept || '').trim();
+    const amount = Number(req.body.amount || 0);
+    const paymentMethod = VALID_METHODS.includes(req.body.payment_method) ? req.body.payment_method : 'Efectivo';
+    const supplier = String(req.body.supplier || '').trim();
+    const receiptNo = String(req.body.receipt_no || '').trim();
+    const receivedBy = String(req.body.received_by || '').trim();
+    const activityTag = String(req.body.activity_tag || '').trim();
+    const expDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body.expense_date || '')) ? String(req.body.expense_date) : new Date().toISOString().slice(0, 10);
+    if (!concept || amount <= 0) return res.status(400).json({ error: 'Concepto y monto válido requeridos' });
+
+    const lastExp = await rcwGet('SELECT COALESCE(MAX(id), 0) AS maxId FROM rcw_expenses');
+    const year = new Date().getFullYear();
+    const expenseCode = `EGR-${year}-${String((lastExp ? lastExp.maxId : 0) + 1).padStart(4, '0')}`;
+    const attachmentFile = req.file ? req.file.filename : '';
+
+    const ins = await rcwRun(
+      `INSERT INTO rcw_expenses (expense_code, category, concept, amount, payment_method, supplier, receipt_no, received_by, activity_tag, attachment_file, expense_date, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [expenseCode, category, concept, amount, paymentMethod, supplier, receiptNo, receivedBy, activityTag, attachmentFile, expDate, req.rcwUser.username]
+    );
+    await logAudit('CREATE_EXPENSE', 'expense', ins.lastID, `${expenseCode} · S/ ${amount.toFixed(2)} (${category})`, req.rcwUser.username);
+    const row = await rcwGet('SELECT * FROM rcw_expenses WHERE id = ?', [ins.lastID]);
+    res.status(201).json({ expense: row });
+  } catch {
+    res.status(500).json({ error: 'Error registrando egreso' });
+  }
+});
+
+router.delete('/expenses/:id', requireRcwAuth(['admin_soporte', 'presidente']), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    await rcwRun('DELETE FROM rcw_expenses WHERE id = ?', [id]);
+    await logAudit('DELETE_EXPENSE', 'expense', id, 'Egreso eliminado por administración', req.rcwUser.username);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Error eliminando egreso' });
+  }
+});
+
+// ==================== MOROSIDAD, COMPROMISOS (#12) Y MORA (#7) ====================
+router.get('/morosidad', requireRcwAuth(FINANCE_ROLES.concat(['secretaria'])), async (req, res) => {
+  try {
+    const level = String(req.query.level || '').trim().toLowerCase();
+    const grade = String(req.query.grade_section || '').trim().toLowerCase();
+    const debtType = String(req.query.debt_type || 'todo').trim().toLowerCase();
+    const statusFilter = String(req.query.status || '').trim().toLowerCase();
+    const today = new Date().toISOString().slice(0, 10);
+
+    const socios = await rcwAll("SELECT id, code, dni, parent_name, phone, status FROM rcw_socios WHERE status = 'Habilitado' ORDER BY parent_name ASC");
+    const items = [];
+    let dueTodayCount = 0;
+
+    for (const s of socios) {
+      const hijos = await rcwAll('SELECT student_name, level, grade_section FROM rcw_hijos WHERE socio_id = ?', [s.id]);
+      if (level && !hijos.some((h) => String(h.level || '').toLowerCase().includes(level))) continue;
+      if (grade && !hijos.some((h) => String(h.grade_section || '').toLowerCase().includes(grade))) continue;
+
+      const debt = await computeSocioDebt(s.id);
+      if (debt.saldoPendiente <= 0) continue;
+      if (debtType === 'cuota' && debt.cuotaPendiente <= 0) continue;
+      if (debtType === 'multa' && debt.multasPendientes <= 0) continue;
+
+      const commitment = await rcwGet(
+        "SELECT * FROM rcw_payment_commitments WHERE socio_id = ? AND status = 'pendiente' ORDER BY promised_date ASC LIMIT 1",
+        [s.id]
+      );
+      let estado = 'vencido';
+      if (commitment) {
+        if (commitment.promised_date <= today) {
+          estado = 'vencido';
+          dueTodayCount++;
+        } else {
+          estado = 'con_compromiso';
+        }
+      } else if (debt.multasPendientes === 0 && debt.cuotaPendiente > 0) {
+        estado = 'por_vencer';
+      }
+      if (statusFilter && statusFilter !== 'todo' && estado !== statusFilter) continue;
+
+      items.push({
+        socio_id: s.id, code: s.code, dni: s.dni, parent_name: s.parent_name, phone: s.phone,
+        hijos, deuda: debt, commitment: commitment || null, estado
+      });
+    }
+
+    res.json({ items, dueTodayCount, totalPendiente: items.reduce((a, x) => a + x.deuda.saldoPendiente, 0) });
+  } catch {
+    res.status(500).json({ error: 'Error calculando morosidad' });
+  }
+});
+
+router.post('/commitments', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+  try {
+    const socioId = parseInt(req.body.socio_id, 10);
+    const amount = Math.max(0, Number(req.body.amount || 0));
+    const promisedDate = String(req.body.promised_date || '').trim();
+    const note = String(req.body.note || '').trim();
+    if (!socioId || !/^\d{4}-\d{2}-\d{2}$/.test(promisedDate)) {
+      return res.status(400).json({ error: 'Familia y fecha de compromiso requeridas.' });
+    }
+    const ins = await rcwRun(
+      "INSERT INTO rcw_payment_commitments (socio_id, amount, promised_date, note, status, created_by) VALUES (?, ?, ?, ?, 'pendiente', ?)",
+      [socioId, amount, promisedDate, note, req.rcwUser.username]
+    );
+    await logAudit('CREATE_COMMITMENT', 'commitment', ins.lastID, `Compromiso ${promisedDate} · S/ ${amount.toFixed(2)}`, req.rcwUser.username);
+    res.status(201).json({ id: ins.lastID });
+  } catch {
+    res.status(500).json({ error: 'Error registrando compromiso' });
+  }
+});
+
+router.post('/cuotas/apply-mora', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+  try {
+    const settings = await getSettingsRow();
+    if (!settings.mora_enabled) return res.status(400).json({ error: 'La mora opcional está desactivada en Configuración.' });
+    const moraAmount = Math.max(0, Number(settings.mora_amount || 0));
+    if (moraAmount <= 0) return res.status(400).json({ error: 'Configura un monto de mora mayor a 0.' });
+    const pendingCuotas = await rcwAll("SELECT DISTINCT socio_id FROM rcw_cuotas_multas WHERE type = 'cuota' AND status IN ('pendiente','parcial')");
+    let applied = 0;
+    for (const r of pendingCuotas) {
+      const exists = await rcwGet("SELECT id FROM rcw_cuotas_multas WHERE socio_id = ? AND concept LIKE 'Recargo por mora%' AND status != 'exonerado'", [r.socio_id]);
+      if (!exists) {
+        await rcwRun(
+          "INSERT INTO rcw_cuotas_multas (socio_id, concept, type, amount, paid_amount, status) VALUES (?, ?, 'multa', ?, 0, 'pendiente')",
+          [r.socio_id, `Recargo por mora (${settings.mora_deadline || new Date().toISOString().slice(0, 10)})`, moraAmount]
+        );
+        applied++;
+      }
+    }
+    await logAudit('APPLY_MORA', 'cuotas', 0, `Mora S/ ${moraAmount.toFixed(2)} aplicada a ${applied} familias`, req.rcwUser.username);
+    res.json({ ok: true, applied });
+  } catch {
+    res.status(500).json({ error: 'Error aplicando mora' });
+  }
+});
+
+// ==================== SOLICITUDES DE ANULACIÓN (DÍA CERRADO) ====================
+router.post('/tickets/:id/void-request', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+  try {
+    const ticketId = parseInt(req.params.id, 10);
+    const reason = String(req.body.reason || '').trim();
+    if (reason.length < 4) return res.status(400).json({ error: 'Motivo obligatorio para solicitar anulación.' });
+    const ins = await rcwRun(
+      "INSERT INTO rcw_void_requests (ticket_id, reason, status, requested_by) VALUES (?, ?, 'pendiente', ?)",
+      [ticketId, reason, req.rcwUser.username]
+    );
+    await logAudit('VOID_REQUEST', 'ticket', ticketId, `Solicitud anulación: ${reason}`, req.rcwUser.username);
+    res.status(201).json({ id: ins.lastID });
+  } catch {
+    res.status(500).json({ error: 'Error enviando solicitud de anulación' });
+  }
+});
+
+router.get('/void-requests', requireRcwAuth(FINANCE_ROLES), async (req, res) => {
+  try {
+    const rows = await rcwAll(
+      `SELECT vr.*, t.ticket_code, t.total_amount, t.payment_method, t.payment_date, s.parent_name
+       FROM rcw_void_requests vr
+       JOIN rcw_tickets t ON t.id = vr.ticket_id
+       JOIN rcw_socios s ON s.id = t.socio_id
+       ORDER BY vr.id DESC LIMIT 100`
+    );
+    res.json({ requests: rows });
+  } catch {
+    res.status(500).json({ error: 'Error cargando solicitudes de anulación' });
+  }
+});
+
+router.post('/void-requests/:id/review', requireRcwAuth(['presidente', 'admin_soporte']), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const action = req.body.action === 'aprobar' ? 'aprobado' : 'rechazado';
+    const note = String(req.body.review_note || '').trim();
+    const vr = await rcwGet('SELECT * FROM rcw_void_requests WHERE id = ?', [id]);
+    if (!vr) return res.status(404).json({ error: 'Solicitud no encontrada' });
+    await rcwRun(
+      "UPDATE rcw_void_requests SET status = ?, reviewed_by = ?, review_note = ?, reviewed_at = datetime('now') WHERE id = ?",
+      [action, req.rcwUser.username, note, id]
+    );
+    if (action === 'aprobado') {
+      await rcwRun("UPDATE rcw_tickets SET status = 'anulado', void_reason = ?, voided_by = ?, voided_at = datetime('now') WHERE id = ?", [vr.reason, req.rcwUser.username, vr.ticket_id]);
+      await rcwRun("UPDATE rcw_cuotas_multas SET paid_amount = 0, status = 'pendiente', ticket_id = NULL, updated_at = datetime('now') WHERE ticket_id = ?", [vr.ticket_id]);
+    }
+    await logAudit('REVIEW_VOID_REQUEST', 'ticket', vr.ticket_id, `Solicitud ${action}: ${note || vr.reason}`, req.rcwUser.username);
+    res.json({ ok: true, status: action });
+  } catch {
+    res.status(500).json({ error: 'Error revisando solicitud' });
+  }
+});
+
+// ==================== RENDICIÓN DE CUENTAS Y BALANCE POR ACTIVIDAD (#8, #11) ====================
+router.get('/reportes/rendicion', requireRcwAuth(FINANCE_ROLES), async (req, res) => {
+  try {
+    const tickets = await rcwAll("SELECT total_amount, items_json, payment_date, created_at, activity_tag FROM rcw_tickets WHERE status = 'vigente'");
+    const expenses = await rcwAll('SELECT * FROM rcw_expenses ORDER BY expense_date DESC');
+    const byConcept = {};
+    const byMonth = {};
+    const byActivity = {};
+    let totalIngresos = 0;
+
+    for (const t of tickets) {
+      const amt = Number(t.total_amount || 0);
+      totalIngresos += amt;
+      const month = String(t.payment_date || t.created_at || '').slice(0, 7);
+      if (month) {
+        if (!byMonth[month]) byMonth[month] = { month, ingresos: 0, egresos: 0 };
+        byMonth[month].ingresos += amt;
+      }
+      if (t.activity_tag) {
+        if (!byActivity[t.activity_tag]) byActivity[t.activity_tag] = { tag: t.activity_tag, ingresos: 0, egresos: 0 };
+        byActivity[t.activity_tag].ingresos += amt;
+      }
+      let items = [];
+      try { items = JSON.parse(t.items_json || '[]'); } catch {}
+      for (const it of items) {
+        const key = it.concept || it.type || 'Otros';
+        byConcept[key] = (byConcept[key] || 0) + Number(it.amount || 0);
+      }
+    }
+
+    const byExpenseCategory = {};
+    let totalEgresos = 0;
+    for (const e of expenses) {
+      const amt = Number(e.amount || 0);
+      totalEgresos += amt;
+      byExpenseCategory[e.category] = (byExpenseCategory[e.category] || 0) + amt;
+      const month = String(e.expense_date || '').slice(0, 7);
+      if (month) {
+        if (!byMonth[month]) byMonth[month] = { month, ingresos: 0, egresos: 0 };
+        byMonth[month].egresos += amt;
+      }
+      if (e.activity_tag) {
+        if (!byActivity[e.activity_tag]) byActivity[e.activity_tag] = { tag: e.activity_tag, ingresos: 0, egresos: 0 };
+        byActivity[e.activity_tag].egresos += amt;
+      }
+    }
+
+    const morRow = await rcwGet("SELECT COALESCE(SUM(amount - paid_amount), 0) AS total FROM rcw_cuotas_multas WHERE status IN ('pendiente','parcial')");
+    res.json({
+      totalIngresos,
+      totalEgresos,
+      saldoNeto: totalIngresos - totalEgresos,
+      morosidadTotal: morRow ? Number(morRow.total || 0) : 0,
+      incomeByConcept: Object.keys(byConcept).map((k) => ({ concept: k, total: byConcept[k] })),
+      expensesByCategory: Object.keys(byExpenseCategory).map((k) => ({ category: k, total: byExpenseCategory[k] })),
+      monthlySeries: Object.values(byMonth).sort((a, b) => a.month.localeCompare(b.month)).slice(-6),
+      activitiesBalance: Object.values(byActivity).map((a) => ({ ...a, neto: a.ingresos - a.egresos }))
+    });
+  } catch {
+    res.status(500).json({ error: 'Error generando rendición de cuentas' });
+  }
+});
+
+// ==================== PUERTA: INCIDENCIAS, FOTO FAENA (#21) Y BÚSQUEDA (#18) ====================
+router.post('/events/:id/incidents', requireRcwAuth(STAFF_ROLES), async (req, res) => {
+  try {
+    const eventId = parseInt(req.params.id, 10);
+    const incidentType = String(req.body.incident_type || 'Sin carné').trim();
+    const studentOrPerson = String(req.body.student_or_person || '').trim();
+    const notes = String(req.body.notes || '').trim();
+    const socioId = req.body.socio_id ? parseInt(req.body.socio_id, 10) : null;
+    const ins = await rcwRun(
+      'INSERT INTO rcw_door_incidents (event_id, socio_id, student_or_person, incident_type, notes, created_by) VALUES (?, ?, ?, ?, ?, ?)',
+      [eventId, socioId, studentOrPerson, incidentType, notes, req.rcwUser.username]
+    );
+    await logAudit('DOOR_INCIDENT', 'event', eventId, `${incidentType}: ${studentOrPerson} ${notes}`, req.rcwUser.username);
+    res.status(201).json({ id: ins.lastID });
+  } catch {
+    res.status(500).json({ error: 'Error registrando incidencia en puerta' });
+  }
+});
+
+router.post('/events/:id/photo', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria', 'vocal']), config.uploadRcw.single('photo'), async (req, res) => {
+  try {
+    const eventId = parseInt(req.params.id, 10);
+    if (!req.file) return res.status(400).json({ error: 'Foto requerida' });
+    await rcwRun('UPDATE rcw_events SET photo_file = ? WHERE id = ?', [req.file.filename, eventId]);
+    await logAudit('EVENT_PHOTO', 'event', eventId, `Foto adjunta: ${req.file.filename}`, req.rcwUser.username);
+    res.json({ ok: true, photo_file: req.file.filename });
+  } catch {
+    res.status(500).json({ error: 'Error guardando foto del evento' });
   }
 });
 
