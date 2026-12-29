@@ -470,7 +470,7 @@
 
       main.innerHTML =
         '<div class="page-head">' +
-          '<div><h1>Panel Ejecutivo · ' + esc(ROLE_LABELS[role] || role) + '</h1><p>I.E. 7263 Roxanita Castro Witting (668-7263) · Indicadores en tiempo real</p></div>' +
+          '<div><h1>Panel Ejecutivo · ' + esc(ROLE_LABELS[role] || role) + '</h1><p>I.E. Roxanita Castro Witting (668-7263) · UGEL 01 – Cono Sur · Indicadores en tiempo real</p></div>' +
           '<div class="btn-row">' +
             (role !== 'tesoreria' ? '<button type="button" class="btn btn-primary" data-go="asistencia"><i data-lucide="scan-barcode"></i> Ir a Escáner</button>' : '') +
             (role === 'tesoreria' || role === 'presidente' ? '<button type="button" class="btn btn-gold" data-go="tesoreria"><i data-lucide="receipt"></i> Abrir Caja y Tickets</button>' : '') +
@@ -501,7 +501,7 @@
           type: 'bar',
           data: {
             labels: niveles.length ? niveles.map(function (n) { return n.level; }) : ['Inicial 668', 'Primaria 7263', 'Secundaria 7263'],
-            datasets: [{ label: 'Estudiantes', data: niveles.length ? niveles.map(function (n) { return n.total; }) : [0, 0, 0], backgroundColor: ['#15803D', '#16A34A', '#EAB308'], borderRadius: 6 }]
+            datasets: [{ label: 'Estudiantes', data: niveles.length ? niveles.map(function (n) { return n.total; }) : [0, 0, 0], backgroundColor: ['#1E5631', '#25683C', '#C9973E'], borderRadius: 6 }]
           },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
@@ -514,7 +514,7 @@
           type: 'doughnut',
           data: {
             labels: ['Puntual', 'Tardanza', 'Falta', 'Justificado'],
-            datasets: [{ data: hasData ? vals : [1, 0, 0, 0], backgroundColor: hasData ? ['#15803D', '#EAB308', '#B91C1C', '#1D4ED8'] : ['#E2E8F0', '#E2E8F0', '#E2E8F0', '#E2E8F0'], borderWidth: 0 }]
+            datasets: [{ data: hasData ? vals : [1, 0, 0, 0], backgroundColor: hasData ? ['#1E5631', '#C9973E', '#C1272D', '#526056'] : ['#D5E0D4', '#D5E0D4', '#D5E0D4', '#D5E0D4'], borderWidth: 0 }]
           },
           options: { responsive: true, maintainAspectRatio: false, cutout: '70%' }
         });
@@ -948,7 +948,7 @@
             var kids = (s.hijos || []).map(function (h) {
               return esc(h.student_name) + ' <span style="color:var(--ink-soft);">(' + esc(h.level) + ')</span>';
             }).join('<br>');
-            var msg = 'Hola ' + s.parent_name + ', le saludamos de la APAFA I.E. 7263 Roxanita Castro Witting (668-7263).' + (s.saldoPendiente > 0 ? ' Le recordamos su saldo pendiente de ' + money(s.saldoPendiente) + '.' : '');
+            var msg = 'Hola ' + s.parent_name + ', le saludamos de la APAFA de la Institución Educativa Roxanita Castro Witting (668-7263).' + (s.saldoPendiente > 0 ? ' Le recordamos su saldo pendiente de ' + money(s.saldoPendiente) + '.' : '');
             var wa = waLink(s.phone, msg);
             return '<tr>' +
               '<td class="mono"><strong>' + esc(s.code) + '</strong><br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.barcode || '—') + '</span></td>' +
@@ -1450,7 +1450,7 @@
               '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary" id="cb-submit" disabled>Emitir Ticket e Imprimir</button></div>' +
             '</form>' +
             '<div id="cb-live-preview" class="ticket-live-preview' + (widthMm === '58' ? ' w58' : '') + '">' +
-              '<h4>I.E. 7263 ROXANITA CASTRO</h4>' +
+              '<h4>Institución Educativa Roxanita Castro Witting</h4>' +
               '<div style="text-align:center;font-size:0.7rem;">APAFA · 668-7263 · Vista previa (' + esc(widthMm) + 'mm)</div>' +
               '<div class="tl-div"></div>' +
               '<div style="color:#64748B;text-align:center;">Selecciona una familia para previsualizar el recibo térmico.</div>' +
@@ -1487,7 +1487,7 @@
             var opVal = opInput ? opInput.value.replace(/\s+/g, '').toUpperCase() : '';
             previewBox.className = 'ticket-live-preview' + (widthMm === '58' ? ' w58' : '');
             previewBox.innerHTML =
-              '<h4>I.E. 7263 ROXANITA CASTRO</h4>' +
+              '<h4>Institución Educativa Roxanita Castro Witting</h4>' +
               '<div style="text-align:center;font-size:0.7rem;">APAFA · 668-7263 · ' + esc(widthMm) + 'mm</div>' +
               '<div class="tl-div"></div>' +
               '<div><strong>Apoderado:</strong> ' + esc(soc.parent_name) + '</div>' +
@@ -1698,7 +1698,7 @@
 
       var cardBlock =
         '<div class="apafa-card">' +
-          '<div class="apafa-card-head"><div><strong>I.E. 7263 Roxanita Castro</strong><div class="mono" style="font-size:0.72rem;color:#FACC15;">APAFA · 668-7263</div></div><span class="badge ' + semCls + '">' + esc(semLabel) + '</span></div>' +
+          '<div class="apafa-card-head"><div style="display:flex;align-items:center;gap:10px;"><img src="assets/logo-rcw-color.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" class="rcw-crest-card"><div><strong>I.E. Roxanita Castro Witting</strong><div class="mono" style="font-size:0.72rem;color:#C9973E;">APAFA · 668-7263</div></div></div><span class="badge ' + semCls + '">' + esc(semLabel) + '</span></div>' +
           '<div class="apafa-card-body">' +
             '<div><strong style="font-size:1.05rem;">' + esc(s.parent_name) + '</strong><div class="mono" style="font-size:0.8rem;color:#475569;">DNI ' + esc(s.dni) + ' · ' + esc(s.code) + '</div>' +
             (kids ? '<div style="font-size:0.78rem;color:#334155;margin-top:4px;">' + kids + '</div>' : '') + '</div>' +

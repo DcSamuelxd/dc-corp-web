@@ -72,9 +72,10 @@
     box.innerHTML =
       '<div class="' + cls + '">' +
         '<div class="ticket-head">' +
-          '<h2>I.E. 7263 ROXANITA CASTRO</h2>' +
-          '<div>APAFA · Código 668-7263</div>' +
-          '<div>Huertos de Manchay · UGEL 01</div>' +
+          '<img src="assets/logo-rcw-negro.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
+          '<h2>Institución Educativa Roxanita Castro Witting</h2>' +
+          '<div>APAFA · Código 668-7263 · UGEL 01 – Cono Sur</div>' +
+          '<div>Los Huertos de Manchay, Pachacámac, Lima</div>' +
         '</div>' +
         stampHtml +
         '<div><strong>Ticket:</strong> ' + esc(ticket.ticket_code) + '</div>' +
@@ -111,7 +112,10 @@
           var kids = (s.hijos || []).map(function (h) { return esc(h.student_name); }).join(', ');
           return (
             '<div class="print-card-cell">' +
-              '<h4>I.E. 7263 Roxanita Castro Witting · 668-7263</h4>' +
+              '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">' +
+                '<img src="assets/logo-rcw-color.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:36px;width:auto;object-fit:contain;flex-shrink:0;">' +
+                '<div><h4 style="margin:0;">I.E. Roxanita Castro Witting</h4><div style="font-size:8px;color:#526056;">668-7263 · UGEL 01 – Cono Sur</div></div>' +
+              '</div>' +
               '<p><strong>' + esc(s.parent_name) + '</strong> · DNI ' + esc(s.dni) + '</p>' +
               (kids ? '<p style="font-size:9px;color:#334155;">Hijos: ' + kids + '</p>' : '') +
               '<div class="print-card-codes">' +
@@ -145,24 +149,28 @@
     var sigTes = st.firma_tesoreria_file ? '<img class="print-sig-img" src="/intranet/api/rcw/uploads/' + encodeURIComponent(st.firma_tesoreria_file) + '" alt="Firma Tesorería">' : '<div style="height:56px;"></div>';
 
     box.innerHTML =
-      '<div class="print-constancia">' +
-        '<div class="print-doc-header">' +
-          '<h2 style="margin:0;color:#14532D;">I.E. 7263 ROXANITA CASTRO WITTING</h2>' +
-          '<div style="font-size:12px;">APAFA · Código Institucional 668-7263 · UGEL 01 · Huertos de Manchay</div>' +
+      '<div class="print-constancia" style="position:relative;">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229c" alt="">' +
+        '<div class="print-doc-header" style="display:flex;align-items:center;gap:14px;">' +
+          '<img src="assets/logo-rcw-verde.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:64px;width:auto;object-fit:contain;flex-shrink:0;">' +
+          '<div>' +
+            '<h2 style="margin:0;color:#1E5631;">Institución Educativa Roxanita Castro Witting</h2>' +
+            '<div style="font-size:12px;color:#526056;">APAFA · Código Institucional 668-7263 · UGEL 01 – Cono Sur · Los Huertos de Manchay, Pachacámac, Lima</div>' +
+          '</div>' +
         '</div>' +
-        '<h1 style="text-align:center;font-size:20px;margin:24px 0 18px;">CONSTANCIA DE NO ADEUDO APAFA</h1>' +
+        '<h1 style="text-align:center;font-size:20px;margin:24px 0 18px;color:#1E5631;">CONSTANCIA DE NO ADEUDO APAFA</h1>' +
         '<p style="font-size:13px;line-height:1.75;text-align:justify;">' +
-          'La Directiva de la Asociación de Padres de Familia (APAFA) de la <strong>I.E. 7263 Roxanita Castro Witting (668-7263)</strong> deja constancia que el(la) apoderado(a) ' +
+          'La Directiva de la Asociación de Padres de Familia (APAFA) de la <strong>Institución Educativa Roxanita Castro Witting (668-7263)</strong> deja constancia que el(la) apoderado(a) ' +
           '<strong>' + esc(s.parent_name) + '</strong>, identificado(a) con DNI <strong>' + esc(s.dni) + '</strong> (Código familiar <strong>' + esc(s.code) + '</strong>)' +
           (hijos ? ', padre/madre de: <strong>' + hijos + '</strong>' : '') +
           ', <strong>NO MANTIENE DEUDA PENDIENTE</strong> por concepto de cuota anual ni multas por inasistencia a asambleas o faenas a la fecha.' +
         '</p>' +
-        '<p style="font-size:12px;margin-top:20px;">Huertos de Manchay, ' + esc(today) + '.</p>' +
+        '<p style="font-size:12px;margin-top:20px;">Los Huertos de Manchay, Pachacámac, ' + esc(today) + '.</p>' +
         '<div class="print-signatures">' +
-          '<div>' + sigPres + '<div class="print-sig-line"><strong>Presidencia APAFA</strong><br>I.E. 7263 (668-7263)</div></div>' +
-          '<div>' + sigTes + '<div class="print-sig-line"><strong>Tesorería APAFA</strong><br>I.E. 7263 (668-7263)</div></div>' +
+          '<div>' + sigPres + '<div class="print-sig-line"><strong>Presidencia APAFA</strong><br>I.E. Roxanita Castro Witting (668-7263)</div></div>' +
+          '<div>' + sigTes + '<div class="print-sig-line"><strong>Tesorería APAFA</strong><br>I.E. Roxanita Castro Witting (668-7263)</div></div>' +
         '</div>' +
-        '<p style="margin-top:32px;font-size:10px;color:#64748B;text-align:center;">Documento generado por la Intranet APAFA · Desarrollado e implementado por DC Corp — dccorp.lat</p>' +
+        '<p style="margin-top:32px;font-size:10px;color:#526056;text-align:center;">Documento generado por la Intranet APAFA · Desarrollado por DC Corp — dccorp.lat</p>' +
       '</div>';
 
     setTimeout(function () { window.print(); }, 250);
@@ -188,10 +196,14 @@
     }).join('');
 
     box.innerHTML =
-      '<div class="print-acta">' +
-        '<div class="print-doc-header">' +
-          '<h2 style="margin:0;color:#14532D;">I.E. 7263 Roxanita Castro Witting (668-7263)</h2>' +
-          '<div style="font-size:12px;">ACTA DE CONTROL DE ASISTENCIA Y QUÓRUM · ' + esc(ev.type) + '</div>' +
+      '<div class="print-acta" style="position:relative;">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229c" alt="">' +
+        '<div class="print-doc-header" style="display:flex;align-items:center;gap:14px;">' +
+          '<img src="assets/logo-rcw-verde.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:56px;width:auto;object-fit:contain;flex-shrink:0;">' +
+          '<div>' +
+            '<h2 style="margin:0;color:#1E5631;">Institución Educativa Roxanita Castro Witting (668-7263)</h2>' +
+            '<div style="font-size:12px;color:#526056;">ACTA DE CONTROL DE ASISTENCIA Y QUÓRUM · ' + esc(ev.type) + ' · UGEL 01 – Cono Sur</div>' +
+          '</div>' +
         '</div>' +
         '<p style="margin:0 0 6px;font-size:13px;"><strong>Evento:</strong> ' + esc(ev.title) + '</p>' +
         '<p style="margin:0 0 12px;font-size:12px;"><strong>Fecha:</strong> ' + esc(ev.event_date) + ' · <strong>Hora:</strong> ' + esc(ev.start_time) + ' · <strong>Lugar:</strong> ' + esc(ev.location) + '</p>' +
@@ -231,8 +243,9 @@
     box.innerHTML =
       '<div class="' + cls + '">' +
         '<div class="ticket-head">' +
-          '<h2>I.E. 7263 ROXANITA CASTRO</h2>' +
-          '<div>APAFA · Código 668-7263</div>' +
+          '<img src="assets/logo-rcw-negro.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
+          '<h2>Institución Educativa Roxanita Castro Witting</h2>' +
+          '<div>APAFA · Código 668-7263 · UGEL 01 – Cono Sur</div>' +
         '</div>' +
         '<div class="ticket-stamp">PRUEBA DE EQUIPO — SIN VALOR</div>' +
         '<div><strong>Ancho útil:</strong> ' + (String(widthMm) === '58' ? '54 mm' : '72 mm') + '</div>' +
