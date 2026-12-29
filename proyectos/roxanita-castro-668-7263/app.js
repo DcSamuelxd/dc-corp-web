@@ -970,6 +970,50 @@
   }
 
   // ==================== VISTA: PADRÓN (HASTA 5,000 FAMILIAS) ====================
+  function openEditSocioModal(socio, onSaved) {
+    openModal({
+      title: 'Editar DNI / Datos de familia',
+      subtitle: 'Código: ' + (socio.code || '—') + ' · El DNI válido se usa como usuario y clave inicial.',
+      bodyHtml:
+        '<form id="edit-soc-form">' +
+          '<div class="grid-2">' +
+            '<div class="field"><label>DNI (usuario de acceso) *</label><input id="es-dni" class="mono" required value="' + esc(socio.dni || '') + '"></div>' +
+            '<div class="field"><label>Teléfono / WhatsApp</label><input id="es-phone" value="' + esc(socio.phone || '') + '" placeholder="987654321"></div>' +
+          '</div>' +
+          '<div class="field"><label>Nombre completo apoderado *</label><input id="es-name" required value="' + esc(socio.parent_name || '') + '"></div>' +
+          '<div class="grid-2">' +
+            '<div class="field"><label>Ocupación</label><input id="es-occ" value="' + esc(socio.occupation || '') + '"></div>' +
+            '<div class="field"><label>Estado</label><select id="es-status">' +
+              '<option value="Habilitado"' + (socio.status === 'Habilitado' ? ' selected' : '') + '>Habilitado</option>' +
+              '<option value="Suspendido"' + (socio.status === 'Suspendido' ? ' selected' : '') + '>Suspendido</option>' +
+              '<option value="Retirado"' + (socio.status === 'Retirado' ? ' selected' : '') + '>Retirado</option>' +
+            '</select></div>' +
+          '</div>' +
+          '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Guardar cambios</button></div>' +
+        '</form>',
+      onMount: function (close) {
+        document.getElementById('edit-soc-form').addEventListener('submit', async function (e) {
+          e.preventDefault();
+          try {
+            await apiFetch('/socios/' + socio.id, {
+              method: 'PUT',
+              body: JSON.stringify({
+                dni: document.getElementById('es-dni').value.trim(),
+                parent_name: document.getElementById('es-name').value.trim(),
+                phone: document.getElementById('es-phone').value.trim(),
+                occupation: document.getElementById('es-occ').value.trim(),
+                status: document.getElementById('es-status').value
+              })
+            });
+            close();
+            showToast('Datos de familia actualizados.');
+            if (typeof onSaved === 'function') onSaved();
+          } catch (err) { showToast(err.message, 'err'); }
+        });
+      }
+    });
+  }
+
   async function renderPadronView(main) {
     var role = getSession().user.role;
     var canEdit = ['presidente', 'vicepresidente', 'admin_soporte'].includes(role);
@@ -977,6 +1021,7 @@
     var page = 1;
     var query = '';
     var level = '';
+    var dniFilter = '';
 
     main.innerHTML =
       '<div class="page-head">' +
@@ -990,6 +1035,7 @@
       '<div class="panel">' +
         '<div class="toolbar">' +
           '<input type="search" id="pad-search" class="grow" placeholder="Buscar por apoderado, DNI, código, sticker o estudiante...">' +
+          '<select id="pad-dni-filter"><option value="">Todos los DNIs</option><option value="valid">Con DNI válido</option><option value="pending">Falta DNI (PEND)</option></select>' +
           '<select id="pad-level"><option value="">Todos los niveles</option><option value="Inicial 668">Inicial 668</option><option value="Primaria 7263">Primaria 7263</option><option value="Secundaria 7263">Secundaria 7263</option></select>' +
           '<span id="pad-total" class="mono" style="font-size:0.78rem;color:var(--ink-muted);">0 familias</span>' +
         '</div>' +
@@ -1000,7 +1046,7 @@
     safeIcons();
 
     async function load() {
-      var res = await apiFetch('/socios?page=' + page + '&limit=50&q=' + encodeURIComponent(query) + '&level=' + encodeURIComponent(level));
+      var res = await apiFetch('/socios?page=' + page + '&limit=50&q=' + encodeURIComponent(query) + '&level=' + encodeURIComponent(level) + '&dniFilter=' + encodeURIComponent(dniFilter));
       document.getElementById('pad-total').textContent = res.total + ' familias';
       var list = res.socios || [];
       document.getElementById('pad-table').innerHTML = list.length
@@ -1018,6 +1064,7 @@
               '<td>' + (s.saldoPendiente > 0 ? '<span class="badge badge-yellow">Debe ' + money(s.saldoPendiente) + '</span>' : '<span class="badge badge-green">Al día</span>') + '</td>' +
               '<td><div class="btn-row">' +
                 (wa ? '<a class="btn btn-sm btn-wa" href="' + wa + '" target="_blank" rel="noopener noreferrer">WA</a>' : '') +
+                (canEdit ? '<button type="button" class="btn btn-sm" data-edit-soc-id="' + s.id + '">Editar</button>' : '') +
                 (canEdit ? '<button type="button" class="btn btn-sm" data-stk-id="' + s.id + '" data-stk-name="' + esc(s.parent_name) + '">Sticker</button>' : '') +
                 '<button type="button" class="btn btn-sm" data-const-id="' + s.id + '">Constancia</button>' +
               '</div></td>' +
@@ -1025,6 +1072,14 @@
           }).join('') +
           '</tbody></table>'
         : '<p style="font-size:0.84rem;color:var(--ink-muted);padding:12px 0;">No se encontraron familias.</p>';
+
+      document.querySelectorAll('[data-edit-soc-id]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var sid = Number(b.getAttribute('data-edit-soc-id'));
+          var socio = list.find(function (x) { return Number(x.id) === sid; });
+          if (socio) openEditSocioModal(socio, load);
+        });
+      });
 
       document.querySelectorAll('[data-stk-id]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -1085,6 +1140,7 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(load, 220);
     });
+    document.getElementById('pad-dni-filter').addEventListener('change', function () { dniFilter = this.value; page = 1; load(); });
     document.getElementById('pad-level').addEventListener('change', function () { level = this.value; page = 1; load(); });
 
     if (document.getElementById('btn-bulk-import')) {
@@ -2110,6 +2166,16 @@
           return '<tr><td class="mono">' + esc(u.username) + '</td><td>' + esc(u.full_name) + '</td><td><span class="badge badge-green">' + esc(ROLE_LABELS[u.role] || u.role) + '</span></td><td>' + esc(u.status) + '</td></tr>';
         }).join('') +
         '</tbody></table></div></div>' +
+      ((isAdmin || role === 'presidente')
+        ? '<div class="panel"><div class="panel-head"><h3>Cuentas de Padres de Familia (Acceso con DNI)</h3><span id="sys-parents-total" class="mono" style="font-size:0.78rem;color:var(--ink-muted);">0 cuentas</span></div>' +
+            '<div class="toolbar">' +
+              '<input type="search" id="sys-parents-search" class="grow" placeholder="Buscar por DNI, nombre o código...">' +
+              '<select id="sys-parents-filter"><option value="">Todos</option><option value="valid">Con DNI válido</option><option value="pending">Falta DNI</option></select>' +
+            '</div>' +
+            '<div id="sys-parents-table" class="table-wrap"></div>' +
+            '<div id="sys-parents-pager" class="btn-row" style="justify-content:flex-end;margin-top:12px;"></div>' +
+          '</div>'
+        : '') +
       '<div class="panel"><div class="panel-head"><h3>Logs de auditoría recientes</h3></div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>' +
         (auditRes.logs || []).slice(0, 60).map(function (l) {
@@ -2186,6 +2252,97 @@
       document.getElementById('btn-dl-db').addEventListener('click', function () { dlWithAuth('/backup', 'rcw_apafa_backup.db'); });
       document.getElementById('btn-dl-json').addEventListener('click', function () { dlWithAuth('/backup/json', 'rcw_apafa_backup.json'); });
     }
+    if (isAdmin || role === 'presidente') {
+      var pPage = 1;
+      var pQuery = '';
+      var pFilter = '';
+      var pTimer = null;
+
+      async function loadParentAccounts() {
+        var res = await apiFetch('/socios?page=' + pPage + '&limit=25&q=' + encodeURIComponent(pQuery) + '&dniFilter=' + encodeURIComponent(pFilter));
+        var list = res.socios || [];
+        var totalEl = document.getElementById('sys-parents-total');
+        if (totalEl) totalEl.textContent = (res.total || 0) + ' cuentas';
+        var tblEl = document.getElementById('sys-parents-table');
+        if (!tblEl) return;
+
+        tblEl.innerHTML = list.length
+          ? '<table class="data-table"><thead><tr><th>Usuario (DNI)</th><th>Código</th><th>Apoderado</th><th>WhatsApp</th><th>Acceso / Clave</th><th>Acciones</th></tr></thead><tbody>' +
+            list.map(function (s) {
+              var isPend = String(s.dni || '').indexOf('PEND-') === 0;
+              var accessBadge = isPend
+                ? '<span class="badge badge-red">Bloqueada (Falta DNI)</span>'
+                : (s.hasCustomPassword
+                    ? '<span class="badge badge-yellow">Personalizada</span>'
+                    : '<span class="badge badge-green">Inicial = DNI</span>');
+              return '<tr>' +
+                '<td class="mono"><strong>' + esc(s.dni) + '</strong></td>' +
+                '<td class="mono" style="font-size:0.76rem;">' + esc(s.code) + '</td>' +
+                '<td><strong>' + esc(s.parent_name) + '</strong>' + (s.occupation ? '<br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.occupation) + '</span>' : '') + '</td>' +
+                '<td class="mono" style="font-size:0.76rem;">' + esc(s.phone || '—') + '</td>' +
+                '<td>' + accessBadge + '</td>' +
+                '<td><div class="btn-row">' +
+                  '<button type="button" class="btn btn-sm" data-sys-edit-soc="' + s.id + '">Editar DNI/Datos</button>' +
+                  (!isPend ? '<button type="button" class="btn btn-sm btn-gold" data-sys-reset-soc="' + s.id + '">Restablecer clave</button>' : '') +
+                '</div></td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table>'
+          : '<p style="font-size:0.84rem;color:var(--ink-muted);padding:12px 0;">No se encontraron cuentas de padres.</p>';
+
+        tblEl.querySelectorAll('[data-sys-edit-soc]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var sid = Number(b.getAttribute('data-sys-edit-soc'));
+            var socio = list.find(function (x) { return Number(x.id) === sid; });
+            if (socio) openEditSocioModal(socio, loadParentAccounts);
+          });
+        });
+
+        tblEl.querySelectorAll('[data-sys-reset-soc]').forEach(function (b) {
+          b.addEventListener('click', async function () {
+            var sid = Number(b.getAttribute('data-sys-reset-soc'));
+            if (!window.confirm('¿Restablecer la contraseña de este apoderado a su DNI inicial?')) return;
+            try {
+              await apiFetch('/socios/' + sid + '/reset-password', { method: 'POST' });
+              showToast('Clave restablecida al DNI inicial.');
+              loadParentAccounts();
+            } catch (err) { showToast(err.message, 'err'); }
+          });
+        });
+
+        var totalPages = Math.max(1, Math.ceil((res.total || 0) / 25));
+        var pagerEl = document.getElementById('sys-parents-pager');
+        if (pagerEl) {
+          pagerEl.innerHTML =
+            '<button type="button" class="btn btn-sm" id="sys-pg-prev"' + (pPage <= 1 ? ' disabled' : '') + '>Anterior</button>' +
+            '<span class="mono" style="font-size:0.78rem;">Página ' + pPage + ' / ' + totalPages + '</span>' +
+            '<button type="button" class="btn btn-sm" id="sys-pg-next"' + (pPage >= totalPages ? ' disabled' : '') + '>Siguiente</button>';
+          document.getElementById('sys-pg-prev').addEventListener('click', function () { pPage--; loadParentAccounts(); });
+          document.getElementById('sys-pg-next').addEventListener('click', function () { pPage++; loadParentAccounts(); });
+        }
+        safeIcons();
+      }
+
+      var spSearch = document.getElementById('sys-parents-search');
+      if (spSearch) {
+        spSearch.addEventListener('input', function () {
+          pQuery = this.value.trim();
+          pPage = 1;
+          clearTimeout(pTimer);
+          pTimer = setTimeout(loadParentAccounts, 220);
+        });
+      }
+      var spFilter = document.getElementById('sys-parents-filter');
+      if (spFilter) {
+        spFilter.addEventListener('change', function () {
+          pFilter = this.value;
+          pPage = 1;
+          loadParentAccounts();
+        });
+      }
+      loadParentAccounts();
+    }
+
     var newUserBtn = document.getElementById('btn-new-user');
     if (newUserBtn) {
       newUserBtn.addEventListener('click', function () {

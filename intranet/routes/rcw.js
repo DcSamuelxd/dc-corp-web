@@ -739,6 +739,7 @@ router.get('/socios', requireRcwAuth(STAFF_ROLES), async (req, res) => {
   try {
     const q = String(req.query.q || '').trim().toLowerCase();
     const level = String(req.query.level || '').trim();
+    const dniFilter = String(req.query.dniFilter || '').trim();
     const allFlag = req.query.all === '1';
     const page = Math.max(1, parseInt(req.query.page || '1', 10));
     const limit = allFlag ? 250 : Math.min(200, Math.max(10, parseInt(req.query.limit || '50', 10)));
@@ -770,10 +771,12 @@ router.get('/socios', requireRcwAuth(STAFF_ROLES), async (req, res) => {
     }
 
     let list = socios.map((s) => {
+      const { password_hash, ...safeSocio } = s;
       const hList = hijosMap.get(s.id) || [];
       const debt = debtMap.get(s.id) || { cuotaPagada: false, cuotaPendiente: 0, multasPendientes: 0, saldoPendiente: 0 };
       return {
-        ...s,
+        ...safeSocio,
+        hasCustomPassword: Boolean(password_hash),
         hijos: hList,
         hermanosCount: hList.length,
         saldoPendiente: debt.saldoPendiente,
@@ -783,6 +786,11 @@ router.get('/socios', requireRcwAuth(STAFF_ROLES), async (req, res) => {
       };
     });
 
+    if (dniFilter === 'pending') {
+      list = list.filter((s) => String(s.dni || '').startsWith('PEND-'));
+    } else if (dniFilter === 'valid') {
+      list = list.filter((s) => /^\d{8}$/.test(String(s.dni || '')));
+    }
     if (level) {
       list = list.filter((s) => s.hijos.some((h) => h.level === level));
     }
@@ -881,14 +889,19 @@ router.post('/socios', requireRcwAuth(['admin_soporte', 'presidente', 'vicepresi
 router.put('/socios/:id', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
-    const { parent_name, phone, email, address, status, hijos } = req.body;
+    const { parent_name, phone, email, address, status, hijos, occupation } = req.body;
+    const rawDni = req.body.dni !== undefined ? String(req.body.dni || '').trim() : null;
+    const cleanDni = rawDni ? rawDni : null;
+    const cleanOcc = occupation !== undefined ? String(occupation || '').trim() : null;
     await rcwRun(
       `UPDATE rcw_socios
-       SET parent_name = COALESCE(?, parent_name), phone = COALESCE(?, phone),
+       SET dni = COALESCE(?, dni),
+           parent_name = COALESCE(?, parent_name), phone = COALESCE(?, phone),
            email = COALESCE(?, email), address = COALESCE(?, address),
+           occupation = COALESCE(?, occupation),
            status = COALESCE(?, status), updated_at = datetime('now')
        WHERE id = ?`,
-      [parent_name, phone, email, address, status, id]
+      [cleanDni, parent_name, phone, email, address, cleanOcc, status, id]
     );
     if (Array.isArray(hijos)) {
       await rcwRun('DELETE FROM rcw_hijos WHERE socio_id = ?', [id]);
@@ -904,7 +917,21 @@ router.put('/socios/:id', requireRcwAuth(DIRECTIVA_FULL), async (req, res) => {
     await logAudit('UPDATE', 'socio', id, 'Datos de familia/hijos actualizados', req.rcwUser.username);
     res.json({ ok: true });
   } catch {
-    res.status(400).json({ error: 'Error al actualizar familia' });
+    res.status(400).json({ error: 'Error al actualizar familia (verifique que el DNI no esté duplicado)' });
+  }
+});
+
+router.post('/socios/:id/reset-password', requireRcwAuth(['admin_soporte', 'presidente']), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    await rcwRun(
+      "UPDATE rcw_socios SET password_hash = '', updated_at = datetime('now') WHERE id = ?",
+      [id]
+    );
+    await logAudit('RESET_PARENT_PASS', 'socio', id, 'Clave restablecida al DNI inicial', req.rcwUser.username);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'No se pudo restablecer la clave' });
   }
 });
 
