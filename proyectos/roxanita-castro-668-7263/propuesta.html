@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <title>Propuesta y Cotización — I.E. Roxanita Castro Witting (668-7263) | DC Corp</title>
-  <link rel="icon" type="image/png" href="assets/logo-rcw-color.png?v=20261229j">
+  <link rel="icon" type="image/png" href="assets/logo-rcw-color.png?v=20261229l">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -143,6 +143,41 @@
     .scope-box.exclude h4 { color: var(--brand-red); }
     .scope-box ul { margin: 0; padding-left: 16px; font-size: 0.73rem; line-height: 1.48; color: var(--text-main); }
 
+    .demo-prop-box {
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--brand-gold);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #FBFDFB;
+      margin-bottom: 12px;
+    }
+    .demo-prop-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 7px;
+    }
+    .demo-prop-head h4 {
+      margin: 0; font-size: 0.74rem; font-weight: 800; color: var(--brand-primary);
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .demo-prop-head a {
+      font-size: 0.68rem; font-weight: 700; color: var(--brand-primary); text-decoration: none;
+      background: var(--surface-mint); padding: 3px 8px; border-radius: 999px;
+    }
+    .demo-prop-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px;
+      font-size: 0.7rem; color: var(--text-main);
+    }
+    .demo-prop-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 3px 0; border-bottom: 1px dashed var(--border-subtle);
+    }
+    .demo-prop-item span { font-weight: 600; }
+    .demo-prop-item code {
+      font-family: var(--font-mono); font-size: 0.67rem; font-weight: 700;
+      color: var(--brand-primary-dark); background: var(--surface-bg);
+      padding: 1px 6px; border-radius: 5px; white-space: nowrap;
+    }
+
     .prop-footer {
       border-top: 1px solid var(--border-subtle);
       padding-top: 10px;
@@ -179,11 +214,11 @@
         <i data-lucide="message-square-plus" aria-hidden="true"></i>
         <span>Dejar observación sobre la propuesta</span>
       </button>
-      <a class="tb-btn" href="intranet.html?v=20261229j">
+      <a class="tb-btn" href="intranet.html?v=20261229l">
         <i data-lucide="log-in" aria-hidden="true"></i>
         <span>Probar Intranet Demo</span>
       </a>
-      <a class="tb-btn" href="index.html?v=20261229j">
+      <a class="tb-btn" href="index.html?v=20261229l">
         <i data-lucide="arrow-left" aria-hidden="true"></i>
         <span>Volver a la Landing</span>
       </a>
@@ -191,11 +226,11 @@
   </header>
 
   <main class="prop-sheet">
-    <img src="assets/logo-rcw-verde.png?v=20261229j" alt="" class="prop-watermark">
+    <img src="assets/logo-rcw-verde.png?v=20261229l" alt="" class="prop-watermark">
     <div class="prop-content">
       <section class="prop-header">
         <div class="dc-brand">
-          <img src="assets/logo-dccorp.svg?v=20261229j" alt="Logo oficial DC Corp">
+          <img src="assets/logo-dccorp.svg?v=20261229l" alt="Logo oficial DC Corp">
           <div>
             <h1>DC Corp</h1>
             <p class="sub">Soluciones de Software, Cloud &amp; TI</p>
@@ -203,7 +238,7 @@
           </div>
         </div>
         <div class="client-badge">
-          <img src="assets/logo-rcw-verde.png?v=20261229j" alt="Escudo I.E. Roxanita Castro Witting">
+          <img src="assets/logo-rcw-verde.png?v=20261229l" alt="Escudo I.E. Roxanita Castro Witting">
           <div>
             <strong>Institución Educativa Roxanita Castro Witting (668-7263) — APAFA</strong>
             <span>UGEL 01 – Cono Sur · Los Huertos de Manchay, Pachacámac, Lima</span>
@@ -295,6 +330,14 @@
         </div>
       </section>
 
+      <section id="prop-demo-users" class="demo-prop-box" hidden>
+        <div class="demo-prop-head">
+          <h4>Accesos de prueba para evaluación (7 roles)</h4>
+          <a href="intranet.html?v=20261229l">Probar Intranet Demo →</a>
+        </div>
+        <div id="prop-demo-grid" class="demo-prop-grid"></div>
+      </section>
+
       <footer class="prop-footer">
         <span>Emitido por <strong>DC Corp</strong> · <a href="https://www.dccorp.lat" target="_blank" rel="noopener noreferrer">www.dccorp.lat</a> · WhatsApp: <a href="https://wa.me/51992507489" target="_blank" rel="noopener noreferrer">+51 992 507 489</a></span>
         <span>Precios expresados en soles (S/) · Válido para evaluación institucional</span>
@@ -302,9 +345,20 @@
     </div>
   </main>
 
-  <script src="rcw-feedback.js?v=20261229j"></script>
+  <script src="rcw-feedback.js?v=20261229l"></script>
   <script>
     try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch {}
+    if (window.DEMO_MODE && window.RcwFeedback && Array.isArray(window.RcwFeedback.DEMO_ACCOUNTS)) {
+      var demoBox = document.getElementById('prop-demo-users');
+      var demoGrid = document.getElementById('prop-demo-grid');
+      if (demoBox && demoGrid) {
+        demoGrid.innerHTML = window.RcwFeedback.DEMO_ACCOUNTS.map(function (a) {
+          var creds = a.user + (a.hint ? ' (' + a.hint + ')' : '') + ' / ' + a.pass;
+          return '<div class="demo-prop-item"><span>' + a.label + '</span><code>' + creds + '</code></div>';
+        }).join('');
+        demoBox.hidden = false;
+      }
+    }
     document.getElementById('btn-prop-feedback').addEventListener('click', function () {
       if (window.RcwFeedback) {
         window.RcwFeedback.openFeedbackModal({
