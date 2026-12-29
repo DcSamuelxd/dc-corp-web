@@ -1,4 +1,4 @@
-# Guía rápida: Impresión silenciosa en ticketera térmica 80 mm (`--kiosk-printing`)
+aplic# Guía rápida: Impresión silenciosa en ticketera térmica 80 mm (`--kiosk-printing`)
 
 **I.E. 7263 Roxanita Castro Witting (`668-7263`) — Intranet APAFA**
 
