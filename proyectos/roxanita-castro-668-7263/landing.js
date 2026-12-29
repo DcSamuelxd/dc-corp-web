@@ -48,7 +48,7 @@ function renderConvocatoriasList(items) {
           '<li><i data-lucide="calendar-days" aria-hidden="true"></i><span>' + fecha + '</span></li>' +
           '<li><i data-lucide="map-pin" aria-hidden="true"></i><span>' + lugar + '</span></li>' +
         '</ul>' +
-        '<a class="btn btn-outline btn-sm" href="intranet.html">' +
+        '<a class="btn btn-outline btn-sm" href="intranet.html?v=20261229d">' +
           '<span>Ver en Intranet APAFA</span>' +
           '<i data-lucide="arrow-up-right" aria-hidden="true"></i>' +
         '</a>' +
@@ -57,6 +57,7 @@ function renderConvocatoriasList(items) {
   }).join('');
 
   safeIcons();
+  observeRevealTargets(list);
 }
 
 function renderConvocatorias() {
@@ -147,11 +148,38 @@ function initPublicVerifier() {
   });
 }
 
+var revealObserver = null;
+
+function observeRevealTargets(scope) {
+  var root = scope || document;
+  var targets = root.querySelectorAll('.info-item, .section-head, .level-card, .convocatoria-card, .cta-band, .verifier-band');
+  if (!targets.length) return;
+  if (typeof IntersectionObserver === 'undefined') {
+    targets.forEach(function (el) { el.classList.add('reveal', 'is-visible'); });
+    return;
+  }
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  }
+  targets.forEach(function (el) {
+    el.classList.add('reveal');
+    revealObserver.observe(el);
+  });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   var yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
   renderConvocatorias();
   initMobileMenu();
   initPublicVerifier();
+  observeRevealTargets(document);
   safeIcons();
 });
