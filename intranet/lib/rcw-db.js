@@ -294,6 +294,105 @@ async function initRcwDb() {
   await ensureRcwColumn('rcw_settings', 'legal_email', "TEXT DEFAULT ''");
   await ensureRcwColumn('rcw_settings', 'legal_telefono', "TEXT DEFAULT ''");
   await ensureRcwColumn('rcw_settings', 'gestion_anio', 'INTEGER NOT NULL DEFAULT 2026');
+  await ensureRcwColumn('rcw_settings', 'mora_enabled', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureRcwColumn('rcw_settings', 'mora_deadline', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_settings', 'mora_amount', 'REAL NOT NULL DEFAULT 10');
+  await ensureRcwColumn('rcw_settings', 'wa_templates_json', "TEXT DEFAULT ''");
+
+  await ensureRcwColumn('rcw_socios', 'scholarship_pct', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureRcwColumn('rcw_socios', 'scholarship_note', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_socios', 'password_hash', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_events', 'photo_file', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_tickets', 'activity_tag', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_cash_closures', 'opening_fund', 'REAL NOT NULL DEFAULT 0');
+  await ensureRcwColumn('rcw_cash_closures', 'cash_expenses', 'REAL NOT NULL DEFAULT 0');
+  await ensureRcwColumn('rcw_cash_closures', 'counted_cash', 'REAL NOT NULL DEFAULT 0');
+  await ensureRcwColumn('rcw_cash_closures', 'difference', 'REAL NOT NULL DEFAULT 0');
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_payment_concepts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT UNIQUE NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Aporte',
+    default_amount REAL NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_voucher_submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    socio_id INTEGER NOT NULL,
+    concept_name TEXT NOT NULL,
+    cuota_id INTEGER,
+    amount REAL NOT NULL DEFAULT 0,
+    payment_method TEXT NOT NULL DEFAULT 'Yape',
+    operation_code TEXT NOT NULL,
+    payment_date TEXT NOT NULL DEFAULT '',
+    attachment_file TEXT DEFAULT '',
+    notes TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'PENDIENTE',
+    review_note TEXT DEFAULT '',
+    reviewed_by TEXT DEFAULT '',
+    reviewed_at TEXT DEFAULT '',
+    ticket_id INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (socio_id) REFERENCES rcw_socios(id) ON DELETE CASCADE
+  )`);
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    expense_code TEXT UNIQUE NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Mantenimiento',
+    concept TEXT NOT NULL,
+    amount REAL NOT NULL DEFAULT 0,
+    payment_method TEXT NOT NULL DEFAULT 'Efectivo',
+    supplier TEXT DEFAULT '',
+    receipt_no TEXT DEFAULT '',
+    received_by TEXT DEFAULT '',
+    activity_tag TEXT DEFAULT '',
+    attachment_file TEXT DEFAULT '',
+    expense_date TEXT NOT NULL,
+    created_by TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_payment_commitments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    socio_id INTEGER NOT NULL,
+    amount REAL NOT NULL DEFAULT 0,
+    promised_date TEXT NOT NULL,
+    note TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pendiente',
+    created_by TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (socio_id) REFERENCES rcw_socios(id) ON DELETE CASCADE
+  )`);
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_door_incidents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id INTEGER NOT NULL,
+    socio_id INTEGER,
+    student_or_person TEXT DEFAULT '',
+    incident_type TEXT NOT NULL DEFAULT 'Sin carné',
+    notes TEXT DEFAULT '',
+    created_by TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (event_id) REFERENCES rcw_events(id) ON DELETE CASCADE
+  )`);
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_void_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pendiente',
+    requested_by TEXT DEFAULT '',
+    reviewed_by TEXT DEFAULT '',
+    review_note TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    reviewed_at TEXT DEFAULT '',
+    FOREIGN KEY (ticket_id) REFERENCES rcw_tickets(id) ON DELETE CASCADE
+  )`);
 
   await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_reclamaciones (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -342,6 +441,26 @@ async function initRcwDb() {
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_rec_code ON rcw_reclamaciones(code)');
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_rec_status ON rcw_reclamaciones(status)');
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_arco_status ON rcw_arco_requests(status)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_vouchers_status ON rcw_voucher_submissions(status, socio_id)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_expenses_date ON rcw_expenses(expense_date, category)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_commitments_date ON rcw_payment_commitments(promised_date, status)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_incidents_event ON rcw_door_incidents(event_id)');
+
+  // Conceptos de cobro configurables por defecto
+  const defaultConcepts = [
+    ['Cuota Anual APAFA', 'cuota', 50, 1],
+    ['Multa Faena', 'multa', 25, 2],
+    ['Multa Asamblea', 'multa', 20, 3],
+    ['Actividad / Rifa', 'actividad', 10, 4],
+    ['Aporte Extraordinario', 'aporte', 15, 5],
+    ['Otro', 'otro', 0, 6]
+  ];
+  for (const c of defaultConcepts) {
+    await rcwRun(
+      'INSERT OR IGNORE INTO rcw_payment_concepts (name, category, default_amount, sort_order) VALUES (?, ?, ?, ?)',
+      c
+    );
+  }
 
   // Configuración por defecto (fila única id = 1)
   await rcwRun(

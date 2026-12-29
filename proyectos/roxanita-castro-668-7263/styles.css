@@ -1346,3 +1346,133 @@ body.patio-flash-err { --flash-color: #DC2626; animation: patioFlash 650ms ease-
   }
 }
 
+/* ==================== TESORERÍA SUB-PESTAÑAS & MEJORAS ==================== */
+.subtabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease), transform 140ms var(--ease);
+}
+.subtab-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.subtab-btn:hover {
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+.subtab-btn.active {
+  background: var(--brand-primary);
+  color: #FFFFFF;
+  border-color: var(--brand-primary-dark);
+}
+.subtab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--brand-gold);
+  color: #18201B;
+  font-variant-numeric: tabular-nums;
+}
+
+.teso-pane {
+  animation: rcwFadeUp 260ms var(--ease) both;
+}
+
+.due-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--status-warning-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--status-warning-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+  animation: rcwFadeUp 280ms var(--ease) both;
+}
+
+.diff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.diff-badge.exacto { background: var(--status-success-bg); color: var(--status-success-text); border: 1px solid var(--border-green); }
+.diff-badge.sobrante { background: var(--status-warning-bg); color: var(--status-warning-text); border: 1px solid var(--warn-border); }
+.diff-badge.faltante { background: var(--status-danger-bg); color: var(--status-danger-text); border: 1px solid var(--danger-border); }
+
+.kiosk-fullscreen .app-topbar,
+.kiosk-fullscreen .app-sidebar,
+.kiosk-fullscreen .mobile-dock {
+  display: none !important;
+}
+.kiosk-fullscreen .app-main {
+  padding: 16px !important;
+  max-width: 100% !important;
+}
+
+.guide-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  margin-bottom: 8px;
+}
+.guide-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.empty-state-action {
+  text-align: center;
+  padding: 28px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+}
+.empty-state-action p { margin: 0 0 12px; font-size: 0.86rem; }
+

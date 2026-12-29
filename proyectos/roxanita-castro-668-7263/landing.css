@@ -304,18 +304,18 @@ a {
   min-width: 0;
 }
 
-.brand-name {
+.site-header .brand-name {
   font-weight: 700;
   font-size: 0.9375rem;
-  color: var(--ink);
+  color: #FFFFFF;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.brand-ref {
-  font-size: 0.75rem;
-  color: var(--ink-muted);
+.site-header .brand-ref {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .nav-links {
@@ -1043,6 +1043,13 @@ a {
 
   .nav-links.open {
     display: flex;
+  }
+
+  .site-header .nav-links a {
+    color: var(--ink);
+  }
+  .site-header .nav-links a:hover {
+    color: var(--brand-primary);
   }
 
   .nav-links a {
