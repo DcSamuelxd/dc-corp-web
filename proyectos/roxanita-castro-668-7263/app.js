@@ -1149,7 +1149,7 @@
                 '<td><strong>' + esc(j.event_title) + '</strong><br><span class="mono" style="font-size:0.7rem;">' + esc(j.event_date) + '</span></td>' +
                 '<td>' + esc(j.parent_name) + '<br><span class="mono" style="font-size:0.7rem;">DNI ' + esc(j.dni) + '</span></td>' +
                 '<td style="max-width:240px;">' + esc(j.reason) + '</td>' +
-                '<td>' + (j.attachment_file ? '<a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(j.attachment_file) + '" target="_blank" rel="noopener noreferrer">Ver archivo</a>' : '—') + '</td>' +
+                '<td>' + (j.attachment_file ? '<a class="btn btn-sm" href="/intranet/api/rcw/uploads/' + encodeURIComponent(j.attachment_file) + '" target="_blank" rel="noopener noreferrer">Ver archivo</a>' : '—') + '</td>' +
                 '<td><span class="badge ' + badge + '">' + esc(j.status) + '</span></td>' +
                 '<td>' + (isPres && j.status === 'pendiente'
                   ? '<div class="btn-row"><button type="button" class="btn btn-sm btn-primary" data-jrev="aprobado" data-jid="' + j.id + '">Aprobar</button><button type="button" class="btn btn-sm btn-danger" data-jrev="rechazado" data-jid="' + j.id + '">Rechazar</button></div>'
@@ -1300,7 +1300,7 @@
               '<td>' + esc(t.parent_name) + '<br><span class="mono" style="font-size:0.7rem;">DNI ' + esc(t.dni) + '</span></td>' +
               '<td>' + esc(t.payment_method) + '</td>' +
               '<td class="mono"><strong>' + money(t.total_amount) + '</strong></td>' +
-              '<td>' + (t.voucher_file ? '<a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(t.voucher_file) + '" target="_blank" rel="noopener noreferrer">Ver</a>' : '—') + '</td>' +
+              '<td>' + (t.voucher_file ? '<a class="btn btn-sm" href="/intranet/api/rcw/uploads/' + encodeURIComponent(t.voucher_file) + '" target="_blank" rel="noopener noreferrer">Ver</a>' : '—') + '</td>' +
               '<td><span class="badge ' + (ok ? 'badge-green' : 'badge-red') + '">' + esc(t.status.toUpperCase()) + '</span></td>' +
               '<td><div class="btn-row">' +
                 '<button type="button" class="btn btn-sm" data-reprint="' + t.id + '">COPIA</button>' +
@@ -1632,11 +1632,11 @@
         '<div class="panel">' +
           '<div class="panel-head"><h3>Firmas y sellos digitales</h3></div>' +
           '<div class="field"><label>Firma / Sello de Presidencia</label>' +
-            (st.firma_presidente_file ? '<img src="/api/rcw/uploads/' + encodeURIComponent(st.firma_presidente_file) + '" style="max-height:70px;margin-bottom:8px;border:1px solid var(--border);border-radius:8px;padding:4px;">' : '') +
+            (st.firma_presidente_file ? '<img src="/intranet/api/rcw/uploads/' + encodeURIComponent(st.firma_presidente_file) + '" style="max-height:70px;margin-bottom:8px;border:1px solid var(--border);border-radius:8px;padding:4px;">' : '') +
             '<input type="file" id="sig-pres" accept="image/png,image/jpeg,image/webp">' +
           '</div>' +
           '<div class="field"><label>Firma / Sello de Tesorería</label>' +
-            (st.firma_tesoreria_file ? '<img src="/api/rcw/uploads/' + encodeURIComponent(st.firma_tesoreria_file) + '" style="max-height:70px;margin-bottom:8px;border:1px solid var(--border);border-radius:8px;padding:4px;">' : '') +
+            (st.firma_tesoreria_file ? '<img src="/intranet/api/rcw/uploads/' + encodeURIComponent(st.firma_tesoreria_file) + '" style="max-height:70px;margin-bottom:8px;border:1px solid var(--border);border-radius:8px;padding:4px;">' : '') +
             '<input type="file" id="sig-tes" accept="image/png,image/jpeg,image/webp">' +
           '</div>' +
         '</div>' +
@@ -1712,7 +1712,7 @@
             ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>Ticket</th><th>Total</th><th>Estado</th><th>Voucher</th></tr></thead><tbody>' +
               data.tickets.map(function (t) {
                 return '<tr><td class="mono">' + esc(t.ticket_code) + '</td><td class="mono">' + money(t.total_amount) + '</td><td><span class="badge ' + (t.status === 'vigente' ? 'badge-green' : 'badge-red') + '">' + esc(t.status === 'vigente' ? 'Pagado' : 'Anulado') + '</span></td>' +
-                  '<td>' + (t.voucher_file ? '<a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(t.voucher_file) + '" target="_blank" rel="noopener noreferrer">Ver</a>' : '<span class="badge badge-muted">Sin voucher</span>') + '</td></tr>';
+                  '<td>' + (t.voucher_file ? '<a class="btn btn-sm" href="/intranet/api/rcw/uploads/' + encodeURIComponent(t.voucher_file) + '" target="_blank" rel="noopener noreferrer">Ver</a>' : '<span class="badge badge-muted">Sin voucher</span>') + '</td></tr>';
               }).join('') + '</tbody></table></div>'
             : '<p style="font-size:0.84rem;color:var(--ink-muted);">Aún no registras tickets emitidos.</p>') +
         '</div>';
@@ -1815,7 +1815,7 @@
             bodyHtml:
               '<p style="font-size:0.84rem;"><strong>Detalle:</strong> ' + esc(item.detalle) + '</p>' +
               '<p style="font-size:0.84rem;"><strong>Pedido:</strong> ' + esc(item.pedido) + '</p>' +
-              (item.attachment_file ? '<p><a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(item.attachment_file) + '" target="_blank" rel="noopener noreferrer">Ver adjunto</a></p>' : '') +
+              (item.attachment_file ? '<p><a class="btn btn-sm" href="/intranet/api/rcw/uploads/' + encodeURIComponent(item.attachment_file) + '" target="_blank" rel="noopener noreferrer">Ver adjunto</a></p>' : '') +
               '<form id="rec-resp-form">' +
                 '<div class="field"><label>Estado</label><select id="rr-status"><option' + (item.status === 'Pendiente' ? ' selected' : '') + '>Pendiente</option><option' + (item.status === 'En revisión' ? ' selected' : '') + '>En revisión</option><option' + (item.status === 'Respondido' ? ' selected' : '') + '>Respondido</option></select></div>' +
                 '<div class="field"><label>Respuesta oficial</label><textarea id="rr-text" rows="3" required>' + esc(item.response_text || '') + '</textarea></div>' +
@@ -1863,7 +1863,7 @@
     var auditRes = await apiFetch('/audit');
     var sys = isAdmin ? await apiFetch('/system/status') : null;
     var usersRes = isAdmin || role === 'presidente' ? await apiFetch('/users') : { users: [] };
-    var legalRes = isAdmin ? await fetch('/api/rcw/public/legal-info').then(function (r) { return r.json(); }).catch(function () { return {}; }) : {};
+    var legalRes = isAdmin ? await fetch('/intranet/api/rcw/public/legal-info').then(function (r) { return r.json(); }).catch(function () { return {}; }) : {};
 
     main.innerHTML =
       '<div class="page-head"><div><h1>Auditoría y Respaldos</h1><p>Trazabilidad completa de acciones críticas y descarga de copias en un clic.</p></div>' +
@@ -1963,7 +1963,7 @@
       }
       var dlWithAuth = async function (endpoint, fileName) {
         var sess = getSession();
-        var res = await fetch('/api/rcw' + endpoint, { headers: { Authorization: 'Bearer ' + sess.token } });
+        var res = await fetch('/intranet/api/rcw' + endpoint, { headers: { Authorization: 'Bearer ' + sess.token } });
         if (!res.ok) { showToast('No se pudo descargar el respaldo', 'err'); return; }
         var blob = await res.blob();
         var a = document.createElement('a');
@@ -2006,6 +2006,91 @@
         });
       });
     }
+  }
+
+  // ==================== VISTA: AUTODIAGNÓSTICO ("PROBAR EQUIPO") ====================
+  function renderDiagnosticoView(main) {
+    var online = navigator.onLine;
+    var qLen = getOfflineQueue().length;
+    var muted = localStorage.getItem(SOUND_MUTED_KEY) === '1';
+    var vol = localStorage.getItem(SOUND_VOL_KEY) || 'alto';
+
+    main.innerHTML =
+      '<div class="page-head">' +
+        '<div><h1>Probar equipo (Autodiagnóstico)</h1><p>Verifica pistola 2D USB, ticketera térmica 80 mm, red/cola offline y audio de patio en 10 segundos.</p></div>' +
+      '</div>' +
+      '<div class="grid-2">' +
+        '<div class="panel">' +
+          '<div class="panel-head"><h3>1. Lector 2D USB (Zebra / Honeywell)</h3><span id="diag-usb-pill" class="usb-focus-pill paused">En pausa</span></div>' +
+          '<p style="font-size:0.8rem;color:var(--ink-muted);margin:0 0 10px;">Dispara un código de barras o QR aquí. Verifica que <code>\'</code> y <code>´</code> se conviertan a <code>-</code>.</p>' +
+          '<form id="diag-scan-form">' +
+            '<input id="diag-scan-inp" class="scanner-input" type="text" autocomplete="off" placeholder="Escanea aquí + Enter">' +
+          '</form>' +
+          '<div id="diag-scan-out" style="margin-top:10px;font-size:0.82rem;"></div>' +
+        '</div>' +
+        '<div class="panel">' +
+          '<div class="panel-head"><h3>2. Ticketera térmica 80 mm</h3><span class="badge badge-muted">72 mm útil</span></div>' +
+          '<p style="font-size:0.8rem;color:var(--ink-muted);margin:0 0 12px;">Imprime un ticket de alineación sin valor contable con QR escaneable para probarlo de vuelta con el lector USB.</p>' +
+          '<div class="btn-row">' +
+            '<button type="button" class="btn btn-primary" id="diag-print-80"><i data-lucide="printer"></i> Imprimir ticket de prueba</button>' +
+            '<button type="button" class="btn" id="diag-print-58">Probar 58 mm</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="panel">' +
+          '<div class="panel-head"><h3>3. Red y cola offline</h3><span class="sync-badge ' + (online ? 'online' : 'offline') + '">' + (online ? 'Online' : 'Offline') + '</span></div>' +
+          '<p style="font-size:0.86rem;margin:0 0 12px;">Registros pendientes en cola local: <strong class="mono" id="diag-q-count">' + qLen + '</strong></p>' +
+          '<button type="button" class="btn btn-primary" id="diag-sync-btn"><i data-lucide="refresh-cw"></i> Sincronizar ahora</button>' +
+        '</div>' +
+        '<div class="panel">' +
+          '<div class="panel-head"><h3>4. Audio de patio (Web Audio API)</h3><span class="badge ' + (muted ? 'badge-yellow' : 'badge-green') + '">' + (muted ? 'Silenciado' : ('Vol: ' + vol)) + '</span></div>' +
+          '<p style="font-size:0.8rem;color:var(--ink-muted);margin:0 0 12px;">Prueba los 3 tonos diferenciados en el parlante externo (100% offline).</p>' +
+          '<div class="btn-row">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="diag-tone-ok">OK (880→1175 Hz)</button>' +
+            '<button type="button" class="btn btn-gold btn-sm" id="diag-tone-dup">Duplicado (520 Hz)</button>' +
+            '<button type="button" class="btn btn-danger btn-sm" id="diag-tone-alert">Alerta / Deuda (220 Hz)</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    safeIcons();
+
+    var dInp = document.getElementById('diag-scan-inp');
+    var dPill = document.getElementById('diag-usb-pill');
+    function syncDiagPill(active) {
+      dPill.className = 'usb-focus-pill ' + (active ? 'active' : 'paused');
+      dPill.textContent = active ? 'Lector activo' : 'En pausa — clic para activar';
+    }
+    dInp.addEventListener('focus', function () { syncDiagPill(true); });
+    dInp.addEventListener('blur', function () { syncDiagPill(false); });
+    dPill.addEventListener('click', function () { dInp.focus(); });
+    dInp.focus();
+
+    document.getElementById('diag-scan-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var raw = dInp.value;
+      var norm = normalizeScanInput(raw);
+      var out = document.getElementById('diag-scan-out');
+      var kind = /^\d{8}$/.test(norm) ? 'DNI (8 dígitos)' : (norm ? 'Código / QR' : 'Vacío');
+      out.innerHTML =
+        '<div class="scan-result ok">' +
+          '<div><strong>Crudo recibido:</strong> <span class="mono">' + esc(JSON.stringify(raw)) + '</span></div>' +
+          '<div><strong>Normalizado:</strong> <span class="mono">' + esc(norm) + '</span></div>' +
+          '<div><strong>Tipo detectado:</strong> ' + esc(kind) + '</div>' +
+        '</div>';
+      playScanTone(norm ? 'ok' : 'alert');
+      dInp.value = '';
+      dInp.focus();
+    });
+
+    document.getElementById('diag-print-80').addEventListener('click', function () { window.RcwPrint.printTestTicket('80'); });
+    document.getElementById('diag-print-58').addEventListener('click', function () { window.RcwPrint.printTestTicket('58'); });
+    document.getElementById('diag-sync-btn').addEventListener('click', async function () {
+      await flushOfflineQueue();
+      document.getElementById('diag-q-count').textContent = String(getOfflineQueue().length);
+    });
+    document.getElementById('diag-tone-ok').addEventListener('click', function () { localStorage.setItem(SOUND_MUTED_KEY, '0'); playScanTone('ok'); });
+    document.getElementById('diag-tone-dup').addEventListener('click', function () { localStorage.setItem(SOUND_MUTED_KEY, '0'); playScanTone('duplicate'); });
+    document.getElementById('diag-tone-alert').addEventListener('click', function () { localStorage.setItem(SOUND_MUTED_KEY, '0'); playScanTone('alert'); });
   }
 
   // ==================== INICIALIZACIÓN ====================
