@@ -71,7 +71,7 @@ app.use(advisoriesRoutes);
 app.use(whatsappRoutes);
 app.use(projectsRoutes);
 app.use(solmusicGalleryRoutes);
-app.use('/api/rcw', rcwRoutes);
+app.use(['/intranet/api/rcw', '/api/rcw'], rcwRoutes);
 
 initRcwDb().catch((err) => console.error('Error initRcwDb:', err));
 

@@ -1215,11 +1215,39 @@ router.post('/cuotas', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria
   }
 });
 
-// Emitir Ticket Térmico Correlativo (cobro completo por concepto + voucher opcional)
+// Emitir Ticket Térmico Correlativo (cobro completo por concepto + voucher + bloqueo operación repetida y arqueo pendiente)
 router.post('/tickets', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), config.uploadRcw.single('voucher'), async (req, res) => {
   try {
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Mejora #5: Bloquear cobro si existe fecha anterior con pagos vigentes sin cierre en rcw_cash_closures
+    const pendingDateRow = await rcwGet(
+      `SELECT substr(t.created_at, 1, 10) AS pdate
+       FROM rcw_tickets t
+       LEFT JOIN rcw_cash_closures c ON c.closure_date = substr(t.created_at, 1, 10)
+       WHERE t.status != 'anulado'
+         AND substr(t.created_at, 1, 10) < ?
+         AND c.id IS NULL
+       ORDER BY pdate ASC LIMIT 1`,
+      [today]
+    );
+    if (pendingDateRow && pendingDateRow.pdate) {
+      return res.status(409).json({
+        pendingClosure: true,
+        pendingDate: pendingDateRow.pdate,
+        error: `Arqueo pendiente del ${pendingDateRow.pdate}. Cierra la caja de esa fecha antes de emitir nuevos tickets.`
+      });
+    }
+
     const socioId = parseInt(req.body.socio_id, 10);
     const paymentMethod = VALID_METHODS.includes(req.body.payment_method) ? req.body.payment_method : 'Efectivo';
+    const rawOpCode = String(req.body.operation_code || '').replace(/\s+/g, '').toUpperCase();
+    const needsOpCode = ['Yape', 'Plin', 'Transferencia'].includes(paymentMethod);
+    if (needsOpCode && !rawOpCode) {
+      return res.status(400).json({ error: `El número de operación es obligatorio para pagos por ${paymentMethod}.` });
+    }
+    const operationCode = needsOpCode ? rawOpCode : '';
+
     let itemIds = [];
     if (req.body.item_ids) {
       try { itemIds = typeof req.body.item_ids === 'string' ? JSON.parse(req.body.item_ids) : req.body.item_ids; } catch {}
@@ -1248,6 +1276,22 @@ router.post('/tickets', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreri
     }));
     const totalAmount = items.reduce((acc, it) => acc + it.amount, 0);
 
+    // Mejora #4: Bloquear operación Yape/Plin/Transferencia duplicada
+    if (operationCode) {
+      const dupOp = await rcwGet(
+        `SELECT ticket_code, payment_date, total_amount FROM rcw_tickets
+         WHERE payment_method = ? AND operation_code = ? AND payment_date = ? AND total_amount = ? AND status != 'anulado'`,
+        [paymentMethod, operationCode, today, totalAmount]
+      );
+      if (dupOp) {
+        return res.status(409).json({
+          duplicateOperation: true,
+          existingTicket: dupOp.ticket_code,
+          error: `Esta operación ya fue registrada en el ticket ${dupOp.ticket_code} el ${dupOp.payment_date} por S/ ${Number(dupOp.total_amount).toFixed(2)}`
+        });
+      }
+    }
+
     const lastTicket = await rcwGet('SELECT COALESCE(MAX(id), 0) AS maxId FROM rcw_tickets');
     const year = new Date().getFullYear();
     const ticketCode = `TKT-${year}-${String((lastTicket ? lastTicket.maxId : 0) + 1).padStart(4, '0')}`;
@@ -1255,9 +1299,9 @@ router.post('/tickets', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreri
     const voucherFile = req.file ? req.file.filename : '';
 
     const ins = await rcwRun(
-      `INSERT INTO rcw_tickets (ticket_code, socio_id, items_json, payment_method, total_amount, voucher_file, status, verify_hash, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, 'vigente', ?, ?)`,
-      [ticketCode, socioId, JSON.stringify(items), paymentMethod, totalAmount, voucherFile, verifyHash, req.rcwUser.username]
+      `INSERT INTO rcw_tickets (ticket_code, socio_id, items_json, payment_method, operation_code, payment_date, total_amount, voucher_file, status, verify_hash, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'vigente', ?, ?)`,
+      [ticketCode, socioId, JSON.stringify(items), paymentMethod, operationCode, today, totalAmount, voucherFile, verifyHash, req.rcwUser.username]
     );
 
     for (const r of pendingRows) {
@@ -1267,7 +1311,7 @@ router.post('/tickets', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreri
       );
     }
 
-    await logAudit('ISSUE_TICKET', 'ticket', ins.lastID, `${ticketCode} · S/ ${totalAmount.toFixed(2)} (${paymentMethod})`, req.rcwUser.username);
+    await logAudit('ISSUE_TICKET', 'ticket', ins.lastID, `${ticketCode} · S/ ${totalAmount.toFixed(2)} (${paymentMethod}${operationCode ? ' Op:' + operationCode : ''})`, req.rcwUser.username);
     const hijos = await rcwAll('SELECT student_name, level, grade_section FROM rcw_hijos WHERE socio_id = ?', [socioId]);
 
     res.status(201).json({
@@ -1281,6 +1325,8 @@ router.post('/tickets', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreri
         hijos,
         items,
         payment_method: paymentMethod,
+        operation_code: operationCode,
+        payment_date: today,
         total_amount: totalAmount,
         voucher_file: voucherFile,
         status: 'vigente',
@@ -1291,7 +1337,10 @@ router.post('/tickets', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreri
       },
       settings: await getSettingsRow()
     });
-  } catch {
+  } catch (err) {
+    if (String(err && err.message || '').includes('UNIQUE constraint')) {
+      return res.status(409).json({ duplicateOperation: true, error: 'Esta operación ya fue registrada previamente en otro ticket vigente.' });
+    }
     res.status(500).json({ error: 'Error emitiendo comprobante' });
   }
 });
@@ -1373,6 +1422,103 @@ router.post('/tickets/:id/reprint', requireRcwAuth(['admin_soporte', 'presidente
     });
   } catch {
     res.status(500).json({ error: 'Error reimprimiendo ticket' });
+  }
+});
+
+// Mejora #5: Verificar si existe arqueo pendiente de días anteriores
+router.get('/caja/pending-closure', requireRcwAuth(FINANCE_ROLES), async (req, res) => {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const pendingRow = await rcwGet(
+      `SELECT substr(t.created_at, 1, 10) AS pdate
+       FROM rcw_tickets t
+       LEFT JOIN rcw_cash_closures c ON c.closure_date = substr(t.created_at, 1, 10)
+       WHERE t.status != 'anulado'
+         AND substr(t.created_at, 1, 10) < ?
+         AND c.id IS NULL
+       ORDER BY pdate ASC LIMIT 1`,
+      [today]
+    );
+    if (!pendingRow || !pendingRow.pdate) {
+      return res.json({ pending: null });
+    }
+    const pdate = pendingRow.pdate;
+    const rows = await rcwAll('SELECT payment_method, total_amount, status FROM rcw_tickets WHERE substr(created_at, 1, 10) = ?', [pdate]);
+    const byMethod = { Efectivo: 0, Yape: 0, Plin: 0, Transferencia: 0 };
+    let total = 0, emitidos = 0, anulados = 0;
+    for (const r of rows) {
+      if (r.status === 'vigente') {
+        emitidos++;
+        total += Number(r.total_amount || 0);
+        const m = VALID_METHODS.includes(r.payment_method) ? r.payment_method : 'Efectivo';
+        byMethod[m] += Number(r.total_amount || 0);
+      } else {
+        anulados++;
+      }
+    }
+    res.json({ pending: { date: pdate, byMethod, total, emitidos, anulados } });
+  } catch {
+    res.status(500).json({ error: 'Error verificando arqueo pendiente' });
+  }
+});
+
+router.post('/caja/close', requireRcwAuth(['admin_soporte', 'presidente', 'tesoreria']), async (req, res) => {
+  try {
+    const closureDate = String(req.body.closure_date || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(closureDate)) {
+      return res.status(400).json({ error: 'Fecha de cierre inválida (YYYY-MM-DD)' });
+    }
+    const isException = Boolean(req.body.is_exception);
+    const exceptionReason = String(req.body.exception_reason || '').trim();
+    const observation = String(req.body.observation || '').trim();
+
+    if (isException) {
+      if (!['presidente', 'admin_soporte'].includes(req.rcwUser.role)) {
+        return res.status(403).json({ error: 'Solo Presidencia o Soporte DC Corp pueden omitir un cierre con excepción.' });
+      }
+      if (exceptionReason.length < 5) {
+        return res.status(400).json({ error: 'Indica un motivo obligatorio (mín. 5 caracteres) para la excepción.' });
+      }
+    }
+
+    const rows = await rcwAll('SELECT payment_method, total_amount, status FROM rcw_tickets WHERE substr(created_at, 1, 10) = ?', [closureDate]);
+    const byMethod = { Efectivo: 0, Yape: 0, Plin: 0, Transferencia: 0 };
+    let total = 0, emitidos = 0, anulados = 0;
+    for (const r of rows) {
+      if (r.status === 'vigente') {
+        emitidos++;
+        total += Number(r.total_amount || 0);
+        const m = VALID_METHODS.includes(r.payment_method) ? r.payment_method : 'Efectivo';
+        byMethod[m] += Number(r.total_amount || 0);
+      } else {
+        anulados++;
+      }
+    }
+
+    await rcwRun(
+      `INSERT INTO rcw_cash_closures (closure_date, efectivo, yape, plin, transferencia, total, tickets_emitidos, tickets_anulados, observation, closed_by, is_exception, exception_reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(closure_date) DO UPDATE SET
+         efectivo = excluded.efectivo, yape = excluded.yape, plin = excluded.plin,
+         transferencia = excluded.transferencia, total = excluded.total,
+         tickets_emitidos = excluded.tickets_emitidos, tickets_anulados = excluded.tickets_anulados,
+         observation = excluded.observation, closed_by = excluded.closed_by,
+         is_exception = excluded.is_exception, exception_reason = excluded.exception_reason`,
+      [
+        closureDate, byMethod.Efectivo, byMethod.Yape, byMethod.Plin, byMethod.Transferencia,
+        total, emitidos, anulados, observation, req.rcwUser.username, isException ? 1 : 0, exceptionReason
+      ]
+    );
+    await logAudit(
+      isException ? 'CASH_CLOSURE_EXCEPTION' : 'CLOSE_CASH',
+      'cash_closure',
+      closureDate,
+      isException ? `Excepción registrada: ${exceptionReason}` : `Cierre caja S/ ${total.toFixed(2)} (${emitidos} tickets)`,
+      req.rcwUser.username
+    );
+    res.json({ ok: true, closure_date: closureDate, total, byMethod, emitidos, anulados });
+  } catch {
+    res.status(500).json({ error: 'Error cerrando caja' });
   }
 });
 

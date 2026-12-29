@@ -262,6 +262,30 @@ async function initRcwDb() {
   await ensureRcwColumn('rcw_events', 'locked', 'INTEGER NOT NULL DEFAULT 0');
   await ensureRcwColumn('rcw_events', 'reopen_count', 'INTEGER NOT NULL DEFAULT 0');
   await ensureRcwColumn('rcw_cuotas_multas', 'ticket_id', 'INTEGER');
+  await ensureRcwColumn('rcw_tickets', 'operation_code', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_tickets', 'payment_date', "TEXT DEFAULT ''");
+  await rcwRun("UPDATE rcw_tickets SET payment_date = substr(created_at, 1, 10) WHERE payment_date IS NULL OR payment_date = ''");
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_cash_closures (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    closure_date TEXT UNIQUE NOT NULL,
+    efectivo REAL NOT NULL DEFAULT 0,
+    yape REAL NOT NULL DEFAULT 0,
+    plin REAL NOT NULL DEFAULT 0,
+    transferencia REAL NOT NULL DEFAULT 0,
+    total REAL NOT NULL DEFAULT 0,
+    tickets_emitidos INTEGER NOT NULL DEFAULT 0,
+    tickets_anulados INTEGER NOT NULL DEFAULT 0,
+    observation TEXT DEFAULT '',
+    closed_by TEXT DEFAULT '',
+    is_exception INTEGER NOT NULL DEFAULT 0,
+    exception_reason TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+
+  await rcwRun(`CREATE UNIQUE INDEX IF NOT EXISTS idx_rcw_unique_operation
+    ON rcw_tickets (payment_method, operation_code, payment_date, total_amount)
+    WHERE status != 'anulado' AND operation_code IS NOT NULL AND operation_code != ''`);
   await ensureRcwColumn('rcw_socios', 'privacy_accepted_at', "TEXT DEFAULT ''");
   await ensureRcwColumn('rcw_settings', 'legal_denominacion', "TEXT DEFAULT 'APAFA — I.E. 7263 Roxanita Castro Witting (668-7263)'");
   await ensureRcwColumn('rcw_settings', 'legal_ruc', "TEXT DEFAULT ''");
