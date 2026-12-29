@@ -27,6 +27,11 @@ function normalizeBarcode(raw) {
   return String(raw || '').replace(/[\r\n\t\x00-\x1F\x7F]+/g, '').trim().replace(/['´`]/g, '-').toUpperCase();
 }
 
+function isStrongDirectivePassword(pwd) {
+  const s = String(pwd || '').trim();
+  return s.length >= 8 && /[A-Z]/.test(s) && /\d/.test(s);
+}
+
 function logAudit(action, entity, entityId, details, userName) {
   return rcwRun(
     'INSERT INTO rcw_audit_logs (action, entity, entity_id, details, user_name) VALUES (?, ?, ?, ?, ?)',
@@ -199,19 +204,24 @@ router.post('/auth/login', async (req, res) => {
       [username, 'Activo']
     );
 
-    // Permitir acceso a padres_familia usando su DNI del padrón
+    // Permitir acceso a padres_familia usando su DNI del padrón (con clave personal si la cambió)
     let linkedSocio = null;
     if (!user && /^\d{8,12}$/.test(rawUser)) {
       const socio = await rcwGet('SELECT * FROM rcw_socios WHERE dni = ?', [rawUser]);
-      if (socio && password === rawUser) {
-        linkedSocio = socio;
-        user = {
-          id: -socio.id,
-          username: socio.dni,
-          full_name: socio.parent_name,
-          role: 'padres_familia',
-          linked_dni: socio.dni
-        };
+      if (socio) {
+        const okPass = socio.password_hash
+          ? bcrypt.compareSync(password, socio.password_hash)
+          : (password === rawUser);
+        if (okPass) {
+          linkedSocio = socio;
+          user = {
+            id: -socio.id,
+            username: socio.dni,
+            full_name: socio.parent_name,
+            role: 'padres_familia',
+            linked_dni: socio.dni
+          };
+        }
       }
     }
 
@@ -274,6 +284,9 @@ router.post('/users', requireRcwAuth(['admin_soporte']), async (req, res) => {
     if (!username || !fullName || !password || !ALL_ROLES.includes(role)) {
       return res.status(400).json({ error: 'Usuario, nombre, rol válido y contraseña requeridos' });
     }
+    if (!isStrongDirectivePassword(password)) {
+      return res.status(400).json({ error: 'La contraseña debe tener mínimo 8 caracteres, al menos 1 mayúscula y 1 número.' });
+    }
     const hash = bcrypt.hashSync(password, 10);
     const ins = await rcwRun(
       'INSERT INTO rcw_users (username, password_hash, full_name, role, linked_dni, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -293,7 +306,10 @@ router.put('/users/:id', requireRcwAuth(['admin_soporte']), async (req, res) => 
     if (role && !ALL_ROLES.includes(role)) {
       return res.status(400).json({ error: 'Rol inválido' });
     }
-    if (new_password && String(new_password).trim().length >= 4) {
+    if (new_password && String(new_password).trim().length > 0) {
+      if (!isStrongDirectivePassword(new_password)) {
+        return res.status(400).json({ error: 'La nueva contraseña debe tener mínimo 8 caracteres, al menos 1 mayúscula y 1 número.' });
+      }
       const hash = bcrypt.hashSync(String(new_password).trim(), 10);
       await rcwRun(
         'UPDATE rcw_users SET full_name = COALESCE(?, full_name), role = COALESCE(?, role), status = COALESCE(?, status), password_hash = ? WHERE id = ?',
@@ -328,19 +344,27 @@ router.put('/settings', requireRcwAuth(['presidente', 'admin_soporte']), async (
     const multaAsamblea = Math.max(0, parseFloat(req.body.multa_asamblea_monto ?? 20));
     const multaFaena = Math.max(0, parseFloat(req.body.multa_faena_monto ?? 25));
     const tolerancia = Math.max(0, parseInt(req.body.tolerancia_minutos ?? 15, 10));
+    const moraEnabled = req.body.mora_enabled ? 1 : 0;
+    const moraDeadline = String(req.body.mora_deadline || '').trim();
+    const moraAmount = Math.max(0, parseFloat(req.body.mora_amount ?? 10));
+    const waTemplatesJson = req.body.wa_templates_json !== undefined
+      ? (typeof req.body.wa_templates_json === 'string' ? req.body.wa_templates_json : JSON.stringify(req.body.wa_templates_json))
+      : null;
 
     await rcwRun(
       `UPDATE rcw_settings
        SET cuota_anual_monto = ?, multa_asamblea_monto = ?, multa_faena_monto = ?,
-           tolerancia_minutos = ?, updated_by = ?, updated_at = datetime('now')
+           tolerancia_minutos = ?, mora_enabled = ?, mora_deadline = ?, mora_amount = ?,
+           wa_templates_json = COALESCE(?, wa_templates_json),
+           updated_by = ?, updated_at = datetime('now')
        WHERE id = 1`,
-      [cuota, multaAsamblea, multaFaena, tolerancia, req.rcwUser.username]
+      [cuota, multaAsamblea, multaFaena, tolerancia, moraEnabled, moraDeadline, moraAmount, waTemplatesJson, req.rcwUser.username]
     );
     await logAudit(
       'UPDATE_SETTINGS',
       'settings',
       1,
-      `Cuota: S/ ${cuota}, Multa Asamblea: S/ ${multaAsamblea}, Multa Faena: S/ ${multaFaena}, Tolerancia: ${tolerancia} min`,
+      `Cuota: S/ ${cuota}, Multa Asamblea: S/ ${multaAsamblea}, Multa Faena: S/ ${multaFaena}, Tolerancia: ${tolerancia} min, Mora: ${moraEnabled ? 'Sí S/ ' + moraAmount : 'No'}`,
       req.rcwUser.username
     );
     res.json({ ok: true, settings: await getSettingsRow() });
@@ -396,10 +420,52 @@ router.get('/system/status', requireRcwAuth(['admin_soporte']), async (req, res)
 
 router.get('/audit', requireRcwAuth(['admin_soporte', 'presidente', 'vicepresidente']), async (req, res) => {
   try {
-    const logs = await rcwAll('SELECT * FROM rcw_audit_logs ORDER BY id DESC LIMIT 150');
+    const action = String(req.query.action || '').trim();
+    const user = String(req.query.role || req.query.user || '').trim();
+    const from = String(req.query.from || '').trim();
+    const to = String(req.query.to || '').trim();
+    let sql = 'SELECT * FROM rcw_audit_logs WHERE 1=1';
+    const params = [];
+    if (action) { sql += ' AND UPPER(action) LIKE ?'; params.push(`%${action.toUpperCase()}%`); }
+    if (user) { sql += ' AND LOWER(user_name) LIKE ?'; params.push(`%${user.toLowerCase()}%`); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { sql += ' AND substr(created_at, 1, 10) >= ?'; params.push(from); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { sql += ' AND substr(created_at, 1, 10) <= ?'; params.push(to); }
+    sql += ' ORDER BY id DESC LIMIT 200';
+    const logs = await rcwAll(sql, params);
     res.json({ logs });
   } catch {
     res.status(500).json({ error: 'Error al cargar auditoría' });
+  }
+});
+
+// Mejora #46: Verificación de integridad de correlativos (TKT-, EGR-, REC-)
+router.get('/system/correlatives-check', requireRcwAuth(['admin_soporte', 'presidente']), async (req, res) => {
+  try {
+    async function checkSeries(table, col, prefix) {
+      const rows = await rcwAll(`SELECT ${col} AS code FROM ${table} WHERE ${col} IS NOT NULL AND ${col} != '' ORDER BY id ASC`);
+      const nums = [];
+      for (const r of rows) {
+        const m = String(r.code).match(/-(\d+)$/);
+        if (m) nums.push(parseInt(m[1], 10));
+      }
+      nums.sort((a, b) => a - b);
+      const gaps = [];
+      for (let i = 1; i < nums.length; i++) {
+        if (nums[i] > nums[i - 1] + 1) {
+          for (let g = nums[i - 1] + 1; g < nums[i] && gaps.length < 20; g++) {
+            gaps.push(`${prefix}-${String(g).padStart(4, '0')}`);
+          }
+        }
+      }
+      return { total: nums.length, last: nums.length ? nums[nums.length - 1] : 0, gaps };
+    }
+    const year = new Date().getFullYear();
+    const tickets = await checkSeries('rcw_tickets', 'ticket_code', `TKT-${year}`);
+    const expenses = await checkSeries('rcw_expenses', 'expense_code', `EGR-${year}`);
+    const reclamaciones = await checkSeries('rcw_reclamaciones', 'code', `REC-${year}`);
+    res.json({ tickets, expenses, reclamaciones });
+  } catch {
+    res.status(500).json({ error: 'Error verificando correlativos' });
   }
 });
 
