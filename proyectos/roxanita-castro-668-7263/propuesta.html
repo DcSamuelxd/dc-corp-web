@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <title>Propuesta y Cotización — I.E. Roxanita Castro Witting (668-7263) | DC Corp</title>
+  <link rel="icon" type="image/png" href="assets/logo-rcw-color.png?v=20261229h">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --brand-primary: #1E5631;
+      --brand-primary-dark: #143B21;
+      --brand-gold: #C9973E;
+      --brand-red: #C1272D;
+      --surface-mint: #E4F2E3;
+      --surface-bg: #F6F8F6;
+      --surface-card: #FFFFFF;
+      --text-main: #18201B;
+      --text-muted: #526056;
+      --border-subtle: #D5E0D4;
+      --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+      --font-serif: "Lora", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #E9EFEA; color: var(--text-main); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .prop-toolbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--brand-primary-dark);
+      color: #FFFFFF;
+      padding: 10px 20px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      box-shadow: 0 4px 16px rgba(14, 41, 23, 0.22);
+    }
+    .prop-toolbar-title { font-size: 0.86rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .prop-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tb-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.1); color: #FFFFFF;
+      font: inherit; font-size: 0.78rem; font-weight: 600; text-decoration: none; cursor: pointer;
+    }
+    .tb-btn svg { width: 14px; height: 14px; }
+    .tb-btn:hover { background: rgba(255,255,255,0.18); }
+    .tb-btn.gold { background: var(--brand-gold); border-color: var(--brand-gold); color: #18201B; }
+    .tb-btn.gold:hover { background: #D7AA58; }
+
+    .prop-sheet {
+      position: relative;
+      width: 210mm;
+      max-width: calc(100% - 24px);
+      margin: 20px auto 32px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14mm 15mm 12mm;
+      box-shadow: 0 18px 48px rgba(20, 59, 33, 0.12);
+      overflow: hidden;
+    }
+    .prop-watermark {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 260px; height: auto;
+      opacity: 0.06;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .prop-content { position: relative; z-index: 1; }
+
+    .prop-header {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 18px;
+      padding-bottom: 14px;
+      border-bottom: 3px solid var(--brand-primary);
+      margin-bottom: 14px;
+    }
+    .dc-brand { display: flex; align-items: center; gap: 12px; }
+    .dc-brand img { height: 46px; width: auto; object-fit: contain; display: block; }
+    .dc-brand h1 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--brand-primary-dark); letter-spacing: -0.02em; }
+    .dc-brand .sub { margin: 2px 0 0; font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+    .dc-brand .contact { margin: 3px 0 0; font-size: 0.72rem; color: var(--text-muted); }
+
+    .client-badge {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface-bg); border: 1px solid var(--border-subtle);
+      border-radius: 10px; padding: 8px 12px; max-width: 320px;
+    }
+    .client-badge img { height: 50px; width: auto; aspect-ratio: 3/4; object-fit: contain; flex-shrink: 0; }
+    .client-badge strong { display: block; font-size: 0.78rem; color: var(--brand-primary-dark); line-height: 1.25; }
+    .client-badge span { display: block; font-size: 0.68rem; color: var(--text-muted); line-height: 1.3; }
+
+    .prop-title-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
+    .prop-title-row h2 { margin: 0; font-family: var(--font-serif); font-size: 1.3rem; color: var(--brand-primary); }
+    .prop-title-row p { margin: 2px 0 0; font-size: 0.78rem; color: var(--text-muted); }
+    .prop-ref { font-size: 0.72rem; font-weight: 700; color: var(--brand-primary); background: var(--surface-mint); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+
+    .plans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .plan-card {
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+      background: #FFFFFF;
+      display: flex; flex-direction: column;
+    }
+    .plan-card.recommended {
+      border-color: var(--brand-primary);
+      background: linear-gradient(180deg, #F6FBF5 0%, #FFFFFF 100%);
+      box-shadow: 0 6px 18px rgba(30, 86, 49, 0.08);
+    }
+    .plan-pill {
+      display: inline-block; align-self: flex-start;
+      font-size: 0.64rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 3px 8px; border-radius: 999px; margin-bottom: 6px;
+      background: var(--surface-bg); color: var(--text-muted);
+    }
+    .plan-card.recommended .plan-pill { background: var(--brand-gold); color: #18201B; }
+    .plan-card h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 800; color: var(--text-main); }
+    .plan-rows { margin: 0; padding: 0; list-style: none; font-size: 0.76rem; color: var(--text-main); flex: 1; }
+    .plan-rows li { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--border-subtle); }
+    .plan-rows li:last-child { border-bottom: none; }
+    .plan-rows .note { display: block; font-size: 0.67rem; color: var(--text-muted); font-weight: 400; margin-top: 1px; }
+    .plan-rows .amt { font-family: var(--font-mono); font-weight: 700; white-space: nowrap; color: var(--brand-primary-dark); }
+    .plan-total {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+      background: var(--brand-primary); color: #FFFFFF;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .plan-card:not(.recommended) .plan-total { background: var(--brand-primary-dark); }
+    .plan-total span { font-size: 0.74rem; font-weight: 600; }
+    .plan-total strong { font-family: var(--font-mono); font-size: 1.05rem; }
+    .plan-renew { margin: 6px 0 0; font-size: 0.69rem; color: var(--text-muted); }
+
+    .scope-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 12px; margin-bottom: 12px; }
+    .scope-box { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 11px 13px; background: var(--surface-bg); }
+    .scope-box h4 { margin: 0 0 6px; font-size: 0.78rem; font-weight: 800; color: var(--brand-primary); text-transform: uppercase; letter-spacing: 0.04em; }
+    .scope-box.exclude h4 { color: var(--brand-red); }
+    .scope-box ul { margin: 0; padding-left: 16px; font-size: 0.73rem; line-height: 1.48; color: var(--text-main); }
+
+    .prop-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 10px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 0.7rem; color: var(--text-muted);
+    }
+    .prop-footer a { color: var(--brand-primary); font-weight: 700; text-decoration: none; }
+    .prop-footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 780px) {
+      .prop-header, .plans-grid, .scope-grid { grid-template-columns: 1fr; flex-direction: column; }
+      .prop-sheet { padding: 18px; }
+    }
+    @page { size: A4 portrait; margin: 9mm; }
+    @media print {
+      html, body { background: #FFFFFF; }
+      .prop-toolbar { display: none !important; }
+      .prop-sheet { width: 100%; max-width: 100%; margin: 0; border: none; border-radius: 0; box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="prop-toolbar">
+    <div class="prop-toolbar-title">
+      <i data-lucide="file-text" aria-hidden="true"></i>
+      <span>Propuesta Comercial y Cotización — DC Corp</span>
+    </div>
+    <div class="prop-toolbar-actions">
+      <button type="button" class="tb-btn gold" onclick="window.print()">
+        <i data-lucide="printer" aria-hidden="true"></i>
+        <span>Imprimir / Guardar PDF</span>
+      </button>
+      <button type="button" class="tb-btn" id="btn-prop-feedback">
+        <i data-lucide="message-square-plus" aria-hidden="true"></i>
+        <span>Dejar observación sobre la propuesta</span>
+      </button>
+      <a class="tb-btn" href="intranet.html?v=20261229h">
+        <i data-lucide="log-in" aria-hidden="true"></i>
+        <span>Probar Intranet Demo</span>
+      </a>
+      <a class="tb-btn" href="index.html?v=20261229h">
+        <i data-lucide="arrow-left" aria-hidden="true"></i>
+        <span>Volver a la Landing</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="prop-sheet">
+    <img src="assets/logo-rcw-verde.png?v=20261229h" alt="" class="prop-watermark">
+    <div class="prop-content">
+      <section class="prop-header">
+        <div class="dc-brand">
+          <img src="assets/logo-dccorp.svg?v=20261229h" alt="Logo oficial DC Corp">
+          <div>
+            <h1>DC Corp</h1>
+            <p class="sub">Soluciones de Software, Cloud &amp; TI</p>
+            <p class="contact mono">dccorp.lat · WhatsApp: +51 992 507 489 · Lima, Perú</p>
+          </div>
+        </div>
+        <div class="client-badge">
+          <img src="assets/logo-rcw-verde.png?v=20261229h" alt="Escudo I.E. Roxanita Castro Witting">
+          <div>
+            <strong>Institución Educativa Roxanita Castro Witting (668-7263) — APAFA</strong>
+            <span>UGEL 01 – Cono Sur · Los Huertos de Manchay, Pachacámac, Lima</span>
+            <span>Inicial · Primaria · Secundaria (~500 familias)</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="prop-title-row">
+        <div>
+          <h2>Propuesta de Implementación — Plataforma Digital APAFA</h2>
+          <p>Landing institucional, cumplimiento legal Ley N.° 29733, Intranet 7 roles, Tesorería completa y control de asistencia dual.</p>
+        </div>
+        <span class="prop-ref mono">PROFORMA · 2026</span>
+      </div>
+
+      <section class="plans-grid">
+        <article class="plan-card recommended">
+          <span class="plan-pill">Opción 1 · Recomendada</span>
+          <h3>Llave en mano</h3>
+          <ul class="plan-rows">
+            <li>
+              <span>Desarrollo e implementación<span class="note">En 2 partes de S/ 1,250.00 · S/ 5.00 por familia (pago único, ~500 familias)</span></span>
+              <span class="amt">S/ 2,500.00</span>
+            </li>
+            <li>
+              <span>Hosting, SSL, respaldos diarios y soporte básico (1.er año)<span class="note">Bonificado — precio regular S/ 300.00/año</span></span>
+              <span class="amt">S/ 0.00</span>
+            </li>
+            <li>
+              <span>Dominio <code>.pe</code> en Punto.pe<span class="note">Al costo, a nombre de la institución / APAFA</span></span>
+              <span class="amt">S/ 110.00/año</span>
+            </li>
+          </ul>
+          <div class="plan-total">
+            <span>Total 1.er año</span>
+            <strong>S/ 2,610.00</strong>
+          </div>
+          <p class="plan-renew"><strong>Renovación desde el 2.° año:</strong> <span class="mono">S/ 410.00/año</span> (S/ 300.00 hosting/respaldos/soporte + S/ 110.00 dominio <code>.pe</code>).</p>
+        </article>
+
+        <article class="plan-card">
+          <span class="plan-pill">Opción 2 · Flexible</span>
+          <h3>Arranque mensual</h3>
+          <ul class="plan-rows">
+            <li>
+              <span>Activación y despliegue inicial<span class="note">Pago único de puesta en marcha</span></span>
+              <span class="amt">S/ 800.00</span>
+            </li>
+            <li>
+              <span>Mensualidad operativa<span class="note">Hosting, soporte y mantenimiento continuo</span></span>
+              <span class="amt">S/ 180.00/mes</span>
+            </li>
+            <li>
+              <span>Dominio <code>.pe</code> en Punto.pe<span class="note">Al costo, a nombre de la institución / APAFA</span></span>
+              <span class="amt">S/ 110.00/año</span>
+            </li>
+          </ul>
+          <div class="plan-total">
+            <span>Total 1.er año (10m / 12m)</span>
+            <strong>S/ 2,710 / 3,070</strong>
+          </div>
+          <p class="plan-renew"><strong>Desde el 2.° año:</strong> <span class="mono">S/ 2,270.00/año</span> (12 meses de S/ 180.00 + S/ 110.00 dominio <code>.pe</code>).</p>
+        </article>
+      </section>
+
+      <section class="scope-grid">
+        <div class="scope-box">
+          <h4>Alcance resumido incluido</h4>
+          <ul>
+            <li>Landing institucional con identidad y escudos oficiales <code>3:4</code>.</li>
+            <li>Política de privacidad (Ley N.° 29733) y Libro de Reclamaciones Virtual.</li>
+            <li>Intranet segura con 7 roles diferenciados y auditoría.</li>
+            <li>Tesorería completa de 6 pestañas (caja, vouchers, egresos, arqueo, morosidad y reportes).</li>
+            <li>Escáner dual (pistola USB HID + cámara QR) y modo patio.</li>
+            <li>Impresión térmica 80 mm (<code>--kiosk-printing</code>) y 58 mm con QR verificable.</li>
+            <li>Carnés/stickers con código de barras y descarga masiva A4.</li>
+            <li>Capacitación inicial a la directiva y 30 días de soporte técnico.</li>
+          </ul>
+        </div>
+        <div class="scope-box exclude">
+          <h4>No incluye (cotizable aparte)</h4>
+          <ul>
+            <li>Ticketera térmica 80 mm.</li>
+            <li>Pistola lectora 2D USB.</li>
+            <li>Impresión y corte físico de 500 stickers o carnés.</li>
+            <li>Nuevos módulos pasados los 30 días de soporte inicial.</li>
+            <li>Retenciones tributarias si se solicita recibo por honorarios o factura.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer class="prop-footer">
+        <span>Emitido por <strong>DC Corp</strong> · <a href="https://www.dccorp.lat" target="_blank" rel="noopener noreferrer">www.dccorp.lat</a> · WhatsApp: <a href="https://wa.me/51992507489" target="_blank" rel="noopener noreferrer">+51 992 507 489</a></span>
+        <span>Precios expresados en soles (S/) · Válido para evaluación institucional</span>
+      </footer>
+    </div>
+  </main>
+
+  <script src="rcw-feedback.js?v=20261229h"></script>
+  <script>
+    try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch {}
+    document.getElementById('btn-prop-feedback').addEventListener('click', function () {
+      if (window.RcwFeedback) {
+        window.RcwFeedback.openFeedbackModal({
+          defaultType: 'Consulta de cotización',
+          defaultModule: 'Propuesta y Cotización',
+          defaultSender: 'Evaluador / Directiva APAFA'
+        });
+      }
+    });
+  </script>
+</body>
+</html>
