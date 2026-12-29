@@ -1,29 +1,29 @@
 (function () {
   'use strict';
 
-  var SESSION_KEY = 'roxanita_session_v2';
-  var OFFLINE_QUEUE_KEY = 'rcw_offline_queue_v1';
-  var THEME_KEY = 'rcw_theme_v1';
-  var cameraStream = null;
-  var cameraTimer = null;
-  var chartNiveles = null;
-  var chartAsistencia = null;
+  var SESSION_KEY = 'rcw_session_v3';
+  var OFFLINE_QUEUE_KEY = 'rcw_offline_queue_v2';
+  var THEME_KEY = 'rcw_theme_v2';
 
   var ROLE_LABELS = {
-    admin_soporte: 'Admin Soporte',
     presidente: 'Presidencia',
-    tesorero: 'Tesorería',
-    vocal_puerta: 'Vocal Puerta',
-    apafa: 'APAFA',
-    padres_familia: 'Padres de Familia'
+    vicepresidente: 'Vicepresidencia',
+    secretaria: 'Secretaría',
+    tesoreria: 'Tesorería',
+    vocal: 'Vocal de Puerta',
+    padres_familia: 'Padre de Familia',
+    admin_soporte: 'Soporte DC Corp'
   };
 
-  var DEMO_ACCOUNTS = {
-    admin: { pass: '1234', role: 'admin_soporte', fullName: 'Administrador de Soporte' },
-    apafa: { pass: '1234', role: 'apafa', fullName: 'Directiva APAFA' },
-    vocal: { pass: '1234', role: 'vocal_puerta', fullName: 'Vocal de Puerta' },
-    padre: { pass: '1234', role: 'padres_familia', fullName: 'Padre / Apoderado' }
-  };
+  var cameraStream = null;
+  var cameraTimer = null;
+  var chartA = null;
+  var chartB = null;
+  var currentView = 'dashboard';
+  var cachedSettings = null;
+  var cachedEvents = [];
+  var activeEventId = null;
+  var selectedBatchIds = new Set();
 
   function esc(v) {
     if (v === null || v === undefined) return '';
@@ -32,56 +32,41 @@
     });
   }
 
-  function getInitials(name) {
-    var parts = String(name || 'AP').trim().split(/\s+/);
-    return ((parts[0] ? parts[0][0] : 'A') + (parts[1] ? parts[1][0] : '')).toUpperCase();
+  function money(n) {
+    return 'S/ ' + Number(n || 0).toFixed(2);
+  }
+
+  function waLink(phone, text) {
+    var digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length === 9 && digits.startsWith('9')) digits = '51' + digits;
+    if (!digits) return '';
+    return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text || '');
   }
 
   function safeIcons() {
-    try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch (e) {}
+    try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch {}
   }
 
-  function animateCountUp(el, target, prefix, decimals) {
-    if (!el) return;
-    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      el.textContent = (prefix || '') + Number(target).toFixed(decimals || 0);
-      return;
-    }
-    var start = performance.now();
-    var duration = 650;
-    function step(now) {
-      var p = Math.min(1, (now - start) / duration);
-      var eased = 1 - Math.pow(1 - p, 3);
-      var val = target * eased;
-      el.textContent = (prefix || '') + (decimals ? val.toFixed(decimals) : Math.round(val).toLocaleString('es-PE'));
-      if (p < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
+  function normalizeBarcode(raw) {
+    return String(raw || '').trim().replace(/'/g, '-').toUpperCase();
   }
 
-  function getStore() {
-    return window.RoxanitaStore || { data: { socios: [], events: [], attendance: [], comunicados: [], auditLogs: [] } };
-  }
-
-  function localEnsureData() {
-    var store = getStore();
-    if (!store.data) store.data = {};
-    if (!Array.isArray(store.data.socios)) store.data.socios = [];
-    if (!Array.isArray(store.data.events)) store.data.events = [];
-    if (!Array.isArray(store.data.attendance)) store.data.attendance = [];
-    if (!Array.isArray(store.data.comunicados)) store.data.comunicados = [];
-    if (!Array.isArray(store.data.auditLogs)) store.data.auditLogs = [];
-    if (!Array.isArray(store.data.blockedBarcodes)) store.data.blockedBarcodes = [];
-    if (!Array.isArray(store.data.cuotas) || store.data.cuotas.length === 0) {
-      var s1 = store.data.socios[0] || { id: 's-1', dni: '45891234', parentName: 'Carlos García' };
-      var s2 = store.data.socios[1] || { id: 's-2', dni: '41239876', parentName: 'María Rodríguez' };
-      store.data.cuotas = [
-        { id: 'c-1', socio_id: s1.id, parent_name: s1.parentName, dni: s1.dni, concept: 'Cuota anual APAFA 2026', type: 'cuota', amount: 50, paid_amount: 50, status: 'pagado' },
-        { id: 'c-2', socio_id: s2.id, parent_name: s2.parentName, dni: s2.dni, concept: 'Cuota anual APAFA 2026', type: 'cuota', amount: 50, paid_amount: 20, status: 'parcial' }
-      ];
-    }
-    return store;
+  function playTone(kind) {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = kind === 'err' ? 'sawtooth' : 'sine';
+      osc.frequency.value = kind === 'ok' ? 880 : (kind === 'warn' ? 520 : 220);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (kind === 'err' ? 0.28 : 0.14));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (kind === 'err' ? 0.3 : 0.16));
+    } catch {}
   }
 
   function showToast(msg, type) {
@@ -91,7 +76,7 @@
     el.className = 'toast toast-' + (type || 'ok');
     el.textContent = msg;
     root.appendChild(el);
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3200);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3400);
   }
 
   function openModal(opts) {
@@ -99,12 +84,12 @@
     if (!root) return;
     root.innerHTML =
       '<div class="modal-backdrop" id="rcw-modal-backdrop">' +
-        '<div class="modal-box" role="dialog" aria-modal="true">' +
+        '<div class="modal-box' + (opts.wide ? ' wide' : '') + '" role="dialog" aria-modal="true">' +
           '<div class="modal-head">' +
             '<h3>' + esc(opts.title || '') + '</h3>' +
             '<button type="button" class="modal-close" id="rcw-modal-close" aria-label="Cerrar">✕</button>' +
           '</div>' +
-          (opts.subtitle ? '<p style="margin:0 0 14px;font-size:0.85rem;color:var(--ink-muted);">' + esc(opts.subtitle) + '</p>' : '') +
+          (opts.subtitle ? '<p style="margin:0 0 14px;font-size:0.84rem;color:var(--ink-muted);">' + esc(opts.subtitle) + '</p>' : '') +
           '<div id="rcw-modal-body">' + (opts.bodyHtml || '') + '</div>' +
         '</div>' +
       '</div>';
@@ -114,1150 +99,1471 @@
     document.getElementById('rcw-modal-backdrop').addEventListener('click', function (e) {
       if (e.target.id === 'rcw-modal-backdrop') close();
     });
+    safeIcons();
     if (typeof opts.onMount === 'function') opts.onMount(close);
   }
 
-  function playBeep(ok) {
-    try {
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      var ctx = new Ctx();
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = ok ? 'sine' : 'triangle';
-      osc.frequency.value = ok ? 880 : 240;
-      gain.gain.value = 0.08;
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (ok ? 0.14 : 0.25));
-      osc.stop(ctx.currentTime + (ok ? 0.15 : 0.26));
-    } catch (e) {}
-  }
-
-  function stopCamera() {
-    if (cameraTimer) { clearInterval(cameraTimer); cameraTimer = null; }
-    if (cameraStream && cameraStream.getTracks) {
-      cameraStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-    }
-    cameraStream = null;
-  }
-
-  function initTheme() {
-    var saved = localStorage.getItem(THEME_KEY) || 'light';
-    document.documentElement.setAttribute('data-theme', saved);
-    var btn = document.getElementById('btn-theme-toggle');
-    if (btn) {
-      btn.addEventListener('click', function () {
-        var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', cur);
-        localStorage.setItem(THEME_KEY, cur);
-      });
-    }
-  }
-
   function getSession() {
-    try { var raw = sessionStorage.getItem(SESSION_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    try {
+      var raw = localStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
   }
-  function saveSession(s) { try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {} }
-  function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} }
+
+  function setSession(sess) {
+    if (sess) localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+    else localStorage.removeItem(SESSION_KEY);
+  }
+
+  async function apiFetch(endpoint, opts) {
+    opts = opts || {};
+    var sess = getSession();
+    var headers = new Headers(opts.headers || {});
+    if (sess && sess.token) headers.set('Authorization', 'Bearer ' + sess.token);
+    if (!(opts.body instanceof FormData) && !headers.has('Content-Type') && opts.body) {
+      headers.set('Content-Type', 'application/json');
+    }
+    var res = await fetch('/api/rcw' + endpoint, Object.assign({}, opts, { headers: headers }));
+    var data = await res.json().catch(function () { return {}; });
+    if (res.status === 401 && !endpoint.startsWith('/auth/')) {
+      setSession(null);
+      renderLoginState();
+      throw new Error('Sesión expirada. Vuelve a iniciar sesión.');
+    }
+    if (!res.ok) {
+      var err = new Error(data.error || ('Error HTTP ' + res.status));
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
+
+  // ==================== CÁMARAS Y MODO OFFLINE ====================
+  function stopAllCameras() {
+    if (cameraTimer) { clearInterval(cameraTimer); cameraTimer = null; }
+    if (cameraStream) {
+      try { cameraStream.getTracks().forEach(function (t) { t.stop(); }); } catch {}
+      cameraStream = null;
+    }
+    var video = document.getElementById('qr-video');
+    if (video) {
+      video.srcObject = null;
+      video.classList.add('hidden');
+    }
+  }
 
   function getOfflineQueue() {
-    try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]'); } catch (e) { return []; }
+    try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]'); } catch { return []; }
   }
   function saveOfflineQueue(q) {
-    try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q)); } catch (e) {}
-    updateSyncBadge();
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q || []));
+    updateNetworkBadges();
   }
 
-  function updateSyncBadge() {
-    var badge = document.getElementById('sync-badge');
-    if (!badge) return;
-    var q = getOfflineQueue();
-    if (!navigator.onLine) {
-      badge.className = 'sync-badge offline';
-      badge.textContent = 'Offline (' + q.length + ')';
-    } else if (q.length > 0) {
-      badge.className = 'sync-badge offline';
-      badge.textContent = 'Sincronizando (' + q.length + ')';
-    } else {
-      badge.className = 'sync-badge online';
-      badge.textContent = 'En línea';
+  function updateNetworkBadges() {
+    var syncBadge = document.getElementById('sync-badge');
+    var qBadge = document.getElementById('offline-queue-badge');
+    var online = navigator.onLine;
+    if (syncBadge) {
+      syncBadge.textContent = online ? 'En línea' : 'Sin conexión';
+      syncBadge.className = 'sync-badge ' + (online ? 'online' : 'offline');
+    }
+    var qLen = getOfflineQueue().length;
+    if (qBadge) {
+      qBadge.textContent = qLen + ' pend.';
+      qBadge.classList.toggle('hidden', qLen === 0);
     }
   }
 
-  function apiFetch(path, options) {
-    var session = getSession();
-    var opts = options || {};
-    opts.headers = opts.headers || {};
-    if (session && session.token) opts.headers['Authorization'] = 'Bearer ' + session.token;
-    if (opts.body && typeof opts.body === 'object' && !(opts.body instanceof FormData)) {
-      opts.headers['Content-Type'] = 'application/json';
-      opts.body = JSON.stringify(opts.body);
-    }
-    return fetch('/api/rcw' + path, opts).then(function (res) {
-      var ct = res.headers.get('content-type') || '';
-      if (ct.indexOf('application/json') === -1) {
-        var e = new Error('API no disponible');
-        e.isApiUnavailable = true;
-        throw e;
-      }
-      return res.json().then(function (data) {
-        if (!res.ok) {
-          var err = new Error(data.error || 'Error de servidor');
-          err.status = res.status;
-          throw err;
-        }
-        return data;
-      });
-    });
-  }
-
-  function syncOfflineQueue() {
-    if (!navigator.onLine) return;
+  async function flushOfflineQueue() {
+    if (!navigator.onLine || !getSession()) return;
     var q = getOfflineQueue();
-    if (!q.length) { updateSyncBadge(); return; }
+    if (!q.length) return;
     var remaining = [];
-    var chain = Promise.resolve();
-    q.forEach(function (item) {
-      chain = chain.then(function () {
-        return apiFetch('/events/' + item.eventId + '/attendance', {
-          method: 'POST', body: { code: item.code, mode: item.mode }
-        }).catch(function () { remaining.push(item); });
-      });
-    });
-    chain.then(function () {
-      saveOfflineQueue(remaining);
-      if (remaining.length === 0) showToast('Asistencias offline sincronizadas', 'ok');
-    });
+    var synced = 0;
+    for (var i = 0; i < q.length; i++) {
+      var item = q[i];
+      try {
+        await apiFetch('/events/' + item.eventId + '/attendance', {
+          method: 'POST',
+          body: JSON.stringify({ code: item.code, mode: item.mode || 'entrada' })
+        });
+        synced++;
+      } catch (err) {
+        if (err.status === 409 || err.status === 404) {
+          // Ya registrado o código inválido: no bloquear la cola
+        } else {
+          remaining.push(item);
+        }
+      }
+    }
+    saveOfflineQueue(remaining);
+    if (synced > 0) showToast('Sincronizadas ' + synced + ' marcación(es) offline.');
   }
 
-  function canManage(session, roles) { return session && roles.indexOf(session.role) !== -1; }
-
-  function setActiveNav(navName) {
-    document.querySelectorAll('.sidebar-nav a[data-nav], .mobile-dock a[data-nav]').forEach(function (a) {
-      if (a.getAttribute('data-nav') === navName) a.classList.add('active');
-      else a.classList.remove('active');
-    });
+  // ==================== TEMA ====================
+  function applySavedTheme() {
+    var t = localStorage.getItem(THEME_KEY) || 'light';
+    document.body.classList.toggle('theme-dark', t === 'dark');
   }
 
-  // ==================== HELPERS HÍBRIDOS ====================
-  function hybridEvents() {
-    return apiFetch('/events').catch(function () {
-      var d = localEnsureData().data;
-      return {
-        events: (d.events || []).map(function (ev, idx) {
-          return {
-            id: ev.id || ('evt-' + idx),
-            title: ev.title || ev.nombre || 'Evento',
-            event_date: ev.event_date || ev.date || new Date().toISOString().slice(0, 10),
-            start_time: ev.start_time || '08:30',
-            tolerance_min: ev.tolerance_min || 15,
-            status: ev.status || 'abierto',
-            fine_amount: ev.fine_amount || 20
-          };
-        })
-      };
-    });
-  }
-
-  function hybridSocios(q, level) {
-    return apiFetch('/socios?q=' + encodeURIComponent(q || '') + '&level=' + encodeURIComponent(level || '')).catch(function () {
-      var store = localEnsureData();
-      var res = typeof store.findByQuery === 'function' ? store.findByQuery(q || '', 1, 80) : { results: store.data.socios };
-      var list = (res.results || []).map(function (s) {
-        return {
-          id: s.id, code: s.code, dni: s.dni, parent_name: s.parentName || s.parent_name,
-          barcode: s.barcode,
-          hijos: s.hijos || (s.studentName ? [{ student_name: s.studentName, level: s.level, grade_section: s.gradeSection || '' }] : []),
-          saldoPendiente: 0
-        };
-      });
-      if (level) list = list.filter(function (s) { return s.hijos.some(function (h) { return h.level === level; }); });
-      return { socios: list };
-    });
-  }
-
-  function hybridMarkAttendance(eventId, code, mode) {
-    return apiFetch('/events/' + eventId + '/attendance', {
-      method: 'POST', body: { code: code, mode: mode }
-    }).catch(function (err) {
-      if (err.status && err.status !== 404) throw err;
-      var store = localEnsureData();
-      var d = store.data;
-      if (d.blockedBarcodes.indexOf(code) !== -1) throw new Error('STICKER ANULADO: código dado de baja.');
-      var socio = (d.socios || []).find(function (s) {
-        return s.barcode === code || s.code === code.toUpperCase() || s.dni === code;
-      });
-      if (!socio) throw new Error('Socio no encontrado con ese código.');
-      var dup = (d.attendance || []).some(function (a) {
-        return String(a.eventId) === String(eventId) && String(a.socioId) === String(socio.id) && a.mode === mode;
-      });
-      if (dup) throw new Error('Asistencia ya registrada para este socio.');
-      d.attendance.push({ id: 'att-' + Date.now(), eventId: eventId, socioId: socio.id, mode: mode, status: 'puntual', timestamp: new Date().toISOString() });
-      if (typeof store.save === 'function') store.save();
-      return { status: 'puntual', socio: { ...socio, parent_name: socio.parentName || socio.parent_name } };
-    });
-  }
-
-  // ==================== CONSULTA PÚBLICA POR DNI ====================
+  // ==================== CONSULTA PÚBLICA DNI Y VERIFICACIÓN DE TICKET ====================
   function openPublicDniModal() {
     openModal({
       title: 'Consulta rápida por DNI',
-      subtitle: 'Ingresa el DNI del apoderado para ver su estado APAFA, asistencias y carné.',
+      subtitle: 'Revisa el estado de asistencia y aportes familiares.',
       bodyHtml:
-        '<form id="public-dni-form" class="scan-form">' +
-          '<input id="public-dni-input" type="text" placeholder="Ej. 12345678" required>' +
-          '<button type="submit">Consultar</button>' +
+        '<form id="pub-dni-form" class="toolbar">' +
+          '<input id="pub-dni-inp" class="grow mono" type="text" required placeholder="Ingresa DNI del apoderado">' +
+          '<button type="submit" class="btn btn-primary">Consultar</button>' +
         '</form>' +
-        '<div id="public-dni-result" style="margin-top:16px;"></div>',
+        '<div id="pub-dni-out"></div>',
       onMount: function () {
-        document.getElementById('public-dni-form').addEventListener('submit', function (e) {
+        document.getElementById('pub-dni-form').addEventListener('submit', async function (e) {
           e.preventDefault();
-          var dni = document.getElementById('public-dni-input').value.trim();
-          var resEl = document.getElementById('public-dni-result');
-          resEl.innerHTML = 'Consultando...';
-          fetch('/api/rcw/public/consulta-dni/' + encodeURIComponent(dni))
-            .then(function (r) {
-              var ct = r.headers.get('content-type') || '';
-              if (ct.indexOf('application/json') === -1) throw new Error('local');
-              return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); return d; });
-            })
-            .catch(function () {
-              var d = localEnsureData().data;
-              var s = (d.socios || []).find(function (item) { return item.dni === dni; });
-              if (!s) throw new Error('No se encontró un socio con ese DNI.');
-              return {
-                socio: { code: s.code, dni: s.dni, parent_name: s.parentName, barcode: s.barcode },
-                hijos: [{ student_name: s.studentName, level: s.level, grade_section: s.gradeSection || '' }],
-                asistencias: [],
-                saldoPendiente: 0
-              };
-            })
-            .then(function (data) {
-              var s = data.socio;
-              var hijosHtml = (data.hijos || []).map(function (h) {
-                return '<li>' + esc(h.student_name) + ' — ' + esc(h.level) + '</li>';
-              }).join('');
-              resEl.innerHTML =
-                '<div class="evento">' +
-                  '<strong>' + esc(s.parent_name) + '</strong> (' + esc(s.code) + ')<br>' +
-                  '<span>Sticker: <code>' + esc(s.barcode) + '</code></span> · ' +
-                  '<span class="badge ' + (data.saldoPendiente > 0 ? 'badge-warn' : 'badge-ok') + '">' +
-                    (data.saldoPendiente > 0 ? 'Deuda: S/ ' + Number(data.saldoPendiente).toFixed(2) : 'Al día') +
-                  '</span>' +
-                  '<ul style="margin:8px 0 0 18px;font-size:0.85rem;">' + hijosHtml + '</ul>' +
-                '</div>';
-            })
-            .catch(function (err) {
-              resEl.innerHTML = '<div class="scan-feedback err">' + esc(err.message) + '</div>';
-            });
+          var dni = document.getElementById('pub-dni-inp').value.trim();
+          var out = document.getElementById('pub-dni-out');
+          out.innerHTML = '<p style="font-size:0.84rem;color:var(--ink-muted);">Consultando...</p>';
+          try {
+            var res = await fetch('/api/rcw/public/consulta-dni/' + encodeURIComponent(dni));
+            var d = await res.json();
+            if (!res.ok) throw new Error(d.error || 'No encontrado');
+            var kids = (d.hijos || []).map(function (h) {
+              return esc(h.student_name) + ' (' + esc(h.level) + (h.grade_section ? ' ' + esc(h.grade_section) : '') + ')';
+            }).join(', ');
+            var atts = (d.asistencias || []).slice(0, 8).map(function (a) {
+              return '<tr><td>' + esc(a.event_date) + '</td><td>' + esc(a.title) + '</td><td><span class="badge badge-muted">' + esc(a.status) + '</span></td></tr>';
+            }).join('');
+            out.innerHTML =
+              '<div class="panel" style="margin-top:10px;">' +
+                '<strong>' + esc(d.socio.parent_name) + '</strong> · <span class="mono">' + esc(d.socio.code) + '</span>' +
+                (kids ? '<p style="margin:4px 0;font-size:0.8rem;color:var(--ink-muted);">Hijos: ' + kids + '</p>' : '') +
+                '<p style="margin:6px 0 0;font-size:0.84rem;">Saldo pendiente: <strong class="mono">' + money(d.saldoPendiente) + '</strong></p>' +
+              '</div>' +
+              (atts ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>Fecha</th><th>Evento</th><th>Estado</th></tr></thead><tbody>' + atts + '</tbody></table></div>' : '');
+          } catch (err) {
+            out.innerHTML = '<div class="scan-result err">' + esc(err.message) + '</div>';
+          }
         });
       }
     });
   }
 
-  // ==================== DASHBOARD BENTO ====================
-  function renderDashboard(session) {
-    var main = document.getElementById('main-content');
-    if (!main) return;
+  function openVerifyTicketModal(prefillCode) {
+    openModal({
+      title: 'Verificar comprobante / ticket APAFA',
+      subtitle: 'Confirma si un ticket térmico es auténtico y se encuentra vigente.',
+      bodyHtml:
+        '<form id="vt-form" class="toolbar">' +
+          '<input id="vt-inp" class="grow mono" type="text" required placeholder="Ej: TKT-2026-0001" value="' + esc(prefillCode || '') + '">' +
+          '<button type="submit" class="btn btn-primary">Verificar</button>' +
+        '</form>' +
+        '<div id="vt-out"></div>',
+      onMount: function () {
+        async function run(code) {
+          var out = document.getElementById('vt-out');
+          out.innerHTML = '<p style="font-size:0.84rem;color:var(--ink-muted);">Verificando...</p>';
+          try {
+            var res = await fetch('/api/rcw/public/verify-ticket/' + encodeURIComponent(code));
+            var d = await res.json();
+            if (!res.ok || !d.authentic) throw new Error(d.error || 'No encontrado');
+            var t = d.ticket;
+            var ok = t.status === 'vigente';
+            out.innerHTML =
+              '<div class="scan-result ' + (ok ? 'ok' : 'err') + '">' +
+                '<strong class="mono">' + esc(t.ticket_code) + ' — ' + (ok ? 'VIGENTE / AUTÉNTICO' : 'ANULADO') + '</strong>' +
+                '<p style="margin:6px 0 0;font-size:0.82rem;">Apoderado: <strong>' + esc(t.parent_name) + '</strong> (DNI ' + esc(t.dni) + ')</p>' +
+                '<p style="margin:2px 0 0;font-size:0.82rem;">Total: <strong class="mono">' + money(t.total_amount) + '</strong> · Método: ' + esc(t.payment_method) + '</p>' +
+                (t.void_reason ? '<p style="margin:4px 0 0;font-size:0.8rem;">Motivo anulación: ' + esc(t.void_reason) + '</p>' : '') +
+              '</div>';
+          } catch (err) {
+            out.innerHTML = '<div class="scan-result err">' + esc(err.message) + '</div>';
+          }
+        }
+        document.getElementById('vt-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          run(document.getElementById('vt-inp').value.trim());
+        });
+        if (prefillCode) run(prefillCode);
+      }
+    });
+  }
 
-    apiFetch('/kpis').catch(function () {
-      var d = localEnsureData().data;
-      var lvlCounts = { 'Inicial 668': 0, 'Primaria 7263': 0, 'Secundaria 7263': 0 };
-      (d.socios || []).forEach(function (s) { if (lvlCounts[s.level] !== undefined) lvlCounts[s.level]++; });
-      var attCounts = { puntual: 0, tardanza: 0, falta: 0, justificado: 0 };
-      (d.attendance || []).forEach(function (a) { var st = a.status || 'puntual'; if (attCounts[st] !== undefined) attCounts[st]++; });
-      var rec = 0, pend = 0;
-      (d.cuotas || []).forEach(function (c) { rec += Number(c.paid_amount || 0); if (c.status !== 'pagado' && c.status !== 'exonerado') pend += Math.max(0, Number(c.amount) - Number(c.paid_amount || 0)); });
-      return {
-        totalSocios: (d.socios || []).length,
-        eventos: { abiertos: (d.events || []).length, cerrados: 0 },
-        porNivel: Object.keys(lvlCounts).map(function (k) { return { level: k, total: lvlCounts[k] }; }),
-        asistenciasPorEstado: Object.keys(attCounts).map(function (k) { return { status: k, total: attCounts[k] }; }),
-        finanzas: { recaudado: rec, pendiente: pend }
-      };
-    }).then(function (kpis) {
-      var attMap = { puntual: 0, tardanza: 0, falta: 0, justificado: 0 };
-      (kpis.asistenciasPorEstado || []).forEach(function (r) { attMap[r.status] = r.total; });
-      var totalAtt = attMap.puntual + attMap.tardanza + attMap.falta + attMap.justificado;
-      var pctAsist = kpis.totalSocios ? Math.min(100, Math.round(((attMap.puntual + attMap.tardanza) / kpis.totalSocios) * 100)) : 0;
-      var rec = Number((kpis.finanzas && kpis.finanzas.recaudado) || 0);
-      var pend = Number((kpis.finanzas && kpis.finanzas.pendiente) || 0);
-      var pctRec = (rec + pend) > 0 ? Math.round((rec / (rec + pend)) * 100) : 100;
+  // ==================== LOGIN / SHELL ====================
+  function renderLoginState() {
+    stopAllCameras();
+    document.getElementById('login-screen').hidden = false;
+    document.getElementById('app-shell').hidden = true;
+    safeIcons();
+  }
+
+  function applyRoleMenu(role) {
+    document.querySelectorAll('[data-role]').forEach(function (el) {
+      var allowed = String(el.getAttribute('data-role') || '').split(',').map(function (s) { return s.trim(); });
+      var show = allowed.includes(role);
+      var li = el.closest('li');
+      if (li) li.classList.toggle('hidden', !show);
+      else el.classList.toggle('hidden', !show);
+    });
+  }
+
+  function enterApp() {
+    var sess = getSession();
+    if (!sess || !sess.user) return renderLoginState();
+    var u = sess.user;
+    document.getElementById('login-screen').hidden = true;
+    document.getElementById('app-shell').hidden = false;
+    document.getElementById('active-user').textContent = u.fullName || u.username;
+    document.getElementById('active-role').textContent = ROLE_LABELS[u.role] || u.role;
+    document.getElementById('sidebar-welcome').textContent = u.fullName || u.username;
+    applyRoleMenu(u.role);
+    updateNetworkBadges();
+    flushOfflineQueue();
+    navigate(u.role === 'vocal' ? 'asistencia' : (u.role === 'padres_familia' ? 'tarjeta' : 'dashboard'));
+  }
+
+  function destroyCharts() {
+    if (chartA) { try { chartA.destroy(); } catch {} chartA = null; }
+    if (chartB) { try { chartB.destroy(); } catch {} chartB = null; }
+  }
+
+  function navigate(view) {
+    stopAllCameras();
+    destroyCharts();
+    currentView = view;
+    document.getElementById('app-sidebar').classList.remove('open');
+    document.querySelectorAll('[data-nav]').forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-nav') === view);
+    });
+    var main = document.getElementById('main-content');
+    main.innerHTML = '<div class="panel"><p style="margin:0;color:var(--ink-muted);font-size:0.86rem;">Cargando...</p></div>';
+
+    if (view === 'dashboard') renderDashboard(main);
+    else if (view === 'asistencia') renderScannerView(main);
+    else if (view === 'tarjeta') renderParentCardView(main);
+    else if (view === 'stickers') renderStickersBatchView(main);
+    else if (view === 'padron') renderPadronView(main);
+    else if (view === 'justificaciones') renderJustificationsView(main);
+    else if (view === 'tesoreria') renderTesoreriaView(main);
+    else if (view === 'comunicados') renderComunicadosView(main);
+    else if (view === 'configuracion') renderConfigView(main);
+    else if (view === 'sistema') renderSistemaView(main);
+  }
+
+  // ==================== VISTA: DASHBOARD & KPIs POR ROL ====================
+  async function renderDashboard(main) {
+    var role = getSession().user.role;
+    if (role === 'padres_familia') {
+      return renderParentCardView(main);
+    }
+    try {
+      var k = await apiFetch('/kpis');
+      var cards = [];
+      if (role === 'presidente' || role === 'vicepresidente') {
+        cards = [
+          { l: 'Familias empadronadas', v: k.totalSocios + ' / ' + k.metaFamilias, s: 'Meta anual ~500 familias', cls: 'accent-green' },
+          { l: 'Asistencia última Asamblea', v: k.ultimaAsamblea.pct + '%', s: k.ultimaAsamblea.title },
+          { l: 'Asistencia última Faena', v: k.ultimaFaena.pct + '%', s: k.ultimaFaena.title },
+          { l: 'Recaudación cuota anual', v: k.cuotaAnual.pct + '%', s: money(k.cuotaAnual.cobrado) + ' de ' + money(k.cuotaAnual.proyectado), cls: 'accent-yellow' },
+          { l: 'Multas pendientes', v: money(k.multas.pendientes), s: 'Cobradas: ' + money(k.multas.cobradas) },
+          { l: 'Justificaciones por aprobar', v: k.justificaciones.pendientes, s: 'Recibidas: ' + k.justificaciones.recibidas }
+        ];
+      } else if (role === 'secretaria') {
+        cards = [
+          { l: 'Familias completas', v: k.completos, s: 'Pendientes de datos: ' + k.pendientesDatos, cls: 'accent-green' },
+          { l: 'Hermanos agrupados', v: k.hermanosAgrupados, s: 'Familias con 2+ hijos' },
+          { l: 'Stickers emitidos', v: k.stickers.emitidos, s: 'Pendientes: ' + k.stickers.pendientes + ' · Anulados: ' + k.stickers.anulados },
+          { l: 'Convocatorias activas', v: k.eventos.abiertos, s: 'Cerradas: ' + k.eventos.cerrados },
+          { l: 'Justificaciones recibidas', v: k.justificaciones.recibidas, s: 'Pendientes: ' + k.justificaciones.pendientes, cls: 'accent-yellow' }
+        ];
+      } else if (role === 'tesoreria') {
+        var byM = { Efectivo: 0, Yape: 0, Plin: 0, Transferencia: 0 };
+        (k.cajaHoy || []).forEach(function (r) { byM[r.payment_method] = r.total; });
+        var hoyTotal = byM.Efectivo + byM.Yape + byM.Plin + byM.Transferencia;
+        cards = [
+          { l: 'Ingreso de hoy', v: money(hoyTotal), s: 'Ef: ' + money(byM.Efectivo) + ' · Yape: ' + money(byM.Yape), cls: 'accent-green' },
+          { l: 'Plin / Transf. hoy', v: money(byM.Plin + byM.Transferencia), s: 'Plin: ' + money(byM.Plin) + ' · Transf: ' + money(byM.Transferencia) },
+          { l: 'Cuota anual acumulada', v: money(k.cuotaAnual.cobrado), s: k.cuotaAnual.pct + '% de la meta' },
+          { l: 'Multas pendientes', v: money(k.multas.pendientes), s: 'Cobradas: ' + money(k.multas.cobradas), cls: 'accent-yellow' },
+          { l: 'Tickets hoy', v: k.ticketsHoy.emitidos, s: 'Anulados hoy: ' + k.ticketsHoy.anulados }
+        ];
+      } else if (role === 'vocal') {
+        cards = [
+          { l: 'Puntuales (evento activo)', v: k.vocalLive.puntuales, s: k.vocalLive.eventTitle || 'Sin evento abierto', cls: 'accent-green' },
+          { l: 'Tardanzas', v: k.vocalLive.tardanzas, s: 'Registradas en puerta', cls: 'accent-yellow' },
+          { l: 'Pendientes por marcar', v: k.vocalLive.pendientes, s: 'Familias habilitadas' },
+          { l: 'Cola offline', v: getOfflineQueue().length, s: 'Pendientes de sincronizar' }
+        ];
+      } else {
+        // admin_soporte
+        var totalUsers = (k.usersByRole || []).reduce(function (a, b) { return a + (b.total || 0); }, 0);
+        cards = [
+          { l: 'Familias en SQLite', v: k.totalSocios, s: 'Meta ~500 familias', cls: 'accent-green' },
+          { l: 'Usuarios activos', v: totalUsers, s: 'Distribuidos en 7 roles' },
+          { l: 'Tickets emitidos hoy', v: k.ticketsHoy.emitidos, s: 'Anulados: ' + k.ticketsHoy.anulados },
+          { l: 'Eventos abiertos', v: k.eventos.abiertos, s: 'Cerrados: ' + k.eventos.cerrados }
+        ];
+      }
 
       main.innerHTML =
-        '<div class="hero-banner card-reveal-enter">' +
-          '<div>' +
-            '<h2>Bienvenido, ' + esc(session.fullName) + '</h2>' +
-            '<p>I.E. 7263 Roxanita Castro Witting (668-7263) · ' + esc(ROLE_LABELS[session.role] || session.role) + '</p>' +
-          '</div>' +
-          '<div class="hero-banner-actions">' +
-            (canManage(session, ['admin_soporte', 'presidente', 'vocal_puerta', 'apafa']) ? '<button type="button" class="btn-banner" id="kpi-go-asist">Abrir Escáner de Puerta</button>' : '') +
-            (canManage(session, ['admin_soporte', 'presidente', 'apafa']) ? '<button type="button" class="btn-banner-ghost" id="kpi-go-stick">Imprimir Stickers</button>' : '') +
+        '<div class="page-head">' +
+          '<div><h1>Panel Ejecutivo · ' + esc(ROLE_LABELS[role] || role) + '</h1><p>I.E. 7263 Roxanita Castro Witting (668-7263) · Indicadores en tiempo real</p></div>' +
+          '<div class="btn-row">' +
+            (role !== 'tesoreria' ? '<button type="button" class="btn btn-primary" data-go="asistencia"><i data-lucide="scan-barcode"></i> Ir a Escáner</button>' : '') +
+            (role === 'tesoreria' || role === 'presidente' ? '<button type="button" class="btn btn-gold" data-go="tesoreria"><i data-lucide="receipt"></i> Abrir Caja y Tickets</button>' : '') +
           '</div>' +
         '</div>' +
         '<div class="kpi-grid">' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:0"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="users"></i></span><span class="kpi-trend">Padrón</span></div><strong data-count-target="' + (kpis.totalSocios || 0) + '">0</strong><span class="kpi-sub">Familias registradas</span></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:1"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="calendar-check"></i></span><span class="kpi-trend">Activos</span></div><strong data-count-target="' + ((kpis.eventos && kpis.eventos.abiertos) || 0) + '">0</strong><span class="kpi-sub">Asambleas y faenas</span></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:2"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="check-circle-2"></i></span><span class="kpi-trend">' + pctAsist + '%</span></div><strong data-count-target="' + attMap.puntual + '">0</strong><span class="kpi-sub">Asistencias puntuales</span><div class="kpi-progress"><span style="width:0%" data-target-width="' + pctAsist + '%"></span></div></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:3"><div class="kpi-top"><span class="kpi-icon amber"><i data-lucide="clock"></i></span><span class="kpi-trend">Total ' + totalAtt + '</span></div><strong data-count-target="' + (attMap.tardanza + attMap.justificado) + '">0</strong><span class="kpi-sub">Tardanzas y justificados</span></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:4"><div class="kpi-top"><span class="kpi-icon"><i data-lucide="wallet"></i></span><span class="kpi-trend">' + pctRec + '%</span></div><strong data-count-target="' + rec + '" data-count-prefix="S/ " data-count-decimals="2">S/ 0.00</strong><span class="kpi-sub">Recaudado APAFA</span><div class="kpi-progress"><span style="width:0%" data-target-width="' + pctRec + '%"></span></div></div>' +
-          '<div class="kpi-card stagger-item" style="--stagger-i:5"><div class="kpi-top"><span class="kpi-icon danger"><i data-lucide="alert-circle"></i></span><span class="kpi-trend">Por cobrar</span></div><strong data-count-target="' + pend + '" data-count-prefix="S/ " data-count-decimals="2">S/ 0.00</strong><span class="kpi-sub">Saldo pendiente</span></div>' +
+          cards.map(function (c) {
+            return '<div class="kpi-card ' + (c.cls || '') + '">' +
+              '<span class="kpi-label">' + esc(c.l) + '</span>' +
+              '<strong class="kpi-val">' + esc(c.v) + '</strong>' +
+              '<span class="kpi-sub">' + esc(c.s) + '</span>' +
+            '</div>';
+          }).join('') +
         '</div>' +
-        '<div class="panel-grid">' +
-          '<div class="panel-card chart-card stagger-item" style="--stagger-i:6">' +
-            '<div><h3>Estudiantes por nivel educativo</h3><p class="chart-sub">Distribución actual del padrón escolar</p></div>' +
-            '<div class="chart-box"><canvas id="chart-niveles"></canvas></div>' +
-          '</div>' +
-          '<div class="panel-card chart-card stagger-item" style="--stagger-i:7">' +
-            '<div><h3>Distribución de asistencias</h3><p class="chart-sub">Resumen consolidado de marcas registradas</p></div>' +
-            '<div class="chart-box">' +
-              '<canvas id="chart-asistencia"></canvas>' +
-              '<div class="donut-center"><strong>' + totalAtt + '</strong><span>Marcas</span></div>' +
-            '</div>' +
-            '<div class="chart-legend-grid">' +
-              '<div class="legend-pill"><span class="legend-left"><span class="legend-dot" style="background:#059669"></span>Puntual</span><strong>' + attMap.puntual + '</strong></div>' +
-              '<div class="legend-pill"><span class="legend-left"><span class="legend-dot" style="background:#D97706"></span>Tardanza</span><strong>' + attMap.tardanza + '</strong></div>' +
-              '<div class="legend-pill"><span class="legend-left"><span class="legend-dot" style="background:#DC2626"></span>Falta</span><strong>' + attMap.falta + '</strong></div>' +
-              '<div class="legend-pill"><span class="legend-left"><span class="legend-dot" style="background:#2563EB"></span>Justificado</span><strong>' + attMap.justificado + '</strong></div>' +
-            '</div>' +
-          '</div>' +
+        '<div class="charts-grid">' +
+          '<div class="panel"><div class="panel-head"><h3>Estudiantes por nivel educativo</h3></div><div class="chart-box"><canvas id="rcw-chart-a"></canvas></div></div>' +
+          '<div class="panel"><div class="panel-head"><h3>Distribución de asistencias</h3></div><div class="chart-box"><canvas id="rcw-chart-b"></canvas></div></div>' +
         '</div>';
 
-      main.querySelectorAll('[data-count-target]').forEach(function (el) {
-        animateCountUp(
-          el,
-          parseFloat(el.getAttribute('data-count-target') || '0'),
-          el.getAttribute('data-count-prefix') || '',
-          parseInt(el.getAttribute('data-count-decimals') || '0', 10)
-        );
+      main.querySelectorAll('[data-go]').forEach(function (b) {
+        b.addEventListener('click', function () { navigate(b.getAttribute('data-go')); });
       });
-      requestAnimationFrame(function () {
-        main.querySelectorAll('[data-target-width]').forEach(function (bar) {
-          bar.style.width = bar.getAttribute('data-target-width');
-        });
-      });
-
-      var b1 = document.getElementById('kpi-go-asist');
-      if (b1) b1.addEventListener('click', function () { navigate('asistencia', session); });
-      var b2 = document.getElementById('kpi-go-stick');
-      if (b2) b2.addEventListener('click', function () { navigate('stickers', session); });
+      safeIcons();
 
       if (typeof Chart !== 'undefined') {
-        if (chartNiveles) chartNiveles.destroy();
-        if (chartAsistencia) chartAsistencia.destroy();
-        var nivelesLabels = (kpis.porNivel || []).map(function (n) { return n.level; });
-        var nivelesData = (kpis.porNivel || []).map(function (n) { return n.total; });
-        chartNiveles = new Chart(document.getElementById('chart-niveles'), {
+        var niveles = k.porNivel || [];
+        chartA = new Chart(document.getElementById('rcw-chart-a'), {
           type: 'bar',
           data: {
-            labels: nivelesLabels.length ? nivelesLabels : ['Inicial 668', 'Primaria 7263', 'Secundaria 7263'],
-            datasets: [{ data: nivelesData.length ? nivelesData : [0, 0, 0], backgroundColor: ['#059669', '#10B981', '#34D399'], borderRadius: 8, maxBarThickness: 44 }]
+            labels: niveles.length ? niveles.map(function (n) { return n.level; }) : ['Inicial 668', 'Primaria 7263', 'Secundaria 7263'],
+            datasets: [{ label: 'Estudiantes', data: niveles.length ? niveles.map(function (n) { return n.total; }) : [0, 0, 0], backgroundColor: ['#15803D', '#16A34A', '#EAB308'], borderRadius: 6 }]
           },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: { duration: 850, easing: 'easeOutQuart' },
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { grid: { display: false } },
-              y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.16)' } }
-            }
-          }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
-        chartAsistencia = new Chart(document.getElementById('chart-asistencia'), {
+        var ast = k.asistenciasPorEstado || [];
+        var astMap = {};
+        ast.forEach(function (a) { astMap[a.status] = a.total; });
+        var vals = [astMap.puntual || 0, astMap.tardanza || 0, astMap.falta || 0, astMap.justificado || 0];
+        var hasData = vals.some(function (v) { return v > 0; });
+        chartB = new Chart(document.getElementById('rcw-chart-b'), {
           type: 'doughnut',
           data: {
             labels: ['Puntual', 'Tardanza', 'Falta', 'Justificado'],
-            datasets: [{ data: [attMap.puntual, attMap.tardanza, attMap.falta, attMap.justificado], backgroundColor: ['#059669', '#D97706', '#DC2626', '#2563EB'], borderWidth: 0 }]
+            datasets: [{ data: hasData ? vals : [1, 0, 0, 0], backgroundColor: hasData ? ['#15803D', '#EAB308', '#B91C1C', '#1D4ED8'] : ['#E2E8F0', '#E2E8F0', '#E2E8F0', '#E2E8F0'], borderWidth: 0 }]
           },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '76%',
-            animation: { duration: 850, easing: 'easeOutQuart' },
-            plugins: { legend: { display: false } }
-          }
+          options: { responsive: true, maintainAspectRatio: false, cutout: '70%' }
         });
       }
-      safeIcons();
-    });
+    } catch (err) {
+      main.innerHTML = '<div class="scan-result err">' + esc(err.message) + '</div>';
+    }
   }
 
-  // ==================== ESTACIÓN DE ASISTENCIA "MODO PUERTA" ====================
-  function renderAsistencia(session) {
-    var main = document.getElementById('main-content');
-    if (!main) return;
-
-    hybridEvents().then(function (data) {
-      var events = data.events || [];
-      var currentMode = 'entrada';
+  // ==================== VISTA: ESCÁNER DUAL (QR + PISTOLA USB HID) ====================
+  async function renderScannerView(main) {
+    var role = getSession().user.role;
+    try {
+      var evRes = await apiFetch('/events');
+      cachedEvents = evRes.events || [];
+      if (!activeEventId && cachedEvents.length) {
+        var openEv = cachedEvents.find(function (e) { return e.status === 'abierto'; });
+        activeEventId = openEv ? openEv.id : cachedEvents[0].id;
+      }
+      var currentEv = cachedEvents.find(function (e) { return Number(e.id) === Number(activeEventId); }) || null;
+      var canManageEvents = ['presidente', 'secretaria', 'admin_soporte'].includes(role);
+      var isPres = role === 'presidente';
 
       main.innerHTML =
-        '<div class="page-head"><div><h2>Estación de Asistencia — Modo Puerta</h2>' +
-        '<p>Elige entre lector de código de barras (USB) o cámara, o usa el simulador para presentar la maqueta.</p></div>' +
-        '<div class="panel-actions">' +
-          (canManage(session, ['admin_soporte', 'presidente', 'apafa']) ? '<button type="button" class="btn-secondary-app" id="btn-new-ev">+ Nueva asamblea/faena</button>' : '') +
-          (canManage(session, ['admin_soporte', 'presidente', 'apafa']) ? '<button type="button" class="btn-secondary-app" id="btn-close-ev">Cerrar evento y acta</button>' : '') +
-        '</div></div>' +
-        '<div class="kiosk-grid">' +
-          '<div class="panel-card">' +
-            '<div class="scanner-status"><span class="scanner-dot"></span><span id="scanner-status-txt">Pistola USB lista — escanea el sticker</span></div>' +
-            '<div class="field"><label for="att-event">Evento activo</label><select id="att-event">' +
-              events.map(function (ev) {
-                return '<option value="' + ev.id + '">' + esc(ev.title) + ' (' + esc(ev.event_date) + ' · ' + esc(ev.status) + ')</option>';
-              }).join('') +
-            '</select></div>' +
-            '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">' +
-              '<div class="seg-control" id="method-seg">' +
-                '<button type="button" class="seg-btn active" data-method="usb">Lector USB</button>' +
-                '<button type="button" class="seg-btn" data-method="cam">Cámara</button>' +
-              '</div>' +
-              '<div class="seg-control" id="mode-seg">' +
-                '<button type="button" class="seg-btn active" data-mode="entrada">Entrada</button>' +
-                '<button type="button" class="seg-btn" data-mode="presente">Presente</button>' +
-                '<button type="button" class="seg-btn" data-mode="salida">Salida</button>' +
-              '</div>' +
-            '</div>' +
-            '<form id="scan-form" class="scan-form">' +
-              '<input id="scan-input" class="scan-input-lg" type="text" placeholder="Escanea sticker (6687263XXXX) o DNI..." autocomplete="off" autofocus>' +
-              '<button type="submit">Marcar</button>' +
-            '</form>' +
-            '<div id="cam-wrap" hidden class="cam-wrap">' +
-              '<div class="cam-viewport">' +
-                '<video id="cam-video" autoplay playsinline muted hidden></video>' +
-                '<div id="cam-placeholder" class="cam-placeholder">Visor de cámara listo.<br>Activa la cámara real o simula una lectura.</div>' +
-                '<div class="cam-overlay"><div class="scan-laser"></div></div>' +
-              '</div>' +
-              '<div class="panel-actions">' +
-                '<button type="button" id="btn-cam-start">Activar cámara real</button>' +
-                '<button type="button" class="btn-secondary-app" id="btn-cam-sim">Simular lectura cámara</button>' +
-                '<button type="button" class="btn-secondary-app" id="btn-cam-stop" hidden>Detener</button>' +
-              '</div>' +
-            '</div>' +
-            '<div id="scan-feedback" class="scan-feedback">Esperando lectura de tarjeta APAFA...</div>' +
-            '<div class="demo-sim-bar">' +
-              '<span>Demo cliente:</span>' +
-              '<button type="button" class="btn-secondary-app" id="sim-ok">Simular válido</button>' +
-              '<button type="button" class="btn-secondary-app" id="sim-dup">Simular duplicado</button>' +
-              '<button type="button" class="btn-secondary-app" id="sim-anulado">Simular anulado</button>' +
-              (canManage(session, ['admin_soporte', 'presidente', 'apafa']) ? '<button type="button" class="btn-secondary-app" id="btn-justify">Justificar falta</button>' : '') +
-            '</div>' +
+        '<div class="page-head">' +
+          '<div><h1>Escáner y Control en Puerta</h1><p>Pistola USB HID (Code 128), cámara QR o respaldo por DNI.</p></div>' +
+          '<div class="btn-row">' +
+            (canManageEvents ? '<button type="button" class="btn btn-primary" id="btn-new-event"><i data-lucide="calendar-plus"></i> Nuevo evento</button>' : '') +
+            (currentEv && currentEv.status === 'abierto' && canManageEvents ? '<button type="button" class="btn btn-danger" id="btn-close-event"><i data-lucide="lock"></i> Cerrar evento</button>' : '') +
+            (currentEv && currentEv.status === 'cerrado' && isPres ? '<button type="button" class="btn btn-gold" id="btn-reopen-event"><i data-lucide="unlock"></i> Reabrir evento</button>' : '') +
+            (currentEv && canManageEvents ? '<button type="button" class="btn" id="btn-acta-event"><i data-lucide="file-text"></i> Acta PDF/Excel</button>' : '') +
           '</div>' +
-          '<div class="panel-card">' +
-            '<h3>Últimas entradas (Live Feed)</h3>' +
-            '<div id="att-live-feed" class="live-feed"></div>' +
+        '</div>' +
+        '<div class="toolbar">' +
+          '<select id="scan-event-sel" class="grow">' +
+            cachedEvents.map(function (e) {
+              return '<option value="' + e.id + '"' + (Number(e.id) === Number(activeEventId) ? ' selected' : '') + '>' +
+                esc(e.event_date) + ' · ' + esc(e.title) + ' (' + (e.status === 'cerrado' ? 'CERRADO' : 'ABIERTO') + ')' +
+              '</option>';
+            }).join('') +
+          '</select>' +
+          '<button type="button" class="btn" id="btn-sync-offline"><i data-lucide="refresh-cw"></i> Sincronizar cola (' + getOfflineQueue().length + ')</button>' +
+        '</div>' +
+        '<div class="scanner-grid">' +
+          '<div class="panel">' +
+            '<div class="panel-head"><h3>Marcar asistencia (Pistola USB / QR / DNI)</h3>' +
+              (currentEv && currentEv.status === 'cerrado' ? '<span class="badge badge-red">CERRADO Y BLOQUEADO</span>' : '<span class="badge badge-green">ABIERTO</span>') +
+            '</div>' +
+            '<form id="scan-form">' +
+              '<input id="scan-input" class="scanner-input" type="text" autocomplete="off" placeholder="Escanea código RCW-26-XXXX o ingresa DNI + Enter">' +
+              '<div class="btn-row" style="margin-top:10px;">' +
+                '<button type="submit" class="btn btn-primary"><i data-lucide="check-circle-2"></i> Registrar</button>' +
+                '<button type="button" class="btn" id="btn-toggle-cam"><i data-lucide="camera"></i> Cámara QR</button>' +
+              '</div>' +
+            '</form>' +
+            '<video id="qr-video" class="hidden" playsinline muted></video>' +
+            '<div id="scan-feedback"></div>' +
+          '</div>' +
+          '<div class="panel">' +
+            '<div class="panel-head"><h3>Últimos ingresos en vivo</h3></div>' +
+            '<div id="scan-live-list" class="table-wrap"></div>' +
           '</div>' +
         '</div>';
 
-      var evSel = document.getElementById('att-event');
-      var scanInput = document.getElementById('scan-input');
-      var feedback = document.getElementById('scan-feedback');
-      var feedEl = document.getElementById('att-live-feed');
+      safeIcons();
 
-      document.querySelectorAll('#mode-seg .seg-btn').forEach(function (b) {
-        b.addEventListener('click', function () {
-          document.querySelectorAll('#mode-seg .seg-btn').forEach(function (x) { x.classList.remove('active'); });
-          b.classList.add('active');
-          currentMode = b.getAttribute('data-mode');
-          scanInput.focus();
-        });
+      var inp = document.getElementById('scan-input');
+      if (inp) inp.focus();
+
+      document.getElementById('scan-event-sel').addEventListener('change', function () {
+        activeEventId = Number(this.value);
+        renderScannerView(main);
       });
 
-      function loadAttendanceList() {
-        if (!evSel.value) return;
-        apiFetch('/events/' + evSel.value + '/attendance').catch(function () {
-          var d = localEnsureData().data;
-          var list = (d.attendance || []).filter(function (a) { return String(a.eventId) === String(evSel.value); });
-          return {
-            attendance: list.slice(-12).reverse().map(function (a) {
-              var s = (d.socios || []).find(function (item) { return String(item.id) === String(a.socioId); }) || {};
-              return { created_at: a.timestamp || '', code: s.code || a.socioId, barcode: s.barcode || '-', parent_name: s.parentName || s.parent_name || '-', status: a.status || 'puntual' };
-            })
-          };
-        }).then(function (res) {
-          var items = (res.attendance || []).slice(0, 10);
-          feedEl.innerHTML = items.map(function (a) {
-            var cls = a.status === 'puntual' ? 'badge-ok' : (a.status === 'tardanza' || a.status === 'justificado' ? 'badge-warn' : 'badge-err');
-            return (
-              '<div class="feed-item">' +
-                '<div class="feed-left"><span class="avatar-circle">' + esc(getInitials(a.parent_name)) + '</span><div><strong style="font-size:0.85rem;">' + esc(a.parent_name) + '</strong><div style="font-size:0.75rem;color:var(--ink-muted);"><code>' + esc(a.barcode) + '</code> · ' + esc((a.created_at || '').slice(11, 19)) + '</div></div></div>' +
-                '<span class="badge ' + cls + '">' + esc(a.status) + '</span>' +
-              '</div>'
-            );
-          }).join('') || '<p style="color:var(--ink-muted);font-size:0.85rem;">Aún no hay marcas en este evento.</p>';
-        });
+      document.getElementById('btn-sync-offline').addEventListener('click', async function () {
+        await flushOfflineQueue();
+        loadLiveList();
+        this.innerHTML = '<i data-lucide="refresh-cw"></i> Sincronizar cola (' + getOfflineQueue().length + ')';
+        safeIcons();
+      });
+
+      async function loadLiveList() {
+        if (!activeEventId) return;
+        try {
+          var res = await apiFetch('/events/' + activeEventId + '/attendance');
+          var rows = (res.attendance || []).slice(0, 15);
+          var el = document.getElementById('scan-live-list');
+          if (!el) return;
+          el.innerHTML = rows.length
+            ? '<table class="data-table"><thead><tr><th>Apoderado</th><th>Hora</th><th>Estado</th></tr></thead><tbody>' +
+              rows.map(function (r) {
+                var badgeCls = r.status === 'puntual' ? 'badge-green' : (r.status === 'tardanza' ? 'badge-yellow' : (r.status === 'falta' ? 'badge-red' : 'badge-blue'));
+                var timeStr = r.created_at ? String(r.created_at).slice(11, 16) : '';
+                return '<tr><td><strong>' + esc(r.parent_name) + '</strong><br><span class="mono" style="font-size:0.7rem;color:var(--ink-soft);">' + esc(r.barcode || r.code) + '</span></td>' +
+                  '<td class="mono">' + esc(timeStr) + '</td>' +
+                  '<td><span class="badge ' + badgeCls + '">' + esc(r.status) + '</span></td></tr>';
+              }).join('') +
+              '</tbody></table>'
+            : '<p style="font-size:0.82rem;color:var(--ink-muted);">Aún no hay marcaciones en este evento.</p>';
+        } catch {}
       }
 
-      function markCode(rawCode) {
-        var code = (rawCode || '').trim();
-        if (!code || !evSel.value) return;
-        if (!navigator.onLine) {
-          var q = getOfflineQueue();
-          q.push({ eventId: evSel.value, code: code, mode: currentMode, ts: Date.now() });
-          saveOfflineQueue(q);
-          playBeep(true);
-          feedback.className = 'scan-feedback warn subst-flash';
-          feedback.innerHTML = '<strong>Guardado Offline:</strong> <code>' + esc(code) + '</code> se sincronizará al volver el internet.';
-          return;
+      async function submitCode(rawCode) {
+        var code = normalizeBarcode(rawCode);
+        if (!code || !activeEventId) return;
+        var fb = document.getElementById('scan-feedback');
+        try {
+          var res = await apiFetch('/events/' + activeEventId + '/attendance', {
+            method: 'POST',
+            body: JSON.stringify({ code: code, mode: 'entrada' })
+          });
+          playTone(res.status === 'tardanza' ? 'warn' : 'ok');
+          var d = res.deuda || {};
+          var debtHtml = d.saldoPendiente > 0
+            ? '<span class="badge badge-yellow">' + (d.cuotaPendiente > 0 ? 'Pendiente cuota · ' : '') + 'Multas: ' + money(d.multasPendientes) + '</span>'
+            : '<span class="badge badge-green">Al día</span>';
+          fb.innerHTML =
+            '<div class="scan-result ' + (res.status === 'tardanza' ? 'warn' : 'ok') + '">' +
+              '<strong>' + esc(res.socio.parent_name) + ' — ' + esc(res.status.toUpperCase()) + '</strong> ' + debtHtml +
+              '<p style="margin:4px 0 0;font-size:0.78rem;">DNI <span class="mono">' + esc(res.socio.dni) + '</span> · Sticker <span class="mono">' + esc(res.socio.barcode || res.socio.code) + '</span></p>' +
+            '</div>';
+          loadLiveList();
+        } catch (err) {
+          if (!navigator.onLine) {
+            var q = getOfflineQueue();
+            q.push({ eventId: activeEventId, code: code, mode: 'entrada', queuedAt: new Date().toISOString() });
+            saveOfflineQueue(q);
+            playTone('warn');
+            fb.innerHTML = '<div class="scan-result warn"><strong>Guardado sin conexión</strong> — Se sincronizará automáticamente al recuperar señal (<span class="mono">' + esc(code) + '</span>).</div>';
+            return;
+          }
+          playTone('err');
+          var extra = '';
+          if (err.data && err.data.duplicate && err.data.socio) {
+            extra = '<p style="margin:4px 0 0;font-size:0.78rem;">' + esc(err.data.socio.parent_name) + ' · Primera marca: <strong class="mono">' + esc(err.data.firstScanAt) + '</strong> (' + esc(err.data.markedBy || 'puerta') + ')</p>';
+          }
+          fb.innerHTML = '<div class="scan-result err"><strong>' + esc(err.message) + '</strong>' + extra + '</div>';
+        } finally {
+          inp.value = '';
+          inp.focus();
         }
-        hybridMarkAttendance(evSel.value, code, currentMode).then(function (res) {
-          playBeep(true);
-          feedback.className = 'scan-feedback ok subst-flash';
-          feedback.innerHTML =
-            '<div class="cell-user"><span class="avatar-circle">' + esc(getInitials(res.socio.parent_name)) + '</span><div><strong>' + esc(res.socio.parent_name) + '</strong> · <span class="badge badge-ok">' + esc(res.status.toUpperCase()) + '</span><div style="font-size:0.8rem;">Código: <code>' + esc(res.socio.code) + '</code></div></div></div>';
-          showToast('Marcado: ' + res.socio.parent_name, 'ok');
-          loadAttendanceList();
-        }).catch(function (err) {
-          playBeep(false);
-          feedback.className = 'scan-feedback err subst-flash';
-          feedback.innerHTML = '<strong>Alerta:</strong> ' + esc(err.message);
-          showToast(err.message, 'err');
-        });
       }
 
       document.getElementById('scan-form').addEventListener('submit', function (e) {
         e.preventDefault();
-        markCode(scanInput.value);
-        scanInput.value = '';
-        scanInput.focus();
-      });
-      evSel.addEventListener('change', loadAttendanceList);
-
-      var btnNew = document.getElementById('btn-new-ev');
-      if (btnNew) {
-        btnNew.addEventListener('click', function () {
-          openModal({
-            title: 'Nueva Asamblea o Faena',
-            bodyHtml:
-              '<form id="form-new-ev">' +
-                '<div class="field"><label>Título</label><input id="ev-t" required placeholder="Ej. Faena General"></div>' +
-                '<div class="field"><label>Fecha</label><input id="ev-d" type="date" value="' + new Date().toISOString().slice(0, 10) + '" required></div>' +
-                '<div class="field"><label>Hora inicio</label><input id="ev-h" type="time" value="08:00"></div>' +
-                '<div class="modal-foot"><button type="submit">Crear evento</button></div>' +
-              '</form>',
-            onMount: function (close) {
-              document.getElementById('form-new-ev').addEventListener('submit', function (e) {
-                e.preventDefault();
-                var payload = { title: document.getElementById('ev-t').value, event_date: document.getElementById('ev-d').value, start_time: document.getElementById('ev-h').value, tolerance_min: 15, fine_amount: 20 };
-                apiFetch('/events', { method: 'POST', body: payload }).catch(function () {
-                  var st = localEnsureData();
-                  st.data.events.unshift({ id: 'evt-' + Date.now(), ...payload, status: 'abierto' });
-                  if (typeof st.save === 'function') st.save();
-                }).then(function () {
-                  close();
-                  showToast('Evento creado', 'ok');
-                  renderAsistencia(session);
-                });
-              });
-            }
-          });
-        });
-      }
-
-      var btnJust = document.getElementById('btn-justify');
-      if (btnJust) {
-        btnJust.addEventListener('click', function () {
-          openModal({
-            title: 'Justificar Inasistencia',
-            bodyHtml:
-              '<form id="form-just">' +
-                '<div class="field"><label>DNI del apoderado</label><input id="j-dni" required></div>' +
-                '<div class="field"><label>Motivo</label><textarea id="j-mot" rows="2" required>Motivo de salud / laboral</textarea></div>' +
-                '<div class="modal-foot"><button type="submit">Justificar y exonerar multa</button></div>' +
-              '</form>',
-            onMount: function (close) {
-              document.getElementById('form-just').addEventListener('submit', function (e) {
-                e.preventDefault();
-                var dni = document.getElementById('j-dni').value.trim();
-                var reason = document.getElementById('j-mot').value.trim();
-                hybridSocios(dni, '').then(function (r) {
-                  var socio = (r.socios || [])[0];
-                  if (!socio) throw new Error('Socio no encontrado');
-                  return apiFetch('/events/' + evSel.value + '/justify', { method: 'POST', body: { socio_id: socio.id, reason: reason } }).catch(function () {
-                    var st = localEnsureData();
-                    st.data.attendance.push({ id: 'att-' + Date.now(), eventId: evSel.value, socioId: socio.id, mode: 'justificado', status: 'justificado', timestamp: new Date().toISOString() });
-                    if (typeof st.save === 'function') st.save();
-                  });
-                }).then(function () {
-                  close();
-                  showToast('Falta justificada', 'ok');
-                  loadAttendanceList();
-                }).catch(function (err) { showToast(err.message, 'err'); });
-              });
-            }
-          });
-        });
-      }
-
-      var btnClose = document.getElementById('btn-close-ev');
-      if (btnClose) {
-        btnClose.addEventListener('click', function () {
-          openModal({
-            title: 'Cerrar evento y generar Acta',
-            subtitle: 'Se marcará falta a quienes no asistieron y se abrirá la vista de impresión del acta.',
-            bodyHtml: '<div class="modal-foot"><button type="button" id="confirm-close-ev">Confirmar cierre</button></div>',
-            onMount: function (close) {
-              document.getElementById('confirm-close-ev').addEventListener('click', function () {
-                apiFetch('/events/' + evSel.value + '/close', { method: 'POST' }).catch(function () {
-                  var d = localEnsureData().data;
-                  var total = (d.socios || []).length;
-                  var asist = (d.attendance || []).filter(function (a) { return String(a.eventId) === String(evSel.value); }).length;
-                  return { total: total, asistentes: asist, faltos: Math.max(0, total - asist) };
-                }).then(function (res) {
-                  close();
-                  var printable = document.getElementById('printable-card');
-                  if (printable) {
-                    printable.innerHTML =
-                      '<h2>ACTA DE CIERRE — I.E. 7263 ROXANITA CASTRO WITTING (668-7263)</h2>' +
-                      '<p><strong>Evento:</strong> ' + esc(evSel.options[evSel.selectedIndex].text) + '</p>' +
-                      '<p><strong>Total padrón:</strong> ' + res.total + ' | <strong>Asistentes:</strong> ' + res.asistentes + ' | <strong>Faltos:</strong> ' + res.faltos + '</p>' +
-                      '<br><br><p>__________________________ &nbsp;&nbsp;&nbsp; __________________________</p><p>Presidencia APAFA &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Secretaría / Vocal</p>';
-                    window.print();
-                  }
-                  showToast('Evento cerrado', 'ok');
-                });
-              });
-            }
-          });
-        });
-      }
-
-      var camWrap = document.getElementById('cam-wrap');
-      var camVideo = document.getElementById('cam-video');
-      var camPlaceholder = document.getElementById('cam-placeholder');
-      var btnCamStart = document.getElementById('btn-cam-start');
-      var btnCamStop = document.getElementById('btn-cam-stop');
-      var statusTxt = document.getElementById('scanner-status-txt');
-
-      document.querySelectorAll('#method-seg .seg-btn').forEach(function (b) {
-        b.addEventListener('click', function () {
-          document.querySelectorAll('#method-seg .seg-btn').forEach(function (x) { x.classList.remove('active'); });
-          b.classList.add('active');
-          var isCam = b.getAttribute('data-method') === 'cam';
-          camWrap.hidden = !isCam;
-          if (statusTxt) statusTxt.textContent = isCam ? 'Modo Cámara activo — apunta al sticker' : 'Pistola USB lista — escanea el sticker';
-          if (!isCam) { stopCamera(); camVideo.hidden = true; camPlaceholder.hidden = false; btnCamStop.hidden = true; scanInput.focus(); }
-        });
+        submitCode(inp.value);
       });
 
-      btnCamStart.addEventListener('click', function () {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Cámara no disponible', 'err'); return; }
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (stream) {
-          cameraStream = stream; camVideo.srcObject = stream;
-          camVideo.hidden = false; camPlaceholder.hidden = true; btnCamStop.hidden = false;
-          if ('BarcodeDetector' in window) {
-            var det = new window.BarcodeDetector({ formats: ['code_128', 'ean_13', 'qr_code'] });
-            cameraTimer = setInterval(function () {
-              det.detect(camVideo).then(function (codes) { if (codes && codes.length && codes[0].rawValue) markCode(codes[0].rawValue); }).catch(function () {});
-            }, 900);
-          }
-        }).catch(function () { showToast('No se pudo abrir la cámara', 'err'); });
-      });
-
-      btnCamStop.addEventListener('click', function () {
-        stopCamera(); camVideo.hidden = true; camPlaceholder.hidden = false; btnCamStop.hidden = true;
-      });
-
-      function simulateValidScan() {
-        var d = localEnsureData().data;
-        var s = (d.socios || [])[Math.floor(Math.random() * Math.min(20, (d.socios || []).length))];
-        if (!s) return;
-        scanInput.value = s.barcode;
-        markCode(s.barcode);
-      }
-
-      document.getElementById('btn-cam-sim').addEventListener('click', simulateValidScan);
-      document.getElementById('sim-ok').addEventListener('click', simulateValidScan);
-      document.getElementById('sim-dup').addEventListener('click', function () {
-        var d = localEnsureData().data;
-        var s = (d.socios || [])[0];
-        if (!s) return;
-        scanInput.value = s.barcode;
-        markCode(s.barcode);
-        setTimeout(function () { markCode(s.barcode); }, 180);
-      });
-      document.getElementById('sim-anulado').addEventListener('click', function () {
-        var d = localEnsureData().data;
-        var bad = '66872639999';
-        if (d.blockedBarcodes.indexOf(bad) === -1) d.blockedBarcodes.push(bad);
-        scanInput.value = bad;
-        markCode(bad);
-      });
-
-      loadAttendanceList();
-    });
-  }
-
-  // ==================== STICKERS A4 ====================
-  function renderStickers() {
-    var main = document.getElementById('main-content');
-    if (!main) return;
-    main.innerHTML =
-      '<div class="page-head"><div><h2>Stickers de Códigos de Barras</h2><p>Imprime hojas A4 calibradas y asocia o reasigna stickers.</p></div></div>' +
-      '<div class="panel-grid">' +
-        '<div class="panel-card"><h3>1. Hoja de stickers A4</h3>' +
-          '<div class="scan-controls">' +
-            '<div class="field"><label for="st-prefix">Prefijo</label><input id="st-prefix" value="6687263"></div>' +
-            '<div class="field"><label for="st-start">Inicio</label><input id="st-start" type="number" value="3001"></div>' +
-            '<div class="field"><label for="st-tpl">Plantilla A4</label><select id="st-tpl"><option value="24">3×8 (24)</option><option value="30">3×10 (30)</option><option value="40">4×10 (40)</option></select></div>' +
-          '</div>' +
-          '<div class="panel-actions"><button type="button" id="btn-gen-st">Generar</button><button type="button" class="btn-secondary-app" id="btn-print-st">Imprimir A4</button></div>' +
-          '<div id="sticker-preview" class="sticker-sheet"></div>' +
-        '</div>' +
-        '<div class="panel-card"><h3>2. Asociar / Reasignar sticker</h3>' +
-          '<div class="field"><label for="st-search">Buscar socio</label><input id="st-search" type="search" placeholder="DNI, código o nombre..."></div>' +
-          '<div id="st-socios"></div>' +
-        '</div>' +
-      '</div>';
-
-    function gen() {
-      var prefix = document.getElementById('st-prefix').value.trim() || '6687263';
-      var start = parseInt(document.getElementById('st-start').value || '3001', 10);
-      var qty = parseInt(document.getElementById('st-tpl').value || '24', 10);
-      var prev = document.getElementById('sticker-preview');
-      prev.className = 'sticker-sheet' + (qty === 40 ? ' cols-4' : '');
-      var html = '', codes = [];
-      for (var i = 0; i < qty; i++) {
-        var c = prefix + String(start + i).padStart(4, '0');
-        codes.push(c);
-        html += '<div class="sticker-item"><span>APAFA 668-7263</span><svg id="st-svg-' + i + '"></svg></div>';
-      }
-      prev.innerHTML = html;
-      if (typeof JsBarcode !== 'undefined') {
-        codes.forEach(function (c, idx) { try { JsBarcode('#st-svg-' + idx, c, { format: 'CODE128', width: 1.4, height: 34, fontSize: 10, margin: 3 }); } catch (e) {} });
-      }
-    }
-    document.getElementById('btn-gen-st').addEventListener('click', gen);
-    document.getElementById('btn-print-st').addEventListener('click', function () {
-      var prev = document.getElementById('sticker-preview');
-      if (!prev.innerHTML) gen();
-      document.getElementById('printable-card').innerHTML = '<div class="' + prev.className + '">' + prev.innerHTML + '</div>';
-      window.print();
-    });
-
-    var searchEl = document.getElementById('st-search');
-    var listEl = document.getElementById('st-socios');
-    function loadSocios(q) {
-      hybridSocios(q, '').then(function (res) {
-        listEl.innerHTML = (res.socios || []).slice(0, 6).map(function (s) {
-          return '<div class="evento"><strong>' + esc(s.parent_name) + '</strong> (' + esc(s.code) + ')<br><span>Actual: <code>' + esc(s.barcode || 'Sin asignar') + '</code></span><div class="scan-form" style="margin-top:8px;"><input type="text" placeholder="Nuevo código..." data-new-st="' + s.id + '"><button type="button" data-save-st="' + s.id + '">Reasignar</button></div></div>';
-        }).join('') || '<p>Sin resultados.</p>';
-        listEl.querySelectorAll('[data-save-st]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            var id = btn.getAttribute('data-save-st');
-            var val = listEl.querySelector('[data-new-st="' + id + '"]').value.trim();
-            if (!val) return;
-            apiFetch('/socios/' + id + '/reassign-sticker', { method: 'POST', body: { newBarcode: val, reason: 'Reasignación' } }).catch(function (err) {
-              if (err.status && err.status !== 404) throw err;
-              var store = localEnsureData();
-              var socio = (store.data.socios || []).find(function (s) { return String(s.id) === String(id); });
-              if (socio && socio.barcode) store.data.blockedBarcodes.push(socio.barcode);
-              if (typeof store.reassignBarcode === 'function') store.reassignBarcode(id, val);
-            }).then(function () {
-              showToast('Sticker actualizado y anterior anulado', 'ok');
-              loadSocios(searchEl.value);
-            }).catch(function (err) { showToast(err.message, 'err'); });
-          });
-        });
-      });
-    }
-    searchEl.addEventListener('input', function () { loadSocios(searchEl.value); });
-    gen(); loadSocios('');
-  }
-
-  // ==================== PADRÓN SAAS ====================
-  function renderCuotas(session) {
-    var main = document.getElementById('main-content');
-    if (!main) return;
-    var isAdmin = canManage(session, ['admin_soporte', 'presidente', 'apafa']);
-    var currentLevel = '';
-
-    main.innerHTML =
-      '<div class="page-head"><div><h2>Padrón de Socios y Familias</h2><p>Apoderados, hijos vinculados e importación masiva CSV.</p></div>' +
-      (isAdmin ? '<div class="panel-actions"><button type="button" id="btn-new-socio">+ Nuevo socio</button><button type="button" class="btn-secondary-app" id="btn-import-csv">Importar CSV</button></div>' : '') +
-      '</div>' +
-      '<div class="panel-card">' +
-        '<div class="table-toolbar">' +
-          '<input id="padron-q" type="search" style="max-width:320px;" placeholder="Buscar DNI, código, apoderado o sticker...">' +
-          '<div class="filter-pills" id="lvl-pills">' +
-            '<button type="button" class="pill-btn active" data-lvl="">Todos</button>' +
-            '<button type="button" class="pill-btn" data-lvl="Inicial 668">Inicial 668</button>' +
-            '<button type="button" class="pill-btn" data-lvl="Primaria 7263">Primaria 7263</button>' +
-            '<button type="button" class="pill-btn" data-lvl="Secundaria 7263">Secundaria 7263</button>' +
-          '</div>' +
-        '</div>' +
-        '<div id="padron-table"></div>' +
-      '</div>';
-
-    var qEl = document.getElementById('padron-q');
-    var tableEl = document.getElementById('padron-table');
-
-    function load() {
-      hybridSocios(qEl.value, currentLevel).then(function (res) {
-        var rows = (res.socios || []).slice(0, 30).map(function (s) {
-          var hijosTxt = (s.hijos || []).map(function (h) { return esc(h.student_name) + ' <span class="badge badge-info">' + esc(h.level) + '</span>'; }).join('<br>') || '-';
-          return '<tr><td><code>' + esc(s.code) + '</code></td><td>' + esc(s.dni) + '</td><td><div class="cell-user"><span class="avatar-circle">' + esc(getInitials(s.parent_name)) + '</span><strong>' + esc(s.parent_name) + '</strong></div></td><td>' + hijosTxt + '</td><td><code>' + esc(s.barcode) + '</code></td><td><span class="badge ' + (s.saldoPendiente > 0 ? 'badge-warn' : 'badge-ok') + '">' + (s.saldoPendiente > 0 ? 'S/ ' + Number(s.saldoPendiente).toFixed(2) : 'Al día') + '</span></td></tr>';
-        }).join('');
-        tableEl.innerHTML = '<table><thead><tr><th>Código</th><th>DNI</th><th>Apoderado</th><th>Hijos</th><th>Sticker</th><th>Estado</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6">Sin resultados.</td></tr>') + '</tbody></table>';
-      });
-    }
-
-    document.querySelectorAll('#lvl-pills .pill-btn').forEach(function (b) {
-      b.addEventListener('click', function () {
-        document.querySelectorAll('#lvl-pills .pill-btn').forEach(function (x) { x.classList.remove('active'); });
-        b.classList.add('active');
-        currentLevel = b.getAttribute('data-lvl');
-        load();
-      });
-    });
-    qEl.addEventListener('input', load);
-
-    var btnNew = document.getElementById('btn-new-socio');
-    if (btnNew) {
-      btnNew.addEventListener('click', function () {
-        openModal({
-          title: 'Registrar Nuevo Socio',
-          bodyHtml:
-            '<form id="form-new-socio">' +
-              '<div class="field"><label>DNI del apoderado</label><input id="ns-dni" required></div>' +
-              '<div class="field"><label>Nombre completo</label><input id="ns-nom" required></div>' +
-              '<div class="field"><label>Estudiante</label><input id="ns-est"></div>' +
-              '<div class="field"><label>Nivel</label><select id="ns-lvl"><option>Inicial 668</option><option selected>Primaria 7263</option><option>Secundaria 7263</option></select></div>' +
-              '<div class="modal-foot"><button type="submit">Guardar socio</button></div>' +
-            '</form>',
-          onMount: function (close) {
-            document.getElementById('form-new-socio').addEventListener('submit', function (e) {
-              e.preventDefault();
-              var dni = document.getElementById('ns-dni').value.trim();
-              var nom = document.getElementById('ns-nom').value.trim();
-              var est = document.getElementById('ns-est').value.trim();
-              var lvl = document.getElementById('ns-lvl').value;
-              apiFetch('/socios', { method: 'POST', body: { dni: dni, parent_name: nom, hijos: est ? [{ student_name: est, level: lvl }] : [] } }).catch(function () {
-                var st = localEnsureData();
-                var n = st.data.socios.length + 1;
-                st.data.socios.unshift({ id: 's-' + Date.now(), code: 'SOC-' + String(n).padStart(4, '0'), dni: dni, parentName: nom, studentName: est || 'Estudiante', level: lvl, barcode: '6687263' + String(n).padStart(4, '0'), status: 'Habilitado' });
-                if (typeof st.save === 'function') st.save();
-              }).then(function () { close(); showToast('Socio registrado', 'ok'); load(); });
-            });
-          }
-        });
-      });
-    }
-
-    var btnImp = document.getElementById('btn-import-csv');
-    if (btnImp) {
-      btnImp.addEventListener('click', function () {
-        var inp = document.createElement('input');
-        inp.type = 'file'; inp.accept = '.csv,text/csv';
-        inp.onchange = function (ev) {
-          var file = ev.target.files[0]; if (!file) return;
-          var reader = new FileReader();
-          reader.onload = function () {
-            var lines = String(reader.result || '').split(/\r?\n/).filter(Boolean);
-            var rows = lines.slice(1).map(function (line) {
-              var cols = line.split(',').map(function (c) { return c.replace(/^"|"$/g, '').trim(); });
-              return { dni: cols[0], parent_name: cols[1], student_name: cols[2], level: cols[3] || 'Primaria 7263' };
-            });
-            apiFetch('/socios/import', { method: 'POST', body: { rows: rows } }).catch(function () {
-              return { created: rows.length, updated: 0 };
-            }).then(function (r) { showToast('Importados: ' + r.created + ' nuevos', 'ok'); load(); });
-          };
-          reader.readAsText(file);
-        };
-        inp.click();
-      });
-    }
-    load();
-  }
-
-  // ==================== TESORERÍA, COMUNICADOS, REPORTES, AUDITORÍA, PERFIL ====================
-  function renderTesoreria() {
-    var main = document.getElementById('main-content');
-    if (!main) return;
-    main.innerHTML = '<div class="page-head"><div><h2>Cuotas y Multas APAFA</h2><p>Control de pagos anuales y multas por inasistencia.</p></div><button type="button" id="btn-new-cuota">+ Registrar cuota / multa</button></div><div id="cuotas-wrap" class="panel-card"></div>';
-
-    function load() {
-      apiFetch('/cuotas').catch(function () {
-        return { cuotas: localEnsureData().data.cuotas };
-      }).then(function (res) {
-        var rows = (res.cuotas || []).map(function (c) {
-          var cls = c.status === 'pagado' || c.status === 'exonerado' ? 'badge-ok' : 'badge-warn';
-          var btn = (c.status === 'pendiente' || c.status === 'parcial') ? '<button type="button" data-pay-id="' + c.id + '" data-pay-rem="' + (c.amount - c.paid_amount) + '">Pagar</button>' : '-';
-          return '<tr><td><strong>' + esc(c.parent_name) + '</strong><div style="font-size:0.75rem;color:var(--ink-muted);">' + esc(c.dni) + '</div></td><td>' + esc(c.concept) + '</td><td>S/ ' + Number(c.amount).toFixed(2) + '</td><td>S/ ' + Number(c.paid_amount).toFixed(2) + '</td><td><span class="badge ' + cls + '">' + esc(c.status) + '</span></td><td>' + btn + '</td></tr>';
-        }).join('');
-        var wrap = document.getElementById('cuotas-wrap');
-        wrap.innerHTML = '<table><thead><tr><th>Socio</th><th>Concepto</th><th>Monto</th><th>Pagado</th><th>Estado</th><th>Acción</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6">Sin registros.</td></tr>') + '</tbody></table>';
-        wrap.querySelectorAll('[data-pay-id]').forEach(function (b) {
-          b.addEventListener('click', function () {
-            var id = b.getAttribute('data-pay-id');
-            var rem = b.getAttribute('data-pay-rem');
-            openModal({
-              title: 'Registrar Pago',
-              bodyHtml: '<form id="form-pay"><div class="field"><label>Monto a pagar (S/)</label><input id="pay-amt" type="number" step="0.5" value="' + esc(rem) + '" required></div><div class="modal-foot"><button type="submit">Confirmar pago</button></div></form>',
-              onMount: function (close) {
-                document.getElementById('form-pay').addEventListener('submit', function (e) {
-                  e.preventDefault();
-                  var amt = parseFloat(document.getElementById('pay-amt').value || '0');
-                  apiFetch('/cuotas/' + id + '/pay', { method: 'POST', body: { amount: amt } }).catch(function () {
-                    var st = localEnsureData();
-                    var item = st.data.cuotas.find(function (x) { return String(x.id) === String(id); });
-                    if (item) { item.paid_amount = Math.min(item.amount, Number(item.paid_amount || 0) + amt); item.status = item.paid_amount >= item.amount ? 'pagado' : 'parcial'; if (typeof st.save === 'function') st.save(); }
-                  }).then(function () { close(); showToast('Pago registrado', 'ok'); load(); });
-                });
-              }
-            });
-          });
-        });
-      });
-    }
-
-    document.getElementById('btn-new-cuota').addEventListener('click', function () {
-      openModal({
-        title: 'Nueva Cuota o Multa',
-        bodyHtml:
-          '<form id="form-nc">' +
-            '<div class="field"><label>DNI del socio</label><input id="nc-dni" required></div>' +
-            '<div class="field"><label>Concepto</label><input id="nc-con" value="Cuota anual APAFA 2026" required></div>' +
-            '<div class="field"><label>Monto (S/)</label><input id="nc-amt" type="number" value="50" required></div>' +
-            '<div class="modal-foot"><button type="submit">Registrar</button></div>' +
-          '</form>',
-        onMount: function (close) {
-          document.getElementById('form-nc').addEventListener('submit', function (e) {
-            e.preventDefault();
-            var dni = document.getElementById('nc-dni').value.trim();
-            var concept = document.getElementById('nc-con').value.trim();
-            var amount = parseFloat(document.getElementById('nc-amt').value || '50');
-            hybridSocios(dni, '').then(function (r) {
-              var s = (r.socios || [])[0];
-              if (!s) throw new Error('Socio no encontrado');
-              return apiFetch('/cuotas', { method: 'POST', body: { socio_id: s.id, concept: concept, type: 'cuota', amount: amount } }).catch(function () {
-                var st = localEnsureData();
-                st.data.cuotas.unshift({ id: 'c-' + Date.now(), socio_id: s.id, parent_name: s.parent_name, dni: s.dni, concept: concept, type: 'cuota', amount: amount, paid_amount: 0, status: 'pendiente' });
-                if (typeof st.save === 'function') st.save();
-              });
-            }).then(function () { close(); showToast('Cuota registrada', 'ok'); load(); }).catch(function (err) { showToast(err.message, 'err'); });
-          });
-        }
-      });
-    });
-
-    load();
-  }
-
-  function renderDocumentos(session) {
-    var main = document.getElementById('main-content');
-    if (!main) return;
-    var isAdmin = canManage(session, ['admin_soporte', 'presidente', 'apafa']);
-    apiFetch('/comunicados').catch(function () {
-      var d = localEnsureData().data;
-      return { comunicados: (d.comunicados || []).map(function (c) { return { title: c.title, event_date: c.date || c.event_date || '', audience: c.audience || 'Todos', body: c.body || '' }; }) };
-    }).then(function (res) {
-      main.innerHTML =
-        '<div class="page-head"><div><h2>Comunicados Institucionales</h2><p>Avisos oficiales sincronizados con el sitio web.</p></div></div>' +
-        (isAdmin ? '<form id="form-com" class="panel-card"><h3>Publicar comunicado</h3><div class="field"><label>Título</label><input id="com-t" required></div><div class="field"><label>Público</label><select id="com-a"><option>Todos</option><option>Inicial 668</option><option>Primaria 7263</option><option>Secundaria 7263</option></select></div><div class="field"><label>Detalle</label><textarea id="com-b" rows="3" required></textarea></div><button type="submit">Publicar</button></form>' : '') +
-        '<div class="panel-card">' + ((res.comunicados || []).map(function (c) {
-          return '<div class="evento"><strong>' + esc(c.title) + '</strong> <span class="badge badge-info">' + esc(c.audience) + '</span><div style="font-size:0.78rem;color:var(--ink-muted);margin:4px 0;">' + esc(c.event_date || '') + '</div><p style="margin:0;">' + esc(c.body) + '</p></div>';
-        }).join('') || '<p>Sin comunicados.</p>') + '</div>';
-
-      var f = document.getElementById('form-com');
-      if (f) {
-        f.addEventListener('submit', function (e) {
-          e.preventDefault();
-          var payload = { title: document.getElementById('com-t').value, audience: document.getElementById('com-a').value, body: document.getElementById('com-b').value };
-          apiFetch('/comunicados', { method: 'POST', body: payload }).catch(function () {
-            var st = localEnsureData();
-            st.data.comunicados.unshift({ id: 'com-' + Date.now(), ...payload, date: new Date().toISOString().slice(0, 10) });
-            if (typeof st.save === 'function') st.save();
-          }).then(function () { showToast('Comunicado publicado', 'ok'); renderDocumentos(session); });
-        });
-      }
-    });
-  }
-
-  function renderReportes() {
-    var main = document.getElementById('main-content');
-    if (!main) return;
-    main.innerHTML = '<div class="page-head"><div><h2>Reportes y Exportación</h2><p>Descarga el padrón completo en formato CSV compatible con Excel.</p></div></div><div class="panel-card"><button type="button" id="rep-exp">Exportar socios (CSV)</button></div>';
-    document.getElementById('rep-exp').addEventListener('click', function () {
-      hybridSocios('', '').then(function (res) {
-        var store = getStore();
-        if (typeof store.exportCsv === 'function') store.exportCsv(res.socios || [], 'padron_rcw_668_7263.csv');
-      });
-    });
-  }
-
-  function renderUsuarios(session) {
-    var main = document.getElementById('main-content');
-    if (!main) return;
-    apiFetch('/audit').catch(function () {
-      var d = localEnsureData().data;
-      return { logs: (d.auditLogs || []).slice(-30).reverse().map(function (l) { return { created_at: l.timestamp || '', user_name: l.userId || 'system', action: l.action || '', details: l.details || '' }; }) };
-    }).then(function (res) {
-      var rows = (res.logs || []).map(function (l) {
-        return '<tr><td>' + esc(l.created_at) + '</td><td>' + esc(l.user_name) + '</td><td><span class="badge badge-info">' + esc(l.action) + '</span></td><td>' + esc(l.details) + '</td></tr>';
-      }).join('');
-      main.innerHTML =
-        '<div class="page-head"><div><h2>Auditoría y Respaldo</h2><p>Registro de acciones y descarga de base de datos.</p></div>' +
-        (session.role === 'admin_soporte' ? '<button type="button" id="btn-dl-backup">Descargar Backup (.db)</button>' : '') +
-        '</div><div class="panel-card"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">Sin registros.</td></tr>') + '</tbody></table></div>';
-      var b = document.getElementById('btn-dl-backup');
-      if (b) {
-        b.addEventListener('click', function () {
-          var s = getSession();
-          fetch('/api/rcw/backup', { headers: { Authorization: 'Bearer ' + (s ? s.token : '') } })
-            .then(function (r) { if (!r.ok) throw new Error('Solo disponible con backend activo'); return r.blob(); })
-            .then(function (blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rcw_apafa_backup.db'; a.click(); })
-            .catch(function (err) { showToast(err.message, 'warn'); });
-        });
-      }
-    });
-  }
-
-  function renderPerfil(session) {
-    var main = document.getElementById('main-content');
-    if (!main) return;
-    main.innerHTML = '<div class="page-head"><div><h2>Mi Perfil</h2></div></div><div class="panel-card"><div class="cell-user" style="margin-bottom:14px;"><span class="avatar-circle">' + esc(getInitials(session.fullName)) + '</span><div><strong>' + esc(session.fullName) + '</strong><div style="font-size:0.85rem;color:var(--ink-muted);">' + esc(ROLE_LABELS[session.role] || session.role) + '</div></div></div><p><strong>Usuario:</strong> <code>' + esc(session.username) + '</code></p><p><strong>Institución:</strong> I.E. 7263 Roxanita Castro Witting (668-7263) · UGEL 01</p></div>';
-  }
-
-  function navigate(navName, session) {
-    stopCamera();
-    setActiveNav(navName);
-    var main = document.getElementById('main-content');
-    if (main) { main.classList.remove('card-reveal-enter'); void main.offsetWidth; main.classList.add('card-reveal-enter'); }
-    if (navName === 'dashboard') renderDashboard(session);
-    else if (navName === 'asistencia') renderAsistencia(session);
-    else if (navName === 'stickers') renderStickers();
-    else if (navName === 'cuotas') renderCuotas(session);
-    else if (navName === 'tesoreria') renderTesoreria();
-    else if (navName === 'documentos') renderDocumentos(session);
-    else if (navName === 'reportes') renderReportes();
-    else if (navName === 'usuarios') renderUsuarios(session);
-    else if (navName === 'perfil') renderPerfil(session);
-    safeIcons();
-  }
-
-  function enterApp(session) {
-    var loginScreen = document.getElementById('login-screen');
-    var appShell = document.getElementById('app-shell');
-    if (loginScreen) { loginScreen.hidden = true; loginScreen.style.display = 'none'; }
-    if (appShell) { appShell.hidden = false; appShell.style.display = 'flex'; }
-    document.getElementById('active-user').textContent = session.fullName;
-    document.getElementById('active-role').textContent = ROLE_LABELS[session.role] || session.role;
-    document.getElementById('sidebar-welcome').textContent = session.fullName;
-
-    document.querySelectorAll('.sidebar-nav a[data-role], .mobile-dock a[data-role]').forEach(function (link) {
-      var allowed = (link.getAttribute('data-role') || '').split(',');
-      var show = allowed.indexOf(session.role) !== -1;
-      if (link.closest('li')) link.closest('li').hidden = !show;
-      else link.hidden = !show;
-    });
-
-    updateSyncBadge();
-    syncOfflineQueue();
-    navigate('dashboard', session);
-  }
-
-  function exitApp() {
-    stopCamera(); clearSession();
-    var loginScreen = document.getElementById('login-screen');
-    var appShell = document.getElementById('app-shell');
-    if (appShell) { appShell.hidden = true; appShell.style.display = 'none'; }
-    if (loginScreen) { loginScreen.hidden = false; loginScreen.style.display = 'flex'; }
-  }
-
-  function doLogin(username, password) {
-    var errEl = document.getElementById('login-error');
-    if (errEl) errEl.textContent = '';
-
-    fetch('/api/rcw/auth/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: username, password: password })
-    })
-      .then(function (r) {
-        var ct = r.headers.get('content-type') || '';
-        if (ct.indexOf('application/json') === -1) { var e = new Error('API no disponible'); e.isApiUnavailable = true; throw e; }
-        return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); return d; });
-      })
-      .then(function (data) {
-        var session = { token: data.token, username: data.user.username, role: data.user.role, fullName: data.user.fullName };
-        saveSession(session); enterApp(session);
-      })
-      .catch(function (err) {
-        var u = (username || '').trim().toLowerCase();
-        var demo = DEMO_ACCOUNTS[u];
-        if (demo && demo.pass === password && (err.isApiUnavailable || !navigator.onLine || !err.status)) {
-          var localSession = { token: '', username: u, role: demo.role, fullName: demo.fullName, localMode: true };
-          saveSession(localSession); enterApp(localSession);
+      document.getElementById('btn-toggle-cam').addEventListener('click', async function () {
+        if (cameraStream) { stopAllCameras(); return; }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Cámara no soportada en este navegador', 'err');
           return;
         }
-        if (errEl) errEl.textContent = err.message || 'Usuario o contraseña incorrectos.';
+        try {
+          var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          cameraStream = stream;
+          var video = document.getElementById('qr-video');
+          video.srcObject = stream;
+          video.classList.remove('hidden');
+          await video.play();
+          if ('BarcodeDetector' in window) {
+            var detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39'] });
+            var lastVal = '';
+            cameraTimer = setInterval(async function () {
+              if (!cameraStream) return;
+              try {
+                var codes = await detector.detect(video);
+                if (codes && codes[0] && codes[0].rawValue && codes[0].rawValue !== lastVal) {
+                  lastVal = codes[0].rawValue;
+                  submitCode(lastVal);
+                  setTimeout(function () { lastVal = ''; }, 2500);
+                }
+              } catch {}
+            }, 450);
+          } else {
+            showToast('Navegador sin BarcodeDetector nativo: usa lector USB o ingreso por DNI.', 'warn');
+          }
+        } catch {
+          showToast('No se pudo activar la cámara QR.', 'err');
+        }
       });
+
+      if (document.getElementById('btn-new-event')) {
+        document.getElementById('btn-new-event').addEventListener('click', function () {
+          openModal({
+            title: 'Convocar nuevo evento',
+            bodyHtml:
+              '<form id="ev-form">' +
+                '<div class="field"><label>Tipo</label><select id="ev-type"><option value="Asamblea APAFA">Asamblea APAFA</option><option value="Faena comunal">Faena comunal</option></select></div>' +
+                '<div class="field"><label>Título *</label><input id="ev-title" required placeholder="Ej: Asamblea General Q1"></div>' +
+                '<div class="grid-2">' +
+                  '<div class="field"><label>Fecha *</label><input id="ev-date" type="date" required value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+                  '<div class="field"><label>Hora inicio</label><input id="ev-time" type="time" value="08:00"></div>' +
+                '</div>' +
+                '<div class="field"><label>Lugar</label><input id="ev-loc" value="Local institucional, Huertos de Manchay"></div>' +
+                '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Crear evento</button></div>' +
+              '</form>',
+            onMount: function (close) {
+              document.getElementById('ev-form').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                try {
+                  var r = await apiFetch('/events', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      type: document.getElementById('ev-type').value,
+                      title: document.getElementById('ev-title').value,
+                      event_date: document.getElementById('ev-date').value,
+                      start_time: document.getElementById('ev-time').value,
+                      location: document.getElementById('ev-loc').value
+                    })
+                  });
+                  activeEventId = r.id;
+                  close();
+                  showToast('Evento creado correctamente.');
+                  renderScannerView(main);
+                } catch (err) { showToast(err.message, 'err'); }
+              });
+            }
+          });
+        });
+      }
+
+      if (document.getElementById('btn-close-event')) {
+        document.getElementById('btn-close-event').addEventListener('click', async function () {
+          if (!confirm('¿Cerrar y bloquear este evento? Se generarán multas automáticas para las familias sin asistencia ni justificación aprobada.')) return;
+          try {
+            var r = await apiFetch('/events/' + activeEventId + '/close', { method: 'POST' });
+            showToast('Evento cerrado. Asistentes: ' + r.asistentes + ', Faltas/multas: ' + r.faltos);
+            renderScannerView(main);
+          } catch (err) { showToast(err.message, 'err'); }
+        });
+      }
+
+      if (document.getElementById('btn-reopen-event')) {
+        document.getElementById('btn-reopen-event').addEventListener('click', function () {
+          openModal({
+            title: 'Reabrir evento cerrado (Presidencia)',
+            subtitle: 'Esta acción queda registrada en la auditoría institucional.',
+            bodyHtml:
+              '<form id="reopen-form">' +
+                '<div class="field"><label>Motivo obligatorio *</label><textarea id="reopen-reason" rows="3" required minlength="5" placeholder="Ej: Error de hora límite en puerta"></textarea></div>' +
+                '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-gold">Confirmar reapertura</button></div>' +
+              '</form>',
+            onMount: function (close) {
+              document.getElementById('reopen-form').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                try {
+                  await apiFetch('/events/' + activeEventId + '/reopen', {
+                    method: 'POST',
+                    body: JSON.stringify({ reason: document.getElementById('reopen-reason').value })
+                  });
+                  close();
+                  showToast('Evento reabierto.');
+                  renderScannerView(main);
+                } catch (err) { showToast(err.message, 'err'); }
+              });
+            }
+          });
+        });
+      }
+
+      if (document.getElementById('btn-acta-event')) {
+        document.getElementById('btn-acta-event').addEventListener('click', async function () {
+          try {
+            var data = await apiFetch('/events/' + activeEventId + '/acta');
+            openModal({
+              title: 'Acta de Asamblea / Faena',
+              subtitle: data.event.title + ' · Quórum: ' + data.quorum.pctAsistencia + '%',
+              bodyHtml:
+                '<div class="kpi-grid">' +
+                  '<div class="kpi-card"><span class="kpi-label">Presentes</span><strong class="kpi-val">' + data.quorum.presentes + '</strong></div>' +
+                  '<div class="kpi-card"><span class="kpi-label">Tardanzas</span><strong class="kpi-val">' + data.quorum.tardanzas + '</strong></div>' +
+                  '<div class="kpi-card"><span class="kpi-label">Faltas</span><strong class="kpi-val">' + data.quorum.faltas + '</strong></div>' +
+                '</div>' +
+                '<div class="btn-row" style="justify-content:flex-end;">' +
+                  '<button type="button" class="btn" id="acta-xls"><i data-lucide="file-spreadsheet"></i> Exportar Excel</button>' +
+                  '<button type="button" class="btn btn-primary" id="acta-pdf"><i data-lucide="printer"></i> Imprimir / PDF</button>' +
+                '</div>',
+              onMount: function (close) {
+                document.getElementById('acta-xls').addEventListener('click', function () { window.RcwImporter.exportActaExcel(data); });
+                document.getElementById('acta-pdf').addEventListener('click', function () { close(); window.RcwPrint.printActaAsamblea(data); });
+              }
+            });
+          } catch (err) { showToast(err.message, 'err'); }
+        });
+      }
+
+      loadLiveList();
+    } catch (err) {
+      main.innerHTML = '<div class="scan-result err">' + esc(err.message) + '</div>';
+    }
   }
 
-  function init() {
-    initTheme();
+  // ==================== VISTA: PADRÓN (~500 FAMILIAS) ====================
+  async function renderPadronView(main) {
+    var role = getSession().user.role;
+    var canEdit = ['presidente', 'secretaria', 'admin_soporte'].includes(role);
+    var page = 1;
+    var query = '';
+    var level = '';
+
+    main.innerHTML =
+      '<div class="page-head">' +
+        '<div><h1>Padrón y Familias</h1><p>Dimensionado para ~500 familias · Agrupación automática de hermanos.</p></div>' +
+        '<div class="btn-row">' +
+          (canEdit ? '<button type="button" class="btn" id="btn-bulk-import"><i data-lucide="file-spreadsheet"></i> Importar Excel/CSV</button>' : '') +
+          (canEdit ? '<button type="button" class="btn btn-primary" id="btn-new-socio"><i data-lucide="user-plus"></i> Nueva familia</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="toolbar">' +
+          '<input type="search" id="pad-search" class="grow" placeholder="Buscar por apoderado, DNI, código, sticker o estudiante...">' +
+          '<select id="pad-level"><option value="">Todos los niveles</option><option value="Inicial 668">Inicial 668</option><option value="Primaria 7263">Primaria 7263</option><option value="Secundaria 7263">Secundaria 7263</option></select>' +
+          '<span id="pad-total" class="mono" style="font-size:0.78rem;color:var(--ink-muted);">0 familias</span>' +
+        '</div>' +
+        '<div id="pad-table" class="table-wrap"></div>' +
+        '<div id="pad-pager" class="btn-row" style="justify-content:flex-end;margin-top:12px;"></div>' +
+      '</div>';
+
     safeIcons();
-    window.addEventListener('online', function () { updateSyncBadge(); syncOfflineQueue(); });
-    window.addEventListener('offline', updateSyncBadge);
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') {
-        var root = document.getElementById('modal-root');
-        if (root) root.innerHTML = '';
+
+    async function load() {
+      var res = await apiFetch('/socios?page=' + page + '&limit=50&q=' + encodeURIComponent(query) + '&level=' + encodeURIComponent(level));
+      document.getElementById('pad-total').textContent = res.total + ' familias';
+      var list = res.socios || [];
+      document.getElementById('pad-table').innerHTML = list.length
+        ? '<table class="data-table"><thead><tr><th>Código / Sticker</th><th>Apoderado / DNI</th><th>Estudiante(s)</th><th>Estado pago</th><th>Acciones</th></tr></thead><tbody>' +
+          list.map(function (s) {
+            var kids = (s.hijos || []).map(function (h) {
+              return esc(h.student_name) + ' <span style="color:var(--ink-soft);">(' + esc(h.level) + ')</span>';
+            }).join('<br>');
+            var msg = 'Hola ' + s.parent_name + ', le saludamos de la APAFA I.E. 7263 Roxanita Castro Witting (668-7263).' + (s.saldoPendiente > 0 ? ' Le recordamos su saldo pendiente de ' + money(s.saldoPendiente) + '.' : '');
+            var wa = waLink(s.phone, msg);
+            return '<tr>' +
+              '<td class="mono"><strong>' + esc(s.code) + '</strong><br><span style="font-size:0.72rem;color:var(--ink-soft);">' + esc(s.barcode || '—') + '</span></td>' +
+              '<td><strong>' + esc(s.parent_name) + '</strong>' + (s.hermanosCount >= 2 ? ' <span class="badge badge-yellow">' + s.hermanosCount + ' hnos.</span>' : '') + '<br><span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">DNI ' + esc(s.dni) + (s.phone ? ' · ' + esc(s.phone) : '') + '</span></td>' +
+              '<td style="font-size:0.78rem;">' + (kids || '<span style="color:var(--ink-soft);">Sin registrar</span>') + '</td>' +
+              '<td>' + (s.saldoPendiente > 0 ? '<span class="badge badge-yellow">Debe ' + money(s.saldoPendiente) + '</span>' : '<span class="badge badge-green">Al día</span>') + '</td>' +
+              '<td><div class="btn-row">' +
+                (wa ? '<a class="btn btn-sm btn-wa" href="' + wa + '" target="_blank" rel="noopener noreferrer">WA</a>' : '') +
+                (canEdit ? '<button type="button" class="btn btn-sm" data-stk-id="' + s.id + '" data-stk-name="' + esc(s.parent_name) + '">Sticker</button>' : '') +
+                '<button type="button" class="btn btn-sm" data-const-id="' + s.id + '">Constancia</button>' +
+              '</div></td>' +
+            '</tr>';
+          }).join('') +
+          '</tbody></table>'
+        : '<p style="font-size:0.84rem;color:var(--ink-muted);padding:12px 0;">No se encontraron familias.</p>';
+
+      document.querySelectorAll('[data-stk-id]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var sid = b.getAttribute('data-stk-id');
+          var sname = b.getAttribute('data-stk-name');
+          openModal({
+            title: 'Reasignar sticker',
+            subtitle: sname + ' — Mantiene intactos pagos, multas e historial de asistencia.',
+            bodyHtml:
+              '<form id="stk-form">' +
+                '<div class="field"><label>Nuevo código de sticker (QR / Code 128) *</label><input id="stk-new" class="mono" required placeholder="Ej: RCW-26-0999"></div>' +
+                '<div class="field"><label>Motivo</label><input id="stk-reason" value="Pérdida o deterioro de sticker"></div>' +
+                '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Reasignar</button></div>' +
+              '</form>',
+            onMount: function (close) {
+              document.getElementById('stk-form').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                try {
+                  await apiFetch('/socios/' + sid + '/reassign-sticker', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      newBarcode: document.getElementById('stk-new').value,
+                      reason: document.getElementById('stk-reason').value
+                    })
+                  });
+                  close();
+                  showToast('Sticker reasignado con éxito.');
+                  load();
+                } catch (err) { showToast(err.message, 'err'); }
+              });
+            }
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-const-id]').forEach(function (b) {
+        b.addEventListener('click', async function () {
+          try {
+            var data = await apiFetch('/constancia/' + b.getAttribute('data-const-id'));
+            window.RcwPrint.printNoAdeudo(data);
+          } catch (err) { showToast(err.message, 'warn'); }
+        });
+      });
+
+      var totalPages = Math.max(1, Math.ceil((res.total || 0) / 50));
+      document.getElementById('pad-pager').innerHTML =
+        '<button type="button" class="btn btn-sm" id="pg-prev"' + (page <= 1 ? ' disabled' : '') + '>Anterior</button>' +
+        '<span class="mono" style="font-size:0.78rem;">Página ' + page + ' / ' + totalPages + '</span>' +
+        '<button type="button" class="btn btn-sm" id="pg-next"' + (page >= totalPages ? ' disabled' : '') + '>Siguiente</button>';
+      document.getElementById('pg-prev').addEventListener('click', function () { page--; load(); });
+      document.getElementById('pg-next').addEventListener('click', function () { page++; load(); });
+    }
+
+    var searchTimer = null;
+    document.getElementById('pad-search').addEventListener('input', function () {
+      query = this.value.trim();
+      page = 1;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(load, 220);
+    });
+    document.getElementById('pad-level').addEventListener('change', function () { level = this.value; page = 1; load(); });
+
+    if (document.getElementById('btn-bulk-import')) {
+      document.getElementById('btn-bulk-import').addEventListener('click', function () {
+        window.RcwImporter.openBulkImportModal({ openModal: openModal, apiFetch: apiFetch, showToast: showToast, onSuccess: load });
+      });
+    }
+
+    if (document.getElementById('btn-new-socio')) {
+      document.getElementById('btn-new-socio').addEventListener('click', function () {
+        openModal({
+          title: 'Registrar familia',
+          subtitle: 'Si el DNI ya existe, el estudiante se agrupará automáticamente como hermano.',
+          bodyHtml:
+            '<form id="new-soc-form">' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>DNI apoderado *</label><input id="ns-dni" class="mono" required></div>' +
+                '<div class="field"><label>Teléfono / WhatsApp</label><input id="ns-phone" placeholder="987654321"></div>' +
+              '</div>' +
+              '<div class="field"><label>Nombre completo apoderado *</label><input id="ns-name" required></div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Estudiante *</label><input id="ns-kid" required></div>' +
+                '<div class="field"><label>Nivel</label><select id="ns-level"><option>Inicial 668</option><option selected>Primaria 7263</option><option>Secundaria 7263</option></select></div>' +
+              '</div>' +
+              '<div class="field"><label>Grado / Sección</label><input id="ns-grade" placeholder="Ej: 4to A"></div>' +
+              '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Guardar familia</button></div>' +
+            '</form>',
+          onMount: function (close) {
+            document.getElementById('new-soc-form').addEventListener('submit', async function (e) {
+              e.preventDefault();
+              try {
+                var r = await apiFetch('/socios', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    dni: document.getElementById('ns-dni').value,
+                    parent_name: document.getElementById('ns-name').value,
+                    phone: document.getElementById('ns-phone').value,
+                    hijos: [{
+                      student_name: document.getElementById('ns-kid').value,
+                      level: document.getElementById('ns-level').value,
+                      grade_section: document.getElementById('ns-grade').value
+                    }]
+                  })
+                });
+                close();
+                showToast(r.merged ? 'Hermano agrupado a la familia existente.' : 'Familia registrada: ' + r.code);
+                load();
+              } catch (err) { showToast(err.message, 'err'); }
+            });
+          }
+        });
+      });
+    }
+
+    load();
+  }
+
+  // ==================== VISTA: CARNÉS Y STICKERS A4 ====================
+  async function renderStickersBatchView(main) {
+    var res = await apiFetch('/socios?all=1');
+    var list = res.socios || [];
+    main.innerHTML =
+      '<div class="page-head">' +
+        '<div><h1>Carnés y Stickers A4</h1><p>Selecciona un lote de familias para imprimir tarjetas duales (QR + Code 128) con guías de corte.</p></div>' +
+        '<div class="btn-row">' +
+          '<button type="button" class="btn" id="stk-sel-all">Seleccionar todos</button>' +
+          '<button type="button" class="btn btn-primary" id="stk-print-a4"><i data-lucide="printer"></i> Imprimir lote A4</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="panel table-wrap">' +
+        '<table class="data-table"><thead><tr><th></th><th>Código / Sticker</th><th>Apoderado</th><th>DNI</th></tr></thead><tbody>' +
+        list.map(function (s) {
+          var checked = selectedBatchIds.has(s.id) ? ' checked' : '';
+          return '<tr><td><input type="checkbox" data-batch-id="' + s.id + '"' + checked + '></td>' +
+            '<td class="mono">' + esc(s.barcode || s.code) + '</td><td><strong>' + esc(s.parent_name) + '</strong></td><td class="mono">' + esc(s.dni) + '</td></tr>';
+        }).join('') +
+        '</tbody></table>' +
+      '</div>';
+    safeIcons();
+
+    main.querySelectorAll('[data-batch-id]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var id = Number(cb.getAttribute('data-batch-id'));
+        if (cb.checked) selectedBatchIds.add(id);
+        else selectedBatchIds.delete(id);
+      });
+    });
+
+    document.getElementById('stk-sel-all').addEventListener('click', function () {
+      var allSelected = selectedBatchIds.size === list.length;
+      selectedBatchIds.clear();
+      if (!allSelected) list.forEach(function (s) { selectedBatchIds.add(s.id); });
+      main.querySelectorAll('[data-batch-id]').forEach(function (cb) { cb.checked = !allSelected; });
+    });
+
+    document.getElementById('stk-print-a4').addEventListener('click', function () {
+      var chosen = list.filter(function (s) { return selectedBatchIds.has(s.id); });
+      if (!chosen.length) { showToast('Selecciona al menos una familia.', 'warn'); return; }
+      window.RcwPrint.printBatchA4Cards(chosen);
+    });
+  }
+
+  // ==================== VISTA: JUSTIFICACIONES Y EXONERACIONES ====================
+  async function renderJustificationsView(main) {
+    var role = getSession().user.role;
+    var isPres = role === 'presidente';
+    var res = await apiFetch('/justifications');
+    var list = res.justifications || [];
+
+    main.innerHTML =
+      '<div class="page-head">' +
+        '<div><h1>Justificaciones y Exoneraciones</h1><p>Recepción con sustento adjunto (foto/PDF) y aprobación en un clic por Presidencia.</p></div>' +
+        '<button type="button" class="btn btn-primary" id="btn-new-just"><i data-lucide="file-plus"></i> Nueva justificación</button>' +
+      '</div>' +
+      '<div class="panel table-wrap">' +
+        (list.length
+          ? '<table class="data-table"><thead><tr><th>Evento</th><th>Apoderado</th><th>Motivo</th><th>Adjunto</th><th>Estado</th><th>Acción</th></tr></thead><tbody>' +
+            list.map(function (j) {
+              var badge = j.status === 'aprobado' ? 'badge-green' : (j.status === 'rechazado' ? 'badge-red' : 'badge-yellow');
+              return '<tr>' +
+                '<td><strong>' + esc(j.event_title) + '</strong><br><span class="mono" style="font-size:0.7rem;">' + esc(j.event_date) + '</span></td>' +
+                '<td>' + esc(j.parent_name) + '<br><span class="mono" style="font-size:0.7rem;">DNI ' + esc(j.dni) + '</span></td>' +
+                '<td style="max-width:240px;">' + esc(j.reason) + '</td>' +
+                '<td>' + (j.attachment_file ? '<a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(j.attachment_file) + '" target="_blank" rel="noopener noreferrer">Ver archivo</a>' : '—') + '</td>' +
+                '<td><span class="badge ' + badge + '">' + esc(j.status) + '</span></td>' +
+                '<td>' + (isPres && j.status === 'pendiente'
+                  ? '<div class="btn-row"><button type="button" class="btn btn-sm btn-primary" data-jrev="aprobado" data-jid="' + j.id + '">Aprobar</button><button type="button" class="btn btn-sm btn-danger" data-jrev="rechazado" data-jid="' + j.id + '">Rechazar</button></div>'
+                  : '—') + '</td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table>'
+          : '<p style="font-size:0.84rem;color:var(--ink-muted);">No hay justificaciones registradas.</p>') +
+      '</div>';
+    safeIcons();
+
+    main.querySelectorAll('[data-jrev]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        try {
+          await apiFetch('/justifications/' + b.getAttribute('data-jid') + '/review', {
+            method: 'POST',
+            body: JSON.stringify({ status: b.getAttribute('data-jrev') })
+          });
+          showToast('Justificación ' + b.getAttribute('data-jrev') + '.');
+          renderJustificationsView(main);
+        } catch (err) { showToast(err.message, 'err'); }
+      });
+    });
+
+    document.getElementById('btn-new-just').addEventListener('click', async function () {
+      var evRes = await apiFetch('/events');
+      var socRes = role === 'padres_familia' ? { socios: [] } : await apiFetch('/socios?all=1');
+      openModal({
+        title: 'Registrar justificación',
+        bodyHtml:
+          '<form id="just-form">' +
+            '<div class="field"><label>Evento *</label><select id="jf-ev">' +
+              (evRes.events || []).map(function (e) { return '<option value="' + e.id + '">' + esc(e.event_date) + ' · ' + esc(e.title) + '</option>'; }).join('') +
+            '</select></div>' +
+            (role !== 'padres_familia'
+              ? '<div class="field"><label>Familia *</label><select id="jf-soc">' +
+                  (socRes.socios || []).map(function (s) { return '<option value="' + s.id + '">' + esc(s.parent_name) + ' (DNI ' + esc(s.dni) + ')</option>'; }).join('') +
+                '</select></div>'
+              : '') +
+            '<div class="field"><label>Motivo *</label><textarea id="jf-reason" rows="3" required></textarea></div>' +
+            '<div class="field"><label>Adjunto (foto o PDF, opcional)</label><input id="jf-file" type="file" accept="image/*,application/pdf"></div>' +
+            '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Enviar</button></div>' +
+          '</form>',
+        onMount: function (close) {
+          document.getElementById('just-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var fd = new FormData();
+            fd.append('event_id', document.getElementById('jf-ev').value);
+            if (document.getElementById('jf-soc')) fd.append('socio_id', document.getElementById('jf-soc').value);
+            fd.append('reason', document.getElementById('jf-reason').value);
+            var f = document.getElementById('jf-file').files[0];
+            if (f) fd.append('attachment', f);
+            try {
+              await apiFetch('/justifications', { method: 'POST', body: fd });
+              close();
+              showToast('Justificación registrada.');
+              renderJustificationsView(main);
+            } catch (err) { showToast(err.message, 'err'); }
+          });
+        }
+      });
+    });
+  }
+
+  // ==================== VISTA: TESORERÍA, TICKETS TÉRMICOS Y ARQUEO ====================
+  async function renderTesoreriaView(main) {
+    var today = new Date().toISOString().slice(0, 10);
+    var widthMm = '80';
+
+    main.innerHTML =
+      '<div class="page-head">' +
+        '<div><h1>Cuotas, Tickets Térmicos y Caja</h1><p>Cobro completo por concepto, recibos correlativos inalterables, voucher y arqueo diario.</p></div>' +
+        '<div class="btn-row">' +
+          '<select id="tkt-width" class="btn btn-sm"><option value="80">Ticket 80 mm</option><option value="58">Ticket 58 mm</option></select>' +
+          '<button type="button" class="btn btn-primary" id="btn-new-cobro"><i data-lucide="receipt"></i> Registrar cobro / Ticket</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="panel-head"><h3>Arqueo de caja</h3>' +
+          '<div class="btn-row">' +
+            '<input type="date" id="arq-from" value="' + today + '" class="btn btn-sm">' +
+            '<input type="date" id="arq-to" value="' + today + '" class="btn btn-sm">' +
+            '<button type="button" class="btn btn-sm" id="arq-load">Filtrar</button>' +
+            '<button type="button" class="btn btn-sm" id="arq-xls"><i data-lucide="file-spreadsheet"></i> Excel</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="arq-kpis" class="kpi-grid"></div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="panel-head"><h3>Historial de tickets</h3></div>' +
+        '<div id="tkt-table" class="table-wrap"></div>' +
+      '</div>';
+
+    safeIcons();
+    var lastArqueo = null;
+
+    async function loadArqueo() {
+      var from = document.getElementById('arq-from').value || today;
+      var to = document.getElementById('arq-to').value || from;
+      var arq = await apiFetch('/caja/arqueo?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to));
+      lastArqueo = arq;
+      document.getElementById('arq-kpis').innerHTML =
+        '<div class="kpi-card accent-green"><span class="kpi-label">Total cobrado</span><strong class="kpi-val">' + money(arq.totalCobrado) + '</strong><span class="kpi-sub">' + arq.emitidos + ' emitidos · ' + arq.anulados + ' anulados</span></div>' +
+        '<div class="kpi-card"><span class="kpi-label">Efectivo</span><strong class="kpi-val">' + money(arq.byMethod.Efectivo) + '</strong></div>' +
+        '<div class="kpi-card"><span class="kpi-label">Yape</span><strong class="kpi-val">' + money(arq.byMethod.Yape) + '</strong></div>' +
+        '<div class="kpi-card"><span class="kpi-label">Plin</span><strong class="kpi-val">' + money(arq.byMethod.Plin) + '</strong></div>' +
+        '<div class="kpi-card"><span class="kpi-label">Transferencia</span><strong class="kpi-val">' + money(arq.byMethod.Transferencia) + '</strong></div>';
+
+      var rows = arq.tickets || [];
+      document.getElementById('tkt-table').innerHTML = rows.length
+        ? '<table class="data-table"><thead><tr><th>Ticket</th><th>Apoderado</th><th>Método</th><th>Total</th><th>Voucher</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>' +
+          rows.map(function (t) {
+            var ok = t.status === 'vigente';
+            return '<tr>' +
+              '<td class="mono"><strong>' + esc(t.ticket_code) + '</strong>' + (t.reprint_count > 0 ? ' <span class="badge badge-muted">COPIA x' + t.reprint_count + '</span>' : '') + '</td>' +
+              '<td>' + esc(t.parent_name) + '<br><span class="mono" style="font-size:0.7rem;">DNI ' + esc(t.dni) + '</span></td>' +
+              '<td>' + esc(t.payment_method) + '</td>' +
+              '<td class="mono"><strong>' + money(t.total_amount) + '</strong></td>' +
+              '<td>' + (t.voucher_file ? '<a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(t.voucher_file) + '" target="_blank" rel="noopener noreferrer">Ver</a>' : '—') + '</td>' +
+              '<td><span class="badge ' + (ok ? 'badge-green' : 'badge-red') + '">' + esc(t.status.toUpperCase()) + '</span></td>' +
+              '<td><div class="btn-row">' +
+                '<button type="button" class="btn btn-sm" data-reprint="' + t.id + '">COPIA</button>' +
+                (ok ? '<button type="button" class="btn btn-sm btn-danger" data-void="' + t.id + '" data-vcode="' + esc(t.ticket_code) + '">Anular</button>' : '') +
+              '</div></td>' +
+            '</tr>';
+          }).join('') +
+          '</tbody></table>'
+        : '<p style="font-size:0.84rem;color:var(--ink-muted);">Sin tickets en el rango seleccionado.</p>';
+
+      document.querySelectorAll('[data-reprint]').forEach(function (b) {
+        b.addEventListener('click', async function () {
+          try {
+            var r = await apiFetch('/tickets/' + b.getAttribute('data-reprint') + '/reprint', { method: 'POST' });
+            window.RcwPrint.printThermalTicket(r.ticket, r.settings, document.getElementById('tkt-width').value, true);
+            loadArqueo();
+          } catch (err) { showToast(err.message, 'err'); }
+        });
+      });
+
+      document.querySelectorAll('[data-void]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var tid = b.getAttribute('data-void');
+          var tcode = b.getAttribute('data-vcode');
+          openModal({
+            title: 'Anular ticket ' + tcode,
+            subtitle: 'El ticket permanecerá visible como ANULADO en el historial y los conceptos volverán a pendiente.',
+            bodyHtml:
+              '<form id="void-form">' +
+                '<div class="field"><label>Motivo obligatorio *</label><textarea id="void-reason" rows="2" required minlength="4"></textarea></div>' +
+                '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-danger">Confirmar anulación</button></div>' +
+              '</form>',
+            onMount: function (close) {
+              document.getElementById('void-form').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                try {
+                  await apiFetch('/tickets/' + tid + '/void', {
+                    method: 'POST',
+                    body: JSON.stringify({ reason: document.getElementById('void-reason').value })
+                  });
+                  close();
+                  showToast('Ticket ' + tcode + ' anulado.');
+                  loadArqueo();
+                } catch (err) { showToast(err.message, 'err'); }
+              });
+            }
+          });
+        });
+      });
+    }
+
+    document.getElementById('tkt-width').addEventListener('change', function () { widthMm = this.value; });
+    document.getElementById('arq-load').addEventListener('click', loadArqueo);
+    document.getElementById('arq-xls').addEventListener('click', function () { window.RcwImporter.exportArqueoExcel(lastArqueo); });
+
+    document.getElementById('btn-new-cobro').addEventListener('click', async function () {
+      var socRes = await apiFetch('/socios?all=1');
+      var socios = socRes.socios || [];
+      openModal({
+        title: 'Registrar cobro y emitir ticket térmico',
+        subtitle: 'Cobro completo por concepto con numeración correlativa inalterable.',
+        bodyHtml:
+          '<form id="cobro-form">' +
+            '<div class="field"><label>Familia *</label><select id="cb-soc" required>' +
+              '<option value="">Selecciona apoderado...</option>' +
+              socios.map(function (s) {
+                return '<option value="' + s.id + '">' + esc(s.parent_name) + ' (DNI ' + esc(s.dni) + ') — Saldo: ' + money(s.saldoPendiente) + '</option>';
+              }).join('') +
+            '</select></div>' +
+            '<div id="cb-items" style="margin-bottom:12px;"></div>' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Método de pago *</label><select id="cb-method"><option>Efectivo</option><option>Yape</option><option>Plin</option><option>Transferencia</option></select></div>' +
+              '<div class="field"><label>Voucher / Comprobante (opcional)</label><input id="cb-voucher" type="file" accept="image/*,application/pdf"></div>' +
+            '</div>' +
+            '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary" id="cb-submit" disabled>Emitir Ticket e Imprimir</button></div>' +
+          '</form>',
+        onMount: function (close) {
+          var sel = document.getElementById('cb-soc');
+          var itemsBox = document.getElementById('cb-items');
+          var subBtn = document.getElementById('cb-submit');
+
+          sel.addEventListener('change', async function () {
+            if (!sel.value) { itemsBox.innerHTML = ''; subBtn.disabled = true; return; }
+            var cRes = await apiFetch('/cuotas?socio_id=' + encodeURIComponent(sel.value));
+            var pend = (cRes.cuotas || []).filter(function (c) { return c.status === 'pendiente' || c.status === 'parcial'; });
+            if (!pend.length) {
+              itemsBox.innerHTML = '<div class="scan-result ok">Esta familia no tiene cuotas ni multas pendientes.</div>';
+              subBtn.disabled = true;
+              return;
+            }
+            itemsBox.innerHTML = pend.map(function (c) {
+              var saldo = Math.max(0, Number(c.amount) - Number(c.paid_amount || 0));
+              return '<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer;">' +
+                '<span><input type="checkbox" name="cb-item" value="' + c.id + '" checked> ' + esc(c.concept) + '</span>' +
+                '<strong class="mono">' + money(saldo) + '</strong></label>';
+            }).join('');
+            subBtn.disabled = false;
+          });
+
+          document.getElementById('cobro-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var ids = Array.from(document.querySelectorAll('input[name="cb-item"]:checked')).map(function (el) { return Number(el.value); });
+            if (!ids.length) { showToast('Selecciona al menos un concepto.', 'warn'); return; }
+            var fd = new FormData();
+            fd.append('socio_id', sel.value);
+            fd.append('payment_method', document.getElementById('cb-method').value);
+            fd.append('item_ids', JSON.stringify(ids));
+            var v = document.getElementById('cb-voucher').files[0];
+            if (v) fd.append('voucher', v);
+            try {
+              var r = await apiFetch('/tickets', { method: 'POST', body: fd });
+              close();
+              showToast('Ticket emitido: ' + r.ticket.ticket_code);
+              window.RcwPrint.printThermalTicket(r.ticket, r.settings, widthMm, false);
+              loadArqueo();
+            } catch (err) { showToast(err.message, 'err'); }
+          });
+        }
+      });
+    });
+
+    loadArqueo();
+  }
+
+  // ==================== VISTA: COMUNICADOS ====================
+  async function renderComunicadosView(main) {
+    var role = getSession().user.role;
+    var canPost = ['presidente', 'secretaria', 'admin_soporte'].includes(role);
+    var res = await apiFetch('/comunicados');
+    var list = res.comunicados || [];
+    main.innerHTML =
+      '<div class="page-head"><div><h1>Comunicados Oficiales</h1><p>Avisos vigentes para toda la comunidad educativa 668-7263.</p></div>' +
+      (canPost ? '<button type="button" class="btn btn-primary" id="btn-new-com">Publicar comunicado</button>' : '') + '</div>' +
+      '<div class="grid-2">' +
+        list.map(function (c) {
+          return '<div class="panel"><span class="badge badge-green">' + esc(c.audience) + '</span><h3 style="margin:8px 0 6px;">' + esc(c.title) + '</h3><p style="margin:0;font-size:0.86rem;color:var(--ink-muted);">' + esc(c.body) + '</p><p class="mono" style="margin:10px 0 0;font-size:0.72rem;color:var(--ink-soft);">' + esc(c.event_date) + '</p></div>';
+        }).join('') +
+      '</div>';
+
+    if (document.getElementById('btn-new-com')) {
+      document.getElementById('btn-new-com').addEventListener('click', function () {
+        openModal({
+          title: 'Publicar comunicado',
+          bodyHtml:
+            '<form id="com-form">' +
+              '<div class="field"><label>Título *</label><input id="cm-title" required></div>' +
+              '<div class="field"><label>Dirigido a</label><select id="cm-aud"><option>Todos</option><option>Inicial 668</option><option>Primaria 7263</option><option>Secundaria 7263</option></select></div>' +
+              '<div class="field"><label>Mensaje *</label><textarea id="cm-body" rows="3" required></textarea></div>' +
+              '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Publicar</button></div>' +
+            '</form>',
+          onMount: function (close) {
+            document.getElementById('com-form').addEventListener('submit', async function (e) {
+              e.preventDefault();
+              try {
+                await apiFetch('/comunicados', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    title: document.getElementById('cm-title').value,
+                    audience: document.getElementById('cm-aud').value,
+                    body: document.getElementById('cm-body').value
+                  })
+                });
+                close();
+                showToast('Comunicado publicado.');
+                renderComunicadosView(main);
+              } catch (err) { showToast(err.message, 'err'); }
+            });
+          }
+        });
+      });
+    }
+  }
+
+  // ==================== VISTA: CONFIGURACIÓN Y FIRMAS (PRESIDENCIA) ====================
+  async function renderConfigView(main) {
+    var stRes = await apiFetch('/settings');
+    var st = stRes.settings || {};
+    cachedSettings = st;
+
+    main.innerHTML =
+      '<div class="page-head"><div><h1>Configuración y Firmas Digitales</h1><p>Montos oficiales de cuota anual, multas diferenciadas y sellos para constancias.</p></div></div>' +
+      '<div class="grid-2">' +
+        '<div class="panel">' +
+          '<div class="panel-head"><h3>Cuotas, multas y tolerancia</h3></div>' +
+          '<form id="cfg-form">' +
+            '<div class="field"><label>Cuota anual APAFA (S/)</label><input id="cfg-cuota" type="number" step="0.5" min="0" value="' + Number(st.cuota_anual_monto || 50) + '"></div>' +
+            '<div class="field"><label>Multa por falta a Asamblea (S/)</label><input id="cfg-asamblea" type="number" step="0.5" min="0" value="' + Number(st.multa_asamblea_monto || 20) + '"></div>' +
+            '<div class="field"><label>Multa por falta a Faena (S/)</label><input id="cfg-faena" type="number" step="0.5" min="0" value="' + Number(st.multa_faena_monto || 25) + '"></div>' +
+            '<div class="field"><label>Tolerancia de ingreso (minutos)</label><input id="cfg-tol" type="number" min="0" max="120" value="' + Number(st.tolerancia_minutos || 15) + '"></div>' +
+            '<button type="submit" class="btn btn-primary">Guardar configuración</button>' +
+          '</form>' +
+        '</div>' +
+        '<div class="panel">' +
+          '<div class="panel-head"><h3>Firmas y sellos digitales</h3></div>' +
+          '<div class="field"><label>Firma / Sello de Presidencia</label>' +
+            (st.firma_presidente_file ? '<img src="/api/rcw/uploads/' + encodeURIComponent(st.firma_presidente_file) + '" style="max-height:70px;margin-bottom:8px;border:1px solid var(--border);border-radius:8px;padding:4px;">' : '') +
+            '<input type="file" id="sig-pres" accept="image/png,image/jpeg,image/webp">' +
+          '</div>' +
+          '<div class="field"><label>Firma / Sello de Tesorería</label>' +
+            (st.firma_tesoreria_file ? '<img src="/api/rcw/uploads/' + encodeURIComponent(st.firma_tesoreria_file) + '" style="max-height:70px;margin-bottom:8px;border:1px solid var(--border);border-radius:8px;padding:4px;">' : '') +
+            '<input type="file" id="sig-tes" accept="image/png,image/jpeg,image/webp">' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById('cfg-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      try {
+        await apiFetch('/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            cuota_anual_monto: document.getElementById('cfg-cuota').value,
+            multa_asamblea_monto: document.getElementById('cfg-asamblea').value,
+            multa_faena_monto: document.getElementById('cfg-faena').value,
+            tolerancia_minutos: document.getElementById('cfg-tol').value
+          })
+        });
+        showToast('Configuración guardada.');
+      } catch (err) { showToast(err.message, 'err'); }
+    });
+
+    function bindSig(inputId, roleKey) {
+      document.getElementById(inputId).addEventListener('change', async function () {
+        var f = this.files[0];
+        if (!f) return;
+        var fd = new FormData();
+        fd.append('file', f);
+        try {
+          await apiFetch('/settings/signature/' + roleKey, { method: 'POST', body: fd });
+          showToast('Firma de ' + roleKey + ' actualizada.');
+          renderConfigView(main);
+        } catch (err) { showToast(err.message, 'err'); }
+      });
+    }
+    bindSig('sig-pres', 'presidente');
+    bindSig('sig-tes', 'tesoreria');
+  }
+
+  // ==================== VISTA: PORTAL PADRES DE FAMILIA ====================
+  async function renderParentCardView(main) {
+    try {
+      var data = await apiFetch('/padre/portal');
+      var s = data.socio;
+      var d = data.deuda || {};
+      var code = s.barcode || s.code;
+      var kids = (data.hijos || []).map(function (h) {
+        return esc(h.student_name) + ' (' + esc(h.level) + (h.grade_section ? ' ' + esc(h.grade_section) : '') + ')';
+      }).join(' · ');
+
+      main.innerHTML =
+        '<div class="page-head"><div><h1>Mi Tarjeta APAFA</h1><p>Presenta tu código QR o de barras en puerta para registrar tu asistencia.</p></div>' +
+        (d.saldoPendiente === 0 ? '<button type="button" class="btn btn-primary" id="btn-parent-const">Descargar No Adeudo</button>' : '') + '</div>' +
+        '<div class="kpi-grid">' +
+          '<div class="kpi-card accent-green"><span class="kpi-label">Cumplimiento propio</span><strong class="kpi-val">' + data.pctCumplimiento + '%</strong></div>' +
+          '<div class="kpi-card"><span class="kpi-label">Cuota anual</span><strong class="kpi-val">' + (d.cuotaPagada ? 'Pagada' : 'Pendiente') + '</strong></div>' +
+          '<div class="kpi-card accent-yellow"><span class="kpi-label">Multas pendientes</span><strong class="kpi-val">' + money(d.multasPendientes) + '</strong></div>' +
+          '<div class="kpi-card"><span class="kpi-label">Próximo evento</span><strong class="kpi-val" style="font-size:1rem;">' + esc(data.nextEvent ? data.nextEvent.event_date : 'Sin fecha') + '</strong><span class="kpi-sub">' + esc(data.nextEvent ? data.nextEvent.title : '') + '</span></div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+          '<div class="apafa-card">' +
+            '<div class="apafa-card-head"><div><strong>I.E. 7263 Roxanita Castro</strong><div class="mono" style="font-size:0.72rem;color:#FACC15;">APAFA · 668-7263</div></div><span class="mono">' + esc(s.code) + '</span></div>' +
+            '<div class="apafa-card-body">' +
+              '<div><strong style="font-size:1.05rem;">' + esc(s.parent_name) + '</strong><div class="mono" style="font-size:0.8rem;color:#475569;">DNI ' + esc(s.dni) + '</div>' +
+              (kids ? '<div style="font-size:0.78rem;color:#334155;margin-top:4px;">' + kids + '</div>' : '') + '</div>' +
+              '<div class="apafa-card-codes"><div id="parent-qr"></div><svg id="parent-bc"></svg></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="panel"><div class="panel-head"><h3>Mis comprobantes / tickets</h3></div>' +
+            ((data.tickets || []).length
+              ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>Ticket</th><th>Total</th><th>Estado</th><th>Voucher</th></tr></thead><tbody>' +
+                data.tickets.map(function (t) {
+                  return '<tr><td class="mono">' + esc(t.ticket_code) + '</td><td class="mono">' + money(t.total_amount) + '</td><td><span class="badge ' + (t.status === 'vigente' ? 'badge-green' : 'badge-red') + '">' + esc(t.status) + '</span></td>' +
+                    '<td>' + (t.voucher_file ? '<a class="btn btn-sm" href="/api/rcw/uploads/' + encodeURIComponent(t.voucher_file) + '" target="_blank" rel="noopener noreferrer">Ver</a>' : '—') + '</td></tr>';
+                }).join('') + '</tbody></table></div>'
+              : '<p style="font-size:0.84rem;color:var(--ink-muted);">Aún no registras tickets emitidos.</p>') +
+          '</div>' +
+        '</div>' +
+        '<div class="panel" style="margin-top:16px;"><div class="panel-head"><h3>Historial de asistencias</h3></div>' +
+          ((data.asistencias || []).length
+            ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>Fecha</th><th>Evento</th><th>Estado</th></tr></thead><tbody>' +
+              data.asistencias.map(function (a) {
+                return '<tr><td class="mono">' + esc(a.event_date) + '</td><td>' + esc(a.title) + '</td><td><span class="badge badge-muted">' + esc(a.status) + '</span></td></tr>';
+              }).join('') + '</tbody></table></div>'
+            : '<p style="font-size:0.84rem;color:var(--ink-muted);">Sin asistencias registradas aún.</p>') +
+        '</div>';
+
+      window.RcwPrint.renderQrInto(document.getElementById('parent-qr'), code, 92);
+      window.RcwPrint.renderBarcodeInto(document.getElementById('parent-bc'), code);
+
+      var btnConst = document.getElementById('btn-parent-const');
+      if (btnConst) {
+        btnConst.addEventListener('click', async function () {
+          try {
+            var c = await apiFetch('/constancia/' + s.id);
+            window.RcwPrint.printNoAdeudo(c);
+          } catch (err) { showToast(err.message, 'warn'); }
+        });
+      }
+    } catch (err) {
+      main.innerHTML = '<div class="scan-result err">' + esc(err.message) + '</div>';
+    }
+  }
+
+  // ==================== VISTA: AUDITORÍA, SISTEMA Y RESPALDOS ====================
+  async function renderSistemaView(main) {
+    var role = getSession().user.role;
+    var isAdmin = role === 'admin_soporte';
+    var auditRes = await apiFetch('/audit');
+    var sys = isAdmin ? await apiFetch('/system/status') : null;
+    var usersRes = isAdmin || role === 'presidente' ? await apiFetch('/users') : { users: [] };
+
+    main.innerHTML =
+      '<div class="page-head"><div><h1>Auditoría y Respaldos</h1><p>Trazabilidad completa de acciones críticas y descarga de copias en un clic.</p></div>' +
+        (isAdmin ? '<div class="btn-row"><button type="button" class="btn btn-primary" id="btn-dl-db">Descargar SQLite (.db)</button><button type="button" class="btn" id="btn-dl-json">Descargar JSON</button></div>' : '') +
+      '</div>' +
+      (sys
+        ? '<div class="kpi-grid">' +
+            '<div class="kpi-card accent-green"><span class="kpi-label">Uptime servidor</span><strong class="kpi-val">' + Math.round((sys.uptimeSec || 0) / 60) + ' min</strong><span class="kpi-sub">SQLite ' + esc(sys.dbMode || 'wal') + '</span></div>' +
+            '<div class="kpi-card"><span class="kpi-label">Tamaño BD</span><strong class="kpi-val">' + ((sys.dbSizeBytes || 0) / 1024).toFixed(1) + ' KB</strong></div>' +
+            '<div class="kpi-card"><span class="kpi-label">Familias / Tickets</span><strong class="kpi-val">' + sys.sociosTotal + ' / ' + sys.ticketsTotal + '</strong></div>' +
+            '<div class="kpi-card"><span class="kpi-label">Último backup auto</span><strong class="kpi-val" style="font-size:0.9rem;">' + esc(sys.latestBackup ? sys.latestBackup.filename : 'Hoy') + '</strong></div>' +
+          '</div>'
+        : '') +
+      '<div class="panel"><div class="panel-head"><h3>Cuentas directivas y vocales</h3>' + (isAdmin ? '<button type="button" class="btn btn-sm btn-primary" id="btn-new-user">+ Crear cuenta</button>' : '') + '</div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th></tr></thead><tbody>' +
+        (usersRes.users || []).map(function (u) {
+          return '<tr><td class="mono">' + esc(u.username) + '</td><td>' + esc(u.full_name) + '</td><td><span class="badge badge-green">' + esc(ROLE_LABELS[u.role] || u.role) + '</span></td><td>' + esc(u.status) + '</td></tr>';
+        }).join('') +
+        '</tbody></table></div></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Logs de auditoría recientes</h3></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>' +
+        (auditRes.logs || []).slice(0, 60).map(function (l) {
+          return '<tr><td class="mono" style="font-size:0.72rem;">' + esc(l.created_at) + '</td><td class="mono">' + esc(l.user_name) + '</td><td><span class="badge badge-muted">' + esc(l.action) + '</span></td><td style="font-size:0.78rem;">' + esc(l.details) + '</td></tr>';
+        }).join('') +
+        '</tbody></table></div></div>';
+
+    if (isAdmin) {
+      var dlWithAuth = async function (endpoint, fileName) {
+        var sess = getSession();
+        var res = await fetch('/api/rcw' + endpoint, { headers: { Authorization: 'Bearer ' + sess.token } });
+        if (!res.ok) { showToast('No se pudo descargar el respaldo', 'err'); return; }
+        var blob = await res.blob();
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      };
+      document.getElementById('btn-dl-db').addEventListener('click', function () { dlWithAuth('/backup', 'rcw_apafa_backup.db'); });
+      document.getElementById('btn-dl-json').addEventListener('click', function () { dlWithAuth('/backup/json', 'rcw_apafa_backup.json'); });
+      document.getElementById('btn-new-user').addEventListener('click', function () {
+        openModal({
+          title: 'Crear cuenta directiva / vocal',
+          bodyHtml:
+            '<form id="nu-form">' +
+              '<div class="grid-2"><div class="field"><label>Usuario *</label><input id="nu-user" required></div><div class="field"><label>Contraseña *</label><input id="nu-pass" required minlength="4"></div></div>' +
+              '<div class="field"><label>Nombre completo *</label><input id="nu-name" required></div>' +
+              '<div class="field"><label>Rol *</label><select id="nu-role"><option value="vocal">Vocal de Puerta</option><option value="secretaria">Secretaría</option><option value="tesoreria">Tesorería</option><option value="vicepresidente">Vicepresidencia</option><option value="presidente">Presidencia</option><option value="admin_soporte">Soporte DC Corp</option></select></div>' +
+              '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Crear cuenta</button></div>' +
+            '</form>',
+          onMount: function (close) {
+            document.getElementById('nu-form').addEventListener('submit', async function (e) {
+              e.preventDefault();
+              try {
+                await apiFetch('/users', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    username: document.getElementById('nu-user').value,
+                    password: document.getElementById('nu-pass').value,
+                    full_name: document.getElementById('nu-name').value,
+                    role: document.getElementById('nu-role').value
+                  })
+                });
+                close();
+                showToast('Cuenta creada.');
+                renderSistemaView(main);
+              } catch (err) { showToast(err.message, 'err'); }
+            });
+          }
+        });
+      });
+    }
+  }
+
+  // ==================== INICIALIZACIÓN ====================
+  function init() {
+    applySavedTheme();
+    safeIcons();
+
+    document.getElementById('toggle-pass').addEventListener('click', function () {
+      var p = document.getElementById('login-pass');
+      p.type = p.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('btn-open-dni-public').addEventListener('click', openPublicDniModal);
+    document.getElementById('btn-open-verify-ticket').addEventListener('click', function () { openVerifyTicketModal(''); });
+
+    document.getElementById('btn-theme-toggle').addEventListener('click', function () {
+      var isDark = document.body.classList.toggle('theme-dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    });
+
+    document.getElementById('mobile-nav-btn').addEventListener('click', function () {
+      document.getElementById('app-sidebar').classList.toggle('open');
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', function () {
+      stopAllCameras();
+      setSession(null);
+      renderLoginState();
+    });
+
+    document.querySelectorAll('[data-nav]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var target = a.getAttribute('data-nav');
+        if (target === 'index') return;
+        e.preventDefault();
+        navigate(target);
+      });
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var errEl = document.getElementById('login-error');
+      var btn = document.getElementById('btn-login-submit');
+      errEl.classList.remove('show');
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+      try {
+        var res = await apiFetch('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('login-user').value.trim(),
+            password: document.getElementById('login-pass').value
+          })
+        });
+        setSession(res);
+        enterApp();
+      } catch (err) {
+        errEl.textContent = err.message || 'Credenciales incorrectas';
+        errEl.classList.add('show');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar a la Intranet';
       }
     });
 
-    var loginForm = document.getElementById('login-form');
-    if (loginForm) {
-      loginForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        doLogin(document.getElementById('login-user').value, document.getElementById('login-pass').value);
-      });
+    window.addEventListener('online', function () { updateNetworkBadges(); flushOfflineQueue(); });
+    window.addEventListener('offline', updateNetworkBadges);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stopAllCameras(); });
+
+    // Verificar si se abrió desde el QR de un ticket térmico
+    var params = new URLSearchParams(window.location.search || '');
+    var vt = params.get('verify_ticket');
+    if (vt) {
+      openVerifyTicketModal(vt);
     }
 
-    var btnLogout = document.getElementById('btn-logout');
-    if (btnLogout) btnLogout.addEventListener('click', exitApp);
-
-    var togglePass = document.getElementById('toggle-pass');
-    var passInput = document.getElementById('login-pass');
-    if (togglePass && passInput) {
-      togglePass.addEventListener('click', function () { passInput.type = passInput.type === 'password' ? 'text' : 'password'; });
-    }
-
-    var btnDniPublic = document.getElementById('btn-open-dni-public');
-    if (btnDniPublic) btnDniPublic.addEventListener('click', openPublicDniModal);
-
-    var mobileNavBtn = document.getElementById('mobile-nav-btn');
-    var sidebar = document.getElementById('app-sidebar');
-    if (mobileNavBtn && sidebar) mobileNavBtn.addEventListener('click', function () { sidebar.classList.toggle('open'); });
-
-    document.querySelectorAll('.demo-quick-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var role = btn.getAttribute('data-demo-role');
-        var user = btn.getAttribute('data-demo-user');
-        var pass = btn.getAttribute('data-demo-pass');
-        var radio = document.querySelector('input[name="role"][value="' + role + '"]');
-        if (radio) radio.checked = true;
-        document.getElementById('login-user').value = user;
-        document.getElementById('login-pass').value = pass;
-        doLogin(user, pass);
-      });
-    });
-
-    document.querySelectorAll('.sidebar-nav a[data-nav], .mobile-dock a[data-nav]').forEach(function (link) {
-      if (link.classList.contains('nav-external')) return;
-      link.addEventListener('click', function (e) {
-        e.preventDefault();
-        var s = getSession();
-        if (!s) { exitApp(); return; }
-        if (sidebar) sidebar.classList.remove('open');
-        navigate(link.getAttribute('data-nav'), s);
-      });
-    });
-
-    var existing = getSession();
-    if (existing && existing.role) enterApp(existing);
+    if (getSession()) enterApp();
+    else renderLoginState();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
