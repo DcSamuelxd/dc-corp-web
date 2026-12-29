@@ -538,13 +538,25 @@ router.get('/backup/json', requireRcwAuth(['admin_soporte']), async (req, res) =
 });
 
 // ==================== KPIs SEGMENTADOS POR ROL ====================
+function getLimaDateStr(d = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(d);
+  } catch {
+    return new Date(d.getTime() - 5 * 3600000).toISOString().slice(0, 10);
+  }
+}
+
 router.get('/kpis', requireRcwAuth(STAFF_ROLES), async (req, res) => {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getLimaDateStr();
     const settings = await getSettingsRow();
     const totalSociosRow = await rcwGet('SELECT COUNT(*) AS total FROM rcw_socios');
     const habilitadosRow = await rcwGet("SELECT COUNT(*) AS total FROM rcw_socios WHERE status = 'Habilitado'");
-    const completosRow = await rcwGet("SELECT COUNT(*) AS total FROM rcw_socios WHERE phone != '' AND barcode IS NOT NULL AND barcode != ''");
+    const completosRow = await rcwGet("SELECT COUNT(*) AS total FROM rcw_socios WHERE dni NOT LIKE 'PEND-%' AND length(dni) = 8 AND phone != '' AND barcode IS NOT NULL AND barcode != ''");
+    const dniValidosRow = await rcwGet("SELECT COUNT(*) AS total FROM rcw_socios WHERE dni NOT LIKE 'PEND-%' AND length(dni) = 8");
+    const sinDniRow = await rcwGet("SELECT COUNT(*) AS total FROM rcw_socios WHERE dni LIKE 'PEND-%' OR length(dni) != 8");
+    const conWhatsappRow = await rcwGet("SELECT COUNT(*) AS total FROM rcw_socios WHERE phone IS NOT NULL AND phone != ''");
+    const cuotaPagadaCountRow = await rcwGet("SELECT COUNT(DISTINCT socio_id) AS total FROM rcw_cuotas_multas WHERE type = 'cuota' AND status IN ('pagado','exonerado')");
     const hermanosRow = await rcwGet('SELECT COUNT(*) AS total FROM (SELECT socio_id FROM rcw_hijos GROUP BY socio_id HAVING COUNT(*) >= 2)');
     const porNivel = await rcwAll('SELECT level, COUNT(*) AS total FROM rcw_hijos GROUP BY level');
     const stickersEmitidos = await rcwGet("SELECT COUNT(DISTINCT socio_id) AS total FROM rcw_sticker_history WHERE status = 'activo'");
@@ -626,7 +638,7 @@ router.get('/kpis', requireRcwAuth(STAFF_ROLES), async (req, res) => {
     const egrRow = await rcwGet('SELECT COALESCE(SUM(amount), 0) AS total FROM rcw_expenses');
     const vouchPend = await rcwGet("SELECT COUNT(*) AS total FROM rcw_voucher_submissions WHERE status = 'PENDIENTE'");
     const voidPend = await rcwGet("SELECT COUNT(*) AS total FROM rcw_void_requests WHERE status = 'pendiente'");
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getLimaDateStr();
     const compHoy = await rcwGet("SELECT COUNT(*) AS total FROM rcw_payment_commitments WHERE status = 'pendiente' AND promised_date <= ?", [todayStr]);
     const totalIngresos = ingRow ? Number(ingRow.total || 0) : 0;
     const totalEgresos = egrRow ? Number(egrRow.total || 0) : 0;
@@ -637,6 +649,10 @@ router.get('/kpis', requireRcwAuth(STAFF_ROLES), async (req, res) => {
       habilitados,
       completos: completosRow ? completosRow.total : 0,
       pendientesDatos: Math.max(0, totalSocios - (completosRow ? completosRow.total : 0)),
+      dniValidos: dniValidosRow ? dniValidosRow.total : 0,
+      sinDni: sinDniRow ? sinDniRow.total : 0,
+      conWhatsapp: conWhatsappRow ? conWhatsappRow.total : 0,
+      cuotaPagadaCount: cuotaPagadaCountRow ? cuotaPagadaCountRow.total : 0,
       hermanosAgrupados: hermanosRow ? hermanosRow.total : 0,
       porNivel,
       stickers: {
@@ -786,6 +802,12 @@ router.get('/socios', requireRcwAuth(STAFF_ROLES), async (req, res) => {
       };
     });
 
+    const counts = {
+      all: list.length,
+      valid: list.filter((s) => /^\d{8}$/.test(String(s.dni || ''))).length,
+      pending: list.filter((s) => String(s.dni || '').startsWith('PEND-')).length
+    };
+
     if (dniFilter === 'pending') {
       list = list.filter((s) => String(s.dni || '').startsWith('PEND-'));
     } else if (dniFilter === 'valid') {
@@ -808,7 +830,7 @@ router.get('/socios', requireRcwAuth(STAFF_ROLES), async (req, res) => {
     const offset = (page - 1) * limit;
     const paginated = allFlag ? list : list.slice(offset, offset + limit);
 
-    res.json({ total, page, limit, socios: paginated });
+    res.json({ total, page, limit, counts, socios: paginated });
   } catch {
     res.status(500).json({ error: 'Error al listar padrón' });
   }
