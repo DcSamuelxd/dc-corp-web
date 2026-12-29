@@ -4,8 +4,12 @@ const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcryptjs');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
+const BACKUP_DIR = path.join(DATA_DIR, 'backups', 'rcw');
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+if (!fs.existsSync(BACKUP_DIR)) {
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
 }
 
 const RCW_DB_PATH = path.join(DATA_DIR, 'rcw_apafa.db');
@@ -38,13 +42,68 @@ function rcwAll(sql, params = []) {
   });
 }
 
+async function ensureRcwColumn(table, column, definition) {
+  const cols = await rcwAll(`PRAGMA table_info(${table})`);
+  const exists = Array.isArray(cols) && cols.some((c) => c.name === column);
+  if (!exists) {
+    await rcwRun(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
+function getLatestBackupInfo() {
+  try {
+    if (!fs.existsSync(BACKUP_DIR)) return null;
+    const files = fs.readdirSync(BACKUP_DIR)
+      .filter((f) => f.endsWith('.db'))
+      .sort()
+      .reverse();
+    if (!files.length) return null;
+    const latest = files[0];
+    const stat = fs.statSync(path.join(BACKUP_DIR, latest));
+    return { filename: latest, sizeBytes: stat.size, createdAt: stat.mtime.toISOString() };
+  } catch {
+    return null;
+  }
+}
+
+function runDailyRcwBackup() {
+  try {
+    if (!fs.existsSync(RCW_DB_PATH)) return null;
+    const today = new Date().toISOString().slice(0, 10);
+    const dest = path.join(BACKUP_DIR, `rcw_apafa_${today}.db`);
+    if (!fs.existsSync(dest)) {
+      fs.copyFileSync(RCW_DB_PATH, dest);
+    }
+    // Conservar solo los últimos 14 respaldos diarios
+    const files = fs.readdirSync(BACKUP_DIR)
+      .filter((f) => f.startsWith('rcw_apafa_') && f.endsWith('.db'))
+      .sort();
+    while (files.length > 14) {
+      const old = files.shift();
+      try { fs.unlinkSync(path.join(BACKUP_DIR, old)); } catch {}
+    }
+    return dest;
+  } catch (err) {
+    console.error('Error en backup diario RCW:', err.message);
+    return null;
+  }
+}
+
+let backupIntervalStarted = false;
+
 async function initRcwDb() {
+  await rcwRun('PRAGMA journal_mode = WAL');
+  await rcwRun('PRAGMA synchronous = NORMAL');
+  await rcwRun('PRAGMA busy_timeout = 5000');
+  await rcwRun('PRAGMA foreign_keys = ON');
+
   await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     full_name TEXT NOT NULL,
     role TEXT NOT NULL,
+    linked_dni TEXT DEFAULT '',
     status TEXT NOT NULL DEFAULT 'Activo',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
@@ -55,9 +114,12 @@ async function initRcwDb() {
     dni TEXT UNIQUE NOT NULL,
     parent_name TEXT NOT NULL,
     phone TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    address TEXT DEFAULT '',
     barcode TEXT UNIQUE,
     status TEXT NOT NULL DEFAULT 'Habilitado',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
   )`);
 
   await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_hijos (
@@ -82,7 +144,7 @@ async function initRcwDb() {
 
   await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    type TEXT NOT NULL DEFAULT 'Asamblea',
+    type TEXT NOT NULL DEFAULT 'Asamblea APAFA',
     title TEXT NOT NULL,
     event_date TEXT NOT NULL,
     start_time TEXT DEFAULT '08:00',
@@ -90,6 +152,8 @@ async function initRcwDb() {
     location TEXT DEFAULT 'Local institucional, Huertos de Manchay',
     description TEXT DEFAULT '',
     status TEXT NOT NULL DEFAULT 'abierto',
+    locked INTEGER NOT NULL DEFAULT 0,
+    reopen_count INTEGER NOT NULL DEFAULT 0,
     fine_amount REAL NOT NULL DEFAULT 20.0,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
@@ -116,8 +180,56 @@ async function initRcwDb() {
     paid_amount REAL NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'pendiente',
     event_id INTEGER,
+    ticket_id INTEGER,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (socio_id) REFERENCES rcw_socios(id) ON DELETE CASCADE
+  )`);
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    cuota_anual_monto REAL NOT NULL DEFAULT 50,
+    multa_asamblea_monto REAL NOT NULL DEFAULT 20,
+    multa_faena_monto REAL NOT NULL DEFAULT 25,
+    tolerancia_minutos INTEGER NOT NULL DEFAULT 15,
+    firma_presidente_file TEXT DEFAULT '',
+    firma_tesoreria_file TEXT DEFAULT '',
+    updated_by TEXT DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_tickets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_code TEXT UNIQUE NOT NULL,
+    socio_id INTEGER NOT NULL,
+    items_json TEXT NOT NULL DEFAULT '[]',
+    payment_method TEXT NOT NULL DEFAULT 'Efectivo',
+    total_amount REAL NOT NULL DEFAULT 0,
+    voucher_file TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'vigente',
+    void_reason TEXT DEFAULT '',
+    voided_by TEXT DEFAULT '',
+    voided_at TEXT DEFAULT '',
+    reprint_count INTEGER NOT NULL DEFAULT 0,
+    verify_hash TEXT NOT NULL DEFAULT '',
+    created_by TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (socio_id) REFERENCES rcw_socios(id) ON DELETE CASCADE
+  )`);
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_justifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id INTEGER NOT NULL,
+    socio_id INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    attachment_file TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pendiente',
+    reviewed_by TEXT DEFAULT '',
+    review_note TEXT DEFAULT '',
+    created_by TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    reviewed_at TEXT DEFAULT '',
+    FOREIGN KEY (event_id) REFERENCES rcw_events(id) ON DELETE CASCADE,
     FOREIGN KEY (socio_id) REFERENCES rcw_socios(id) ON DELETE CASCADE
   )`);
 
@@ -128,7 +240,7 @@ async function initRcwDb() {
     body TEXT NOT NULL,
     event_date TEXT DEFAULT '',
     published INTEGER NOT NULL DEFAULT 1,
-    created_by TEXT DEFAULT 'apafa',
+    created_by TEXT DEFAULT 'secretaria',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
 
@@ -142,30 +254,59 @@ async function initRcwDb() {
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
 
-  const userCount = await rcwGet('SELECT COUNT(*) AS total FROM rcw_users');
-  if (!userCount || userCount.total === 0) {
-    const passHash = bcrypt.hashSync('1234', 10);
-    const seedUsers = [
-      ['admin', passHash, 'Administrador de Soporte', 'admin_soporte'],
-      ['apafa', passHash, 'Directiva APAFA', 'apafa'],
-      ['presidente', passHash, 'Presidencia APAFA', 'presidente'],
-      ['tesorero', passHash, 'Tesorería APAFA', 'tesorero'],
-      ['vocal', passHash, 'Vocal de Puerta', 'vocal_puerta'],
-      ['padre', passHash, 'Padre / Apoderado', 'padres_familia']
-    ];
-    for (const u of seedUsers) {
-      await rcwRun(
-        'INSERT INTO rcw_users (username, password_hash, full_name, role) VALUES (?, ?, ?, ?)',
-        u
-      );
-    }
+  // Migraciones defensivas sobre bases de datos existentes
+  await ensureRcwColumn('rcw_users', 'linked_dni', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_socios', 'email', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_socios', 'address', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_socios', 'updated_at', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_events', 'locked', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureRcwColumn('rcw_events', 'reopen_count', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureRcwColumn('rcw_cuotas_multas', 'ticket_id', 'INTEGER');
+
+  // Índices para ~500 familias y consultas rápidas
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_socios_dni ON rcw_socios(dni)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_socios_barcode ON rcw_socios(barcode)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_att_event_socio ON rcw_attendance(event_id, socio_id)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_cuotas_socio ON rcw_cuotas_multas(socio_id, status)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_tickets_socio ON rcw_tickets(socio_id)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_tickets_code ON rcw_tickets(ticket_code)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_just_event_socio ON rcw_justifications(event_id, socio_id, status)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_hijos_socio ON rcw_hijos(socio_id)');
+
+  // Configuración por defecto (fila única id = 1)
+  await rcwRun(
+    `INSERT OR IGNORE INTO rcw_settings (id, cuota_anual_monto, multa_asamblea_monto, multa_faena_monto, tolerancia_minutos, updated_by)
+     VALUES (1, 50, 20, 25, 15, 'system')`
+  );
+
+  // Normalizar roles heredados a los 7 roles exactos
+  await rcwRun("UPDATE rcw_users SET role = 'tesoreria' WHERE role = 'tesorero'");
+  await rcwRun("UPDATE rcw_users SET role = 'vocal' WHERE role = 'vocal_puerta'");
+  await rcwRun("UPDATE rcw_users SET role = 'secretaria' WHERE role = 'apafa'");
+
+  // Asegurar las 7 cuentas base sin sobrescribir contraseñas ya cambiadas
+  const defaultHash = bcrypt.hashSync('1234', 10);
+  const seedUsers = [
+    ['admin', defaultHash, 'Soporte Técnico DC Corp', 'admin_soporte'],
+    ['presidente', defaultHash, 'Presidencia APAFA', 'presidente'],
+    ['vicepresidente', defaultHash, 'Vicepresidencia APAFA', 'vicepresidente'],
+    ['secretaria', defaultHash, 'Secretaría APAFA', 'secretaria'],
+    ['tesoreria', defaultHash, 'Tesorería APAFA', 'tesoreria'],
+    ['vocal', defaultHash, 'Vocal de Puerta 1', 'vocal'],
+    ['padre', defaultHash, 'Padre / Apoderado Demo', 'padres_familia']
+  ];
+  for (const u of seedUsers) {
+    await rcwRun(
+      'INSERT OR IGNORE INTO rcw_users (username, password_hash, full_name, role) VALUES (?, ?, ?, ?)',
+      u
+    );
   }
 
   const eventCount = await rcwGet('SELECT COUNT(*) AS total FROM rcw_events');
   if (!eventCount || eventCount.total === 0) {
     await rcwRun(
-      `INSERT INTO rcw_events (type, title, event_date, start_time, tolerance_min, location, description, status, fine_amount)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO rcw_events (type, title, event_date, start_time, tolerance_min, location, description, status, locked, fine_amount)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'abierto', 0, ?)`,
       [
         'Asamblea APAFA',
         'Asamblea general de padres de familia',
@@ -174,22 +315,20 @@ async function initRcwDb() {
         15,
         'Local institucional, Huertos de Manchay',
         'Espacio de información, acuerdo y participación sobre la marcha institucional y gestión APAFA.',
-        'abierto',
         20
       ]
     );
     await rcwRun(
-      `INSERT INTO rcw_events (type, title, event_date, start_time, tolerance_min, location, description, status, fine_amount)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO rcw_events (type, title, event_date, start_time, tolerance_min, location, description, status, locked, fine_amount)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'abierto', 0, ?)`,
       [
         'Faena comunal',
         'Faena de limpieza y mantenimiento de ambientes',
         new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
         '08:00',
-        20,
+        15,
         'Local institucional, Huertos de Manchay',
         'Jornada comunitaria de cuidado de los espacios educativos con apoyo de madres y padres de familia.',
-        'abierto',
         25
       ]
     );
@@ -200,24 +339,31 @@ async function initRcwDb() {
     const today = new Date().toISOString().slice(0, 10);
     await rcwRun(
       'INSERT INTO rcw_comunicados (title, audience, body, event_date, published, created_by) VALUES (?, ?, ?, ?, 1, ?)',
-      ['Asamblea general de padres de familia', 'Todos', 'Se convoca a todos los apoderados de Inicial 668, Primaria 7263 y Secundaria 7263.', today, 'apafa']
+      ['Asamblea general de padres de familia', 'Todos', 'Se convoca a todos los apoderados de Inicial 668, Primaria 7263 y Secundaria 7263.', today, 'secretaria']
     );
     await rcwRun(
       'INSERT INTO rcw_comunicados (title, audience, body, event_date, published, created_by) VALUES (?, ?, ?, ?, 1, ?)',
-      ['Faena de limpieza y mantenimiento', 'Todos', 'Traer herramientas de limpieza según lo indicado por su comité de aula.', today, 'apafa']
+      ['Faena de limpieza y mantenimiento', 'Todos', 'Traer herramientas de limpieza según lo indicado por su comité de aula.', today, 'secretaria']
     );
-    await rcwRun(
-      'INSERT INTO rcw_comunicados (title, audience, body, event_date, published, created_by) VALUES (?, ?, ?, ?, 1, ?)',
-      ['Asambleas por nivel educativo', 'Inicial · Primaria · Secundaria', 'Reuniones informativas por nivel educativo y turno.', today, 'apafa']
-    );
+  }
+
+  // Backup automático diario al iniciar y cada 24h
+  runDailyRcwBackup();
+  if (!backupIntervalStarted) {
+    backupIntervalStarted = true;
+    const timer = setInterval(runDailyRcwBackup, 24 * 60 * 60 * 1000);
+    if (typeof timer.unref === 'function') timer.unref();
   }
 }
 
 module.exports = {
   db,
   RCW_DB_PATH,
+  BACKUP_DIR,
   rcwRun,
   rcwGet,
   rcwAll,
-  initRcwDb
+  initRcwDb,
+  runDailyRcwBackup,
+  getLatestBackupInfo
 };
