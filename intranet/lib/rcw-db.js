@@ -262,6 +262,49 @@ async function initRcwDb() {
   await ensureRcwColumn('rcw_events', 'locked', 'INTEGER NOT NULL DEFAULT 0');
   await ensureRcwColumn('rcw_events', 'reopen_count', 'INTEGER NOT NULL DEFAULT 0');
   await ensureRcwColumn('rcw_cuotas_multas', 'ticket_id', 'INTEGER');
+  await ensureRcwColumn('rcw_socios', 'privacy_accepted_at', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_settings', 'legal_denominacion', "TEXT DEFAULT 'APAFA — I.E. 7263 Roxanita Castro Witting (668-7263)'");
+  await ensureRcwColumn('rcw_settings', 'legal_ruc', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_settings', 'legal_direccion', "TEXT DEFAULT 'Huertos de Manchay, Pachacámac, Lima (UGEL 01)'");
+  await ensureRcwColumn('rcw_settings', 'legal_representante', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_settings', 'legal_email', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_settings', 'legal_telefono', "TEXT DEFAULT ''");
+  await ensureRcwColumn('rcw_settings', 'gestion_anio', 'INTEGER NOT NULL DEFAULT 2026');
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_reclamaciones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT UNIQUE NOT NULL,
+    tipo TEXT NOT NULL DEFAULT 'Reclamo',
+    categoria TEXT NOT NULL DEFAULT 'Atención de directiva',
+    full_name TEXT NOT NULL,
+    dni TEXT NOT NULL,
+    phone TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    student_grade TEXT DEFAULT '',
+    detalle TEXT NOT NULL,
+    pedido TEXT NOT NULL,
+    attachment_file TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'Pendiente',
+    response_text TEXT DEFAULT '',
+    responded_by TEXT DEFAULT '',
+    responded_at TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+
+  await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_arco_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dni TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    phone TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    right_type TEXT NOT NULL DEFAULT 'Acceso',
+    details TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Pendiente',
+    response_text TEXT DEFAULT '',
+    responded_by TEXT DEFAULT '',
+    responded_at TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
 
   // Índices para ~500 familias y consultas rápidas
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_socios_dni ON rcw_socios(dni)');
@@ -272,6 +315,9 @@ async function initRcwDb() {
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_tickets_code ON rcw_tickets(ticket_code)');
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_just_event_socio ON rcw_justifications(event_id, socio_id, status)');
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_hijos_socio ON rcw_hijos(socio_id)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_rec_code ON rcw_reclamaciones(code)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_rec_status ON rcw_reclamaciones(status)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_arco_status ON rcw_arco_requests(status)');
 
   // Configuración por defecto (fila única id = 1)
   await rcwRun(

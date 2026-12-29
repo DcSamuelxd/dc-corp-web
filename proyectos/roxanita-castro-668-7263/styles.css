@@ -951,3 +951,163 @@ table.data-table tbody tr:hover { background: var(--surface-subtle); }
   }
   .print-sig-img { max-height: 64px; margin: 0 auto 4px; display: block; object-fit: contain; }
 }
+
+/* ==================== ERGONOMÍA IMPECCABLE (MODO PATIO, USB, SPLIT TICKET, LEGAL) ==================== */
+.login-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+.login-legal-links a { color: var(--green-800); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+
+/* Modo Patio (alto contraste solar para Vocal) */
+body.patio-mode,
+body.patio-mode .app-main,
+body.patio-mode .panel,
+body.patio-mode .kpi-card {
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+body.patio-mode .scanner-input {
+  border: 4px solid #000000 !important;
+  font-size: 1.25rem !important;
+  font-weight: 800 !important;
+  color: #000000 !important;
+  background: #FFFFFF !important;
+}
+body.patio-mode .scan-result { border-width: 3px !important; font-size: 1.05rem !important; font-weight: 700 !important; }
+
+/* Destello breve en borde de pantalla al escanear */
+@keyframes patioFlash {
+  0% { box-shadow: inset 0 0 0 0 var(--flash-color); }
+  25% { box-shadow: inset 0 0 0 12px var(--flash-color); }
+  100% { box-shadow: inset 0 0 0 0 var(--flash-color); }
+}
+body.patio-flash-ok { --flash-color: #16A34A; animation: patioFlash 650ms ease-out; }
+body.patio-flash-warn { --flash-color: #EAB308; animation: patioFlash 650ms ease-out; }
+body.patio-flash-err { --flash-color: #DC2626; animation: patioFlash 650ms ease-out; }
+
+/* Indicador visual de foco USB HID */
+.usb-focus-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.usb-focus-pill.active { background: var(--green-100); color: var(--green-900); border-color: var(--green-600); }
+.usb-focus-pill.paused { background: var(--yellow-100); color: var(--yellow-900); border-color: var(--yellow-500); }
+
+/* Vista previa en vivo del ticket térmico (split-screen) */
+.ticket-split-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 18px;
+  align-items: start;
+}
+.ticket-live-preview {
+  background: #FFFFFF;
+  color: #0F172A;
+  border: 1px dashed #94A3B8;
+  border-radius: 10px;
+  padding: 14px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.ticket-live-preview.w58 { max-width: 240px; margin: 0 auto; font-size: 0.69rem; }
+.ticket-live-preview h4 { margin: 0 0 2px; text-align: center; font-size: 0.85rem; }
+.ticket-live-preview .tl-div { border-top: 1px dashed #64748B; margin: 8px 0; }
+.ticket-live-preview .tl-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.ticket-live-preview .tl-total { font-weight: 800; font-size: 0.92rem; border-top: 1px solid #0F172A; margin-top: 6px; padding-top: 6px; display: flex; justify-content: space-between; }
+
+/* Zona de silencio blanca pura para carné móvil escaneable */
+.apafa-card-codes {
+  background: #FFFFFF !important;
+  padding: 14px !important;
+  border-radius: 10px !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+/* Botones >= 48px e inputs >= 16px en móvil (evita zoom iOS/Android) */
+@media (max-width: 780px) {
+  .mobile-dock { height: 66px; }
+  .dock-link { min-height: 48px; min-width: 48px; justify-content: center; padding: 4px 8px; }
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+  .ticket-split-grid { grid-template-columns: 1fr; }
+}
+
+/* Páginas legales independientes (privacidad / libro de reclamaciones) */
+.legal-shell {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 24px clamp(16px, 4vw, 32px) 60px;
+}
+.legal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid var(--green-700);
+}
+.legal-hero-card {
+  background: var(--green-900);
+  color: #FFFFFF;
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 20px;
+  border-bottom: 4px solid var(--yellow-500);
+}
+.legal-hero-card h1 { margin: 0 0 6px; font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; }
+.legal-hero-card p { margin: 0; font-size: 0.88rem; color: rgba(255, 255, 255, 0.86); }
+.legal-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.78rem;
+}
+.legal-radio-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.legal-radio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+  background: var(--surface);
+}
+.legal-radio-card:has(input:checked) { border-color: var(--green-700); background: var(--green-50); }
+.legal-receipt {
+  border: 2px solid var(--green-700);
+  border-radius: 12px;
+  padding: 20px;
+  background: #FFFFFF;
+}
+.legal-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+

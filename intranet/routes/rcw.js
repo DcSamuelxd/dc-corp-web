@@ -517,6 +517,9 @@ router.get('/kpis', requireRcwAuth(STAFF_ROLES), async (req, res) => {
     }
 
     const usersByRole = await rcwAll("SELECT role, COUNT(*) AS total FROM rcw_users WHERE status = 'Activo' GROUP BY role");
+    const recPend = await rcwGet("SELECT COUNT(*) AS total FROM rcw_reclamaciones WHERE status != 'Respondido'");
+    const recTot = await rcwGet('SELECT COUNT(*) AS total FROM rcw_reclamaciones');
+    const arcoPend = await rcwGet("SELECT COUNT(*) AS total FROM rcw_arco_requests WHERE status != 'Respondido'");
 
     res.json({
       metaFamilias: 500,
@@ -553,7 +556,9 @@ router.get('/kpis', requireRcwAuth(STAFF_ROLES), async (req, res) => {
       cajaHoy,
       ticketsHoy: { emitidos: (ticketsHoy && ticketsHoy.emitidos) || 0, anulados: (ticketsHoy && ticketsHoy.anulados) || 0 },
       vocalLive,
-      usersByRole
+      usersByRole,
+      reclamaciones: { pendientes: (recPend && recPend.total) || 0, total: (recTot && recTot.total) || 0 },
+      arco: { pendientes: (arcoPend && arcoPend.total) || 0 }
     });
   } catch (err) {
     res.status(500).json({ error: 'Error al calcular KPIs' });
@@ -715,9 +720,11 @@ router.post('/socios', requireRcwAuth(['admin_soporte', 'presidente', 'secretari
     const code = req.body.code || ('RCW-26-' + String(nextNum).padStart(4, '0'));
     const finalBarcode = normalizeBarcode(req.body.barcode || code);
 
+    const privacyAcceptedAt = req.body.privacy_accepted ? new Date().toISOString() : '';
+
     const ins = await rcwRun(
-      'INSERT INTO rcw_socios (code, dni, parent_name, phone, email, address, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [code, dni, parentName, phone, email, address, finalBarcode]
+      'INSERT INTO rcw_socios (code, dni, parent_name, phone, email, address, barcode, privacy_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [code, dni, parentName, phone, email, address, finalBarcode, privacyAcceptedAt]
     );
 
     for (const h of hijos) {
@@ -1468,6 +1475,309 @@ router.post('/comunicados', requireRcwAuth(['admin_soporte', 'presidente', 'secr
     res.status(201).json({ id: ins.lastID });
   } catch {
     res.status(500).json({ error: 'Error al publicar comunicado' });
+  }
+});
+
+// ==================== DESHACER MARCACIÓN EN PUERTA (VENTANA INMEDIATA) ====================
+router.delete('/events/:id/attendance/:attId', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria', 'vocal']), async (req, res) => {
+  try {
+    const eventId = parseInt(req.params.id, 10);
+    const attId = parseInt(req.params.attId, 10);
+    const ev = await rcwGet('SELECT * FROM rcw_events WHERE id = ?', [eventId]);
+    if (!ev) return res.status(404).json({ error: 'Evento no encontrado' });
+    if (ev.status === 'cerrado' || ev.locked === 1) {
+      return res.status(409).json({ error: 'Evento cerrado y bloqueado' });
+    }
+    const att = await rcwGet('SELECT * FROM rcw_attendance WHERE id = ? AND event_id = ?', [attId, eventId]);
+    if (!att) return res.status(404).json({ error: 'Marcación no encontrada' });
+
+    await rcwRun('DELETE FROM rcw_attendance WHERE id = ?', [attId]);
+    await logAudit('UNDO_ATTENDANCE', 'attendance', attId, `Deshacer marcación evento ${eventId}, socio ${att.socio_id}`, req.rcwUser.username);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Error al deshacer marcación' });
+  }
+});
+
+// ==================== INFORMACIÓN LEGAL EDITABLE (LEY 29733 + RECLAMACIONES) ====================
+router.get('/public/legal-info', async (req, res) => {
+  try {
+    const st = await getSettingsRow();
+    res.json({
+      legal_denominacion: st.legal_denominacion || 'APAFA — I.E. 7263 Roxanita Castro Witting (668-7263)',
+      legal_ruc: st.legal_ruc || '',
+      legal_direccion: st.legal_direccion || 'Huertos de Manchay, Pachacámac, Lima (UGEL 01)',
+      legal_representante: st.legal_representante || '',
+      legal_email: st.legal_email || '',
+      legal_telefono: st.legal_telefono || '',
+      gestion_anio: st.gestion_anio || 2026
+    });
+  } catch {
+    res.status(500).json({ error: 'Error cargando datos legales' });
+  }
+});
+
+router.put('/settings/legal', requireRcwAuth(['admin_soporte']), async (req, res) => {
+  try {
+    const {
+      legal_denominacion,
+      legal_ruc,
+      legal_direccion,
+      legal_representante,
+      legal_email,
+      legal_telefono,
+      gestion_anio
+    } = req.body;
+    await rcwRun(
+      `UPDATE rcw_settings
+       SET legal_denominacion = ?, legal_ruc = ?, legal_direccion = ?,
+           legal_representante = ?, legal_email = ?, legal_telefono = ?,
+           gestion_anio = ?, updated_by = ?, updated_at = datetime('now')
+       WHERE id = 1`,
+      [
+        String(legal_denominacion || '').trim(),
+        String(legal_ruc || '').trim(),
+        String(legal_direccion || '').trim(),
+        String(legal_representante || '').trim(),
+        String(legal_email || '').trim(),
+        String(legal_telefono || '').trim(),
+        parseInt(gestion_anio || '2026', 10),
+        req.rcwUser.username
+      ]
+    );
+    await logAudit('UPDATE_LEGAL', 'settings', 1, 'Datos legales institucionales actualizados', req.rcwUser.username);
+    res.json({ ok: true, settings: await getSettingsRow() });
+  } catch {
+    res.status(500).json({ error: 'Error guardando datos legales' });
+  }
+});
+
+// ==================== VERIFICADOR PÚBLICO SIN EXPONER DATOS PRIVADOS ====================
+router.get('/public/verify-constancia/:code', async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    if (!code) return res.status(400).json({ valid: false, error: 'Código requerido' });
+
+    if (code.startsWith('TKT-')) {
+      const t = await rcwGet('SELECT ticket_code, status, created_at FROM rcw_tickets WHERE UPPER(ticket_code) = ?', [code]);
+      if (!t) return res.status(404).json({ valid: false, error: 'Ticket no encontrado en el registro oficial.' });
+      return res.json({
+        valid: t.status === 'vigente',
+        type: 'ticket',
+        code: t.ticket_code,
+        status: t.status === 'vigente' ? 'Vigente y auténtico' : 'Anulado',
+        date: String(t.created_at || '').slice(0, 10)
+      });
+    }
+
+    const s = await rcwGet('SELECT id, code, status FROM rcw_socios WHERE UPPER(code) = ? OR UPPER(barcode) = ?', [code, code]);
+    if (!s) return res.status(404).json({ valid: false, error: 'Código de constancia/familia no encontrado.' });
+    const debt = await computeSocioDebt(s.id);
+    return res.json({
+      valid: debt.saldoPendiente === 0,
+      type: 'constancia',
+      code: s.code,
+      status: debt.saldoPendiente === 0 ? 'Constancia No Adeudo válida (Al día)' : 'No elegible para constancia de No Adeudo',
+      date: new Date().toISOString().slice(0, 10)
+    });
+  } catch {
+    res.status(500).json({ valid: false, error: 'Error verificando código' });
+  }
+});
+
+// ==================== CONSENTIMIENTO DE PRIVACIDAD (PADRES) ====================
+router.post('/padre/accept-privacy', requireRcwAuth(['padres_familia', 'admin_soporte']), async (req, res) => {
+  try {
+    let socioId = req.rcwUser.socioId;
+    if (!socioId && req.rcwUser.dni) {
+      const s = await rcwGet('SELECT id FROM rcw_socios WHERE dni = ?', [req.rcwUser.dni]);
+      if (s) socioId = s.id;
+    }
+    if (!socioId) return res.status(404).json({ error: 'No hay familia vinculada' });
+    const ts = new Date().toISOString();
+    await rcwRun('UPDATE rcw_socios SET privacy_accepted_at = ? WHERE id = ?', [ts, socioId]);
+    await logAudit('ACCEPT_PRIVACY', 'socio', socioId, 'Consentimiento Ley N.° 29733 registrado', req.rcwUser.username);
+    res.json({ ok: true, privacy_accepted_at: ts });
+  } catch {
+    res.status(500).json({ error: 'Error registrando consentimiento' });
+  }
+});
+
+// ==================== LIBRO DE RECLAMACIONES VIRTUAL ====================
+router.post('/public/reclamaciones', config.uploadRcw.single('attachment'), async (req, res) => {
+  try {
+    const tipo = req.body.tipo === 'Queja' ? 'Queja' : 'Reclamo';
+    const categoria = String(req.body.categoria || 'Atención de directiva').trim();
+    const fullName = String(req.body.full_name || '').trim();
+    const dni = String(req.body.dni || '').trim();
+    const phone = String(req.body.phone || '').trim();
+    const email = String(req.body.email || '').trim();
+    const studentGrade = String(req.body.student_grade || '').trim();
+    const detalle = String(req.body.detalle || '').trim();
+    const pedido = String(req.body.pedido || '').trim();
+    const privacyOk = req.body.privacy_accepted === 'true' || req.body.privacy_accepted === true || req.body.privacy_accepted === '1';
+
+    if (!fullName || !dni || !detalle || !pedido) {
+      return res.status(400).json({ error: 'Completa nombres, DNI, detalle y pedido concreto.' });
+    }
+    if (!privacyOk) {
+      return res.status(400).json({ error: 'Debes confirmar la lectura de la Política de Privacidad.' });
+    }
+
+    const last = await rcwGet('SELECT COALESCE(MAX(id), 0) AS maxId FROM rcw_reclamaciones');
+    const year = new Date().getFullYear();
+    const code = `REC-${year}-${String((last ? last.maxId : 0) + 1).padStart(4, '0')}`;
+    const attachmentFile = req.file ? req.file.filename : '';
+
+    const ins = await rcwRun(
+      `INSERT INTO rcw_reclamaciones (code, tipo, categoria, full_name, dni, phone, email, student_grade, detalle, pedido, attachment_file, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pendiente')`,
+      [code, tipo, categoria, fullName, dni, phone, email, studentGrade, detalle, pedido, attachmentFile]
+    );
+    await logAudit('NEW_RECLAMACION', 'reclamacion', ins.lastID, `${code} (${tipo} - ${categoria})`, dni);
+
+    res.status(201).json({
+      reclamacion: {
+        id: ins.lastID,
+        code,
+        tipo,
+        categoria,
+        full_name: fullName,
+        dni,
+        phone,
+        email,
+        student_grade: studentGrade,
+        detalle,
+        pedido,
+        attachment_file: attachmentFile,
+        status: 'Pendiente',
+        created_at: new Date().toISOString(),
+        plazo_referencia: '15 días hábiles'
+      },
+      legal: await getSettingsRow()
+    });
+  } catch {
+    res.status(500).json({ error: 'Error registrando reclamo/queja' });
+  }
+});
+
+router.get('/reclamaciones', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+  try {
+    const status = String(req.query.status || '').trim();
+    let sql = 'SELECT * FROM rcw_reclamaciones';
+    const params = [];
+    if (status && ['Pendiente', 'En revisión', 'Respondido'].includes(status)) {
+      sql += ' WHERE status = ?';
+      params.push(status);
+    }
+    sql += ' ORDER BY id DESC LIMIT 200';
+    const rows = await rcwAll(sql, params);
+    const now = Date.now();
+    const list = rows.map((r) => {
+      const created = new Date(r.created_at + 'Z').getTime();
+      const daysElapsed = isNaN(created) ? 0 : Math.max(0, Math.floor((now - created) / 86400000));
+      return { ...r, daysElapsed };
+    });
+    res.json({ reclamaciones: list });
+  } catch {
+    res.status(500).json({ error: 'Error listando reclamaciones' });
+  }
+});
+
+router.put('/reclamaciones/:id', requireRcwAuth(['admin_soporte', 'presidente', 'secretaria']), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const status = ['Pendiente', 'En revisión', 'Respondido'].includes(req.body.status) ? req.body.status : 'En revisión';
+    const responseText = String(req.body.response_text || '').trim();
+    await rcwRun(
+      `UPDATE rcw_reclamaciones
+       SET status = ?, response_text = ?, responded_by = ?, responded_at = datetime('now')
+       WHERE id = ?`,
+      [status, responseText, req.rcwUser.username, id]
+    );
+    await logAudit('UPDATE_RECLAMACION', 'reclamacion', id, `Estado: ${status}`, req.rcwUser.username);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Error actualizando reclamación' });
+  }
+});
+
+// ==================== DERECHOS ARCO (LEY N.° 29733) ====================
+router.post('/public/arco', async (req, res) => {
+  try {
+    const dni = String(req.body.dni || '').trim();
+    const fullName = String(req.body.full_name || '').trim();
+    const phone = String(req.body.phone || '').trim();
+    const email = String(req.body.email || '').trim();
+    const rightType = ['Acceso', 'Rectificación', 'Cancelación', 'Oposición'].includes(req.body.right_type)
+      ? req.body.right_type
+      : 'Acceso';
+    const details = String(req.body.details || '').trim();
+    if (!dni || !fullName || !details) {
+      return res.status(400).json({ error: 'DNI, nombre completo y detalle son obligatorios.' });
+    }
+    const ins = await rcwRun(
+      'INSERT INTO rcw_arco_requests (dni, full_name, phone, email, right_type, details, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [dni, fullName, phone, email, rightType, details, 'Pendiente']
+    );
+    await logAudit('NEW_ARCO', 'arco', ins.lastID, `Solicitud ARCO (${rightType}) de ${dni}`, dni);
+    res.status(201).json({ ok: true, id: ins.lastID });
+  } catch {
+    res.status(500).json({ error: 'Error registrando solicitud ARCO' });
+  }
+});
+
+router.get('/arco', requireRcwAuth(['admin_soporte', 'secretaria', 'presidente']), async (req, res) => {
+  try {
+    const rows = await rcwAll('SELECT * FROM rcw_arco_requests ORDER BY id DESC LIMIT 100');
+    res.json({ requests: rows });
+  } catch {
+    res.status(500).json({ error: 'Error listando solicitudes ARCO' });
+  }
+});
+
+router.put('/arco/:id', requireRcwAuth(['admin_soporte', 'secretaria']), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const status = ['Pendiente', 'En revisión', 'Respondido'].includes(req.body.status) ? req.body.status : 'Respondido';
+    const responseText = String(req.body.response_text || '').trim();
+    await rcwRun(
+      "UPDATE rcw_arco_requests SET status = ?, response_text = ?, responded_by = ?, responded_at = datetime('now') WHERE id = ?",
+      [status, responseText, req.rcwUser.username, id]
+    );
+    await logAudit('UPDATE_ARCO', 'arco', id, `ARCO ${status}`, req.rcwUser.username);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Error actualizando solicitud ARCO' });
+  }
+});
+
+// ==================== CAMBIO DE DIRECTIVA (CIERRE DE GESTIÓN + ROTACIÓN) ====================
+router.post('/admin/handover', requireRcwAuth(['admin_soporte', 'presidente']), async (req, res) => {
+  try {
+    const newYear = parseInt(req.body.new_year || String(new Date().getFullYear() + 1), 10);
+    const newPass = String(req.body.new_password || '').trim();
+    const targetRoles = Array.isArray(req.body.roles) ? req.body.roles : ['presidente', 'vicepresidente', 'secretaria', 'tesoreria', 'vocal'];
+    if (!newPass || newPass.length < 6) {
+      return res.status(400).json({ error: 'Ingresa una nueva contraseña temporal de al menos 6 caracteres.' });
+    }
+
+    // Bloquear todos los eventos abiertos (solo lectura de gestión cerrada)
+    await rcwRun("UPDATE rcw_events SET status = 'cerrado', locked = 1 WHERE status = 'abierto'");
+    await rcwRun("UPDATE rcw_settings SET gestion_anio = ?, updated_by = ?, updated_at = datetime('now') WHERE id = 1", [newYear, req.rcwUser.username]);
+
+    const hash = bcrypt.hashSync(newPass, 10);
+    const rotated = [];
+    for (const r of targetRoles) {
+      if (['presidente', 'vicepresidente', 'secretaria', 'tesoreria', 'vocal'].includes(r)) {
+        await rcwRun('UPDATE rcw_users SET password_hash = ? WHERE role = ?', [hash, r]);
+        rotated.push(r);
+      }
+    }
+    await logAudit('HANDOVER', 'settings', 1, `Cambio de directiva a gestión ${newYear}. Roles rotados: ${rotated.join(', ')}`, req.rcwUser.username);
+    res.json({ ok: true, newYear, rotated });
+  } catch {
+    res.status(500).json({ error: 'Error ejecutando cambio de directiva' });
   }
 });
 
