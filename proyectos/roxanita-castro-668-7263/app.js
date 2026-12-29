@@ -2395,6 +2395,7 @@
 
   // ==================== VISTA: AUDITORÍA, SISTEMA Y RESPALDOS ====================
   async function renderSistemaView(main) {
+    initScrollTopAndShortcuts();
     var role = getSession().user.role;
     var isAdmin = role === 'admin_soporte';
     var auditRes = await apiFetch('/audit');
