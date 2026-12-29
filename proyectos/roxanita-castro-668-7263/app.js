@@ -435,7 +435,7 @@
         cards = [
           { l: 'Saldo neto en caja', v: money(k.saldoNeto || 0), s: 'Ing: ' + money(k.totalIngresos || 0) + ' · Egr: ' + money(k.totalEgresos || 0), cls: 'accent-green', icon: 'landmark', go: 'tesoreria' },
           { l: 'Vouchers por validar', v: k.vouchersPendientes || 0, s: 'Compromisos hoy: ' + (k.compromisosHoy || 0), cls: (k.vouchersPendientes > 0 ? 'accent-yellow' : 'accent-green'), icon: 'badge-check', go: 'tesoreria' },
-          { l: 'Familias empadronadas', v: k.totalSocios + ' / ' + k.metaFamilias, s: 'Meta anual ~500 familias', icon: 'users', pct: Math.min(100, Math.round((k.totalSocios / (k.metaFamilias || 500)) * 100)), go: 'padron' },
+          { l: 'Familias empadronadas', v: k.totalSocios + ' / ' + k.metaFamilias, s: 'Capacidad hasta 5,000 familias', icon: 'users', pct: Math.min(100, Math.round((k.totalSocios / (k.metaFamilias || 5000)) * 100)), go: 'padron' },
           { l: 'Asistencia última Asamblea', v: k.ultimaAsamblea.pct + '%', s: k.ultimaAsamblea.title, icon: 'calendar-check', pct: k.ultimaAsamblea.pct, go: 'asistencia' },
           { l: 'Recaudación cuota anual', v: k.cuotaAnual.pct + '%', s: money(k.cuotaAnual.cobrado) + ' de ' + money(k.cuotaAnual.proyectado), icon: 'wallet', pct: k.cuotaAnual.pct, go: 'tesoreria' },
           { l: 'Multas pendientes', v: money(k.multas.pendientes), s: 'Cobradas: ' + money(k.multas.cobradas), cls: (k.multas.pendientes > 0 ? 'accent-red' : 'accent-green'), icon: 'alert-triangle', go: 'tesoreria' },
@@ -471,7 +471,7 @@
       } else {
         var totalUsers = (k.usersByRole || []).reduce(function (a, b) { return a + (b.total || 0); }, 0);
         cards = [
-          { l: 'Familias en SQLite', v: k.totalSocios, s: 'Meta ~500 familias', cls: 'accent-green', icon: 'database', pct: Math.min(100, Math.round((k.totalSocios / 500) * 100)), go: 'padron' },
+          { l: 'Familias en SQLite', v: k.totalSocios, s: 'Capacidad hasta 5,000 familias', cls: 'accent-green', icon: 'database', pct: Math.min(100, Math.round((k.totalSocios / 5000) * 100)), go: 'padron' },
           { l: 'Usuarios activos', v: totalUsers, s: 'Distribuidos en 7 roles', icon: 'shield-check', go: 'sistema' },
           { l: 'Tickets emitidos hoy', v: k.ticketsHoy.emitidos, s: 'Anulados: ' + k.ticketsHoy.anulados, icon: 'receipt', go: 'tesoreria' },
           { l: 'Eventos abiertos', v: k.eventos.abiertos, s: 'Cerrados: ' + k.eventos.cerrados, icon: 'calendar', go: 'asistencia' }
@@ -934,7 +934,7 @@
     }
   }
 
-  // ==================== VISTA: PADRÓN (~500 FAMILIAS) ====================
+  // ==================== VISTA: PADRÓN (HASTA 5,000 FAMILIAS) ====================
   async function renderPadronView(main) {
     var role = getSession().user.role;
     var canEdit = ['presidente', 'vicepresidente', 'admin_soporte'].includes(role);
@@ -945,7 +945,7 @@
 
     main.innerHTML =
       '<div class="page-head">' +
-        '<div><h1>Padrón y Familias</h1><p>Dimensionado para ~500 familias · Agrupación automática de hermanos.</p></div>' +
+        '<div><h1>Padrón y Familias</h1><p>Optimizado para hasta 5,000 familias · Agrupación automática de hermanos.</p></div>' +
         '<div class="btn-row">' +
           (role === 'secretaria' ? '<span class="badge badge-yellow">Modo consulta (solo lectura)</span>' : '') +
           (canEdit ? '<button type="button" class="btn" id="btn-bulk-import"><i data-lucide="file-spreadsheet"></i> Importar Excel/CSV</button>' : '') +

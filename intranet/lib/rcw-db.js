@@ -95,6 +95,8 @@ async function initRcwDb() {
   await rcwRun('PRAGMA journal_mode = WAL');
   await rcwRun('PRAGMA synchronous = NORMAL');
   await rcwRun('PRAGMA busy_timeout = 5000');
+  await rcwRun('PRAGMA cache_size = -16000');
+  await rcwRun('PRAGMA temp_store = MEMORY');
   await rcwRun('PRAGMA foreign_keys = ON');
 
   await rcwRun(`CREATE TABLE IF NOT EXISTS rcw_users (
@@ -445,6 +447,10 @@ async function initRcwDb() {
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_expenses_date ON rcw_expenses(expense_date, category)');
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_commitments_date ON rcw_payment_commitments(promised_date, status)');
   await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_incidents_event ON rcw_door_incidents(event_id)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_socios_name ON rcw_socios(parent_name)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_socios_status ON rcw_socios(status)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_hijos_name ON rcw_hijos(student_name)');
+  await rcwRun('CREATE INDEX IF NOT EXISTS idx_rcw_hijos_level ON rcw_hijos(level)');
 
   // Conceptos de cobro configurables por defecto
   const defaultConcepts = [

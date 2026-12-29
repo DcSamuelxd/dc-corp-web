@@ -604,7 +604,7 @@ router.get('/kpis', requireRcwAuth(STAFF_ROLES), async (req, res) => {
     const totalEgresos = egrRow ? Number(egrRow.total || 0) : 0;
 
     res.json({
-      metaFamilias: 500,
+      metaFamilias: 5000,
       totalSocios,
       habilitados,
       completos: completosRow ? completosRow.total : 0,
@@ -706,14 +706,14 @@ router.get('/padre/portal', requireRcwAuth(['padres_familia', 'admin_soporte']),
   }
 });
 
-// ==================== PADRÓN (~500 FAMILIAS), HERMANOS E IMPORTACIÓN ====================
+// ==================== PADRÓN (HASTA 5,000 FAMILIAS), HERMANOS E IMPORTACIÓN ====================
 router.get('/socios', requireRcwAuth(STAFF_ROLES), async (req, res) => {
   try {
     const q = String(req.query.q || '').trim().toLowerCase();
     const level = String(req.query.level || '').trim();
     const allFlag = req.query.all === '1';
     const page = Math.max(1, parseInt(req.query.page || '1', 10));
-    const limit = allFlag ? 1000 : Math.min(200, Math.max(10, parseInt(req.query.limit || '50', 10)));
+    const limit = allFlag ? 250 : Math.min(200, Math.max(10, parseInt(req.query.limit || '50', 10)));
 
     const socios = await rcwAll('SELECT * FROM rcw_socios ORDER BY parent_name ASC');
     const hijos = await rcwAll('SELECT * FROM rcw_hijos');
@@ -888,53 +888,60 @@ router.post('/socios/import', requireRcwAuth(DIRECTIVA_FULL), async (req, res) =
     let groupedSiblings = 0;
     let skipped = 0;
 
-    for (const r of rows) {
-      const dni = String(r.dni || '').trim();
-      const parentName = String(r.parent_name || r.apoderado || '').trim();
-      if (!dni || !parentName) { skipped++; continue; }
+    await rcwRun('BEGIN TRANSACTION');
+    try {
+      for (const r of rows) {
+        const dni = String(r.dni || '').trim();
+        const parentName = String(r.parent_name || r.apoderado || '').trim();
+        if (!dni || !parentName) { skipped++; continue; }
 
-      const studentName = String(r.student_name || r.estudiante || '').trim();
-      const level = String(r.level || r.nivel || 'Primaria 7263').trim();
-      const gradeSection = String(r.grade_section || r.grado_seccion || '').trim();
+        const studentName = String(r.student_name || r.estudiante || '').trim();
+        const level = String(r.level || r.nivel || 'Primaria 7263').trim();
+        const gradeSection = String(r.grade_section || r.grado_seccion || '').trim();
 
-      const existing = await rcwGet('SELECT id FROM rcw_socios WHERE dni = ?', [dni]);
-      if (existing) {
-        await rcwRun(
-          "UPDATE rcw_socios SET parent_name = ?, phone = COALESCE(NULLIF(?,''), phone), updated_at = datetime('now') WHERE id = ?",
-          [parentName, String(r.phone || r.telefono || '').trim(), existing.id]
-        );
-        if (studentName) {
-          const dupKid = await rcwGet('SELECT id FROM rcw_hijos WHERE socio_id = ? AND LOWER(student_name) = LOWER(?)', [existing.id, studentName]);
-          if (!dupKid) {
-            await rcwRun('INSERT INTO rcw_hijos (socio_id, student_name, level, grade_section) VALUES (?, ?, ?, ?)', [existing.id, studentName, level, gradeSection]);
-            groupedSiblings++;
-          }
-        }
-      } else {
-        const maxRow = await rcwGet('SELECT COALESCE(MAX(id), 0) AS maxId FROM rcw_socios');
-        const nextNum = (maxRow ? maxRow.maxId : 0) + 1;
-        const code = 'RCW-26-' + String(nextNum).padStart(4, '0');
-        const barcode = normalizeBarcode(r.barcode || r.sticker || code);
-
-        const ins = await rcwRun(
-          'INSERT INTO rcw_socios (code, dni, parent_name, phone, barcode) VALUES (?, ?, ?, ?, ?)',
-          [code, dni, parentName, String(r.phone || r.telefono || '').trim(), barcode]
-        );
-        if (studentName) {
-          await rcwRun('INSERT INTO rcw_hijos (socio_id, student_name, level, grade_section) VALUES (?, ?, ?, ?)', [ins.lastID, studentName, level, gradeSection]);
-        }
-        if (Number(settings.cuota_anual_monto) > 0) {
+        const existing = await rcwGet('SELECT id FROM rcw_socios WHERE dni = ?', [dni]);
+        if (existing) {
           await rcwRun(
-            "INSERT INTO rcw_cuotas_multas (socio_id, concept, type, amount, paid_amount, status) VALUES (?, 'Cuota anual APAFA 2026', 'cuota', ?, 0, 'pendiente')",
-            [ins.lastID, Number(settings.cuota_anual_monto)]
+            "UPDATE rcw_socios SET parent_name = ?, phone = COALESCE(NULLIF(?,''), phone), updated_at = datetime('now') WHERE id = ?",
+            [parentName, String(r.phone || r.telefono || '').trim(), existing.id]
           );
+          if (studentName) {
+            const dupKid = await rcwGet('SELECT id FROM rcw_hijos WHERE socio_id = ? AND LOWER(student_name) = LOWER(?)', [existing.id, studentName]);
+            if (!dupKid) {
+              await rcwRun('INSERT INTO rcw_hijos (socio_id, student_name, level, grade_section) VALUES (?, ?, ?, ?)', [existing.id, studentName, level, gradeSection]);
+              groupedSiblings++;
+            }
+          }
+        } else {
+          const maxRow = await rcwGet('SELECT COALESCE(MAX(id), 0) AS maxId FROM rcw_socios');
+          const nextNum = (maxRow ? maxRow.maxId : 0) + 1;
+          const code = 'RCW-26-' + String(nextNum).padStart(4, '0');
+          const barcode = normalizeBarcode(r.barcode || r.sticker || code);
+
+          const ins = await rcwRun(
+            'INSERT INTO rcw_socios (code, dni, parent_name, phone, barcode) VALUES (?, ?, ?, ?, ?)',
+            [code, dni, parentName, String(r.phone || r.telefono || '').trim(), barcode]
+          );
+          if (studentName) {
+            await rcwRun('INSERT INTO rcw_hijos (socio_id, student_name, level, grade_section) VALUES (?, ?, ?, ?)', [ins.lastID, studentName, level, gradeSection]);
+          }
+          if (Number(settings.cuota_anual_monto) > 0) {
+            await rcwRun(
+              "INSERT INTO rcw_cuotas_multas (socio_id, concept, type, amount, paid_amount, status) VALUES (?, 'Cuota anual APAFA 2026', 'cuota', ?, 0, 'pendiente')",
+              [ins.lastID, Number(settings.cuota_anual_monto)]
+            );
+          }
+          await rcwRun(
+            'INSERT INTO rcw_sticker_history (socio_id, barcode, status, reason, changed_by) VALUES (?, ?, ?, ?, ?)',
+            [ins.lastID, barcode, 'activo', 'Importación masiva', req.rcwUser.username]
+          );
+          created++;
         }
-        await rcwRun(
-          'INSERT INTO rcw_sticker_history (socio_id, barcode, status, reason, changed_by) VALUES (?, ?, ?, ?, ?)',
-          [ins.lastID, barcode, 'activo', 'Importación masiva', req.rcwUser.username]
-        );
-        created++;
       }
+      await rcwRun('COMMIT');
+    } catch (txErr) {
+      await rcwRun('ROLLBACK').catch(() => {});
+      throw txErr;
     }
 
     await logAudit('IMPORT', 'socios', '', `Creadas: ${created}, Hermanos agrupados: ${groupedSiblings}, Omitidas: ${skipped}`, req.rcwUser.username);
@@ -2389,46 +2396,72 @@ router.get('/morosidad', requireRcwAuth(FINANCE_ROLES.concat(['secretaria'])), a
     const grade = String(req.query.grade_section || '').trim().toLowerCase();
     const debtType = String(req.query.debt_type || 'todo').trim().toLowerCase();
     const statusFilter = String(req.query.status || '').trim().toLowerCase();
+    const page = Math.max(1, parseInt(req.query.page || '1', 10));
+    const limit = Math.min(200, Math.max(20, parseInt(req.query.limit || '100', 10)));
     const today = new Date().toISOString().slice(0, 10);
 
-    const socios = await rcwAll("SELECT id, code, dni, parent_name, phone, status FROM rcw_socios WHERE status = 'Habilitado' ORDER BY parent_name ASC");
-    const items = [];
+    // Consulta en lote optimizada para hasta 5,000 familias (elimina problema N+1)
+    const rows = await rcwAll(`
+      SELECT s.id, s.code, s.dni, s.parent_name, s.phone,
+             COALESCE(SUM(CASE WHEN cm.type = 'cuota' AND cm.status IN ('pendiente','parcial') THEN MAX(0, cm.amount - cm.paid_amount) ELSE 0 END), 0) AS cuota_pend,
+             COALESCE(SUM(CASE WHEN cm.type = 'multa' AND cm.status IN ('pendiente','parcial') THEN MAX(0, cm.amount - cm.paid_amount) ELSE 0 END), 0) AS multa_pend,
+             (SELECT GROUP_CONCAT(LOWER(h.level) || '|' || LOWER(h.grade_section), ';;') FROM rcw_hijos h WHERE h.socio_id = s.id) AS hijos_meta
+      FROM rcw_socios s
+      LEFT JOIN rcw_cuotas_multas cm ON cm.socio_id = s.id
+      WHERE s.status = 'Habilitado'
+      GROUP BY s.id
+      HAVING (cuota_pend + multa_pend) > 0
+      ORDER BY s.parent_name ASC
+    `);
+    const commitmentsRows = await rcwAll("SELECT * FROM rcw_payment_commitments WHERE status = 'pendiente' ORDER BY promised_date ASC");
+    const commMap = new Map();
+    for (const c of commitmentsRows) {
+      if (!commMap.has(c.socio_id)) commMap.set(c.socio_id, c);
+    }
+
+    const filtered = [];
     let dueTodayCount = 0;
+    let totalPendiente = 0;
 
-    for (const s of socios) {
-      const hijos = await rcwAll('SELECT student_name, level, grade_section FROM rcw_hijos WHERE socio_id = ?', [s.id]);
-      if (level && !hijos.some((h) => String(h.level || '').toLowerCase().includes(level))) continue;
-      if (grade && !hijos.some((h) => String(h.grade_section || '').toLowerCase().includes(grade))) continue;
+    for (const r of rows) {
+      const meta = String(r.hijos_meta || '');
+      if (level && !meta.includes(level)) continue;
+      if (grade && !meta.includes(grade)) continue;
+      const cuotaPendiente = Number(r.cuota_pend || 0);
+      const multasPendientes = Number(r.multa_pend || 0);
+      const saldoPendiente = cuotaPendiente + multasPendientes;
+      if (debtType === 'cuota' && cuotaPendiente <= 0) continue;
+      if (debtType === 'multa' && multasPendientes <= 0) continue;
 
-      const debt = await computeSocioDebt(s.id);
-      if (debt.saldoPendiente <= 0) continue;
-      if (debtType === 'cuota' && debt.cuotaPendiente <= 0) continue;
-      if (debtType === 'multa' && debt.multasPendientes <= 0) continue;
-
-      const commitment = await rcwGet(
-        "SELECT * FROM rcw_payment_commitments WHERE socio_id = ? AND status = 'pendiente' ORDER BY promised_date ASC LIMIT 1",
-        [s.id]
-      );
+      const commitment = commMap.get(r.id) || null;
       let estado = 'vencido';
       if (commitment) {
-        if (commitment.promised_date <= today) {
-          estado = 'vencido';
-          dueTodayCount++;
-        } else {
-          estado = 'con_compromiso';
-        }
-      } else if (debt.multasPendientes === 0 && debt.cuotaPendiente > 0) {
+        if (commitment.promised_date <= today) { estado = 'vencido'; dueTodayCount++; }
+        else estado = 'con_compromiso';
+      } else if (multasPendientes === 0 && cuotaPendiente > 0) {
         estado = 'por_vencer';
       }
       if (statusFilter && statusFilter !== 'todo' && estado !== statusFilter) continue;
 
-      items.push({
-        socio_id: s.id, code: s.code, dni: s.dni, parent_name: s.parent_name, phone: s.phone,
-        hijos, deuda: debt, commitment: commitment || null, estado
+      totalPendiente += saldoPendiente;
+      filtered.push({
+        socio_id: r.id, code: r.code, dni: r.dni, parent_name: r.parent_name, phone: r.phone,
+        hijos: [],
+        deuda: { status: 'con_deuda', cuotaPendiente, multasPendientes, saldoPendiente },
+        commitment,
+        estado
       });
     }
 
-    res.json({ items, dueTodayCount, totalPendiente: items.reduce((a, x) => a + x.deuda.saldoPendiente, 0) });
+    const offset = (page - 1) * limit;
+    res.json({
+      items: filtered.slice(offset, offset + limit),
+      totalItems: filtered.length,
+      page,
+      limit,
+      dueTodayCount,
+      totalPendiente
+    });
   } catch {
     res.status(500).json({ error: 'Error calculando morosidad' });
   }
