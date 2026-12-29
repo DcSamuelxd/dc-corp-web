@@ -618,6 +618,46 @@
         });
       }
 
+      if (document.getElementById('btn-new-event')) {
+        document.getElementById('btn-new-event').addEventListener('click', function () {
+          openModal({
+            title: 'Convocar nuevo evento',
+            bodyHtml:
+              '<form id="ev-form">' +
+                '<div class="field"><label>Tipo</label><select id="ev-type"><option value="Asamblea APAFA">Asamblea APAFA</option><option value="Faena comunal">Faena comunal</option></select></div>' +
+                '<div class="field"><label>Título *</label><input id="ev-title" required placeholder="Ej: Asamblea General Q1"></div>' +
+                '<div class="grid-2">' +
+                  '<div class="field"><label>Fecha *</label><input id="ev-date" type="date" required value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+                  '<div class="field"><label>Hora inicio</label><input id="ev-time" type="time" value="08:00"></div>' +
+                '</div>' +
+                '<div class="field"><label>Lugar</label><input id="ev-loc" value="Local institucional, Huertos de Manchay"></div>' +
+                '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Crear evento</button></div>' +
+              '</form>',
+            onMount: function (close) {
+              document.getElementById('ev-form').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                try {
+                  var r = await apiFetch('/events', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      type: document.getElementById('ev-type').value,
+                      title: document.getElementById('ev-title').value,
+                      event_date: document.getElementById('ev-date').value,
+                      start_time: document.getElementById('ev-time').value,
+                      location: document.getElementById('ev-loc').value
+                    })
+                  });
+                  activeEventId = r.id;
+                  close();
+                  showToast('Evento creado correctamente.');
+                  renderScannerView(main);
+                } catch (err) { showToast(err.message, 'err'); }
+              });
+            }
+          });
+        });
+      }
+
       if (!cachedEvents.length) return;
 
       var inp = document.getElementById('scan-input');
@@ -798,46 +838,6 @@
           showToast('No se pudo activar la cámara QR.', 'err');
         }
       });
-
-      if (document.getElementById('btn-new-event')) {
-        document.getElementById('btn-new-event').addEventListener('click', function () {
-          openModal({
-            title: 'Convocar nuevo evento',
-            bodyHtml:
-              '<form id="ev-form">' +
-                '<div class="field"><label>Tipo</label><select id="ev-type"><option value="Asamblea APAFA">Asamblea APAFA</option><option value="Faena comunal">Faena comunal</option></select></div>' +
-                '<div class="field"><label>Título *</label><input id="ev-title" required placeholder="Ej: Asamblea General Q1"></div>' +
-                '<div class="grid-2">' +
-                  '<div class="field"><label>Fecha *</label><input id="ev-date" type="date" required value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
-                  '<div class="field"><label>Hora inicio</label><input id="ev-time" type="time" value="08:00"></div>' +
-                '</div>' +
-                '<div class="field"><label>Lugar</label><input id="ev-loc" value="Local institucional, Huertos de Manchay"></div>' +
-                '<div class="btn-row" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Crear evento</button></div>' +
-              '</form>',
-            onMount: function (close) {
-              document.getElementById('ev-form').addEventListener('submit', async function (e) {
-                e.preventDefault();
-                try {
-                  var r = await apiFetch('/events', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                      type: document.getElementById('ev-type').value,
-                      title: document.getElementById('ev-title').value,
-                      event_date: document.getElementById('ev-date').value,
-                      start_time: document.getElementById('ev-time').value,
-                      location: document.getElementById('ev-loc').value
-                    })
-                  });
-                  activeEventId = r.id;
-                  close();
-                  showToast('Evento creado correctamente.');
-                  renderScannerView(main);
-                } catch (err) { showToast(err.message, 'err'); }
-              });
-            }
-          });
-        });
-      }
 
       if (document.getElementById('btn-close-event')) {
         document.getElementById('btn-close-event').addEventListener('click', async function () {
@@ -1698,7 +1698,7 @@
 
       var cardBlock =
         '<div class="apafa-card">' +
-          '<div class="apafa-card-head"><div style="display:flex;align-items:center;gap:10px;"><img src="assets/logo-rcw-color.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" class="rcw-crest-card"><div><strong>I.E. Roxanita Castro Witting</strong><div class="mono" style="font-size:0.72rem;color:#C9973E;">APAFA · 668-7263</div></div></div><span class="badge ' + semCls + '">' + esc(semLabel) + '</span></div>' +
+          '<div class="apafa-card-head"><div style="display:flex;align-items:center;gap:10px;"><img src="assets/logo-rcw-color.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" class="rcw-crest-card"><div><strong>I.E. Roxanita Castro Witting</strong><div class="mono" style="font-size:0.72rem;color:#C9973E;">APAFA · 668-7263</div></div></div><span class="badge ' + semCls + '">' + esc(semLabel) + '</span></div>' +
           '<div class="apafa-card-body">' +
             '<div><strong style="font-size:1.05rem;">' + esc(s.parent_name) + '</strong><div class="mono" style="font-size:0.8rem;color:#475569;">DNI ' + esc(s.dni) + ' · ' + esc(s.code) + '</div>' +
             (kids ? '<div style="font-size:0.78rem;color:#334155;margin-top:4px;">' + kids + '</div>' : '') + '</div>' +

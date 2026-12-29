@@ -72,7 +72,7 @@
     box.innerHTML =
       '<div class="' + cls + '">' +
         '<div class="ticket-head">' +
-          '<img src="assets/logo-rcw-negro.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
+          '<img src="assets/logo-rcw-negro.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
           '<h2>Institución Educativa Roxanita Castro Witting</h2>' +
           '<div>APAFA · Código 668-7263 · UGEL 01 – Cono Sur</div>' +
           '<div>Los Huertos de Manchay, Pachacámac, Lima</div>' +
@@ -113,7 +113,7 @@
           return (
             '<div class="print-card-cell">' +
               '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">' +
-                '<img src="assets/logo-rcw-color.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:36px;width:auto;object-fit:contain;flex-shrink:0;">' +
+                '<img src="assets/logo-rcw-color.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:36px;width:auto;object-fit:contain;flex-shrink:0;">' +
                 '<div><h4 style="margin:0;">I.E. Roxanita Castro Witting</h4><div style="font-size:8px;color:#526056;">668-7263 · UGEL 01 – Cono Sur</div></div>' +
               '</div>' +
               '<p><strong>' + esc(s.parent_name) + '</strong> · DNI ' + esc(s.dni) + '</p>' +
@@ -150,9 +150,9 @@
 
     box.innerHTML =
       '<div class="print-constancia" style="position:relative;">' +
-        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229c" alt="">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229d" alt="">' +
         '<div class="print-doc-header" style="display:flex;align-items:center;gap:14px;">' +
-          '<img src="assets/logo-rcw-verde.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:64px;width:auto;object-fit:contain;flex-shrink:0;">' +
+          '<img src="assets/logo-rcw-verde.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:64px;width:auto;object-fit:contain;flex-shrink:0;">' +
           '<div>' +
             '<h2 style="margin:0;color:#1E5631;">Institución Educativa Roxanita Castro Witting</h2>' +
             '<div style="font-size:12px;color:#526056;">APAFA · Código Institucional 668-7263 · UGEL 01 – Cono Sur · Los Huertos de Manchay, Pachacámac, Lima</div>' +
@@ -197,9 +197,9 @@
 
     box.innerHTML =
       '<div class="print-acta" style="position:relative;">' +
-        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229c" alt="">' +
+        '<img class="print-watermark" src="assets/logo-rcw-verde.png?v=20261229d" alt="">' +
         '<div class="print-doc-header" style="display:flex;align-items:center;gap:14px;">' +
-          '<img src="assets/logo-rcw-verde.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:56px;width:auto;object-fit:contain;flex-shrink:0;">' +
+          '<img src="assets/logo-rcw-verde.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:56px;width:auto;object-fit:contain;flex-shrink:0;">' +
           '<div>' +
             '<h2 style="margin:0;color:#1E5631;">Institución Educativa Roxanita Castro Witting (668-7263)</h2>' +
             '<div style="font-size:12px;color:#526056;">ACTA DE CONTROL DE ASISTENCIA Y QUÓRUM · ' + esc(ev.type) + ' · UGEL 01 – Cono Sur</div>' +
@@ -243,7 +243,7 @@
     box.innerHTML =
       '<div class="' + cls + '">' +
         '<div class="ticket-head">' +
-          '<img src="assets/logo-rcw-negro.png?v=20261229c" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
+          '<img src="assets/logo-rcw-negro.png?v=20261229d" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
           '<h2>Institución Educativa Roxanita Castro Witting</h2>' +
           '<div>APAFA · Código 668-7263 · UGEL 01 – Cono Sur</div>' +
         '</div>' +
