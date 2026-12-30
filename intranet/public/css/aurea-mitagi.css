@@ -521,6 +521,20 @@ body[data-brand="solmusic"].theme-dark #studentStreakBadge {
   background: #059669;
 }
 
+.tuner-scale-needle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #F59E0B;
+  border: 2px solid #FFFFFF;
+  transform: translate(-50%, -50%);
+  transition: left 0.08s linear, background-color 0.15s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
 body[data-brand="solmusic"] .tuner-scale-track {
   background: linear-gradient(90deg, rgba(5, 17, 242, 0.22) 0%, rgba(16, 185, 129, 0.35) 50%, rgba(5, 17, 242, 0.22) 100%);
 }
