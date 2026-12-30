@@ -292,29 +292,77 @@ db.serialize(() => {
       if (!pErr && Array.isArray(cols) && !cols.some(c => c.name === 'sort_order')) {
         db.run(`ALTER TABLE solmusic_gallery ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0`);
       }
-      db.get(`SELECT COUNT(*) AS cnt FROM solmusic_gallery`, [], (cErr, row) => {
-        if (!cErr && row && Number(row.cnt) === 0) {
-          const initialPhotos = [
-            ['Filarmónico', 'Coro y sección de violines en concierto', 'sm-filarmonico-01.jpg', 1],
-            ['Filarmónico', 'Cuerdas y vientos metal en ensamble', 'sm-filarmonico-02.jpg', 2],
-            ['Filarmónico', 'Sección de violines en presentación', 'sm-filarmonico-03.jpg', 3],
-            ['Filarmónico', 'Guitarras y cuerdas en concierto', 'sm-filarmonico-04.jpg', 4],
-            ['Filarmónico', 'Trompetas en presentación filarmónica', 'sm-filarmonico-05.jpg', 5],
-            ['Filarmónico', 'Fila de violinistas Sol Music', 'sm-filarmonico-06.jpg', 6],
-            ['Filarmónico', 'Jóvenes violinistas en escena', 'sm-filarmonico-07.jpg', 7],
-            ['Filarmónico', 'Teclado y campanas en concierto', 'sm-filarmonico-08.jpg', 8],
-            ['Filarmónico', 'Sección de metales en vivo', 'sm-filarmonico-09.jpg', 9],
-            ['Filarmónico', 'Trombón y lectura de partitura', 'sm-filarmonico-10.jpg', 10],
-            ['Rock', 'Ensamble Rock en vivo', 'sm-rock-01.jpg', 11],
-            ['Rock', 'Teclados y banda en escenario', 'sm-rock-02.jpg', 12],
-            ['Ensayos y Clases', 'Ensayo de vientos — clarinete y trompetas', 'sm-ensayos-01.jpg', 13],
-            ['Ensayos y Clases', 'Práctica individual de violín', 'sm-ensayos-02.jpg', 14],
-            ['Ensayos y Clases', 'Clase de teclado y piano', 'sm-ensayos-03.jpg', 15]
-          ];
-          const stmt = db.prepare(`INSERT INTO solmusic_gallery (section, title, file_name, sort_order) VALUES (?, ?, ?, ?)`);
-          initialPhotos.forEach(p => stmt.run(p));
-          stmt.finalize();
-        }
+
+      const batch1Photos = [
+        ['Filarmónico', 'Coro y sección de violines en concierto', 'sm-filarmonico-01.jpg', 1],
+        ['Filarmónico', 'Cuerdas y vientos metal en ensamble', 'sm-filarmonico-02.jpg', 2],
+        ['Filarmónico', 'Sección de violines en presentación', 'sm-filarmonico-03.jpg', 3],
+        ['Filarmónico', 'Guitarras y cuerdas en concierto', 'sm-filarmonico-04.jpg', 4],
+        ['Filarmónico', 'Trompetas en presentación filarmónica', 'sm-filarmonico-05.jpg', 5],
+        ['Filarmónico', 'Fila de violinistas Sol Music', 'sm-filarmonico-06.jpg', 6],
+        ['Filarmónico', 'Jóvenes violinistas en escena', 'sm-filarmonico-07.jpg', 7],
+        ['Filarmónico', 'Teclado y campanas en concierto', 'sm-filarmonico-08.jpg', 8],
+        ['Filarmónico', 'Sección de metales en vivo', 'sm-filarmonico-09.jpg', 9],
+        ['Filarmónico', 'Trombón y lectura de partitura', 'sm-filarmonico-10.jpg', 10],
+        ['Rock', 'Ensamble Rock en vivo', 'sm-rock-01.jpg', 11],
+        ['Rock', 'Teclados y banda en escenario', 'sm-rock-02.jpg', 12],
+        ['Ensayos y Clases', 'Ensayo de vientos — clarinete y trompetas', 'sm-ensayos-01.jpg', 13],
+        ['Ensayos y Clases', 'Práctica individual de violín', 'sm-ensayos-02.jpg', 14],
+        ['Ensayos y Clases', 'Clase de teclado y piano', 'sm-ensayos-03.jpg', 15]
+      ];
+
+      const batch2Photos = [
+        ['Filarmónico', 'Elenco de vientos madera y metal', 'sm-filarmonico-11.jpg', 16],
+        ['Filarmónico', 'Elenco de cuerdas frotadas — violines y violoncello', 'sm-filarmonico-12.jpg', 17],
+        ['Rock', 'Ensamble de banda Rock en vivo', 'sm-rock-03.jpg', 18],
+        ['Rock', 'Integrantes del ensamble Rock Sol Music', 'sm-rock-04.jpg', 19],
+        ['Recitales', 'Recital Día de la Madre — Sol Music', 'sm-recitales-01.jpg', 20],
+        ['Recitales', 'Cierre de Verano — Sol Music', 'sm-recitales-02.jpg', 21],
+        ['Ensayos y Clases', 'Clase de violín en aula Sol Music', 'sm-ensayos-04.jpg', 22],
+        ['Ensayos y Clases', 'Ensayo grupal de clarinete y trompetas', 'sm-ensayos-05.jpg', 23],
+        ['Ensayos y Clases', 'Ensayo grupal de sección de violines', 'sm-ensayos-06.jpg', 24],
+        ['Ensayos y Clases', 'Alumna de violín en práctica', 'sm-ensayos-07.jpg', 25],
+        ['Ensayos y Clases', 'Práctica de violín en aula', 'sm-ensayos-08.jpg', 26]
+      ];
+
+      db.run(`CREATE TABLE IF NOT EXISTS solmusic_gallery_batches (
+        batch_key TEXT PRIMARY KEY,
+        applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`, () => {
+        db.get(`SELECT COUNT(*) AS cnt FROM solmusic_gallery`, [], (cErr, row) => {
+          const isEmpty = !cErr && row && Number(row.cnt) === 0;
+          if (isEmpty) {
+            const stmt = db.prepare(`INSERT INTO solmusic_gallery (section, title, file_name, sort_order) VALUES (?, ?, ?, ?)`);
+            batch1Photos.concat(batch2Photos).forEach(p => stmt.run(p));
+            stmt.finalize(() => {
+              db.run(`INSERT OR IGNORE INTO solmusic_gallery_batches (batch_key) VALUES ('batch2_20261230')`);
+            });
+            return;
+          }
+
+          db.get(`SELECT batch_key FROM solmusic_gallery_batches WHERE batch_key = 'batch2_20261230'`, [], (bErr, bRow) => {
+            if (bErr || bRow) return;
+            db.all(`SELECT file_name FROM solmusic_gallery`, [], (fErr, existingRows) => {
+              if (fErr) return;
+              const existing = new Set((existingRows || []).map(r => r.file_name));
+              db.get(`SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM solmusic_gallery`, [], (mErr, mRow) => {
+                let nextOrder = (!mErr && mRow && Number(mRow.max_order)) ? Number(mRow.max_order) + 1 : 1;
+                const toInsert = batch2Photos.filter(p => !existing.has(p[2]));
+                if (toInsert.length) {
+                  const stmt = db.prepare(`INSERT INTO solmusic_gallery (section, title, file_name, sort_order) VALUES (?, ?, ?, ?)`);
+                  toInsert.forEach(p => {
+                    stmt.run([p[0], p[1], p[2], nextOrder++]);
+                  });
+                  stmt.finalize(() => {
+                    db.run(`INSERT OR IGNORE INTO solmusic_gallery_batches (batch_key) VALUES ('batch2_20261230')`);
+                  });
+                } else {
+                  db.run(`INSERT OR IGNORE INTO solmusic_gallery_batches (batch_key) VALUES ('batch2_20261230')`);
+                }
+              });
+            });
+          });
+        });
       });
     });
   });

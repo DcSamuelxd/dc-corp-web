@@ -4,43 +4,46 @@
   var WA_NUMBER = '51944149087';
 
   var CATALOG = [
-    { name: 'Violín', family: 'Cuerdas', desc: 'Técnica de arco, afinación y repertorio clásico y contemporáneo.' },
-    { name: 'Viola', family: 'Cuerdas', desc: 'Sonoridad media y lectura en clave de Do para ensamble.' },
-    { name: 'Violoncello', family: 'Cuerdas', desc: 'Postura, emisión cálida y acompañamiento orquestal.' },
-    { name: 'Guitarra', family: 'Cuerdas', desc: 'Acordes, arpegios, ritmo y repertorio solista o grupal.' },
-    { name: 'Guitarra eléctrica', family: 'Cuerdas', desc: 'Tono, riffs, improvisación y ejecución en banda.' },
-    { name: 'Bajo eléctrico', family: 'Cuerdas', desc: 'Base rítmico-armónica, groove y acople con batería.' },
-    { name: 'Ukelele', family: 'Cuerdas', desc: 'Iniciación ágil en acordes y acompañamiento musical.' },
-    { name: 'Charango', family: 'Cuerdas', desc: 'Rasgueos y repertorio andino tradicional y moderno.' },
+    { name: 'Violín', family: 'Cuerdas frotadas', desc: 'Técnica de arco, afinación y repertorio clásico y contemporáneo.' },
+    { name: 'Viola', family: 'Cuerdas frotadas', desc: 'Sonoridad media y lectura en clave de Do para ensamble.' },
+    { name: 'Violoncello', family: 'Cuerdas frotadas', desc: 'Postura, emisión cálida y acompañamiento orquestal.' },
 
-    { name: 'Flauta traversa', family: 'Vientos Madera y Andinos', desc: 'Respiración, embocadura y agilidad melódica.' },
-    { name: 'Melódica', family: 'Vientos Madera y Andinos', desc: 'Coordinación de teclado y soplo ideal para formación inicial.' },
-    { name: 'Flauta dulce', family: 'Vientos Madera y Andinos', desc: 'Lectura musical básica, digitación y ensamble escolar.' },
-    { name: 'Zampoña', family: 'Vientos Madera y Andinos', desc: 'Técnica de soplo andino y ejecución en dúo o conjunto.' },
-    { name: 'Saxofón alto', family: 'Vientos Madera y Andinos', desc: 'Proyección sonora, fraseo y repertorio moderno y clásico.' },
-    { name: 'Saxofón tenor', family: 'Vientos Madera y Andinos', desc: 'Cuerpo armónico, timbre profundo y ensamble.' },
-    { name: 'Saxofón soprano', family: 'Vientos Madera y Andinos', desc: 'Control de afinación en registro agudo y línea melódica.' },
-    { name: 'Clarinete', family: 'Vientos Madera y Andinos', desc: 'Articulación, ligadura y amplio registro expresivo.' },
+    { name: 'Guitarra acústica', family: 'Cuerdas pulsadas', desc: 'Acordes, arpegios, ritmo y repertorio solista o grupal.' },
+    { name: 'Guitarra eléctrica', family: 'Cuerdas pulsadas', desc: 'Tono, riffs, improvisación y ejecución en banda.' },
+    { name: 'Bajo eléctrico', family: 'Cuerdas pulsadas', desc: 'Base rítmico-armónica, groove y acople con batería.' },
+    { name: 'Ukelele', family: 'Cuerdas pulsadas', desc: 'Iniciación ágil en acordes y acompañamiento musical.' },
+    { name: 'Charango', family: 'Cuerdas pulsadas', desc: 'Rasgueos y repertorio andino tradicional y moderno.' },
 
-    { name: 'Trompeta', family: 'Vientos Metal', desc: 'Embocadura firme, ataque limpio y lectura en banda.' },
-    { name: 'Eufonio', family: 'Vientos Metal', desc: 'Sonido redondo y contramelodía en ensambles sinfónicos.' },
-    { name: 'Trombón', family: 'Vientos Metal', desc: 'Dominio de vara, afinación y potencia controlada.' },
+    { name: 'Trompeta', family: 'Vientos metal', desc: 'Embocadura firme, ataque limpio y lectura en banda.' },
+    { name: 'Eufonio', family: 'Vientos metal', desc: 'Sonido redondo y contramelodía en ensambles sinfónicos.' },
+    { name: 'Trombón', family: 'Vientos metal', desc: 'Dominio de vara, afinación y potencia controlada.' },
 
-    { name: 'Piano', family: 'Piano y Canto', desc: 'Independencia de manos, armonía, lectura e interpretación.' },
+    { name: 'Flauta dulce', family: 'Vientos madera', desc: 'Lectura musical básica, digitación y ensamble escolar.' },
+    { name: 'Flauta traversa', family: 'Vientos madera', desc: 'Respiración, embocadura y agilidad melódica.' },
+    { name: 'Quena', family: 'Vientos madera', desc: 'Sonido andino expresivo, respiración, digitación tradicional y repertorio folklórico.' },
+    { name: 'Zampoña', family: 'Vientos madera', desc: 'Técnica de soplo andino y ejecución en dúo o conjunto.' },
+    { name: 'Melódica', family: 'Vientos madera', desc: 'Coordinación de teclado y soplo ideal para formación inicial.' },
+    { name: 'Saxofón alto', family: 'Vientos madera', desc: 'Proyección sonora, fraseo y repertorio moderno y clásico.' },
+    { name: 'Saxofón tenor', family: 'Vientos madera', desc: 'Cuerpo armónico, timbre profundo y ensamble.' },
+    { name: 'Saxofón soprano', family: 'Vientos madera', desc: 'Control de afinación en registro agudo y línea melódica.' },
+    { name: 'Clarinete', family: 'Vientos madera', desc: 'Articulación, ligadura y amplio registro expresivo.' },
+
+    { name: 'Batería', family: 'Percusión y ritmo', desc: 'Coordinación de extremidades, tempo y estilos modernos.' },
+    { name: 'Congas', family: 'Percusión y ritmo', desc: 'Golpes fundamentales y patrones de percusión latina.' },
+    { name: 'Bongós', family: 'Percusión y ritmo', desc: 'Articulación de dedos y acompañamiento rítmico.' },
+    { name: 'Timbal', family: 'Percusión y ritmo', desc: 'Cáscara, repiques y dirección rítmica en conjunto.' },
+    { name: 'Cajón', family: 'Percusión y ritmo', desc: 'Ritmos peruanos y fusión con técnica precisa.' },
+    { name: 'Percusión aditiva', family: 'Percusión y ritmo', desc: 'Güiro, pandereta, shaker, campana y accesorios de ensamble.' },
+
+    { name: 'Piano', family: 'Piano', desc: 'Independencia de manos, armonía, lectura e interpretación.' },
     {
       name: 'Canto',
-      family: 'Piano y Canto',
-      desc: 'Técnica vocal, respiración, afinación y expresión escénica. Extensión gratuita de verano abierta para todo alumno matriculado en cualquier instrumento.',
-      schedule: 'Verano: Viernes 6:30 p. m. · Gratis para matriculados',
+      family: 'Canto',
+      isFreeBenefit: true,
+      desc: 'Beneficio extra gratuito como extensión de cualquier especialidad instrumental. Técnica vocal, respiración, afinación y expresión escénica abierta para todo alumno matriculado.',
+      schedule: 'Beneficio extra gratuito · Verano: Viernes 6:30 p. m.',
       scheduleFixed: true
-    },
-
-    { name: 'Batería', family: 'Percusión y Ritmo', desc: 'Coordinación de extremidades, tempo y estilos modernos.' },
-    { name: 'Congas', family: 'Percusión y Ritmo', desc: 'Golpes fundamentales y patrones de percusión latina.' },
-    { name: 'Bongós', family: 'Percusión y Ritmo', desc: 'Articulación de dedos y acompañamiento rítmico.' },
-    { name: 'Timbal', family: 'Percusión y Ritmo', desc: 'Cáscara, repiques y dirección rítmica en conjunto.' },
-    { name: 'Cajón', family: 'Percusión y Ritmo', desc: 'Ritmos peruanos y fusión con técnica precisa.' },
-    { name: 'Percusión aditiva', family: 'Percusión y Ritmo', desc: 'Güiro, pandereta, shaker, campana y accesorios de ensamble.' }
+    }
   ];
 
   var currentFamily = 'Todas';
@@ -75,17 +78,18 @@
     }
 
     grid.innerHTML = filtered.map(function (item) {
-      var msgText = item.scheduleFixed
-        ? 'Hola Sol Music, quisiera informes sobre las clases de ' + item.name + ' (Verano: viernes 6:30 p. m. gratuito para alumnos matriculados).'
+      var msgText = item.isFreeBenefit
+        ? 'Hola Sol Music, quisiera informes sobre las clases de ' + item.name + ' (beneficio extra gratuito, extensión de cualquier especialidad; verano: viernes 6:30 p. m.).'
         : 'Hola Sol Music, quisiera consultar horarios y disponibilidad para clases de ' + item.name + '.';
       var msg = encodeURIComponent(msgText);
+      var familyLabel = item.isFreeBenefit ? 'Canto · Beneficio extra gratuito' : item.family;
       var scheduleHtml = item.scheduleFixed
         ? '<p class="sm-inst-schedule sm-inst-schedule--fixed">' + esc(item.schedule) + '</p>'
         : '<p class="sm-inst-schedule">Horario a consultar directamente con la academia</p>';
-      var ctaLabel = item.scheduleFixed ? 'Confirmar asistencia' : 'Consultar al 944 149 087';
+      var ctaLabel = item.isFreeBenefit ? 'Confirmar asistencia' : 'Consultar al 944 149 087';
       return (
-        '<article class="sm-inst-card' + (item.scheduleFixed ? ' sm-inst-card--featured' : '') + '">' +
-          '<span class="sm-inst-family">' + esc(item.family) + '</span>' +
+        '<article class="sm-inst-card' + (item.isFreeBenefit ? ' sm-inst-card--featured' : '') + '">' +
+          '<span class="sm-inst-family">' + esc(familyLabel) + '</span>' +
           '<h3>' + esc(item.name) + '</h3>' +
           '<p>' + esc(item.desc) + '</p>' +
           scheduleHtml +
