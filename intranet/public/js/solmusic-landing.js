@@ -27,7 +27,13 @@
     { name: 'Trombón', family: 'Vientos Metal', desc: 'Dominio de vara, afinación y potencia controlada.' },
 
     { name: 'Piano', family: 'Piano y Canto', desc: 'Independencia de manos, armonía, lectura e interpretación.' },
-    { name: 'Canto', family: 'Piano y Canto', desc: 'Técnica vocal, respiración, afinación y expresión escénica.' },
+    {
+      name: 'Canto',
+      family: 'Piano y Canto',
+      desc: 'Técnica vocal, respiración, afinación y expresión escénica. Extensión gratuita de verano abierta para todo alumno matriculado en cualquier instrumento.',
+      schedule: 'Verano: Viernes 6:30 p. m. · Gratis para matriculados',
+      scheduleFixed: true
+    },
 
     { name: 'Batería', family: 'Percusión y Ritmo', desc: 'Coordinación de extremidades, tempo y estilos modernos.' },
     { name: 'Congas', family: 'Percusión y Ritmo', desc: 'Golpes fundamentales y patrones de percusión latina.' },
@@ -69,14 +75,22 @@
     }
 
     grid.innerHTML = filtered.map(function (item) {
-      var msg = encodeURIComponent('Hola Sol Music, quisiera informes sobre clases de ' + item.name + '.');
+      var msgText = item.scheduleFixed
+        ? 'Hola Sol Music, quisiera informes sobre las clases de ' + item.name + ' (Verano: viernes 6:30 p. m. gratuito para alumnos matriculados).'
+        : 'Hola Sol Music, quisiera consultar horarios y disponibilidad para clases de ' + item.name + '.';
+      var msg = encodeURIComponent(msgText);
+      var scheduleHtml = item.scheduleFixed
+        ? '<p class="sm-inst-schedule sm-inst-schedule--fixed">' + esc(item.schedule) + '</p>'
+        : '<p class="sm-inst-schedule">Horario a consultar directamente con la academia</p>';
+      var ctaLabel = item.scheduleFixed ? 'Confirmar asistencia' : 'Consultar al 944 149 087';
       return (
-        '<article class="sm-inst-card">' +
+        '<article class="sm-inst-card' + (item.scheduleFixed ? ' sm-inst-card--featured' : '') + '">' +
           '<span class="sm-inst-family">' + esc(item.family) + '</span>' +
           '<h3>' + esc(item.name) + '</h3>' +
           '<p>' + esc(item.desc) + '</p>' +
+          scheduleHtml +
           '<a class="sm-inst-cta" href="https://wa.me/' + WA_NUMBER + '?text=' + msg + '" target="_blank" rel="noopener noreferrer">' +
-            '<span>Consultar horarios</span>' +
+            '<span>' + ctaLabel + '</span>' +
             '<span aria-hidden="true">→</span>' +
           '</a>' +
         '</article>'
@@ -135,7 +149,7 @@
     btn.addEventListener('click', function () {
       var shareData = {
         title: 'Academia de Música Sol Music',
-        text: '«La música es el arte que refleja nuestros mejores sentidos.» 27 especialidades en Portada I y Huertos.',
+        text: '«La música es el arte que refleja nuestros mejores sentidos.» 27 especialidades en Portada 1 (Manchay Alto) y Huertos de Manchay.',
         url: window.location.origin + '/'
       };
       if (navigator.share) {
@@ -166,7 +180,7 @@
       id: 0,
       section: 'Filarmónico',
       title: 'Filarmónica de la Academia de Música Sol Music',
-      url: '/intranet/assets/solmusic-filarmonica.jpg?v=20261225b'
+      url: '/intranet/assets/gallery/sm-filarmonico-01.jpg?v=20261230a'
     };
 
     var lb = document.getElementById('sm-lightbox');
