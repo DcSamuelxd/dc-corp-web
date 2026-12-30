@@ -284,9 +284,40 @@ db.serialize(() => {
     section TEXT NOT NULL DEFAULT 'Filarmónico',
     title TEXT DEFAULT '',
     file_name TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
     created_by INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-  )`);
+  )`, () => {
+    db.all(`PRAGMA table_info(solmusic_gallery)`, [], (pErr, cols) => {
+      if (!pErr && Array.isArray(cols) && !cols.some(c => c.name === 'sort_order')) {
+        db.run(`ALTER TABLE solmusic_gallery ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0`);
+      }
+      db.get(`SELECT COUNT(*) AS cnt FROM solmusic_gallery`, [], (cErr, row) => {
+        if (!cErr && row && Number(row.cnt) === 0) {
+          const initialPhotos = [
+            ['Filarmónico', 'Coro y sección de violines en concierto', 'sm-filarmonico-01.jpg', 1],
+            ['Filarmónico', 'Cuerdas y vientos metal en ensamble', 'sm-filarmonico-02.jpg', 2],
+            ['Filarmónico', 'Sección de violines en presentación', 'sm-filarmonico-03.jpg', 3],
+            ['Filarmónico', 'Guitarras y cuerdas en concierto', 'sm-filarmonico-04.jpg', 4],
+            ['Filarmónico', 'Trompetas en presentación filarmónica', 'sm-filarmonico-05.jpg', 5],
+            ['Filarmónico', 'Fila de violinistas Sol Music', 'sm-filarmonico-06.jpg', 6],
+            ['Filarmónico', 'Jóvenes violinistas en escena', 'sm-filarmonico-07.jpg', 7],
+            ['Filarmónico', 'Teclado y campanas en concierto', 'sm-filarmonico-08.jpg', 8],
+            ['Filarmónico', 'Sección de metales en vivo', 'sm-filarmonico-09.jpg', 9],
+            ['Filarmónico', 'Trombón y lectura de partitura', 'sm-filarmonico-10.jpg', 10],
+            ['Rock', 'Ensamble Rock en vivo', 'sm-rock-01.jpg', 11],
+            ['Rock', 'Teclados y banda en escenario', 'sm-rock-02.jpg', 12],
+            ['Ensayos y Clases', 'Ensayo de vientos — clarinete y trompetas', 'sm-ensayos-01.jpg', 13],
+            ['Ensayos y Clases', 'Práctica individual de violín', 'sm-ensayos-02.jpg', 14],
+            ['Ensayos y Clases', 'Clase de teclado y piano', 'sm-ensayos-03.jpg', 15]
+          ];
+          const stmt = db.prepare(`INSERT INTO solmusic_gallery (section, title, file_name, sort_order) VALUES (?, ?, ?, ?)`);
+          initialPhotos.forEach(p => stmt.run(p));
+          stmt.finalize();
+        }
+      });
+    });
+  });
 
   db.all(`SELECT id, file_name, original_name FROM materials WHERE file_name IS NOT NULL AND file_name != ''`, [], (err, legacyRows) => {
     if (!err && Array.isArray(legacyRows)) {
