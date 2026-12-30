@@ -480,8 +480,8 @@ body.rehearsal-focus-mode main {
   max-width: 100% !important;
 }
 
-body.rehearsal-focus-mode #btnRehearsalFocus {
-  background: #B45309 !important;
+body[data-brand="solmusic"].rehearsal-focus-mode #btnRehearsalFocus {
+  background: #0511F2 !important;
   color: #FFFFFF !important;
 }
 
@@ -490,16 +490,16 @@ body.theme-dark #btnRehearsalFocus {
   color: #F8FAFC;
 }
 
-body.theme-dark #studentNextClassCard {
-  background: rgba(245, 158, 11, 0.14);
-  border-color: rgba(245, 158, 11, 0.35);
-  color: #FDE68A;
+body[data-brand="solmusic"].theme-dark #studentNextClassCard {
+  background: rgba(5, 17, 242, 0.22);
+  border-color: rgba(147, 197, 253, 0.38);
+  color: #BFDBFE;
 }
 
-body.theme-dark #studentStreakBadge {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: rgba(245, 158, 11, 0.4);
-  color: #FDE68A;
+body[data-brand="solmusic"].theme-dark #studentStreakBadge {
+  background: rgba(5, 17, 242, 0.26);
+  border-color: rgba(147, 197, 253, 0.42);
+  color: #BFDBFE;
 }
 
 /* Afinador en vivo (Item 13) */
@@ -521,18 +521,11 @@ body.theme-dark #studentStreakBadge {
   background: #059669;
 }
 
-.tuner-scale-needle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #F59E0B;
-  border: 2px solid #FFFFFF;
-  transform: translate(-50%, -50%);
-  transition: left 0.08s linear, background-color 0.15s ease;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+body[data-brand="solmusic"] .tuner-scale-track {
+  background: linear-gradient(90deg, rgba(5, 17, 242, 0.22) 0%, rgba(16, 185, 129, 0.35) 50%, rgba(5, 17, 242, 0.22) 100%);
+}
+body[data-brand="solmusic"] .tuner-scale-needle {
+  background: #0511F2;
 }
 
 @media (max-width: 900px) {

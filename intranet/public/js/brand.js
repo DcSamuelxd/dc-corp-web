@@ -1,10 +1,10 @@
 (function () {
   'use strict';
 
-  var SOLMUSIC_LOGO = '/intranet/assets/solmusic-logo.png?v=20261225a';
-  var SOLMUSIC_FAVICON = '/intranet/assets/solmusic-favicon.png?v=20261225a';
-  var SOLMUSIC_APPLE_ICON = '/intranet/assets/solmusic-icon-180.png?v=20261225a';
-  var SOLMUSIC_MANIFEST = '/intranet/manifest-solmusic.json?v=20261225a';
+  var SOLMUSIC_LOGO = '/intranet/assets/solmusic-logo.png?v=20261230a';
+  var SOLMUSIC_FAVICON = '/intranet/assets/solmusic-favicon.png?v=20261230a';
+  var SOLMUSIC_APPLE_ICON = '/intranet/assets/solmusic-icon-180.png?v=20261230a';
+  var SOLMUSIC_MANIFEST = '/intranet/manifest-solmusic.json?v=20261230a';
   var ADMIN_SECTOR_KEY = 'dc_admin_sector_view';
 
   function detectBrand() {
@@ -40,7 +40,7 @@
     var manifest = document.querySelector('link[rel="manifest"]');
     if (manifest) manifest.href = SOLMUSIC_MANIFEST;
     var themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.content = '#121110';
+    if (themeMeta) themeMeta.content = '#080D0A';
     var appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
     if (appleTitle) appleTitle.content = 'Sol Music';
     var appName = document.querySelector('meta[name="application-name"]');
@@ -102,7 +102,7 @@
 
       document.querySelectorAll('span.font-mono-tech').forEach(function (el) {
         if (el.textContent.indexOf('ACCESO UNIFICADO') !== -1) {
-          el.textContent = 'ACADEMIA DE MÚSICA · SEDES PORTADA I Y HUERTOS';
+          el.textContent = 'ACADEMIA DE MÚSICA · SEDES PORTADA 1 (MANCHAY ALTO) Y HUERTOS DE MANCHAY';
         }
         if (el.textContent.trim() === 'PORTAL ACADÉMICO') {
           el.textContent = 'SOL MUSIC INTRANET';
@@ -113,7 +113,7 @@
         // Quitar mención a TI y estudio web y mostrar lema oficial
         document.querySelectorAll('p').forEach(function (p) {
           if (p.textContent.indexOf('estudio web') !== -1 || p.textContent.indexOf('TI y') !== -1) {
-            p.textContent = '“La música es el arte que refleja nuestros mejores sentidos.” — Formatos Filarmónico, Rock y Andino (Portada I y Huertos).';
+            p.textContent = '“La música es el arte que refleja nuestros mejores sentidos.” — Formatos Filarmónico, Rock y Andino (Portada 1 - Manchay Alto y Huertos de Manchay).';
           }
         });
         // Botón volver a landing de Sol Music
@@ -156,7 +156,7 @@
           var chip = document.createElement('div');
           chip.className = 'solmusic-sede-chip solmusic-intranet-pill';
           chip.style.margin = '0 14px 8px';
-          chip.textContent = sede === 'portada' ? 'Sede Portada I' : 'Sede Huertos';
+          chip.textContent = sede === 'portada' ? 'Sede Portada 1 (Manchay Alto)' : 'Sede Huertos de Manchay';
           sidebar.insertBefore(chip, sidebar.firstChild);
         }
       }
