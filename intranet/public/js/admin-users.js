@@ -95,8 +95,8 @@ function getInstrumentIconHtml(instrument) {
 function getStudentAreaBadgeHtml(stu, darkSurface = false) {
   if (isMusicStudent(stu)) {
     const cls = darkSurface
-      ? 'bg-amber-400/20 text-amber-200 border border-amber-300/30'
-      : 'bg-amber-500/15 text-amber-800';
+      ? 'bg-[#0511F2]/25 text-[#BFDBFE] border border-[#93C5FD]/35'
+      : 'bg-[#0511F2]/10 text-[#020873]';
     return `<span class="px-2.5 py-0.5 rounded-full ${cls} font-semibold text-[10px] inline-flex items-center gap-1">${getInstrumentIconHtml(stu.instrument)}${stu.instrument || 'Música'}</span>`;
   }
   const cls = darkSurface
@@ -120,8 +120,8 @@ function setStudentSedeFilter(sede) {
 }
 
 function getSedeLabel(sede) {
-  if (sede === 'portada') return 'Portada I';
-  if (sede === 'huertos') return 'Huertos';
+  if (sede === 'portada') return 'Portada 1 (Manchay Alto)';
+  if (sede === 'huertos') return 'Huertos de Manchay';
   return '';
 }
 
@@ -200,7 +200,7 @@ function renderStudentClassCards() {
             <span class="px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
               active
                 ? 'bg-sky-400/20 text-sky-200'
-                : (isSol ? 'bg-amber-500/15 text-amber-800' : 'bg-indigo-500/10 text-indigo-700')
+                : (isSol ? 'bg-[#0511F2]/10 text-[#020873]' : 'bg-indigo-500/10 text-indigo-700')
             }">${g.category}</span>
             <span class="text-[10px] font-semibold truncate ${active ? 'text-slate-200' : 'text-[#6e6e73]'}">
               <i class="fa-solid fa-users mr-1"></i>${g.student_count || 0}
@@ -224,7 +224,7 @@ function renderStudentClassCards() {
         <div>
           <p class="text-xs font-bold leading-snug line-clamp-1">${g.name}</p>
           <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-            ${getSedeLabel(g.sede) ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold ${active ? 'bg-amber-400/20 text-amber-200' : 'bg-amber-500/15 text-amber-800'}">${getSedeLabel(g.sede)}</span>` : ''}
+            ${getSedeLabel(g.sede) ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold ${active ? 'bg-[#0511F2]/30 text-[#BFDBFE]' : 'bg-[#0511F2]/10 text-[#020873]'}">${getSedeLabel(g.sede)}</span>` : ''}
             ${g.schedule ? `<p class="text-[10px] truncate ${active ? 'text-sky-300' : 'text-[#0071e3]'}"><i class="fa-regular fa-clock mr-1"></i>${g.schedule}</p>` : ''}
           </div>
         </div>
@@ -559,8 +559,60 @@ async function loadStudents() {
   renderStudentsViews();
 }
 
+let studentSortBySurname = false;
+
+function normalizeSearchText(str) {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getStudentSurnameKey(fullName) {
+  const raw = String(fullName || '').trim();
+  if (!raw) return '';
+  if (raw.includes(',')) {
+    return normalizeSearchText(raw.split(',')[0]);
+  }
+  const parts = raw.split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return normalizeSearchText(raw);
+  if (parts.length >= 3) {
+    // Heurística Perú/LatAm: "Nombre1 Nombre2 Apellido1 Apellido2" -> últimos 2 tokens como apellidos
+    return normalizeSearchText(parts.slice(-2).join(' '));
+  }
+  return normalizeSearchText(parts[parts.length - 1]);
+}
+
+function toggleStudentSurnameSort() {
+  studentSortBySurname = !studentSortBySurname;
+  const btn = document.getElementById('dirStudentSortSurnameBtn');
+  if (btn) {
+    btn.classList.toggle('bg-[#0511F2]', studentSortBySurname);
+    btn.classList.toggle('text-white', studentSortBySurname);
+    btn.classList.toggle('border-[#0511F2]', studentSortBySurname);
+    btn.classList.toggle('bg-white', !studentSortBySurname);
+    btn.classList.toggle('text-[#1d1d1f]', !studentSortBySurname);
+    btn.classList.toggle('border-black/10', !studentSortBySurname);
+  }
+  renderStudentsViews();
+}
+
+function clearStudentDirSearch() {
+  const input = document.getElementById('dirStudentSearch');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+  renderStudentsViews();
+}
+
 function renderStudentsViews() {
-  const q = (document.getElementById('dirStudentSearch')?.value || '').trim().toLowerCase();
+  const rawQ = (document.getElementById('dirStudentSearch')?.value || '').trim();
+  const q = normalizeSearchText(rawQ);
+  const clearBtn = document.getElementById('dirStudentSearchClear');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !rawQ);
   const selectedGroupId = selectedStudentGroupCardId;
 
   const uniqueById = [];
@@ -575,11 +627,28 @@ function renderStudentsViews() {
 
   let filtered = uniqueById;
   if (q) {
-    filtered = filtered.filter(s =>
-      (s.full_name || '').toLowerCase().includes(q) ||
-      (s.code || '').toLowerCase().includes(q) ||
-      (s.group_names || s.group_name || '').toLowerCase().includes(q)
-    );
+    const tokens = q.split(' ').filter(Boolean);
+    const scored = [];
+    for (const s of filtered) {
+      const fullNorm = normalizeSearchText(s.full_name);
+      const surnameNorm = getStudentSurnameKey(s.full_name);
+      const codeNorm = normalizeSearchText(s.code);
+      const grpNorm = normalizeSearchText(s.group_names || s.group_name);
+      const haystack = `${fullNorm} ${codeNorm} ${grpNorm}`;
+      const allTokensMatch = tokens.every(tk => haystack.includes(tk));
+      if (!allTokensMatch) continue;
+
+      // Priorizar coincidencias por apellido
+      let rank = 3;
+      if (surnameNorm.startsWith(q)) rank = 0;
+      else if (surnameNorm.split(' ').some(w => w.startsWith(q))) rank = 1;
+      else if (surnameNorm.includes(q)) rank = 2;
+      else if (fullNorm.startsWith(q)) rank = 3;
+      else rank = 4;
+      scored.push({ s, rank, surnameNorm });
+    }
+    scored.sort((a, b) => a.rank - b.rank || a.surnameNorm.localeCompare(b.surnameNorm, 'es'));
+    filtered = scored.map(x => x.s);
   }
   if (selectedGroupId) {
     filtered = filtered.filter(s => (s.group_ids || []).includes(Number(selectedGroupId)) || String(s.group_id) === String(selectedGroupId));
@@ -595,6 +664,13 @@ function renderStudentsViews() {
       const gids = s.group_ids || (s.group_id ? [Number(s.group_id)] : []);
       return gids.some(id => allowedGroupIds.has(Number(id)));
     });
+  }
+
+  if (studentSortBySurname && !q) {
+    filtered = filtered.slice().sort((a, b) =>
+      getStudentSurnameKey(a.full_name).localeCompare(getStudentSurnameKey(b.full_name), 'es') ||
+      normalizeSearchText(a.full_name).localeCompare(normalizeSearchText(b.full_name), 'es')
+    );
   }
 
   const activeGrpObj = groupsCache.find(g => String(g.id) === String(selectedGroupId));

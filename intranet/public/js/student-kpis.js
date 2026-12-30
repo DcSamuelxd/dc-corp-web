@@ -36,8 +36,8 @@
 
   function sedeLabel(sede) {
     var s = String(sede || '').toLowerCase();
-    if (s === 'portada') return 'Sede Portada I';
-    if (s === 'huertos') return 'Sede Huertos';
+    if (s === 'portada') return 'Sede Portada 1 (Manchay Alto)';
+    if (s === 'huertos') return 'Sede Huertos de Manchay';
     return '';
   }
 

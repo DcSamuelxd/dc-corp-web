@@ -168,7 +168,7 @@
           (absenceAlerts.length
             ? '<div class="aurea-alerts-grid">' +
               absenceAlerts.map(function (a) {
-                var sedeTxt = a.sede === 'portada' ? ' · Portada I' : (a.sede === 'huertos' ? ' · Huertos' : '');
+                var sedeTxt = a.sede === 'portada' ? ' · Portada 1 (Manchay Alto)' : (a.sede === 'huertos' ? ' · Huertos de Manchay' : '');
                 return '<div class="aurea-alert-item">' +
                   '<div class="aurea-alert-meta"><strong>' + esc(a.full_name) + '</strong><span>' + esc(a.group_name) + esc(sedeTxt) + '</span></div>' +
                   '<span class="aurea-alert-count">' + a.falta_count + ' faltas</span>' +
@@ -216,7 +216,7 @@
             type: 'bar',
             data: {
               labels: shortLabels.length ? shortLabels.map(esc) : ['Sin subgrupos'],
-              datasets: [{ data: topValues.length ? topValues : [0], backgroundColor: isDark ? '#38BDF8' : (isAdmin ? '#0066FF' : '#B45309'), borderRadius: 6, maxBarThickness: 22 }]
+              datasets: [{ data: topValues.length ? topValues : [0], backgroundColor: isDark ? '#60A5FA' : (isAdmin ? '#0066FF' : '#0511F2'), borderRadius: 6, maxBarThickness: 22 }]
             },
             options: {
               indexAxis: 'y',

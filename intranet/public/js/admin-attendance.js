@@ -823,7 +823,7 @@ async function renderDailyReportCanvas(dateStr) {
     (window.DcBrand && window.DcBrand.getActiveSector() === 'solmusic')
   );
   const issuedBy = `Emitido por: ${currentUserName}`;
-  const scopeLabel = isSolMusicExport ? 'Sol Music • Sedes Portada I y Huertos' : (isAdmin ? 'DC CORP • Particulares y Sol Music' : 'Sol Music • Academia');
+  const scopeLabel = isSolMusicExport ? 'Sol Music • Portada 1 (Manchay Alto) y Huertos de Manchay' : (isAdmin ? 'DC CORP • Particulares y Sol Music' : 'Sol Music • Academia');
   const generatedAt = `Generado: ${new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`;
 
   const recs = lastDailySummaryData.records || [];
@@ -917,17 +917,17 @@ async function renderDailyReportCanvas(dateStr) {
   let y = PAD;
   if (isSolMusicExport) {
     // Membrete oficial Sol Music
-    ctx.fillStyle = '#121110';
+    ctx.fillStyle = '#080D0A';
     roundRectPath(ctx, 1, 1, W - 2, PAD + headerH + 2, 13);
     ctx.fill();
-    ctx.fillStyle = '#F59E0B';
+    ctx.fillStyle = '#0511F2';
     ctx.fillRect(1, PAD + headerH + 1, W - 2, 3);
 
     const smLogo = await new Promise((resolve) => {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = '/intranet/assets/solmusic-icon-180.png?v=20261225a';
+      img.src = '/intranet/assets/solmusic-icon-180.png?v=20261230a';
     });
 
     let titleX = PAD;
@@ -947,10 +947,10 @@ async function renderDailyReportCanvas(dateStr) {
     const scopeX = titleX;
     const scopeY = y + 27;
     const scopeH = 20;
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+    ctx.fillStyle = 'rgba(5, 17, 242, 0.28)';
     roundRectPath(ctx, scopeX, scopeY, scopeW, scopeH, 6);
     ctx.fill();
-    ctx.fillStyle = '#FCD34D';
+    ctx.fillStyle = '#BFDBFE';
     ctx.fillText(scopeLabel, scopeX + 9, scopeY + scopeH / 2 + 0.5);
 
     ctx.textAlign = 'right';
