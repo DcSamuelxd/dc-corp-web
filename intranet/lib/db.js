@@ -56,11 +56,55 @@ db.serialize(() => {
   ensureColumn('users', 'sector', "TEXT DEFAULT 'aurea'");
   ensureColumn('users', 'sede', "TEXT DEFAULT 'general'");
   ensureColumn('users', 'becado', 'INTEGER DEFAULT 0');
+  ensureColumn('users', 'zk_user_id', 'INTEGER');
   ensureColumn('groups', 'sector', "TEXT DEFAULT 'aurea'");
   ensureColumn('groups', 'sede', "TEXT DEFAULT 'general'");
   ensureColumn('materials', 'sector', "TEXT DEFAULT 'aurea'");
   ensureColumn('attendance', 'sector', "TEXT DEFAULT 'aurea'");
   ensureColumn('announcements', 'sector', "TEXT DEFAULT 'aurea'");
+
+  // Índice único parcial para zk_user_id (SQLite no admite UNIQUE en ALTER TABLE ADD COLUMN)
+  db.all(`PRAGMA table_info(users)`, [], (pErr, cols) => {
+    if (!pErr && Array.isArray(cols) && cols.some((c) => c.name === 'zk_user_id')) {
+      db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_zk_user_id ON users(zk_user_id) WHERE zk_user_id IS NOT NULL`, () => {});
+    } else {
+      db.run(`ALTER TABLE users ADD COLUMN zk_user_id INTEGER`, () => {
+        db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_zk_user_id ON users(zk_user_id) WHERE zk_user_id IS NOT NULL`, () => {});
+      });
+    }
+  });
+
+  // Tablas biométricas ZKTeco — Sector Sol Music
+  db.run(`CREATE TABLE IF NOT EXISTS solmusic_biometric_devices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    serial_number TEXT UNIQUE NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    sede TEXT NOT NULL DEFAULT 'huertos',
+    token_hash TEXT DEFAULT '',
+    last_seen_at TEXT DEFAULT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`, () => {
+    db.run(
+      `INSERT OR IGNORE INTO solmusic_biometric_devices (serial_number, label, sede, active) VALUES (?, ?, ?, ?)`,
+      ['6226582050009', 'Lector Huertos', 'huertos', 1],
+      () => {}
+    );
+  });
+
+  db.run(`CREATE TABLE IF NOT EXISTS solmusic_biometric_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_serial TEXT NOT NULL,
+    sede TEXT NOT NULL DEFAULT 'huertos',
+    zk_user_id INTEGER NOT NULL,
+    student_id INTEGER DEFAULT NULL,
+    punched_at TEXT NOT NULL,
+    status INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(device_serial, zk_user_id, punched_at)
+  )`, () => {
+    db.run(`CREATE INDEX IF NOT EXISTS idx_sm_bio_logs_sede_date ON solmusic_biometric_logs (sede, punched_at DESC)`, () => {});
+  });
 
   db.run(`UPDATE users SET sector = 'aurea' WHERE sector IS NULL OR sector = ''`, () => {});
   db.run(`UPDATE users SET sede = 'general' WHERE sede IS NULL OR sede = ''`, () => {});
@@ -681,11 +725,26 @@ function attachFilesToSubmissions(subs, cb) {
   );
 }
 
+function getNextZkUserId(sede, cb) {
+  const norm = String(sede || '').toLowerCase() === 'portada' ? 'portada' : 'huertos';
+  const minId = norm === 'portada' ? 2001 : 1001;
+  const maxId = norm === 'portada' ? 999999 : 1999;
+  db.get(
+    `SELECT MAX(zk_user_id) AS max_id FROM users WHERE zk_user_id >= ? AND zk_user_id <= ?`,
+    [minId, maxId],
+    (err, row) => {
+      if (err || !row || !row.max_id) return cb(minId);
+      return cb(Number(row.max_id) + 1);
+    }
+  );
+}
+
 module.exports = {
   db,
   verifyGroupAccess,
   syncStudentGroups,
   attachGroupsToStudents,
   attachFilesToMaterials,
-  attachFilesToSubmissions
+  attachFilesToSubmissions,
+  getNextZkUserId
 };
