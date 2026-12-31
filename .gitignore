@@ -7,3 +7,10 @@
 .agents/
 .codex/
 skills-lock.json
+
+# Secrets & local ZKTeco bridge state (never commit)
+intranet/.env
+zk-bridge/config.json
+zk-bridge/state.json
+zk-bridge/.venv/
+zk-bridge/__pycache__/
