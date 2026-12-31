@@ -14,6 +14,7 @@ const advisoriesRoutes = require('./routes/advisories');
 const whatsappRoutes = require('./routes/whatsapp');
 const { router: projectsRoutes } = require('./routes/projects');
 const solmusicGalleryRoutes = require('./routes/solmusic-gallery');
+const solmusicBiometricRoutes = require('./routes/solmusic-biometric');
 const { initRcwDb } = require('./lib/rcw-db');
 const rcwRoutes = require('./routes/rcw');
 const { startReminderScheduler } = require('./lib/notifications');
@@ -79,6 +80,7 @@ app.use(advisoriesRoutes);
 app.use(whatsappRoutes);
 app.use(projectsRoutes);
 app.use(solmusicGalleryRoutes);
+app.use(['/api/solmusic/biometric', '/intranet/api/solmusic/biometric'], solmusicBiometricRoutes);
 app.use(['/intranet/api/rcw', '/api/rcw'], rcwRoutes);
 
 initRcwDb().catch((err) => console.error('Error initRcwDb:', err));

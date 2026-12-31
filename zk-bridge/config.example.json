@@ -1,0 +1,28 @@
+{
+  "api_url": "https://academiasolmusic.dccorp.lat/api/solmusic/biometric/sync",
+  "poll_interval_seconds": 10,
+  "devices": [
+    {
+      "enabled": true,
+      "label": "Lector Huertos",
+      "ip": "192.168.18.201",
+      "port": 4370,
+      "password": 0,
+      "timeout": 10,
+      "serial": "6226582050009",
+      "sede": "huertos",
+      "token": "REEMPLAZAR_CON_ZK_TOKEN_HUERTOS"
+    },
+    {
+      "enabled": false,
+      "label": "Lector Portada I",
+      "ip": "",
+      "port": 4370,
+      "password": 0,
+      "timeout": 10,
+      "serial": "",
+      "sede": "portada",
+      "token": "REEMPLAZAR_CON_ZK_TOKEN_PORTADA"
+    }
+  ]
+}

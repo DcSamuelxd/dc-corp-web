@@ -3,7 +3,7 @@ const bcrypt = require("bcryptjs");
 const path = require("path");
 const fs = require("fs");
 const { avatarsDir, uploadAvatar } = require("../lib/config");
-const { db, verifyGroupAccess, syncStudentGroups, attachGroupsToStudents } = require("../lib/db");
+const { db, verifyGroupAccess, syncStudentGroups, attachGroupsToStudents, getNextZkUserId } = require("../lib/db");
 const { authMiddleware, adminOnly, staffOnly, resolveSectorScope } = require("../lib/auth");
 
 const router = express.Router();
@@ -210,7 +210,7 @@ router.get('/intranet/api/admin/students', authMiddleware, staffOnly, (req, res)
 
   let sql = `SELECT DISTINCT u.id, u.code, u.full_name, u.group_id, u.schedule, u.monthly_quota,
                     u.bio, u.avatar_file, u.plain_hint, u.instrument, u.grade, u.whatsapp,
-                    u.sector, u.sede, u.becado,
+                    u.sector, u.sede, u.becado, u.zk_user_id,
                     gMain.name AS group_name, gMain.category
              FROM users u
              LEFT JOIN groups gMain ON gMain.id = u.group_id
@@ -273,7 +273,24 @@ router.post('/intranet/api/admin/students', authMiddleware, staffOnly, (req, res
           if (err) return res.status(400).json({ error: 'Ese código/usuario ya está registrado' });
           const newStudentId = this.lastID;
           syncStudentGroups(newStudentId, selectedIds, primaryGid, () => {
-            res.json({ id: newStudentId });
+            // Autogenerar zk_user_id si el alumno pertenece al sector Sol Music
+            db.get(`SELECT sector, category, sede FROM groups WHERE id = ? LIMIT 1`, [primaryGid], (gErr, gRow) => {
+              const isSol = (req.user && req.user.sector === 'solmusic') ||
+                (gRow && (String(gRow.sector || '').toLowerCase() === 'solmusic' || String(gRow.category || '').toLowerCase() === 'sol music'));
+              if (!isSol) {
+                return res.json({ id: newStudentId });
+              }
+              const stuSede = (gRow && ['portada', 'huertos'].includes(String(gRow.sede || '').toLowerCase()))
+                ? String(gRow.sede).toLowerCase()
+                : ((req.user && ['portada', 'huertos'].includes(String(req.user.sede || '').toLowerCase())) ? String(req.user.sede).toLowerCase() : 'huertos');
+              getNextZkUserId(stuSede, (zkId) => {
+                db.run(
+                  `UPDATE users SET sector = 'solmusic', sede = ?, zk_user_id = ? WHERE id = ?`,
+                  [stuSede, zkId, newStudentId],
+                  () => res.json({ id: newStudentId, zk_user_id: zkId })
+                );
+              });
+            });
           });
         }
       );
@@ -291,7 +308,7 @@ router.post('/intranet/api/admin/students', authMiddleware, staffOnly, (req, res
 
 router.put('/intranet/api/admin/students/:id', authMiddleware, staffOnly, (req, res) => {
   const studentId = req.params.id;
-  const { code, full_name, group_id, group_ids, schedule, monthly_quota, instrument, grade, whatsapp, new_password } = req.body;
+  const { code, full_name, group_id, group_ids, schedule, monthly_quota, instrument, grade, whatsapp, new_password, zk_user_id } = req.body;
   const selectedIds = Array.isArray(group_ids) && group_ids.length
     ? group_ids.map(Number)
     : (group_id ? [Number(group_id)] : []);
@@ -303,6 +320,14 @@ router.put('/intranet/api/admin/students/:id', authMiddleware, staffOnly, (req, 
   const quota = parseInt(monthly_quota, 10) || 8;
   const inst = instrument || 'Guitarra acustica';
   const newCode = code.trim();
+  const hasZkField = Object.prototype.hasOwnProperty.call(req.body, 'zk_user_id');
+  let parsedZk = null;
+  if (hasZkField && zk_user_id !== null && zk_user_id !== '' && zk_user_id !== undefined) {
+    parsedZk = parseInt(zk_user_id, 10);
+    if (!Number.isFinite(parsedZk) || parsedZk <= 0 || parsedZk > 999999) {
+      return res.status(400).json({ error: 'El ID ZKTeco debe ser un número entero positivo' });
+    }
+  }
 
   db.get(`SELECT id, group_id FROM users WHERE id = ? AND role = 'student'`, [studentId], (err, row) => {
     if (err || !row) return res.status(404).json({ error: 'Estudiante no encontrado' });
@@ -312,25 +337,47 @@ router.put('/intranet/api/admin/students/:id', authMiddleware, staffOnly, (req, 
         db.get(`SELECT id FROM users WHERE LOWER(code) = LOWER(?) AND id != ?`, [newCode, studentId], (errDup, dup) => {
           if (dup) return res.status(400).json({ error: 'Ese usuario ya está en uso por otro miembro' });
 
-          const primaryGid = selectedIds[0];
-          const doneUpdate = (errUp) => {
-            if (errUp) return res.status(500).json({ error: 'Error actualizando estudiante' });
-            syncStudentGroups(studentId, selectedIds, primaryGid, () => res.json({ ok: true }));
+          const proceedSave = () => {
+            const primaryGid = selectedIds[0];
+            const doneUpdate = (errUp) => {
+              if (errUp) return res.status(500).json({ error: 'Error actualizando estudiante' });
+              const finish = () => syncStudentGroups(studentId, selectedIds, primaryGid, () => res.json({ ok: true }));
+              if (hasZkField) {
+                db.run(`UPDATE users SET zk_user_id = ? WHERE id = ?`, [parsedZk, studentId], () => {
+                  if (parsedZk !== null) {
+                    db.run(`UPDATE solmusic_biometric_logs SET student_id = ? WHERE zk_user_id = ? AND student_id IS NULL`, [studentId, parsedZk], finish);
+                  } else {
+                    finish();
+                  }
+                });
+              } else {
+                finish();
+              }
+            };
+
+            if (new_password && new_password.trim().length >= 6) {
+              const hash = bcrypt.hashSync(new_password.trim(), 10);
+              db.run(
+                `UPDATE users SET code = ?, full_name = ?, group_id = ?, schedule = ?, monthly_quota = ?, instrument = ?, grade = ?, whatsapp = ?, password_hash = ?, plain_hint = ? WHERE id = ?`,
+                [newCode, full_name.trim(), primaryGid, (schedule || '').trim(), quota, inst, (grade || '').trim(), (whatsapp || '').trim(), hash, new_password.trim(), studentId],
+                doneUpdate
+              );
+            } else {
+              db.run(
+                `UPDATE users SET code = ?, full_name = ?, group_id = ?, schedule = ?, monthly_quota = ?, instrument = ?, grade = ?, whatsapp = ? WHERE id = ?`,
+                [newCode, full_name.trim(), primaryGid, (schedule || '').trim(), quota, inst, (grade || '').trim(), (whatsapp || '').trim(), studentId],
+                doneUpdate
+              );
+            }
           };
 
-          if (new_password && new_password.trim().length >= 6) {
-            const hash = bcrypt.hashSync(new_password.trim(), 10);
-            db.run(
-              `UPDATE users SET code = ?, full_name = ?, group_id = ?, schedule = ?, monthly_quota = ?, instrument = ?, grade = ?, whatsapp = ?, password_hash = ?, plain_hint = ? WHERE id = ?`,
-              [newCode, full_name.trim(), primaryGid, (schedule || '').trim(), quota, inst, (grade || '').trim(), (whatsapp || '').trim(), hash, new_password.trim(), studentId],
-              doneUpdate
-            );
+          if (hasZkField && parsedZk !== null) {
+            db.get(`SELECT id, full_name FROM users WHERE zk_user_id = ? AND id != ? LIMIT 1`, [parsedZk, studentId], (eZk, dupZk) => {
+              if (dupZk) return res.status(400).json({ error: `El ID ZKTeco ${parsedZk} ya está asignado a ${dupZk.full_name}` });
+              proceedSave();
+            });
           } else {
-            db.run(
-              `UPDATE users SET code = ?, full_name = ?, group_id = ?, schedule = ?, monthly_quota = ?, instrument = ?, grade = ?, whatsapp = ? WHERE id = ?`,
-              [newCode, full_name.trim(), primaryGid, (schedule || '').trim(), quota, inst, (grade || '').trim(), (whatsapp || '').trim(), studentId],
-              doneUpdate
-            );
+            proceedSave();
           }
         });
         return;
