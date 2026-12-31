@@ -187,7 +187,7 @@ function syncAdminUrl(push = true) {
 function applyAdminRouteFromHash(hashStr) {
   const clean = (hashStr || '').replace(/^#/, '');
   const parts = clean.split('/').filter(Boolean);
-  const validTabs = ['asistencia', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes', 'asesorias'];
+  const validTabs = ['asistencia', 'biometria', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes', 'asesorias'];
   let tab = validTabs.includes(parts[0]) ? parts[0] : 'asistencia';
   if (!isAdmin && (tab === 'profesores' || tab === 'asesorias')) tab = 'asistencia';
   const aulaId = (parts[1] === 'aula' && parts[2]) ? Number(parts[2]) : null;
@@ -247,7 +247,12 @@ function switchTab(tab, pushHistory = true) {
   if (tab === 'dashboard' && typeof window.refreshAureaKpis === 'function') {
     window.refreshAureaKpis();
   }
-  ['dashboard', 'asistencia', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes', 'asesorias'].forEach(t => {
+  if (tab === 'biometria') {
+    if (typeof window.startBiometricPolling === 'function') window.startBiometricPolling();
+  } else {
+    if (typeof window.stopBiometricPolling === 'function') window.stopBiometricPolling();
+  }
+  ['dashboard', 'asistencia', 'biometria', 'materiales', 'entregas', 'alumnos', 'avisos', 'profesores', 'mensajes', 'asesorias'].forEach(t => {
     const panel = document.getElementById(`panel-${t}`);
     if (panel) {
       if (t === tab) {

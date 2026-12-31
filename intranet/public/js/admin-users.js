@@ -698,6 +698,7 @@ function renderStudentsViews() {
             <p class="text-sm font-bold text-[#1d1d1f] truncate">${s.full_name}</p>
             <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
               ${getStudentAreaBadgeHtml(s)}
+              ${isMusicStudent(s) ? (s.zk_user_id ? `<span class="px-2 py-0.5 rounded-md bg-[#0511F2]/10 text-[#020873] font-mono text-[10px] font-bold">ID ZK: ${s.zk_user_id}</span>` : `<span class="px-2 py-0.5 rounded-md bg-slate-500/10 text-slate-500 font-mono text-[10px]">Sin ID ZK</span>`) : ''}
               ${s.schedule ? `<span class="text-[11px] text-[#0071e3] font-medium truncate"><i class="fa-regular fa-clock mr-1"></i>${s.schedule}</span>` : ''}
             </div>
           </div>
@@ -731,6 +732,27 @@ function openStudentDetailModal(studentId) {
   document.getElementById('sdName').innerText = stu.full_name;
   const blockPart = isMusicStudent(stu) ? ` • Bloque: ${stu.monthly_quota || 8} clases/mes` : '';
   document.getElementById('sdCode').innerText = `Usuario: ${stu.code}${blockPart}${stu.whatsapp ? ` • WA Apoderado: ${stu.whatsapp}` : ''}`;
+
+  const sdZkRow = document.getElementById('sdZkRow');
+  const sdZkBadge = document.getElementById('sdZkBadge');
+  const sdBtnAssignZk = document.getElementById('sdBtnAssignZk');
+  if (sdZkRow && sdZkBadge && sdBtnAssignZk) {
+    if (isMusicStudent(stu)) {
+      sdZkRow.classList.remove('hidden');
+      if (stu.zk_user_id) {
+        sdZkBadge.innerText = `ID ZKTeco: ${stu.zk_user_id}`;
+        sdBtnAssignZk.classList.add('hidden');
+      } else {
+        sdZkBadge.innerText = 'ID ZKTeco: Sin asignar';
+        sdBtnAssignZk.classList.remove('hidden');
+        sdBtnAssignZk.onclick = () => {
+          if (typeof assignSingleStudentZkId === 'function') assignSingleStudentZkId(stu.id);
+        };
+      }
+    } else {
+      sdZkRow.classList.add('hidden');
+    }
+  }
 
   const schRow = document.getElementById('sdScheduleRow');
   if (stu.schedule) {
@@ -778,6 +800,13 @@ function openEditStudentModal(studentId) {
 
   document.getElementById('editStuId').value = stu.id;
   document.getElementById('editStuCode').value = stu.code || '';
+  const editZkBox = document.getElementById('editStuZkBox');
+  const editZkInp = document.getElementById('editStuZkId');
+  if (editZkBox && editZkInp) {
+    const showZk = isMusicStudent(stu);
+    editZkBox.classList.toggle('hidden', !showZk);
+    editZkInp.value = stu.zk_user_id || '';
+  }
   document.getElementById('editStuName').value = stu.full_name;
   document.getElementById('editStuSchedule').value = stu.schedule || '';
   document.getElementById('editStuQuota').value = stu.monthly_quota || 8;
@@ -843,7 +872,13 @@ document.getElementById('editStudentForm').addEventListener('submit', async (e) 
         schedule: document.getElementById('editStuSchedule').value,
         monthly_quota: document.getElementById('editStuQuota').value,
         whatsapp: document.getElementById('editStuWhatsapp').value,
-        new_password: document.getElementById('editStuPass').value
+        new_password: document.getElementById('editStuPass').value,
+        ...((() => {
+          const box = document.getElementById('editStuZkBox');
+          const inp = document.getElementById('editStuZkId');
+          if (!box || box.classList.contains('hidden') || !inp) return {};
+          return { zk_user_id: inp.value.trim() ? parseInt(inp.value.trim(), 10) : null };
+        })())
       })
     });
 
