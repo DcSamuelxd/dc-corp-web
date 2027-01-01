@@ -21,10 +21,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/intranet/css/styles.css?v=20261207-19">
+  <link rel="stylesheet" href="/intranet/css/styles.css?v=20270101a">
   <link rel="stylesheet" href="/intranet/css/wa-floating.css?v=20261205-04">
   <link rel="stylesheet" href="/intranet/css/aurea-mitagi.css?v=20261230a">
-  <link rel="stylesheet" href="/intranet/themes.css?v=20261230a">
+  <link rel="stylesheet" href="/intranet/themes.css?v=20270101a">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="page-admin min-h-screen">
@@ -579,21 +579,40 @@
     </section>
 
     <!-- ==================== SECCIÓN 1B: ASISTENCIA BIOMÉTRICA (ZKTECO) ==================== -->
-    <section id="panel-biometria" class="hidden section-enter space-y-6">
+    <section id="panel-biometria" class="hidden section-enter space-y-5">
       <div class="glass-bento p-5 sm:p-7 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
-          <div>
-            <h3 class="text-lg font-bold flex items-center gap-2">
-              <i class="fa-solid fa-fingerprint text-[#0511F2]"></i>
-              <span>Asistencia Biométrica</span>
-            </h3>
-            <p class="text-xs text-[#6e6e73] mt-0.5">
-              Llegadas en vivo desde los lectores faciales ZKTeco. <span id="bioLastUpdated" class="font-mono text-[10px]"></span>
+        <!-- Encabezado y acciones principales -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-black/[0.06]">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h3 class="text-lg font-bold flex items-center gap-2">
+                <i class="fa-solid fa-fingerprint text-[#0511F2]"></i>
+                <span>Asistencia Biométrica</span>
+              </h3>
+              <button type="button" id="bioPauseBtn" onclick="toggleBiometricPolling()"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 text-[10px] font-bold hover:opacity-85 transition"
+                title="Pausar o reanudar actualización automática cada 15s">
+                <span id="bioLiveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="bioLiveLabel">En vivo · 15s</span>
+              </button>
+            </div>
+            <p class="text-xs text-[#6e6e73]">
+              Llegadas y salidas en vivo desde lectores faciales ZKTeco. <span id="bioLastUpdated" class="font-mono text-[10px]"></span>
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <div id="bioDevicesBar" class="flex flex-wrap items-center gap-2"></div>
+            <button type="button" id="bioWaToggleBtn" onclick="toggleBiometricWhatsApp()"
+              class="btn-interactive px-3 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 text-[11px] font-semibold inline-flex items-center gap-1.5"
+              title="Activar o pausar alertas automáticas por WhatsApp al apoderado (ingreso y salida)">
+              <i class="fa-brands fa-whatsapp text-sm"></i>
+              <span id="bioWaToggleLabel">WhatsApp: Activo</span>
+            </button>
+            <button type="button" onclick="exportBiometricCsv()"
+              class="btn-interactive px-3 py-2 rounded-full bg-white border border-black/10 hover:border-[#0511F2] text-[#1d1d1f] text-[11px] font-semibold inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-file-csv"></i>
+              <span>Exportar CSV</span>
+            </button>
             <button type="button" onclick="autoAssignMissingZkIds()"
               class="btn-interactive px-3.5 py-2 rounded-full bg-[#020873] hover:bg-[#0511F2] text-white text-[11px] font-semibold inline-flex items-center gap-1.5">
               <i class="fa-solid fa-id-card-clip"></i>
@@ -602,32 +621,87 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0511F2]/10 border border-[#0511F2]/20 text-[11px]">
-            <button type="button" id="bio-sede-huertos" onclick="setBiometricSedeFilter('huertos')" class="bio-sede-btn px-3 py-1.5 rounded-lg bg-white text-[#020873] shadow-sm font-bold">Huertos de Manchay</button>
-            <button type="button" id="bio-sede-portada" onclick="setBiometricSedeFilter('portada')" class="bio-sede-btn px-3 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] font-semibold">Portada 1 (Manchay Alto)</button>
-            <button type="button" id="bio-sede-todas" onclick="setBiometricSedeFilter('todas')" class="bio-sede-btn px-3 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] font-semibold">Todas</button>
+        <!-- Estado de lectores -->
+        <div id="bioDevicesBar" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+
+        <!-- Tira de 4 KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-[#f8fafc] border border-black/[0.06] px-4 py-3">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-[#6e6e73]">Marcaciones hoy</span>
+            <strong id="bioKpiTotal" class="block text-xl font-extrabold font-mono tabular-nums text-[#1d1d1f] mt-0.5">0</strong>
+          </div>
+          <div class="rounded-2xl bg-[#f8fafc] border border-black/[0.06] px-4 py-3">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-[#6e6e73]">Personas únicas</span>
+            <strong id="bioKpiUnique" class="block text-xl font-extrabold font-mono tabular-nums text-[#020873] mt-0.5">0</strong>
+          </div>
+          <div class="rounded-2xl bg-[#f8fafc] border border-black/[0.06] px-4 py-3">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-[#6e6e73]">Sin vincular</span>
+            <strong id="bioKpiUnlinked" class="block text-xl font-extrabold font-mono tabular-nums text-amber-700 mt-0.5">0</strong>
+          </div>
+          <div class="rounded-2xl bg-[#f8fafc] border border-black/[0.06] px-4 py-3">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-[#6e6e73]">Lectores en línea</span>
+            <strong id="bioKpiOnline" class="block text-xl font-extrabold font-mono tabular-nums text-emerald-700 mt-0.5">0 / 0</strong>
+          </div>
+        </div>
+
+        <!-- Controles: sede, estado, fecha y buscador -->
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0511F2]/10 border border-[#0511F2]/20 text-[11px]">
+                <button type="button" id="bio-sede-huertos" onclick="setBiometricSedeFilter('huertos')" class="bio-sede-btn px-3 py-1.5 rounded-lg bg-white text-[#020873] shadow-sm font-bold">Huertos de Manchay</button>
+                <button type="button" id="bio-sede-portada" onclick="setBiometricSedeFilter('portada')" class="bio-sede-btn px-3 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] font-semibold">Portada 1</button>
+                <button type="button" id="bio-sede-todas" onclick="setBiometricSedeFilter('todas')" class="bio-sede-btn px-3 py-1.5 rounded-lg text-[#6e6e73] hover:text-[#1d1d1f] font-semibold">Todas</button>
+              </div>
+              <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#f5f5f7] border border-black/[0.06] text-[11px]">
+                <button type="button" id="bio-st-todas" onclick="setBiometricStatusFilter('todas')" class="bio-st-btn px-2.5 py-1 rounded-lg bg-white text-[#1d1d1f] shadow-sm font-bold">Todas</button>
+                <button type="button" id="bio-st-linked" onclick="setBiometricStatusFilter('linked')" class="bio-st-btn px-2.5 py-1 rounded-lg text-[#6e6e73] font-semibold">Vinculadas</button>
+                <button type="button" id="bio-st-unlinked" onclick="setBiometricStatusFilter('unlinked')" class="bio-st-btn px-2.5 py-1 rounded-lg text-[#6e6e73] font-semibold">Sin vincular</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="shiftBiometricDate(-1)" title="Día anterior"
+                class="btn-interactive w-8 h-8 rounded-lg bg-white border border-black/10 hover:border-[#0511F2] text-[#424245] flex items-center justify-center text-[11px]">
+                <i class="fa-solid fa-chevron-left"></i>
+              </button>
+              <input type="date" id="bioDateInput" onchange="loadBiometricPanel()"
+                class="bg-white border border-black/10 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#1d1d1f] focus:outline-none focus:border-[#0511F2]">
+              <button type="button" onclick="shiftBiometricDate(1)" title="Día siguiente"
+                class="btn-interactive w-8 h-8 rounded-lg bg-white border border-black/10 hover:border-[#0511F2] text-[#424245] flex items-center justify-center text-[11px]">
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+              <button type="button" onclick="setBiometricQuickDate(0)"
+                class="btn-interactive px-2.5 py-1.5 rounded-lg bg-white border border-black/10 hover:border-[#0511F2] text-[11px] font-semibold text-[#1d1d1f]">Hoy</button>
+              <button type="button" onclick="setBiometricQuickDate(-1)"
+                class="btn-interactive px-2.5 py-1.5 rounded-lg bg-white border border-black/10 hover:border-[#0511F2] text-[11px] font-semibold text-[#6e6e73]">Ayer</button>
+              <button type="button" onclick="loadBiometricPanel()" title="Actualizar ahora"
+                class="btn-interactive w-8 h-8 rounded-lg bg-white border border-black/10 hover:border-[#0511F2] text-[#020873] flex items-center justify-center text-xs">
+                <i class="fa-solid fa-rotate"></i>
+              </button>
+            </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <input type="date" id="bioDateInput" onchange="loadBiometricPanel()"
-              class="bg-white border border-black/10 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#1d1d1f] focus:outline-none focus:border-[#0511F2]">
-            <button type="button" onclick="loadBiometricPanel()" title="Actualizar ahora"
-              class="btn-interactive w-9 h-9 rounded-xl bg-white border border-black/10 hover:border-[#0511F2] text-[#020873] flex items-center justify-center text-xs">
-              <i class="fa-solid fa-rotate"></i>
-            </button>
-            <span id="bioArrivalsCount" class="text-[11px] font-semibold text-[#6e6e73] px-2">0 marcaciones</span>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-[#6e6e73] text-xs pointer-events-none">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </span>
+            <input type="search" id="bioSearchInput" oninput="renderBiometricArrivals()"
+              placeholder="Filtrar marcaciones por apellido, nombre, usuario o ID ZKTeco..."
+              class="w-full bg-white border border-black/10 rounded-xl pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-[#0511F2]">
           </div>
         </div>
 
         <div id="bioUnlinkedNotice" class="hidden px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-800 text-xs font-medium"></div>
 
-        <div class="overflow-x-auto rounded-2xl bg-white/95 border border-black/[0.07]">
+        <!-- Vista tabla (escritorio) -->
+        <div class="hidden md:block overflow-x-auto rounded-2xl bg-white/95 border border-black/[0.07]">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-black/[0.06] bg-[#f8fafc] text-[10px] font-bold uppercase tracking-wider text-[#6e6e73]">
                 <th class="px-4 py-3">Hora</th>
-                <th class="px-4 py-3">Alumno</th>
+                <th class="px-4 py-3">Persona</th>
+                <th class="px-4 py-3">Evento / WA</th>
                 <th class="px-4 py-3">Usuario</th>
                 <th class="px-4 py-3">ID ZKTeco</th>
                 <th class="px-4 py-3">Sede</th>
@@ -635,10 +709,13 @@
               </tr>
             </thead>
             <tbody id="bioArrivalsBody" class="divide-y divide-black/[0.05]">
-              <tr><td colspan="6" class="px-4 py-10 text-center text-xs text-[#6e6e73]">Cargando marcaciones biométricas...</td></tr>
+              <tr><td colspan="7" class="px-4 py-10 text-center text-xs text-[#6e6e73]">Cargando marcaciones biométricas...</td></tr>
             </tbody>
           </table>
         </div>
+
+        <!-- Vista tarjetas (móvil) -->
+        <div id="bioArrivalsMobile" class="md:hidden space-y-2.5"></div>
       </div>
     </section>
 
@@ -1165,8 +1242,11 @@
             <span id="sdAreaBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold">Área</span>
             <h3 id="sdName" class="text-lg font-bold text-white truncate mt-0.5">Estudiante</h3>
             <p id="sdCode" class="text-xs text-slate-300/90 font-mono"></p>
-            <div id="sdZkRow" class="hidden flex items-center gap-2 mt-1">
+            <div id="sdZkRow" class="hidden flex flex-wrap items-center gap-2 mt-1">
               <span id="sdZkBadge" class="px-2 py-0.5 rounded-md bg-[#0511F2]/30 text-[#BFDBFE] font-mono text-[10px] font-bold"></span>
+              <button type="button" id="sdBtnCopyZk" class="hidden px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-white text-[10px] font-semibold" title="Copiar ID ZKTeco">
+                <i class="fa-regular fa-copy mr-1"></i>Copiar ID ZK
+              </button>
               <button type="button" id="sdBtnAssignZk" class="hidden px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold">
                 <i class="fa-solid fa-fingerprint mr-1"></i>Asignar ID biométrico
               </button>
@@ -2218,8 +2298,8 @@
   <script src="/intranet/js/dc-ux.js?v=20261224d"></script>
   <script src="/intranet/js/admin-core.js?v=20261231a"></script>
   <script src="/intranet/js/admin-attendance.js?v=20261230a"></script>
-  <script src="/intranet/js/admin-users.js?v=20261231a"></script>
-  <script src="/intranet/js/admin-biometric.js?v=20261231a"></script>
+  <script src="/intranet/js/admin-users.js?v=20270101a"></script>
+  <script src="/intranet/js/admin-biometric.js?v=20270101a"></script>
   <script src="/intranet/js/admin-materials.js?v=20261207-08"></script>
   <script src="/intranet/js/admin-advisories.js?v=20261208-02"></script>
   <script src="/intranet/js/wa-floating.js?v=20261205-06"></script>

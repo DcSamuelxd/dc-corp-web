@@ -735,6 +735,7 @@ function openStudentDetailModal(studentId) {
 
   const sdZkRow = document.getElementById('sdZkRow');
   const sdZkBadge = document.getElementById('sdZkBadge');
+  const sdBtnCopyZk = document.getElementById('sdBtnCopyZk');
   const sdBtnAssignZk = document.getElementById('sdBtnAssignZk');
   if (sdZkRow && sdZkBadge && sdBtnAssignZk) {
     if (isMusicStudent(stu)) {
@@ -742,8 +743,15 @@ function openStudentDetailModal(studentId) {
       if (stu.zk_user_id) {
         sdZkBadge.innerText = `ID ZKTeco: ${stu.zk_user_id}`;
         sdBtnAssignZk.classList.add('hidden');
+        if (sdBtnCopyZk) {
+          sdBtnCopyZk.classList.remove('hidden');
+          sdBtnCopyZk.onclick = () => {
+            if (typeof copyZkId === 'function') copyZkId(stu.zk_user_id);
+          };
+        }
       } else {
         sdZkBadge.innerText = 'ID ZKTeco: Sin asignar';
+        if (sdBtnCopyZk) sdBtnCopyZk.classList.add('hidden');
         sdBtnAssignZk.classList.remove('hidden');
         sdBtnAssignZk.onclick = () => {
           if (typeof assignSingleStudentZkId === 'function') assignSingleStudentZkId(stu.id);
