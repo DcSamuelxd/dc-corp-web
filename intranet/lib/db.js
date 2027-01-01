@@ -65,12 +65,29 @@ db.serialize(() => {
 
   // Índice único parcial para zk_user_id (SQLite no admite UNIQUE en ALTER TABLE ADD COLUMN)
   db.all(`PRAGMA table_info(users)`, [], (pErr, cols) => {
-    if (!pErr && Array.isArray(cols) && cols.some((c) => c.name === 'zk_user_id')) {
-      db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_zk_user_id ON users(zk_user_id) WHERE zk_user_id IS NOT NULL`, () => {});
-    } else {
-      db.run(`ALTER TABLE users ADD COLUMN zk_user_id INTEGER`, () => {
-        db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_zk_user_id ON users(zk_user_id) WHERE zk_user_id IS NOT NULL`, () => {});
+    const finishZkIndex = () => {
+      db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_zk_user_id ON users(zk_user_id) WHERE zk_user_id IS NOT NULL`, () => {
+        // Asignar ID 1 automáticamente al Admin si está libre y vincular marcaciones históricas
+        db.get(`SELECT id FROM users WHERE zk_user_id = 1 LIMIT 1`, [], (e1, taken) => {
+          if (e1) return;
+          if (taken) {
+            db.run(`UPDATE solmusic_biometric_logs SET student_id = ? WHERE zk_user_id = 1 AND student_id IS NULL`, [taken.id], () => {});
+            return;
+          }
+          db.get(`SELECT id FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1`, [], (e2, adm) => {
+            if (e2 || !adm) return;
+            db.run(`UPDATE users SET zk_user_id = 1 WHERE id = ? AND zk_user_id IS NULL`, [adm.id], () => {
+              db.run(`UPDATE solmusic_biometric_logs SET student_id = ? WHERE zk_user_id = 1 AND student_id IS NULL`, [adm.id], () => {});
+            });
+          });
+        });
       });
+    };
+
+    if (!pErr && Array.isArray(cols) && cols.some((c) => c.name === 'zk_user_id')) {
+      finishZkIndex();
+    } else {
+      db.run(`ALTER TABLE users ADD COLUMN zk_user_id INTEGER`, finishZkIndex);
     }
   });
 
@@ -100,10 +117,23 @@ db.serialize(() => {
     student_id INTEGER DEFAULT NULL,
     punched_at TEXT NOT NULL,
     status INTEGER DEFAULT 0,
+    event_type TEXT DEFAULT 'entry',
+    wa_notified INTEGER DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(device_serial, zk_user_id, punched_at)
   )`, () => {
+    ensureColumn('solmusic_biometric_logs', 'event_type', "TEXT DEFAULT 'entry'");
+    ensureColumn('solmusic_biometric_logs', 'wa_notified', 'INTEGER DEFAULT 0');
     db.run(`CREATE INDEX IF NOT EXISTS idx_sm_bio_logs_sede_date ON solmusic_biometric_logs (sede, punched_at DESC)`, () => {});
+  });
+
+  db.run(`CREATE TABLE IF NOT EXISTS solmusic_biometric_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  )`, () => {
+    db.run(`INSERT OR IGNORE INTO solmusic_biometric_settings (key, value) VALUES ('wa_notify_enabled', '1')`, () => {});
+    db.run(`INSERT OR IGNORE INTO solmusic_biometric_settings (key, value) VALUES ('cooldown_minutes', '5')`, () => {});
+    db.run(`INSERT OR IGNORE INTO solmusic_biometric_settings (key, value) VALUES ('freshness_minutes', '15')`, () => {});
   });
 
   db.run(`UPDATE users SET sector = 'aurea' WHERE sector IS NULL OR sector = ''`, () => {});

@@ -39,6 +39,7 @@ body[data-brand="solmusic"] {
 }
 
 body[data-brand="solmusic"].theme-dark {
+  color-scheme: dark;
   /* Capas neutras Operate para Sol Music (Oscuro) */
   --op-canvas: #080D0A;
   --op-surface: #0F1424;

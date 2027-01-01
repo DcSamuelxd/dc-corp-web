@@ -554,6 +554,7 @@ body.page-admin:not(.role-is-admin) .admin-only-tab {
    Modo Oscuro en Portal Estudiante (alineado a paleta DC CORP #0b1120)
    ========================================================================== */
 body.theme-dark {
+  color-scheme: dark;
   background-color: #0b1120;
   color: #f8fafc;
 }
@@ -628,9 +629,79 @@ body.theme-dark .aurora-canvas .border-black\/10 {
 body.theme-dark .aurora-canvas input,
 body.theme-dark .aurora-canvas select,
 body.theme-dark .aurora-canvas textarea {
+  color-scheme: dark;
   background-color: #0b1322 !important;
   border-color: rgba(255, 255, 255, 0.16) !important;
   color: #f8fafc !important;
+}
+
+body.theme-dark .aurora-canvas select option {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+body.theme-dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.92);
+  cursor: pointer;
+}
+
+body.theme-dark ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+body.theme-dark ::-webkit-scrollbar-track {
+  background: #0b1120;
+}
+
+body.theme-dark ::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+  border: 2px solid #0b1120;
+}
+
+body.theme-dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.5);
+}
+
+/* Contraste AA para utilidades Sol Music y divisores en modo oscuro (Mac y Windows) */
+body.theme-dark .aurora-canvas .text-\[\#020873\] {
+  color: #bfdbfe !important;
+}
+
+body.theme-dark .aurora-canvas .text-\[\#0511F2\] {
+  color: #93c5fd !important;
+}
+
+body.theme-dark .aurora-canvas .bg-\[\#0511F2\]\/10 {
+  background-color: rgba(59, 130, 246, 0.2) !important;
+}
+
+body.theme-dark .aurora-canvas .border-\[\#0511F2\]\/20 {
+  border-color: rgba(147, 197, 253, 0.28) !important;
+}
+
+body.theme-dark .aurora-canvas .text-emerald-700 {
+  color: #6ee7b7 !important;
+}
+
+body.theme-dark .aurora-canvas .text-amber-700,
+body.theme-dark .aurora-canvas .text-amber-800 {
+  color: #fcd34d !important;
+}
+
+body.theme-dark .aurora-canvas .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark .aurora-canvas .divide-black\/\[0\.05\] > :not([hidden]) ~ :not([hidden]),
+body.theme-dark .aurora-canvas .divide-black\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+body.theme-dark .aurora-canvas .bg-white.text-\[\#020873\] {
+  background-color: #1e293b !important;
+  color: #e0e7ff !important;
 }
 
 body.theme-dark .aurora-canvas input::placeholder,
