@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { db, getNextZkUserId } = require('../lib/db');
 const { authMiddleware, staffOnly } = require('../lib/auth');
+const { enqueueWhatsAppMessage, isWhatsAppReadyForQueue } = require('../lib/whatsapp');
 
 const router = express.Router();
 const ENV_PATH = path.join(__dirname, '..', '.env');
@@ -70,6 +71,32 @@ function getLimaToday() {
   }
 }
 
+function parseLimaPunchMs(punchedAt) {
+  const s = String(punchedAt || '').trim();
+  const normalized = s.replace(' ', 'T');
+  if (/(Z|[+-]\d{2}:\d{2})$/.test(normalized)) {
+    return Date.parse(normalized);
+  }
+  return Date.parse(`${normalized}-05:00`);
+}
+
+function formatHour12(punchedAt) {
+  const m = String(punchedAt || '').match(/(\d{2}):(\d{2})/);
+  if (!m) return String(punchedAt || '');
+  let h = parseInt(m[1], 10);
+  const min = m[2];
+  const suffix = h >= 12 ? 'p. m.' : 'a. m.';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return `${h}:${min} ${suffix}`;
+}
+
+function formatSedeLabel(sede) {
+  return String(sede || '').toLowerCase() === 'portada'
+    ? 'Portada 1 (Manchay Alto)'
+    : 'Huertos de Manchay';
+}
+
 function dbGet(sql, params) {
   return new Promise((resolve, reject) => {
     db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row || null)));
@@ -95,6 +122,27 @@ function getNextZkUserIdAsync(sede) {
   return new Promise((resolve) => getNextZkUserId(sede, resolve));
 }
 
+async function loadBiometricSettings() {
+  try {
+    const rows = await dbAll(`SELECT key, value FROM solmusic_biometric_settings`, []);
+    const map = {};
+    rows.forEach((r) => { map[r.key] = r.value; });
+    return {
+      enabled: map.wa_notify_enabled !== '0',
+      cooldown_minutes: Math.max(1, Math.min(30, parseInt(map.cooldown_minutes, 10) || 5)),
+      freshness_minutes: Math.max(5, Math.min(60, parseInt(map.freshness_minutes, 10) || 15)),
+      wa_ready: isWhatsAppReadyForQueue()
+    };
+  } catch {
+    return {
+      enabled: true,
+      cooldown_minutes: 5,
+      freshness_minutes: 15,
+      wa_ready: isWhatsAppReadyForQueue()
+    };
+  }
+}
+
 // POST /api/solmusic/biometric/sync — Autenticado con X-Biometric-Token (sin cookies humanas)
 router.post('/sync', async (req, res) => {
   try {
@@ -106,12 +154,12 @@ router.post('/sync', async (req, res) => {
     const body = req.body || {};
     const serial = String(body.serial || '').trim();
     const rawSede = String(body.sede || '').trim().toLowerCase();
-    const logs = Array.isArray(body.logs) ? body.logs : null;
+    const rawLogs = Array.isArray(body.logs) ? body.logs : null;
 
-    if (!serial || !['huertos', 'portada'].includes(rawSede) || !logs) {
+    if (!serial || !['huertos', 'portada'].includes(rawSede) || !rawLogs) {
       return res.status(400).json({ error: 'Payload inválido: se requiere serial, sede (huertos|portada) y logs[]' });
     }
-    if (logs.length > 2000) {
+    if (rawLogs.length > 2000) {
       return res.status(400).json({ error: 'Máximo 2000 marcaciones por lote' });
     }
 
@@ -148,6 +196,17 @@ router.post('/sync', async (req, res) => {
       [nowIso, serial]
     );
 
+    const settings = await loadBiometricSettings();
+    const cooldownMs = settings.cooldown_minutes * 60 * 1000;
+    const freshnessMs = settings.freshness_minutes * 60 * 1000;
+
+    // Ordenar cronológicamente para alternar Ingreso/Salida correctamente
+    const logs = rawLogs.slice().sort((a, b) => {
+      const pa = String((a && a.punched_at) || '');
+      const pb = String((b && b.punched_at) || '');
+      return pa.localeCompare(pb);
+    });
+
     let inserted = 0;
     let skipped = 0;
 
@@ -166,36 +225,151 @@ router.post('/sync', async (req, res) => {
         continue;
       }
 
-      // Resolver alumno: 1) por zk_user_id, 2) respaldo por coincidencia exacta con users.code
-      let stu = await dbGet(
-        `SELECT id FROM users
-         WHERE role = 'student' AND COALESCE(sector, 'aurea') = 'solmusic' AND zk_user_id = ?
+      // Resolver usuario: 1) por zk_user_id (admin, teacher o student solmusic), 2) respaldo por users.code en student solmusic
+      let matchedUser = await dbGet(
+        `SELECT id, full_name, role, whatsapp, instrument
+         FROM users
+         WHERE zk_user_id = ?
+           AND (role = 'admin' OR COALESCE(sector, 'aurea') = 'solmusic' OR role = 'teacher')
          LIMIT 1`,
         [zkUid]
       );
-      if (!stu) {
-        stu = await dbGet(
-          `SELECT id FROM users
+      if (!matchedUser) {
+        matchedUser = await dbGet(
+          `SELECT id, full_name, role, whatsapp, instrument
+           FROM users
            WHERE role = 'student' AND COALESCE(sector, 'aurea') = 'solmusic' AND LOWER(TRIM(code)) = LOWER(TRIM(?))
            LIMIT 1`,
           [String(rawUid)]
         );
       }
 
-      const studentId = stu ? stu.id : null;
-      const result = await dbRun(
-        `INSERT OR IGNORE INTO solmusic_biometric_logs (device_serial, sede, zk_user_id, student_id, punched_at, status)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [serial, deviceSede, zkUid, studentId, punchedAt, status]
+      const day = punchedAt.slice(0, 10);
+      const punchMs = parseLimaPunchMs(punchedAt);
+
+      // Evitar procesar duplicado antes de insertar si ya existe exactamente
+      const alreadyExists = await dbGet(
+        `SELECT id FROM solmusic_biometric_logs WHERE device_serial = ? AND zk_user_id = ? AND punched_at = ? LIMIT 1`,
+        [serial, zkUid, punchedAt]
       );
-      if (result.changes > 0) inserted++;
-      else skipped++;
+      if (alreadyExists) {
+        skipped++;
+        continue;
+      }
+
+      // Determinar event_type: duplicate (anti-rebote), entry o exit
+      let eventType = 'entry';
+      const lastSameDay = await dbGet(
+        `SELECT punched_at, event_type
+         FROM solmusic_biometric_logs
+         WHERE zk_user_id = ? AND substr(punched_at, 1, 10) = ? AND punched_at <= ?
+         ORDER BY punched_at DESC, id DESC
+         LIMIT 1`,
+        [zkUid, day, punchedAt]
+      );
+
+      if (lastSameDay && Number.isFinite(punchMs)) {
+        const lastMs = parseLimaPunchMs(lastSameDay.punched_at);
+        if (Number.isFinite(lastMs) && Math.abs(punchMs - lastMs) <= cooldownMs) {
+          eventType = 'duplicate';
+        }
+      }
+
+      if (eventType !== 'duplicate') {
+        const countRow = await dbGet(
+          `SELECT COUNT(*) AS cnt
+           FROM solmusic_biometric_logs
+           WHERE zk_user_id = ?
+             AND substr(punched_at, 1, 10) = ?
+             AND punched_at <= ?
+             AND COALESCE(event_type, 'entry') IN ('entry', 'exit')`,
+          [zkUid, day, punchedAt]
+        );
+        const priorCount = countRow ? Number(countRow.cnt || 0) : 0;
+        eventType = (priorCount % 2 === 0) ? 'entry' : 'exit';
+      }
+
+      const userId = matchedUser ? matchedUser.id : null;
+      const result = await dbRun(
+        `INSERT OR IGNORE INTO solmusic_biometric_logs (device_serial, sede, zk_user_id, student_id, punched_at, status, event_type, wa_notified)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
+        [serial, deviceSede, zkUid, userId, punchedAt, status, eventType]
+      );
+
+      if (result.changes > 0) {
+        inserted++;
+        // Enviar WhatsApp automático al apoderado SOLO para estudiantes, fresco, no duplicado y con alerta habilitada
+        if (
+          settings.enabled &&
+          eventType !== 'duplicate' &&
+          matchedUser &&
+          matchedUser.role === 'student' &&
+          matchedUser.whatsapp &&
+          Number.isFinite(punchMs) &&
+          Math.abs(Date.now() - punchMs) <= freshnessMs
+        ) {
+          const hora12 = formatHour12(punchedAt);
+          const sedeTxt = formatSedeLabel(deviceSede);
+          const msg = eventType === 'exit'
+            ? `🎵 *Sol Music — Registro de Salida*\n\nEstimado apoderado, le informamos que *${matchedUser.full_name}* salió de la *Sede ${sedeTxt}* a las *${hora12}*.\n\n_Academia de Música Sol Music_`
+            : `🎵 *Sol Music — Registro de Ingreso*\n\nEstimado apoderado, le informamos que *${matchedUser.full_name}* ingresó a la *Sede ${sedeTxt}* a las *${hora12}*.\n\n_Academia de Música Sol Music_`;
+          try {
+            const queued = enqueueWhatsAppMessage(matchedUser.whatsapp, msg, 'solmusic-biometric');
+            if (queued) {
+              await dbRun(`UPDATE solmusic_biometric_logs SET wa_notified = 1 WHERE id = ?`, [result.lastID]);
+            }
+          } catch {}
+        }
+      } else {
+        skipped++;
+      }
     }
 
     return res.json({ inserted, skipped, server_time: nowIso });
   } catch (err) {
     console.error('Error en biometric/sync:', err);
     return res.status(500).json({ error: 'Error interno procesando marcaciones biométricas' });
+  }
+});
+
+// GET /api/solmusic/biometric/settings
+router.get('/settings', authMiddleware, staffOnly, async (req, res) => {
+  const settings = await loadBiometricSettings();
+  return res.json(settings);
+});
+
+// PUT /api/solmusic/biometric/settings
+router.put('/settings', authMiddleware, staffOnly, async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (typeof body.enabled === 'boolean') {
+      await dbRun(
+        `INSERT INTO solmusic_biometric_settings (key, value) VALUES ('wa_notify_enabled', ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [body.enabled ? '1' : '0']
+      );
+    }
+    if (body.cooldown_minutes !== undefined) {
+      const val = Math.max(1, Math.min(30, parseInt(body.cooldown_minutes, 10) || 5));
+      await dbRun(
+        `INSERT INTO solmusic_biometric_settings (key, value) VALUES ('cooldown_minutes', ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [String(val)]
+      );
+    }
+    if (body.freshness_minutes !== undefined) {
+      const val = Math.max(5, Math.min(60, parseInt(body.freshness_minutes, 10) || 15));
+      await dbRun(
+        `INSERT INTO solmusic_biometric_settings (key, value) VALUES ('freshness_minutes', ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [String(val)]
+      );
+    }
+    const settings = await loadBiometricSettings();
+    return res.json({ ok: true, ...settings });
+  } catch (err) {
+    console.error('Error en PUT biometric/settings:', err);
+    return res.status(500).json({ error: 'No se pudo guardar la configuración biométrica' });
   }
 });
 
@@ -238,8 +412,9 @@ router.get('/arrivals', authMiddleware, staffOnly, async (req, res) => {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : getLimaToday();
 
     let sql = `
-      SELECT l.id, l.device_serial, l.sede, l.zk_user_id, l.student_id, l.punched_at, l.status, l.created_at,
-             u.full_name, u.code AS student_code, u.instrument
+      SELECT l.id, l.device_serial, l.sede, l.zk_user_id, l.student_id, l.punched_at, l.status,
+             l.event_type, l.wa_notified, l.created_at,
+             u.full_name, u.code AS student_code, u.instrument, u.role AS user_role, u.avatar_file
       FROM solmusic_biometric_logs l
       LEFT JOIN users u ON u.id = l.student_id
       WHERE substr(l.punched_at, 1, 10) = ?
@@ -254,22 +429,38 @@ router.get('/arrivals', authMiddleware, staffOnly, async (req, res) => {
     sql += ` ORDER BY l.punched_at DESC, l.id DESC`;
 
     const rows = await dbAll(sql, params);
-    const arrivals = rows.map((r) => ({
-      id: r.id,
-      device_serial: r.device_serial,
-      sede: r.sede,
-      zk_user_id: r.zk_user_id,
-      student_id: r.student_id,
-      full_name: r.full_name || null,
-      student_code: r.student_code || null,
-      instrument: r.instrument || null,
-      punched_at: r.punched_at,
-      status: r.status,
-      linked: Boolean(r.student_id)
-    }));
+    const uniqueSet = new Set();
+    const arrivals = rows.map((r) => {
+      uniqueSet.add(`${r.sede}:${r.zk_user_id}`);
+      return {
+        id: r.id,
+        device_serial: r.device_serial,
+        sede: r.sede,
+        zk_user_id: r.zk_user_id,
+        student_id: r.student_id,
+        full_name: r.full_name || null,
+        student_code: r.student_code || null,
+        instrument: r.instrument || null,
+        user_role: r.user_role || null,
+        avatar_file: r.avatar_file || null,
+        punched_at: r.punched_at,
+        status: r.status,
+        event_type: r.event_type || 'entry',
+        wa_notified: Number(r.wa_notified) === 1,
+        linked: Boolean(r.student_id)
+      };
+    });
     const unlinkedCount = arrivals.filter((a) => !a.linked).length;
+    const waSettings = await loadBiometricSettings();
 
-    return res.json({ date, sede, arrivals, unlinked_count: unlinkedCount });
+    return res.json({
+      date,
+      sede,
+      arrivals,
+      unlinked_count: unlinkedCount,
+      unique_people: uniqueSet.size,
+      wa_settings: waSettings
+    });
   } catch (err) {
     console.error('Error en biometric/arrivals:', err);
     return res.status(500).json({ error: 'Error cargando llegadas biométricas' });
@@ -285,19 +476,21 @@ router.patch('/students/:id/zk-id', authMiddleware, staffOnly, async (req, res) 
     }
 
     const stu = await dbGet(
-      `SELECT u.id, u.code, u.full_name, u.sector, u.sede, u.group_id, g.sede AS group_sede, g.sector AS group_sector, g.category AS group_category
+      `SELECT u.id, u.code, u.full_name, u.role, u.sector, u.sede, u.group_id, g.sede AS group_sede, g.sector AS group_sector, g.category AS group_category
        FROM users u
        LEFT JOIN groups g ON g.id = u.group_id
-       WHERE u.id = ? AND u.role = 'student' LIMIT 1`,
+       WHERE u.id = ? LIMIT 1`,
       [studentId]
     );
-    if (!stu) return res.status(404).json({ error: 'Alumno no encontrado' });
+    if (!stu) return res.status(404).json({ error: 'Usuario no encontrado' });
 
     const isSol = String(stu.sector || '').toLowerCase() === 'solmusic' ||
       String(stu.group_sector || '').toLowerCase() === 'solmusic' ||
-      String(stu.group_category || '').toLowerCase() === 'sol music';
+      String(stu.group_category || '').toLowerCase() === 'sol music' ||
+      stu.role === 'teacher' ||
+      stu.role === 'admin';
     if (!isSol && req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Solo alumnos de Sol Music pueden tener ID biométrico' });
+      return res.status(403).json({ error: 'Solo usuarios de Sol Music pueden tener ID biométrico' });
     }
 
     const body = req.body || {};
