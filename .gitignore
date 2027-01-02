@@ -14,3 +14,7 @@ zk-bridge/config.json
 zk-bridge/state.json
 zk-bridge/.venv/
 zk-bridge/__pycache__/
+
+# APAFA Desktop Electron build output
+apafa-desktop/node_modules/
+apafa-desktop/dist/

@@ -41,6 +41,85 @@
     return 'S/ ' + Number(n || 0).toFixed(2);
   }
 
+  function triggerPrint(kind) {
+    try {
+      if (window.rcwDesktop && typeof window.rcwDesktop.printSilent === 'function') {
+        var p = window.rcwDesktop.printSilent(kind || 'thermal');
+        if (p && typeof p.catch === 'function') {
+          p.catch(function () { window.print(); });
+        }
+        return;
+      }
+    } catch {}
+    window.print();
+  }
+
+  function numberToWordsSoles(amount) {
+    var num = Number(amount || 0);
+    if (!isFinite(num) || num < 0) num = 0;
+    var intPart = Math.floor(num);
+    var cents = Math.round((num - intPart) * 100);
+    if (cents === 100) { intPart += 1; cents = 0; }
+    var centStr = (cents < 10 ? '0' : '') + cents;
+
+    var UNIDADES = ['', 'UN', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE',
+      'DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISEIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE',
+      'VEINTE', 'VEINTIUN', 'VEINTIDOS', 'VEINTITRES', 'VEINTICUATRO', 'VEINTICINCO', 'VEINTISEIS', 'VEINTISIETE', 'VEINTIOCHO', 'VEINTINUEVE'];
+    var DECENAS = ['', '', 'VEINTE', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
+    var CENTENAS = ['', 'CIENTO', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS', 'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS'];
+
+    function lessThan1000(n) {
+      if (n === 0) return '';
+      if (n === 100) return 'CIEN';
+      var out = [];
+      if (n >= 100) {
+        out.push(CENTENAS[Math.floor(n / 100)]);
+        n %= 100;
+      }
+      if (n >= 30) {
+        var d = Math.floor(n / 10);
+        var u = n % 10;
+        out.push(u ? (DECENAS[d] + ' Y ' + UNIDADES[u]) : DECENAS[d]);
+      } else if (n > 0) {
+        out.push(UNIDADES[n]);
+      }
+      return out.join(' ');
+    }
+
+    var words = '';
+    if (intPart === 0) {
+      words = 'CERO';
+    } else if (intPart < 1000) {
+      words = lessThan1000(intPart);
+    } else if (intPart < 1000000) {
+      var miles = Math.floor(intPart / 1000);
+      var rest = intPart % 1000;
+      var milesTxt = miles === 1 ? 'MIL' : (lessThan1000(miles) + ' MIL');
+      words = rest ? (milesTxt + ' ' + lessThan1000(rest)) : milesTxt;
+    } else {
+      words = String(intPart);
+    }
+
+    return words + ' CON ' + centStr + '/100 SOLES';
+  }
+
+  function formatTicketDateTime(isoOrDate) {
+    var d = isoOrDate ? new Date(isoOrDate) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    var dd = String(d.getDate()).padStart(2, '0');
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var yyyy = d.getFullYear();
+    var h = d.getHours();
+    var min = String(d.getMinutes()).padStart(2, '0');
+    var ampm = h >= 12 ? 'PM' : 'AM';
+    var h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return {
+      dateStr: dd + '/' + mm + '/' + yyyy,
+      timeStr: String(h12).padStart(2, '0') + ':' + min + ' ' + ampm
+    };
+  }
+
   function getVerifyUrl(ticketCode) {
     var origin = window.location.origin || '';
     var path = window.location.pathname || '/proyectos/roxanita-castro-668-7263/intranet.html';
@@ -53,7 +132,7 @@
     var cls = String(widthMm) === '58' ? 'print-thermal-58' : 'print-thermal-80';
     var items = Array.isArray(ticket.items) ? ticket.items : [];
     var hijos = Array.isArray(ticket.hijos) ? ticket.hijos : [];
-    var dt = ticket.created_at ? new Date(ticket.created_at).toLocaleString('es-PE') : new Date().toLocaleString('es-PE');
+    var dt = formatTicketDateTime(ticket.created_at);
     var stampHtml = '';
     if (ticket.status === 'anulado') {
       stampHtml = '<div class="ticket-stamp">ANULADO</div><p style="text-align:center;font-size:10px;margin:0 0 6px;">Motivo: ' + esc(ticket.void_reason || 'Sin especificar') + '</p>';
@@ -65,40 +144,84 @@
       ? hijos.map(function (h) { return esc(h.student_name) + ' (' + esc(h.level) + (h.grade_section ? ' ' + esc(h.grade_section) : '') + ')'; }).join('; ')
       : '';
 
+    var obsParts = [];
+    if (hijosStr) obsParts.push('Estudiante(s): ' + hijosStr);
+    if (ticket.notes && String(ticket.notes).trim()) obsParts.push(esc(String(ticket.notes).trim()));
+
     var rowsHtml = items.map(function (it) {
-      return '<tr><td>' + esc(it.concept || it.type) + '</td><td style="text-align:right;white-space:nowrap;">' + money(it.amount) + '</td></tr>';
+      var qty = Number(it.quantity || 1);
+      var unitAmt = Number(it.amount || 0).toFixed(2);
+      var desc = esc(it.concept || it.type || 'Pago APAFA');
+      return (
+        '<tr>' +
+          '<td class="tk-col-qty">' + qty + '</td>' +
+          '<td class="tk-col-desc">' + desc + '</td>' +
+          '<td class="tk-col-amt">' + unitAmt + '</td>' +
+        '</tr>'
+      );
     }).join('');
+
+    var totalNum = Number(ticket.total_amount || 0);
+    var methodTxt = String(ticket.payment_method || 'Efectivo').toUpperCase();
 
     box.innerHTML =
       '<div class="' + cls + '">' +
         '<div class="ticket-head">' +
-          '<img src="assets/logo-rcw-negro.png?v=20261229e" alt="Escudo I.E. Roxanita Castro Witting" style="height:38px;width:auto;margin:0 auto 4px;display:block;object-fit:contain;">' +
-          '<h2>Institución Educativa Roxanita Castro Witting</h2>' +
-          '<div>APAFA · Código 668-7263 · UGEL 01 – Cono Sur</div>' +
-          '<div>Los Huertos de Manchay, Pachacámac, Lima</div>' +
+          '<img src="assets/logo-rcw-negro.png?v=20261229e" alt="Escudo I.E. Roxanita Castro Witting" class="ticket-logo">' +
+          '<div class="ticket-org-main">APAFA · I.E. 7263</div>' +
+          '<div class="ticket-org-sub">ROXANITA CASTRO WITTING</div>' +
+          '<div class="ticket-org-line">Código Modular: 668-7263 · UGEL 01 – Cono Sur</div>' +
+          '<div class="ticket-org-line">Los Huertos de Manchay, Pachacámac, Lima</div>' +
+          '<div class="ticket-org-line">Web: dccorp.lat</div>' +
+        '</div>' +
+        '<div class="ticket-doc-title">' +
+          '<div>COMPROBANTE DE PAGO</div>' +
+          '<div class="ticket-doc-code">' + esc(ticket.ticket_code) + '</div>' +
         '</div>' +
         stampHtml +
-        '<div><strong>Ticket:</strong> ' + esc(ticket.ticket_code) + '</div>' +
-        '<div><strong>Fecha:</strong> ' + esc(dt) + '</div>' +
-        '<div><strong>Apoderado:</strong> ' + esc(ticket.parent_name) + '</div>' +
-        '<div><strong>DNI:</strong> ' + esc(ticket.dni) + '</div>' +
-        (hijosStr ? '<div><strong>Estudiante(s):</strong> ' + hijosStr + '</div>' : '') +
-        '<div><strong>Método:</strong> ' + esc(ticket.payment_method || 'Efectivo') + '</div>' +
-        (ticket.operation_code ? '<div><strong>N.° Operación:</strong> ' + esc(ticket.operation_code) + '</div>' : '') +
-        '<div><strong>Cobrado por:</strong> ' + esc(ticket.created_by || 'tesoreria') + '</div>' +
+        '<div class="ticket-payer">' +
+          '<div class="ticket-payer-name">' + esc(String(ticket.parent_name || '').toUpperCase()) + '</div>' +
+          '<div class="ticket-payer-sep">---</div>' +
+          '<div class="ticket-payer-dni">DNI ' + esc(ticket.dni || '—') + '</div>' +
+        '</div>' +
+        '<div class="ticket-meta-row">' +
+          '<span><strong>FECHA:</strong> ' + esc(dt.dateStr) + '</span>' +
+          '<span><strong>HORA:</strong> ' + esc(dt.timeStr) + '</span>' +
+        '</div>' +
         '<table class="ticket-table">' +
-          rowsHtml +
+          '<thead>' +
+            '<tr>' +
+              '<th class="tk-col-qty">Cant</th>' +
+              '<th class="tk-col-desc">DESCRIPCIÓN</th>' +
+              '<th class="tk-col-amt">TOTAL</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
         '</table>' +
-        '<div class="ticket-total"><span>TOTAL</span><span>' + money(ticket.total_amount) + '</span></div>' +
+        '<div class="ticket-total">' +
+          '<span>TOTAL</span>' +
+          '<span>(S/)</span>' +
+          '<span>' + totalNum.toFixed(2) + '</span>' +
+        '</div>' +
+        '<div class="ticket-words"><strong>SON:</strong> ' + esc(numberToWordsSoles(totalNum)) + '</div>' +
+        '<div class="ticket-info">' +
+          '<div><strong>FORMA DE PAGO:</strong> ' + esc(methodTxt) + '</div>' +
+          (ticket.operation_code ? '<div><strong>N.° OPERACIÓN:</strong> ' + esc(ticket.operation_code) + '</div>' : '') +
+          '<div><strong>COBRADO POR:</strong> ' + esc(ticket.created_by || 'tesoreria') + '</div>' +
+          '<div class="ticket-obs"><strong>Observaciones:</strong>' + (obsParts.length ? ' ' + obsParts.join(' · ') : '') + '</div>' +
+        '</div>' +
         '<div class="ticket-qr">' +
           '<div id="print-ticket-qr"></div>' +
-          '<div>Verificación: ' + esc(ticket.ticket_code) + '</div>' +
-          '<div style="font-size:9px;">DC Corp · dccorp.lat</div>' +
+        '</div>' +
+        '<div class="ticket-foot">' +
+          '<div>Comprobante interno de pago — Tesorería APAFA</div>' +
+          '<div>I.E. 7263 Roxanita Castro Witting</div>' +
+          '<div class="ticket-foot-muted">Verificación: ' + esc(ticket.ticket_code) + ' · dccorp.lat</div>' +
         '</div>' +
       '</div>';
 
-    renderQrInto(document.getElementById('print-ticket-qr'), getVerifyUrl(ticket.ticket_code), String(widthMm) === '58' ? 76 : 92);
-    setTimeout(function () { window.print(); }, 250);
+    renderQrInto(document.getElementById('print-ticket-qr'), getVerifyUrl(ticket.ticket_code), String(widthMm) === '58' ? 78 : 96);
+    setTimeout(function () { triggerPrint('thermal'); }, 250);
   }
 
   function printBatchA4Cards(socios) {
@@ -133,7 +256,7 @@
       renderBarcodeInto(document.getElementById('pcard-bc-' + idx), code, { width: 1.2, height: 34, fontSize: 9, margin: 1 });
     });
 
-    setTimeout(function () { window.print(); }, 300);
+    setTimeout(function () { triggerPrint('a4'); }, 300);
   }
 
   function printNoAdeudo(data) {
@@ -173,7 +296,7 @@
         '<p style="margin-top:32px;font-size:10px;color:#526056;text-align:center;">Documento generado por la Intranet APAFA · Desarrollado por DC Corp — dccorp.lat</p>' +
       '</div>';
 
-    setTimeout(function () { window.print(); }, 250);
+    setTimeout(function () { triggerPrint('a4'); }, 250);
   }
 
   function printActaAsamblea(data) {
@@ -230,7 +353,7 @@
         '</div>' +
       '</div>';
 
-    setTimeout(function () { window.print(); }, 250);
+    setTimeout(function () { triggerPrint('a4'); }, 250);
   }
 
   function printTestTicket(widthMm) {
@@ -261,7 +384,7 @@
       '</div>';
 
     renderQrInto(document.getElementById('print-test-qr'), testCode, String(widthMm) === '58' ? 76 : 92);
-    setTimeout(function () { window.print(); }, 250);
+    setTimeout(function () { triggerPrint('thermal'); }, 250);
   }
 
   function printExpenseReceipt(exp, settings) {
@@ -286,7 +409,7 @@
           '<div><div style="height:48px;"></div><div class="print-sig-line"><strong>Recibido por:</strong><br>' + esc(exp.received_by || '____________________') + '</div></div>' +
         '</div>' +
       '</div>';
-    setTimeout(function () { window.print(); }, 250);
+    setTimeout(function () { triggerPrint('a4'); }, 250);
   }
 
   function printRendicionCuentas(rep) {
@@ -310,7 +433,7 @@
         '<h3>Ingresos por concepto</h3><table style="width:100%;border-collapse:collapse;font-size:11px;">' + (incRows || '<tr><td>Sin registros</td></tr>') + '</table>' +
         '<h3>Egresos por categoría</h3><table style="width:100%;border-collapse:collapse;font-size:11px;">' + (expRows || '<tr><td>Sin registros</td></tr>') + '</table>' +
       '</div>';
-    setTimeout(function () { window.print(); }, 250);
+    setTimeout(function () { triggerPrint('a4'); }, 250);
   }
 
   function printParentAnnualSummary(data) {
@@ -326,7 +449,7 @@
         '<p><strong>Apoderado:</strong> ' + esc(data.socio.parent_name) + ' · <strong>DNI:</strong> ' + esc(data.socio.dni) + '</p>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr><th align="left">Ticket</th><th align="left">Fecha</th><th align="left">Método</th><th align="right">Monto</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">Sin recibos vigentes</td></tr>') + '</tbody></table>' +
       '</div>';
-    setTimeout(function () { window.print(); }, 250);
+    setTimeout(function () { triggerPrint('a4'); }, 250);
   }
 
   function printCitacion(c) {
@@ -341,7 +464,7 @@
         '<p><strong>Fecha:</strong> ' + esc(c.event_date || '') + ' · <strong>Dirigido a:</strong> ' + esc(c.audience || 'Todos') + '</p>' +
         '<p style="line-height:1.8;">' + esc(c.body) + '</p>' +
       '</div>';
-    setTimeout(function () { window.print(); }, 250);
+    setTimeout(function () { triggerPrint('a4'); }, 250);
   }
 
   function downloadCardPng(socio, hijos) {
