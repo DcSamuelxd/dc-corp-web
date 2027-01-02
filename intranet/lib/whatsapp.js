@@ -292,6 +292,7 @@ function destroyCurrentSocket() {
         old.ev.removeAllListeners('messages.upsert');
         old.ev.removeAllListeners('contacts.upsert');
         old.ev.removeAllListeners('contacts.update');
+        old.ev.removeAllListeners('lid-mapping.update');
       }
     } catch {}
     try {
@@ -303,12 +304,18 @@ function destroyCurrentSocket() {
   }
 }
 
-function loadBaileys() {
+async function loadBaileys() {
   try {
-    const baileys = require('@whiskeysockets/baileys');
+    let baileys;
+    try {
+      baileys = await import('@whiskeysockets/baileys');
+    } catch {
+      baileys = require('@whiskeysockets/baileys');
+    }
     const QRCode = require('qrcode');
     return { baileys, QRCode };
-  } catch {
+  } catch (err) {
+    console.error('[WA] Error cargando Baileys:', err && err.message ? err.message : err);
     return null;
   }
 }
@@ -637,7 +644,7 @@ function startWhatsAppWatchdog() {
 }
 
 async function connectWhatsApp() {
-  const libs = loadBaileys();
+  const libs = await loadBaileys();
   if (!libs) {
     waState.status = 'missing_dependency';
     waState.lastError = 'Falta instalar @whiskeysockets/baileys y qrcode en el servidor (npm install).';
@@ -750,6 +757,14 @@ async function connectWhatsApp() {
 
     sock.ev.on('contacts.upsert', handleContactList);
     sock.ev.on('contacts.update', handleContactList);
+    sock.ev.on('lid-mapping.update', (mappings) => {
+      if (!Array.isArray(mappings)) return;
+      for (const m of mappings) {
+        if (m && m.lid && m.pn) {
+          recordLidMapping(m.lid, m.pn);
+        }
+      }
+    });
 
     sock.ev.on('messages.upsert', async ({ messages }) => {
       if (!Array.isArray(messages)) return;
@@ -1017,7 +1032,13 @@ async function sendWhatsAppNow(phone, text, options = {}) {
     const cleanText = String(text);
     const { phone: cleanPhone, jid: targetJid } = await resolveTargetJid(sock, phone, options.peerJid || '');
 
-    const sent = await sock.sendMessage(targetJid, { text: cleanText });
+    let sent;
+    try {
+      sent = await sock.sendMessage(targetJid, { text: cleanText });
+    } catch (sendErr) {
+      console.error(`[WA send error] target=${targetJid} msg=${sendErr && sendErr.message ? sendErr.message : sendErr}`);
+      throw sendErr;
+    }
     const msgId = (sent && sent.key && sent.key.id) || '';
     if (msgId) {
       cacheCleanOutgoingMessage(msgId, { conversation: cleanText });
