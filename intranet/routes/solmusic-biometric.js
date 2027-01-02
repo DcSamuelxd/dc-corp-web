@@ -314,11 +314,18 @@ router.post('/sync', async (req, res) => {
             ? `🎵 *Sol Music — Registro de Salida*\n\nEstimado apoderado, le informamos que *${matchedUser.full_name}* salió de la *Sede ${sedeTxt}* a las *${hora12}*.\n\n_Academia de Música Sol Music_`
             : `🎵 *Sol Music — Registro de Ingreso*\n\nEstimado apoderado, le informamos que *${matchedUser.full_name}* ingresó a la *Sede ${sedeTxt}* a las *${hora12}*.\n\n_Academia de Música Sol Music_`;
           try {
-            const queued = enqueueWhatsAppMessage(matchedUser.whatsapp, msg, 'solmusic-biometric');
+            const logId = result.lastID;
+            const queued = enqueueWhatsAppMessage(matchedUser.whatsapp, msg, 'solmusic-biometric', () => {
+              db.run(`UPDATE solmusic_biometric_logs SET wa_notified = 1 WHERE id = ?`, [logId], () => {});
+            });
             if (queued) {
-              await dbRun(`UPDATE solmusic_biometric_logs SET wa_notified = 1 WHERE id = ?`, [result.lastID]);
+              console.log(`[BIO WA] Encolado ${eventType} para ${matchedUser.full_name} (${matchedUser.whatsapp})`);
+            } else {
+              console.warn(`[BIO WA] No se pudo encolar ${eventType} para ${matchedUser.full_name} (WA desconectado o número inválido: ${matchedUser.whatsapp})`);
             }
-          } catch {}
+          } catch (waErr) {
+            console.error('[BIO WA] Error encolando aviso:', waErr && waErr.message ? waErr.message : waErr);
+          }
         }
       } else {
         skipped++;

@@ -1074,13 +1074,13 @@ function isWhatsAppReadyForQueue() {
   return waState.status === 'connected' || Boolean(hasLinkedSession && !manualDisconnect);
 }
 
-function enqueueWhatsAppMessage(phone, text, category = '') {
+function enqueueWhatsAppMessage(phone, text, category = '', onSent = null) {
   const normalized = normalizePeruPhone(phone);
   if (!normalized || !isWhatsAppReadyForQueue()) return false;
   if (messageQueue.length >= 250) {
     messageQueue.shift();
   }
-  messageQueue.push({ phone: normalized, text, category, retries: 0 });
+  messageQueue.push({ phone: normalized, text, category, retries: 0, onSent: typeof onSent === 'function' ? onSent : null });
   if (waState.status === 'connected') {
     processQueue();
   } else if (!isConnectingLock && !reconnectTimer && !manualDisconnect) {
@@ -1097,11 +1097,16 @@ async function processQueue() {
       const item = messageQueue.shift();
       try {
         await sendWhatsAppNow(item.phone, item.text, { category: item.category || '' });
-      } catch {
-        if (waState.status !== 'connected' && (item.retries || 0) < 2) {
+        if (typeof item.onSent === 'function') {
+          try { item.onSent(); } catch {}
+        }
+      } catch (err) {
+        console.error('[WA queue] Error enviando a', item.phone, err && err.message ? err.message : err);
+        if ((item.retries || 0) < 2) {
           item.retries = (item.retries || 0) + 1;
           messageQueue.unshift(item);
-          break;
+          if (waState.status !== 'connected') break;
+          await new Promise(resolve => setTimeout(resolve, 2000));
         }
       }
       await new Promise(resolve => setTimeout(resolve, 3500));
